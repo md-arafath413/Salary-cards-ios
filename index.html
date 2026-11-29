@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Salary &amp; Cards</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salary &amp; Cards">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#dff1f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#06222e" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* VOICE: a calm money desk — plain numbers, what to pay next, no scolding
+   IDEA: a payslip that tracks where every dirham went after it landed
+   PICTURE: the salary bar split into where it went, plus due-date list
+   COLOUR and TYPE: Ice and ink — ice ground, ink, one hot pink; system fonts so it works offline
+   LAYOUT: iPhone app — tab bar at the bottom on phones, tabs across the top on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0b2f3e);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#4b6773,#93b3bf);--line:light-dark(#c4dde6,#1b4456);--pink:#ff2e7e;--good:light-dark(#0b7a55,#4fd1a0);--warn:light-dark(#a35a00,#ffb44c);--display:"SF Pro Display",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--text:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:max(env(safe-area-inset-top),20px) max(4vw,16px,env(safe-area-inset-right)) 64px max(4vw,16px,env(safe-area-inset-left))}
+h1,h2,h3,.big{font-family:var(--display);font-weight:700}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.05;margin:0;letter-spacing:-.01em}
+h2{font-size:21px;margin:0 0 12px}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 10px}
+.sub{color:var(--mute);font-size:14px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
+.save{font-size:13px;color:var(--mute)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;margin:22px 0 22px;border-bottom:2px solid var(--ink)}
+nav.tabs button{flex:none;display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:0;color:var(--ink);font:600 15px var(--text);padding:12px 14px;min-height:44px;border-bottom:4px solid transparent;margin-bottom:-2px;cursor:pointer}
+nav.tabs button[aria-selected=true]{border-bottom-color:var(--pink)}
+nav.tabs svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs .s{display:none}
+@media(max-width:700px){
+  .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;gap:0;overflow:visible;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+  nav.tabs button{flex:1 1 0;flex-direction:column;gap:2px;padding:6px 0 4px;font-size:10.5px;font-weight:600;color:var(--mute);border:0;margin:0;min-height:50px}
+  nav.tabs button[aria-selected=true]{color:var(--pink)}
+  nav.tabs svg{width:25px;height:25px}
+  nav.tabs .l{display:none}nav.tabs .s{display:block}
+  .top{align-items:start}
+}
+.card{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:0 1px 0 var(--line)}
+@media(max-width:600px){.card{padding:16px}}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi .l{font-size:13px;color:var(--mute)}
+.kpi .n{font:700 clamp(22px,3vw,32px)/1.1 var(--display);white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi .n small{font-size:14px;font-weight:500;color:var(--mute)}
+.neg{color:var(--pink)}.pos{color:var(--good)}
+.flow{display:flex;height:46px;border-radius:10px;overflow:hidden;margin:14px 0 10px;background:var(--line)}
+.flow div{height:100%;min-width:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar .t b{display:block;height:100%;border-radius:6px}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.list{display:grid;gap:0}
+.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.item:last-child{border-bottom:0}
+.item .a{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.when{font:700 13px var(--text);color:var(--mute);white-space:nowrap;min-width:5.5em}
+.alert{border-left:5px solid var(--pink);background:var(--card);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:10px}
+.alert.warn{border-left-color:var(--warn)}
+.alert.ok{border-left-color:var(--good)}
+.alert b{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.raw{display:block;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:90px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+td select{min-height:36px;padding:5px 8px;font-size:14px;width:auto;max-width:13em}
+input[type=checkbox]{width:20px;min-height:20px;height:20px;accent-color:var(--pink)}
+button{font:600 15px var(--text);min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;touch-action:manipulation}
+button.ghost{background:transparent;color:var(--ink)}
+button.small{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.drop{border:2px dashed var(--ink);border-radius:16px;padding:26px;display:grid;gap:6px;cursor:pointer;background:var(--card);text-align:left}
+.drop.on{border-color:var(--pink)}
+.drop b{font:700 20px var(--display)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
+.pill.p{background:var(--pink);color:#fff}
+.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.prog b{display:block;height:100%;background:var(--ink)}
+.cardhead{display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:8px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 14px;font-size:14px;margin:10px 0}
+.facts .l{color:var(--mute);font-size:12px}
+.facts .n{font-weight:700;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);padding:18px 0}
+details summary{cursor:pointer;font-weight:600;min-height:28px}
+.hide{display:none!important}
+a{color:inherit}
+.note{font-size:12px;color:var(--mute);margin-top:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:no-preference){.flow div,.bar .t b,.prog b{transition:width .4s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Salary &amp; Cards</h1>
+      <p class="sub" style="margin:6px 0 0">Your UAE money in one place: salary, spending, cards, EMIs, Tabby and Tamara.</p>
+    </div>
+    <div class="save" id="saveState">Loading…</div>
+  </div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-v="overview"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg><span class="l">Overview</span><span class="s">Home</span></button>
+    <button role="tab" data-v="transactions"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="l">Transactions</span><span class="s">Activity</span></button>
+    <button role="tab" data-v="cards"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg><span class="l">Cards &amp; charges</span><span class="s">Cards</span></button>
+    <button role="tab" data-v="plans"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4M8 14h2M14 14h2"/></svg><span class="l">Instalments</span><span class="s">Plans</span></button>
+    <button role="tab" data-v="payoff"><svg viewBox="0 0 24 24"><path d="M4 19 10 13l4 4 6-8"/><path d="M15 9h5v5"/></svg><span class="l">Pay-off plan</span><span class="s">Pay off</span></button>
+    <button role="tab" data-v="import"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="l">Add statements</span><span class="s">Add</span></button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section id="v-overview" role="tabpanel">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <div style="min-width:160px;flex:1;max-width:240px"><label for="ovMonth">Month</label><select id="ovMonth"></select></div>
+      <div style="flex:1;max-width:220px"><label for="usualSal">Usual monthly salary (AED)</label><input id="usualSal" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 4500"></div>
+    </div>
+    <div id="ovEmpty" class="card hide"><h2>Start with a statement</h2><p>Add your Emirates NBD account statement PDF and the app will sort every transaction for you. Moving from the Claude version? Restore your backup on the Add tab.</p><button data-go="import">Add statements</button></div>
+    <div id="ovBody">
+      <div class="alert warn hide" id="noAcct"><b>No account statement for this month</b>Add the Emirates NBD account statement for this month to see salary, balances and money out.</div>
+      <div class="card" id="acctBlock"><div class="kpis" id="kpis"></div>
+        <div class="flow" id="flow" aria-label="Where your money went"></div>
+        <div class="legend" id="flowLegend"></div>
+      </div>
+      <div class="card" id="cardPanel" style="margin-top:16px"></div>
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card" id="acctBars"><h2>Money out of your account by category</h2><div class="bars" id="catBars"></div></div>
+        <div>
+          <div id="alerts"></div>
+          <div class="card"><h2>Coming up (next 45 days)</h2><div class="list" id="upcoming"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRANSACTIONS -->
+  <section id="v-transactions" role="tabpanel" hidden>
+    <div class="card">
+      <div class="form" style="margin-bottom:14px">
+        <div><label for="txMonth">Month</label><select id="txMonth"></select></div>
+        <div><label for="txCat">Category</label><select id="txCat"></select></div>
+        <div><label for="txSearch">Search</label><input id="txSearch" type="search" placeholder="Shop, person, note"></div>
+      </div>
+      <p class="sub" id="txInfo"></p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount (AED)</th><th></th></tr></thead><tbody id="txBody"></tbody></table></div>
+    </div>
+    <details class="card" style="margin-top:16px"><summary>Add a cash or other transaction by hand</summary>
+      <div class="form" style="margin-top:12px">
+        <div><label for="mDate">Date</label><input id="mDate" type="date"></div>
+        <div style="grid-column:span 2"><label for="mDesc">Description</label><input id="mDesc" placeholder="e.g. Cash – groceries"></div>
+        <div><label for="mAmt">Amount spent (AED)</label><input id="mAmt" type="number" inputmode="decimal" step="0.01" min="0"></div>
+        <div><label for="mCat">Category</label><select id="mCat"></select></div>
+        <div><label><input type="checkbox" id="mIn"> Money in</label></div>
+        <button id="mAdd">Add</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- CARDS -->
+  <section id="v-cards" role="tabpanel" hidden>
+    <div id="cardAlerts"></div>
+    <div class="grid g3" id="cardList"></div>
+    <div class="row" style="margin:14px 0 22px"><button class="ghost" id="addCard">Add a credit card</button></div>
+    <div class="grid g2">
+      <div class="card"><h2>Charges found in your statements</h2><div class="list" id="chargeList"></div></div>
+      <div class="card"><h2>Emirates NBD card charges to watch</h2><div class="list" id="feeList"></div>
+        <p class="note">From Emirates NBD's Key Facts Statement and schedule of charges (fees include VAT). Your card's own rate is on your statement and may differ. <a href="https://www.emiratesnbd.com/en/kfs/credit-card" target="_blank" rel="noopener">Emirates NBD Key Facts Statement</a></p></div>
+    </div>
+  </section>
+
+  <!-- PLANS -->
+  <section id="v-plans" role="tabpanel" hidden>
+    <div class="kpis card" id="planKpis" style="margin-bottom:16px"></div>
+    <div class="grid g3" id="planList"></div>
+    <details class="card" style="margin-top:16px" id="planFormBox"><summary id="planFormTitle">Add an EMI, Tabby or Tamara plan</summary>
+      <div class="form" style="margin-top:12px">
+        <div><label for="pProv">Type</label><select id="pProv"><option>Tabby</option><option>Tamara</option><option>Card EMI (Emirates NBD)</option><option>Personal loan</option><option>Other</option></select></div>
+        <div style="grid-column:span 2"><label for="pName">What it's for</label><input id="pName" placeholder="e.g. iPhone from Sharaf DG"></div>
+        <div><label for="pAmt">Each instalment (AED)</label><input id="pAmt" type="number" inputmode="decimal" step="0.01" min="0"></div>
+        <div><label for="pN">Number of instalments</label><input id="pN" type="number" inputmode="numeric" min="1" value="4"></div>
+        <div><label for="pPaid">Already paid</label><input id="pPaid" type="number" inputmode="numeric" min="0" value="1"></div>
+        <div><label for="pFirst">First instalment date</label><input id="pFirst" type="date"></div>
+        <div><label for="pFreq">How often</label><select id="pFreq"><option value="1m">Every month</option><option value="2w">Every 2 weeks</option></select></div>
+        <div><label for="pFee">Fee or interest in each instalment (AED)</label><input id="pFee" type="number" inputmode="decimal" step="0.01" min="0" value="0"></div>
+        <button id="pSave">Save plan</button>
+        <button id="pCancel" class="ghost hide">Cancel edit</button>
+      </div>
+      <p class="note">Tabby: no interest; a service fee may apply to plans longer than 4 months, and a collection charge if you miss a payment. Tamara (UAE): no interest or late fees, but missed payments may be reported to Al Etihad Credit Bureau. UAE rules cap total BNPL fees at 30% of the purchase.</p>
+    </details>
+  </section>
+
+  <!-- PAYOFF -->
+  <section id="v-payoff" role="tabpanel" hidden>
+    <div class="grid g2">
+      <div class="card">
+        <h2>How to clear your cards</h2>
+        <div class="form">
+          <div><label for="poBudget">I can pay towards cards each month (AED)</label><input id="poBudget" type="number" inputmode="decimal" min="0" step="50"></div>
+          <div><label for="poMethod">Pay extra to</label><select id="poMethod"><option value="avalanche">Highest interest first (saves most)</option><option value="snowball">Smallest balance first (quick wins)</option></select></div>
+        </div>
+        <p class="sub" id="poHint" style="margin-top:8px"></p>
+        <div id="poResult" style="margin-top:12px"></div>
+      </div>
+      <div class="card"><h2>Ways to free up money</h2><div class="list" id="tips"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h2>Month by month</h2><div class="scroll"><table><thead id="poHead"></thead><tbody id="poTable"></tbody></table></div></div>
+  </section>
+
+  <!-- IMPORT -->
+  <section id="v-import" role="tabpanel" hidden>
+    <div class="grid g2">
+      <div>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose statement PDFs">
+          <b>Choose statement PDFs</b>
+          <span class="sub">Tap to pick from Files, Mail downloads or iCloud Drive. Emirates NBD account and credit card statements are read. PDFs never leave your iPhone; only the transactions are saved.</span>
+        </div>
+        <input type="file" id="pick" accept="application/pdf,.pdf" multiple hidden>
+        <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
+        <div id="importLog" style="margin-top:14px"></div>
+      </div>
+      <div class="grid" style="align-content:start">
+        <div class="card"><h2>Backup</h2>
+          <p class="sub" id="backupInfo">Your data lives only on this iPhone. Save a backup to Files now and then.</p>
+          <div class="row"><button id="bkSave">Save backup</button><button class="ghost" id="bkOpen">Restore from file</button></div>
+          <input type="file" id="bkPick" accept="application/json,.json,.txt" hidden>
+          <details style="margin-top:14px"><summary>Paste data from the Claude version</summary>
+            <p class="sub" style="margin-top:8px">In the Claude version, open Add statements and tap “Copy my data for the iPhone app”. Then paste it here.</p>
+            <textarea id="bkText" placeholder='{"app":"salary-cards", …}'></textarea>
+            <div class="row" style="margin-top:8px"><button id="bkPaste">Restore pasted data</button></div>
+          </details>
+          <div id="bkLog" style="margin-top:12px"></div>
+        </div>
+        <div class="card"><h2>Statements added</h2><div class="list" id="imports"></div>
+          <details style="margin-top:14px"><summary>Start over</summary><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved on this iPhone.</p><button class="ghost" id="wipe">Delete everything</button></details>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="note">This app gives information to help you plan, not financial advice. Check amounts against your bank's own statements.</p>
+</div>
+
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = n => Math.round(Number(n) || 0).toLocaleString('en-US');
+const MON = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
+const MNAME = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const nice = s => { const d = pd(s); return `${d.getDate()} ${MNAME[d.getMonth()]}`; };
+const monthLabel = m => { const [y, mo] = m.split('-'); return `${MNAME[+mo - 1]} ${y}`; };
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const titleCase = s => String(s).toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\s+/g, ' ').trim();
+
+/* ---------- categories ---------- */
+const CATS = [
+  ['salary','Salary','in','#0b7a55'], ['received','Money received','in','#3aa37f'], ['refund','Refunds','in','#7cc8a9'],
+  ['food','Food & dining','spend','#ff2e7e'], ['groceries','Groceries','spend','#ff7aa8'], ['transport','Transport & taxi','spend','#1f6f8b'],
+  ['fuel','Fuel & car','spend','#3d93b1'], ['shopping','Shopping','spend','#8b5cf6'], ['bills','Bills & telecom','spend','#b07ad9'],
+  ['rent','Rent & housing','spend','#5b4fd1'], ['subs','Subscriptions','spend','#c084fc'], ['health','Health','spend','#e05d5d'],
+  ['education','Education & licence','spend','#d98b2b'], ['fun','Entertainment & travel','spend','#f2b544'], ['cash','Cash withdrawal','spend','#8a8f98'],
+  ['transfer','Transfers to people','spend','#6c8a96'], ['other','Other','spend','#a7b6bd'],
+  ['remit','Sent home','remit','#06222e'], ['ccpay','Credit card payment','debt','#ff8c42'], ['bnpl','Tabby / Tamara payment','debt','#ffb07a'],
+  ['loan','Loan / EMI payment','debt','#ffcba4'], ['charges','Bank charges & fees','fees','#d7263d'],
+];
+const CAT = Object.fromEntries(CATS.map(([id, name, group, color]) => [id, { id, name, group, color }]));
+const catColor = id => (id === 'remit' ? 'light-dark(#06222e,#9fd3e6)' : (CAT[id] || CAT.other).color);
+const KW = [
+  ['salary', /SALARY|PAYROLL|\bWPS\b/],
+  ['charges', /\b(FEES?|CHARGES?|COMMISSION|PENALTY|LATE PAYMENT|OVER ?LIMIT|FINANCE CHARGE|INTEREST CHARGE|VAT ON|ANNUAL FEE|CREDIT SHIELD)\b/],
+  ['ccpay', /^CC NO|CREDIT CARD PAYMENT|CARD PAYMENT/],
+  ['remit', /RMA REF:.*INR|REMIT|AL ANSARI|LULU EXCHANGE|LULU MONEY|WESTERN UNION|AL FARDAN|UAE EXCHANGE|INSTAREM|\bWISE\b|GCC EXCHANGE|ORIENT EXCHANGE/],
+  ['bnpl', /TABBY|TAMARA|POSTPAY|CASHEW|SPOTII/],
+  ['loan', /\bLOAN\b|\bEMI\b|INSTAL+MENT|\bIPP\b/],
+  ['cash', /\bATM\b|CASH W/],
+  ['education', /DRIVING|ECO DRIVE|BELHASA|GALADARI|SCHOOL|UNIVERSITY|COURSE|UDEMY|COURSERA/],
+  ['fuel', /ENOC|ADNOC|EPPCO|EMARAT|PETROL|CAR WASH|AUTOMOBILE|GARAGE|TYRE/],
+  ['food', /TALABAT|DELIVEROO|CAREEM ?FOOD|NOON ?FOOD|ZOMATO|UBER ?EATS|MCDONALD|KFC|BURGER|PIZZA|SUBWAY|STARBUCKS|COSTA|TIM HORTON|CAFE|COFFEE|RESTAURANT|SHAWARMA|BIRYANI|KITCHEN|GRILL|BAKERY|DOMINO|HARDEE|POPEYES|SHAKE SHACK|\bFOOD\b|LUNCH|DINNER|BREAKFAST|CAFETERIA|\bREST\b|RESTAUR|SMILES FOOD|MANDI|KARAK/],
+  ['groceries', /CARREFOUR|LULU|SPINNEYS|WAITROSE|UNION CO|CHOITHRAM|GRANDIOSE|\bVIVA\b|NESTO|AL MAYA|KIBSONS|SUPERMARKET|HYPERMARKET|GROCER|BAQALA|WEST ZONE|CO-?OP|INSTASHOP|MINIMA|MINI ?MART|\bMART\b/],
+  ['transport', /\bRTA\b|\bNOL\b|SALIK|CAREEM|UBER|TAXI|\bHALA\b|METRO|PARKING|MAWAQIF|YANGO|\bBOLT\b|DIGITAL DUBAI/],
+  ['bills', /\bDU\b|EMIRATES INTEGRATED|ETISALAT|\bE&|DEWA|SEWA|ADDC|FEWA|EMPOWER|TABREED|EMICOOL|INTERNET|RECHARGE/],
+  ['rent', /\bRENT\b|EJARI|PROPERTY|REAL ESTATE|BED ?SPACE/],
+  ['subs', /NETFLIX|SPOTIFY|APPLE\.COM|ITUNES|GOOGLE|YOUTUBE|\bOSN\b|SHAHID|ANGHAMI|PRIME VIDEO|AMAZON PRIME|GOOGLE ONE|DISNEY|OPENAI|CHATGPT|ANTHROPIC|CLAUDE\.AI|ICLOUD|MICROSOFT|ADOBE|PLAYSTATION|XBOX|STEAM/],
+  ['health', /PHARMACY|ASTER|BOOTS|BIN SINA|CLINIC|HOSPITAL|MEDICAL|DENTAL|\bNMC\b|MEDICLINIC|OPTIC/],
+  ['shopping', /AMAZON|\bNOON\b|NAMSHI|SHEIN|TEMU|IKEA|CENTRE ?POINT|CENTER ?POINT|MAX FASHION|SPLASH|H&M|ZARA|DECATHLON|SHARAF DG|EMAX|JUMBO|VIRGIN|\bACE\b|DRAGON MART|\bMALL\b|DAISO|DUTY FREE|ALIEXPRESS|LIFESTYLE|MICROLESS/],
+  ['fun', /CINEMA|\bVOX\b|REEL|NOVO|EMIRATES AIRLINE|FLYDUBAI|AIR ARABIA|AIR INDIA|INDIGO|BOOKING\.COM|AGODA|HOTEL|\bGYM\b|FITNESS|TICKET|PLATINUMLIST|GLOBAL VILLAGE/],
+];
+function describe(desc, amount) {
+  const D = desc.toUpperCase();
+  let label = titleCase(desc).slice(0, 60), note = '', card = '';
+  let m;
+  if (/SALARY/.test(D)) label = 'Salary';
+  else if ((m = D.match(/^CC NO\.?-?\s*\d{4}\*+(\d{4})/))) { card = m[1]; label = `Payment to credit card ••${card}`; }
+  else if ((m = D.match(/RMA REF:.*?INR\s*([\d,.]+)@\s*([\d.]+)/))) { label = 'Sent home (India)'; note = `INR ${Number(m[1].replace(/,/g, '')).toLocaleString('en-IN')} at ${Number(m[2])} AED per INR`; }
+  else if ((m = D.match(/^RMA \d/))) { const ib = D.match(/AE\d{2}\d{4,}/); label = 'Bank transfer' + (ib ? ` to account …${ib[0].slice(-4)}` : ''); }
+  else if ((m = D.match(/TRANSFER TO\s+(.+?)\s+(MOBIL|BNK|ACC|IBAN)/))) label = `To ${titleCase(m[1])}`;
+  else if ((m = D.match(/TRANSFER FROM\s+(.+?)\s+(MOBIL|BNK|ACC|IBAN)/))) label = `From ${titleCase(m[1])}`;
+  else if ((m = D.match(/CARD NO\.?\s*\d{4}\*+(\d{4})\s+(.+?)(\s+[A-Z]+:AE|\s+DUBAI|\s+SHARJAH|\s+ABU DHABI|\s+\d{2}-\d{2}-\d{4}|$)/))) label = titleCase(m[2]);
+  const nm = D.match(/BNK REF\.?-?[\d-]+\s+([A-Z][A-Z .]{1,30})$/);
+  if (nm) note = titleCase(nm[1]);
+  let cat = '';
+  if (amount > 0) cat = /SALARY/.test(D) ? 'salary' : /REFUND|REVERSAL/.test(D) ? 'refund' : 'received';
+  else {
+    if (/TRANSFER TO/.test(D) && note) { const k = KW.find(([, re]) => re.test(note.toUpperCase())); if (k) cat = k[0]; }
+    if (!cat) { const merchantPart = /CARD NO/.test(D) ? D.replace(/CARD NO\.?\s*\d{4}\*+\d{4}/, '') : D; const k = KW.find(([id, re]) => id !== 'salary' && re.test(merchantPart)); cat = k ? k[0] : ''; }
+    if (!cat) cat = /TRANSFER TO|^RMA \d|FASTPAY/.test(D) ? 'transfer' : 'other';
+  }
+  return { label, note, card, cat, key: label.toUpperCase() };
+}
+
+/* ---------- state + storage (on this device only) ---------- */
+const KEY = 'salaryCards';
+const blank = () => ({ rules: {}, cards: [], plans: [], imports: [], budget: null, method: 'avalanche', salary: null, lastBackup: null });
+let tx = [], settings = blank();
+let saveTimer = null;
+function setSave(t) { $('saveState').textContent = t; }
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); } } catch (e) {}
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ tx, settings })); setSave('Saved on this iPhone'); }
+  catch (e) { setSave('Couldn’t save – phone storage may be full'); }
+}
+function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveTimer) { clearTimeout(saveTimer); save(); } });
+
+/* ---------- backup ---------- */
+function backupText() { return JSON.stringify({ app: 'salary-cards', v: 1, at: new Date().toISOString(), tx, settings }); }
+function bkMsg(kind, html) { $('bkLog').innerHTML = `<div class="alert ${kind}">${html}</div>`; }
+function restore(text) {
+  let o;
+  try { o = JSON.parse(String(text).trim()); } catch (e) { bkMsg('', '<b>That isn’t a Salary & Cards backup</b>Copy the whole text again and paste it.'); return; }
+  if (!o || !Array.isArray(o.tx) || typeof o.settings !== 'object') { bkMsg('', '<b>That isn’t a Salary & Cards backup</b>The text is missing transactions or settings.'); return; }
+  if (tx.length && !confirm(`Replace the ${tx.length} transactions on this iPhone with the ${o.tx.length} in the backup?`)) return;
+  tx = o.tx.map(x => ({ ...x })); settings = Object.assign(blank(), o.settings);
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+  save(); renderAll();
+  bkMsg('ok', `<b>Restored</b>${o.tx.length} transactions, ${settings.cards.length} card${settings.cards.length === 1 ? '' : 's'} and ${settings.plans.length} plan${settings.plans.length === 1 ? '' : 's'}.`);
+  $('bkText').value = '';
+}
+$('bkSave').addEventListener('click', async () => {
+  const name = `salary-cards-backup-${iso(new Date())}.json`;
+  const file = new File([backupText()], name, { type: 'application/json' });
+  const done = () => { settings.lastBackup = iso(new Date()); save(); renderBackupInfo(); };
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Salary & Cards backup' }); done(); bkMsg('ok', '<b>Backup ready</b>Choose “Save to Files” to keep it in iCloud Drive or on the iPhone.'); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); done();
+  bkMsg('ok', `<b>Backup saved</b>${esc(name)}`);
+});
+$('bkOpen').addEventListener('click', () => $('bkPick').click());
+$('bkPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(await f.text()); });
+$('bkPaste').addEventListener('click', () => restore($('bkText').value));
+function renderBackupInfo() {
+  const lb = settings.lastBackup;
+  $('backupInfo').textContent = 'Your data lives only on this iPhone. ' + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup yet – save one to Files so a lost or reset phone doesn’t lose it.');
+}
+
+/* ---------- PDF reading ---------- */
+let pdfjs = null;
+async function loadPdfjs() {
+  if (pdfjs) return pdfjs;
+  pdfjs = await import(new URL('pdf.min.mjs', document.baseURI).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.mjs', document.baseURI).href;
+  return pdfjs;
+}
+async function pdfLines(buf, password) {
+  const lib = await loadPdfjs();
+  const doc = await lib.getDocument({ data: buf, password, isEvalSupported: false }).promise;
+  const pages = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    const items = tc.items.filter(i => i.str && i.str.trim()).map(i => ({ s: i.str.trim(), x: i.transform[4], y: i.transform[5], w: i.width }));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    for (const it of items) { const l = lines.find(l => Math.abs(l.y - it.y) < 3); if (l) l.items.push(it); else lines.push({ y: it.y, items: [it] }); }
+    lines.forEach(l => l.items.sort((a, b) => a.x - b.x));
+    lines.sort((a, b) => b.y - a.y);
+    pages.push(lines);
+  }
+  return pages;
+}
+const DATE_RE = /^(\d{2}) ([A-Z][a-z]{2}) (\d{4})$/;
+const toIso = s => { const m = s.match(DATE_RE); return m ? `${m[3]}-${String(MON[m[2]] + 1).padStart(2, '0')}-${m[1]}` : ''; };
+const num = s => { const m = String(s).replace(/,/g, '').match(/^(-?\d+(?:\.\d+)?)\s*(Cr|Dr)?$/i); if (!m) return null; let v = parseFloat(m[1]); if (m[2] && /dr/i.test(m[2])) v = -v; return v; };
+function parseEnbdAccount(pages) {
+  const all = pages.flat().map(l => l.items.map(i => i.s).join(' ')).join('\n');
+  if (!/STATEMENT OF ACCOUNT FOR THE PERIOD OF/i.test(all)) return null;
+  const acct = (all.match(/Account No\.?\s+(\d{6,})/) || [])[1] || '';
+  const per = all.match(/PERIOD OF\s+(\d{2} [A-Z][a-z]{2} \d{4})\s+to\s+(\d{2} [A-Z][a-z]{2} \d{4})/);
+  const type = titleCase((all.match(/Account Type\s+([A-Z ]+ACCOUNT)/) || [])[1] || 'Account');
+  const rows = [];
+  for (const lines of pages) {
+    const hi = lines.findIndex(l => ['Debits', 'Credits', 'Balance'].every(w => l.items.some(i => i.s === w)));
+    if (hi < 0) continue;
+    const col = w => { const it = lines[hi].items.find(i => i.s === w); return it.x + it.w / 2; };
+    const cx = { d: col('Debits'), c: col('Credits'), b: col('Balance') };
+    const descX = (lines[hi].items.find(i => i.s === 'Description') || { x: 100 }).x - 80;
+    let cur = null;
+    for (const l of lines.slice(hi + 1)) {
+      const first = l.items[0];
+      if (/electronically generated|^signature$/i.test(first.s) || l.items.some(i => i.s === '/')) { cur = null; continue; }
+      if (DATE_RE.test(first.s)) {
+        cur = { date: toIso(first.s), desc: [], amount: 0, balance: null };
+        rows.push(cur);
+        for (const it of l.items.slice(1)) {
+          const v = num(it.s), c = it.x + it.w / 2;
+          if (v !== null && c > cx.d - 60) {
+            const near = Object.entries(cx).sort((a, b) => Math.abs(a[1] - c) - Math.abs(b[1] - c))[0][0];
+            if (near === 'b') cur.balance = v; else if (near === 'd') cur.amount = -Math.abs(v); else cur.amount = Math.abs(v);
+          } else cur.desc.push(it.s);
+        }
+      } else if (cur && first.x > descX && first.x < cx.d - 40) {
+        cur.desc.push(...l.items.filter(i => i.x < cx.d - 40).map(i => i.s));
+      }
+    }
+  }
+  rows.forEach(r => { r.desc = r.desc.join(' ').replace(/\s+/g, ' ').trim(); });
+  let bad = 0;
+  for (let i = 0; i < rows.length - 1; i++) if (rows[i].balance != null && rows[i + 1].balance != null && Math.abs(rows[i + 1].balance + rows[i].amount - rows[i].balance) > 0.01) bad++;
+  return { kind: 'account', bank: 'Emirates NBD', account: acct.slice(-4), type, from: per ? toIso(per[1]) : '', to: per ? toIso(per[2]) : '', rows, bad };
+}
+function parseEnbdCard(pages) {
+  const lines = pages.map(ls => ls.map(l => ({ y: l.y, items: l.items, text: l.items.map(i => i.s).join(' ') })));
+  const all = lines.flat().map(l => l.text).join('\n');
+  if (!/Credit Card Statement/i.test(all) || !/Minimum Payment Due/i.test(all)) return null;
+  const DMY = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+  const dmy = s => { const m = s.match(DMY); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+  const money = s => { const m = String(s).replace(/,/g, '').match(/^(\d+(?:\.\d+)?)(CR)?$/i); return m ? (m[2] ? -1 : 1) * parseFloat(m[1]) : null; };
+  const last4 = (all.match(/\d{4} X{4} X{4} (\d{4})/) || [])[1] || '';
+  const typ = ((lines[0].find(l => /^Card Type:/.test(l.text)) || {}).text || '').replace(/^Card Type:\s*/, '').trim();
+  const per = all.match(/(\d{2})-([A-Z][a-z]{2})-(\d{2}) to (\d{2})-([A-Z][a-z]{2})-(\d{2})/);
+  const pIso = (d, mo, y) => `20${y}-${String(MON[mo] + 1).padStart(2, '0')}-${d}`;
+  const info = { last4, type: typ, from: per ? pIso(per[1], per[2], per[3]) : '', to: per ? pIso(per[4], per[5], per[6]) : '' };
+  const p1 = lines[0];
+  const hi = p1.findIndex(l => /Credit Limit/.test(l.text) && /Minimum Payment Due/.test(l.text));
+  if (hi >= 0) {
+    const vals = p1.slice(hi + 1).find(l => l.items.length >= 5 && l.items.every(i => /^[\d,./]+$/.test(i.s)));
+    if (vals) { const v = vals.items.map(i => i.s); info.limit = money(v[0]); info.available = money(v[1]); info.stmtDate = dmy(v[2]); info.due = dmy(v[3]); info.minDue = money(v[4]); }
+  }
+  for (const ls of lines) {
+    const si = ls.findIndex(l => /Previous Statement/.test(l.text) && /Current Balance/.test(l.text));
+    if (si < 0) continue;
+    const vals = ls.slice(si + 1).find(l => l.items.length >= 6 && l.items.every(i => /^[\d,.]+$/.test(i.s)));
+    if (vals) { const v = vals.items.map(i => money(i.s)); Object.assign(info, { prev: v[0], purchases: v[1], charges: v[2], credits: v[3], totalDue: v[4], current: v[5] }); }
+  }
+  const rate = all.match(/\n?\s*[\d,]+\s+[\d,]+\s+(\d+(?:\.\d+)?)%\s+\d+\s+[\d.,]+/);
+  info.rate = rate ? parseFloat(rate[1]) : null;
+  const rows = [], emis = [];
+  for (const ls of lines) {
+    const hdr = ls.findIndex(l => /^Transaction Date/.test(l.text) && /Amount/.test(l.text));
+    if (hdr < 0) continue;
+    const body = ls.slice(hdr + 1);
+    body.forEach((l, i) => {
+      const it = l.items; if (!it.length || !DMY.test(it[0].s) || it[0].x > 90) return;
+      const amt = money(it[it.length - 1].s); if (amt === null) return;
+      if (it[1] && DMY.test(it[1].s)) {
+        const desc = it.slice(2, -1).map(x => x.s).join(' ').replace(/\s+/g, ' ').trim();
+        rows.push({ date: dmy(it[0].s), posted: dmy(it[1].s), desc, amount: -amt });
+      } else if (/INSTAL+MENT/i.test(l.text)) {
+        const k = l.text.match(/\((\d+)\/(\d+)\)/);
+        const near = body.slice(i + 1, i + 4).map(x => x.text).join(' ');
+        const orig = (near.match(/([A-Za-z ]+?)\s+([\d,]+\.\d{2})/) || []);
+        const rem = (near.match(/Remaining Princip\w* Balance\s+([\d,]+\.\d{2})/i) || [])[1];
+        emis.push({ start: dmy(it[0].s), k: k ? +k[1] : null, n: k ? +k[2] : null, amt, kind: (orig[1] || 'Instalment plan').trim(), original: orig[2] ? money(orig[2]) : null, remaining: rem ? money(rem) : null });
+        rows.push({ date: info.stmtDate || info.to, posted: info.stmtDate || info.to, desc: `INSTALLMENT PLAN EMI ${k ? k[0] : ''} ${(orig[1] || '').trim()}`.trim(), amount: -amt, emi: true });
+      }
+    });
+  }
+  const sumDeb = rows.filter(r => r.amount < 0 && !/FINANCE CHARGE/i.test(r.desc)).reduce((a, r) => a - r.amount, 0);
+  const sumCr = rows.filter(r => r.amount > 0).reduce((a, r) => a + r.amount, 0);
+  const sumFin = rows.filter(r => /FINANCE CHARGE/i.test(r.desc)).reduce((a, r) => a - r.amount, 0);
+  info.check = info.totalDue != null ? {
+    purchases: Math.abs(sumDeb - info.purchases) < 0.02, credits: Math.abs(sumCr - info.credits) < 0.02, charges: Math.abs(sumFin - info.charges) < 0.02,
+    total: Math.abs(info.prev + info.purchases + info.charges - info.credits - info.totalDue) < 0.02,
+  } : null;
+  return { kind: 'card', bank: 'Emirates NBD', info, rows, emis };
+}
+function cardLabel(desc) {
+  return titleCase(desc.replace(/\s+(DUBAI|AJMAN|SHARJAH|ABU DHABI|AL AIN|RAS AL KHAIMAH|FUJAIRAH|UMM AL QUWAIN)\s+ARE$/i, '').replace(/\s+[\d-]{7,}\s+[A-Z]{3}$/, '').replace(/\s+[A-Z]{3}$/, ''));
+}
+async function importCard(st, file, box) {
+  const I = st.info, src = `Emirates NBD card ••${I.last4}`;
+  let c = settings.cards.find(x => x.last4 === I.last4);
+  if (!c) { c = { id: 'c' + I.last4, last4: I.last4, name: '', limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.25, shield: false }; settings.cards.push(c); }
+  const newer = !c.info || (I.stmtDate || '') >= (c.info.stmtDate || '');
+  if (newer) {
+    c.info = I; c.name = `${I.type || 'Credit card'} ••${I.last4}`;
+    c.limit = I.limit; c.stmt = I.totalDue; c.minDue = I.minDue; c.due = I.due; if (I.rate) c.rate = I.rate;
+    c.emiMonthly = st.emis.reduce((a, e) => a + e.amt, 0); c.manualBal = false;
+  }
+  const have = new Set(tx.map(t => t.id)); let added = 0; const months = new Set(); const seen = {};
+  for (const r of st.rows) {
+    const base = [src, r.date, r.posted, r.amount, r.desc].join('|'); seen[base] = (seen[base] || 0) + 1;
+    const id = hashId(base + '|' + seen[base]);
+    if (have.has(id)) continue;
+    const D = r.desc.toUpperCase();
+    let cat, label = cardLabel(r.desc), note = '';
+    if (r.amount > 0) { cat = 'ccpay'; label = 'Payment received on card'; }
+    else if (/FINANCE CHARGE/.test(D)) { cat = 'charges'; label = 'Interest (finance charges)'; }
+    else if (r.emi) { cat = 'loan'; label = `Card instalment plan ${(r.desc.match(/\(\d+\/\d+\)/) || [''])[0]}`; note = (r.desc.match(/\)\s*(.+)$/) || [, ''])[1]; }
+    else { const d = describe(r.desc, r.amount); cat = d.cat === 'transfer' ? 'other' : d.cat; }
+    const key = r.emi ? 'CARD EMI' : label.toUpperCase();
+    tx.push({ id, date: r.date, desc: r.desc, amount: r.amount, balance: null, src, onCard: true, label, note, card: I.last4, key, cat: settings.rules[key] || cat });
+    have.add(id); added++; months.add(r.date.slice(0, 7));
+  }
+  for (const e of st.emis) {
+    const pid = `emi-${I.last4}-${e.start}`;
+    const p = settings.plans.find(x => x.id === pid);
+    const plan = { id: pid, prov: 'Card EMI (Emirates NBD)', name: `${e.kind || 'Instalment plan'} on card ••${I.last4}${e.original ? ` (${fmt0(e.original)})` : ''}`, amt: e.amt, n: e.n || 1, paid: e.k || 0, first: e.start, freq: '1m', fee: 0, viaCard: I.last4, remaining: e.remaining };
+    if (!p) settings.plans.push(plan); else if (newer) Object.assign(p, { paid: Math.max(p.paid, plan.paid), amt: plan.amt, remaining: plan.remaining });
+  }
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+  settings.imports = settings.imports.filter(i => !(i.src === src && i.from === I.from && i.to === I.to));
+  settings.imports.unshift({ src, from: I.from, to: I.to, n: st.rows.length, at: iso(new Date()) });
+  persist();
+  const ck = I.check, okAll = ck && ck.purchases && ck.credits && ck.charges && ck.total;
+  box.className = 'alert ' + (okAll ? 'ok' : 'warn');
+  box.innerHTML = `<b>${esc(file.name)}</b>${esc(c.name)}, ${nice(I.from)} – ${nice(I.to)}: ${st.rows.length} lines read, ${added} new. Statement balance AED ${fmt(I.totalDue)}, minimum AED ${fmt(I.minDue)} due ${I.due ? nice(I.due) : '–'}.`
+    + (okAll ? '<br>Every total on the statement matches the transactions.' : '<br><span class="neg">Some totals didn\'t match the transactions – please compare with the PDF.</span>');
+  if (months.size) { const m = [...months].sort().pop(); ovMonth = m; txMonth = m; }
+  renderAll();
+}
+const hashId = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 't' + (h >>> 0).toString(36); };
+
+/* ---------- import ---------- */
+let pending = null;
+async function importFile(file, password) {
+  const log = $('importLog');
+  const box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
+  let pages;
+  try { pages = await pdfLines(new Uint8Array(await file.arrayBuffer()), password); }
+  catch (e) {
+    if (e && e.name === 'PasswordException') { box.remove(); pending = file; $('pwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved).`; $('pwBox').classList.remove('hide'); $('pw').value = ''; $('pw').focus(); return; }
+    box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't open this PDF. Is it a statement downloaded from online banking?`; return;
+  }
+  const cs = parseEnbdCard(pages);
+  if (cs) { if (!cs.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this card statement.`; return; } return importCard(cs, file, box); }
+  const st = parseEnbdAccount(pages);
+  if (!st) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This statement layout isn't supported yet. Send one to Claude in chat and the app can learn it.`; return; }
+  if (!st.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this statement.`; return; }
+  const src = `${st.bank} ${st.type} ••${st.account}`;
+  const have = new Set(tx.map(t => t.id)); let added = 0; const months = new Set();
+  for (const r of st.rows) {
+    const id = hashId([src, r.date, r.amount, r.balance, r.desc].join('|'));
+    if (have.has(id)) continue;
+    const d = describe(r.desc, r.amount);
+    const rule = settings.rules[d.key];
+    tx.push({ id, date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, src, label: d.label, note: d.note, card: d.card, key: d.key, cat: rule || d.cat });
+    have.add(id); added++; months.add(r.date.slice(0, 7));
+    if (d.card && !settings.cards.some(c => c.last4 === d.card)) settings.cards.push({ id: 'c' + d.card, last4: d.card, name: `Emirates NBD card ••${d.card}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false });
+  }
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+  settings.imports = settings.imports.filter(i => !(i.src === src && i.from === st.from && i.to === st.to));
+  settings.imports.unshift({ src, from: st.from, to: st.to, n: st.rows.length, at: iso(new Date()) });
+  persist();
+  const check = st.bad ? `<br><span class="neg">${st.bad} balance step${st.bad > 1 ? 's' : ''} didn't add up – please check those rows.</span>` : '<br>Running balance checks out on every row.';
+  box.className = 'alert ok'; box.innerHTML = `<b>${esc(file.name)}</b>${esc(src)}, ${st.from ? nice(st.from) + ' – ' + nice(st.to) : ''}: ${st.rows.length} transactions read, ${added} new${added < st.rows.length ? ` (${st.rows.length - added} already saved)` : ''}.${check}`;
+  if (months.size) { const m = [...months].sort().pop(); ovMonth = m; txMonth = m; }
+  renderAll();
+}
+$('pwGo').addEventListener('click', () => { const f = pending; pending = null; $('pwBox').classList.add('hide'); if (f) importFile(f, $('pw').value); });
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwGo').click(); });
+const drop = $('drop');
+drop.addEventListener('click', () => $('pick').click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pick').click(); } });
+$('pick').addEventListener('change', async e => { for (const f of [...e.target.files]) await importFile(f); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', async e => { for (const f of [...e.dataTransfer.files].filter(f => /pdf$/i.test(f.name))) await importFile(f); });
+
+/* ---------- helpers ---------- */
+const months = () => [...new Set(tx.map(t => t.date.slice(0, 7)))].sort().reverse();
+let ovMonth = '', txMonth = '';
+function sumBy(list) { const o = {}; for (const t of list) o[t.cat] = (o[t.cat] || 0) + t.amount; return o; }
+function planDates(p) {
+  const out = [], d0 = pd(p.first);
+  for (let i = 0; i < p.n; i++) { const d = new Date(d0); if (p.freq === '2w') d.setDate(d.getDate() + 14 * i); else { d.setMonth(d.getMonth() + i); if (d.getDate() !== d0.getDate()) d.setDate(0); } out.push(iso(d)); }
+  return out;
+}
+const planLeft = p => Math.max(0, p.n - p.paid);
+const planNext = p => p.paid < p.n ? planDates(p)[p.paid] : '';
+const minPay = b => b > 0 ? Math.min(b, Math.max(b * 0.05, 100)) : 0;
+const planMonthly = p => planLeft(p) ? p.amt * (p.freq === '2w' ? 26 / 12 : 1) : 0;
+function cardStats(m) {
+  const list = tx.filter(t => t.onCard && (!m || t.date.slice(0, 7) === m));
+  const by = {}; for (const t of list) if (t.amount < 0) by[t.cat] = (by[t.cat] || 0) - t.amount;
+  return { list, by, spent: list.filter(t => t.amount < 0).reduce((a, t) => a - t.amount, 0) };
+}
+function paidSince(c) {
+  if (!c.info || !c.info.stmtDate) return 0;
+  return tx.filter(t => !t.onCard && t.card === c.last4 && t.cat === 'ccpay' && t.date > c.info.stmtDate).reduce((a, t) => a - t.amount, 0);
+}
+const liveOk = c => c.live && c.live.outstanding != null && (!c.info || !c.live.asOf || c.live.asOf > c.info.stmtDate);
+const nextStmt = c => { if (!c.info || !c.info.stmtDate) return ''; const d = pd(c.info.stmtDate); d.setMonth(d.getMonth() + 1); return iso(d); };
+function liveCalc(c) {
+  const I = c.info || {}, ps = paidSince(c), L = c.live;
+  const out = { ps, minLeft: Math.max(0, (I.minDue || 0) - ps), toAvoid: Math.max(0, (I.totalDue || 0) - ps) };
+  if (liveOk(c)) {
+    out.outstanding = L.outstanding; out.available = L.available;
+    if (I.current != null) out.newSpend = Math.round((L.outstanding - (I.current - ps)) * 100) / 100;
+    out.cardBal = Math.round((L.outstanding - emiLeft(c)) * 100) / 100;
+    out.expectedCharge = (I.charges || 0) || Math.round((out.cardBal * (c.rate || 3.25) / 100));
+    if (L.available != null) out.room = L.available - out.expectedCharge;
+  }
+  return out;
+}
+function refreshCards() {
+  for (const c of settings.cards) {
+    if (c.manualBal) continue;
+    if (liveOk(c)) c.balance = Math.max(0, Math.round((c.live.outstanding - emiLeft(c)) * 100) / 100);
+    else if (c.info) c.balance = Math.max(0, Math.round(((c.info.totalDue || 0) - (c.emiMonthly || 0) - paidSince(c)) * 100) / 100);
+  }
+}
+function monthStats(m) {
+  const list = tx.filter(t => t.date.slice(0, 7) === m && !t.onCard);
+  const by = sumBy(list);
+  const g = grp => Object.entries(by).filter(([c]) => (CAT[c] || CAT.other).group === grp).reduce((a, [, v]) => a + v, 0);
+  let opening = null, closing = null;
+  for (const src of new Set(list.filter(t => t.balance != null).map(t => t.src))) {
+    const rows = list.filter(t => t.src === src && t.balance != null);
+    if (!rows.length) continue;
+    const oldest = rows[rows.length - 1];
+    opening = (opening || 0) + Math.round((oldest.balance - oldest.amount) * 100) / 100;
+    closing = (closing || 0) + rows[0].balance;
+  }
+  const salary = list.filter(t => t.cat === 'salary').reduce((a, t) => a + t.amount, 0);
+  const out = -list.filter(t => t.amount < 0).reduce((a, t) => a + t.amount, 0);
+  return { list, by, income: g('in'), spend: -g('spend'), remit: -g('remit'), debt: -g('debt'), fees: -g('fees'), opening, closing, salary, out };
+}
+
+/* ---------- overview ---------- */
+function renderOverview() {
+  const ms = months();
+  $('ovEmpty').classList.toggle('hide', ms.length > 0); $('ovBody').classList.toggle('hide', !ms.length);
+  if (!ms.includes(ovMonth)) ovMonth = ms[0] || '';
+  $('ovMonth').innerHTML = ms.map(m => `<option value="${m}"${m === ovMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('') || '<option>No data yet</option>';
+  renderAlerts(); renderUpcoming();
+  if (document.activeElement !== $('usualSal')) $('usualSal').value = settings.salary ?? '';
+  if (!ms.length) return;
+  const s = monthStats(ovMonth);
+  const hasAcct = s.list.length > 0;
+  $('acctBlock').classList.toggle('hide', !hasAcct); $('acctBars').classList.toggle('hide', !hasAcct);
+  $('noAcct').classList.toggle('hide', hasAcct);
+  const net = s.income - s.out;
+  const usual = settings.salary || null;
+  const salNote = s.salary ? `Salary ${fmt(s.salary)}${usual && Math.abs(usual - s.salary) > 0.5 ? ` (${fmt(Math.abs(usual - s.salary))} ${s.salary < usual ? 'below' : 'above'} your usual ${fmt0(usual)})` : ''}${s.income - s.salary > 0 ? ` + ${fmt(s.income - s.salary)} other` : ''}` : '';
+  const k = [];
+  if (s.opening != null) k.push(['Balance at start', s.opening, '', 'From your statement, before this month\'s first transaction']);
+  k.push(['Money in', s.income, 'pos', salNote]);
+  k.push(['Money out', s.out, '', `Spent ${fmt0(s.spend)} · sent home ${fmt0(s.remit)} · cards & EMIs ${fmt0(s.debt)}${s.fees ? ' · fees ' + fmt0(s.fees) : ''}`]);
+  if (s.closing != null) k.push(['Balance now', s.closing, s.closing < 0 ? 'neg' : '', 'Matches the balance on your statement']);
+  else k.push(['Money in minus out', net, net < 0 ? 'neg' : 'pos', '']);
+  $('kpis').innerHTML = k.map(([l, v, c, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${c}">${fmt(v)} <small>AED</small></div>${n ? `<div class="sub" style="font-size:12px;margin-top:2px">${esc(n)}</div>` : ''}</div>`).join('');
+  const parts = [['remit', s.remit], ['ccpay', -(s.by.ccpay || 0)], ['bnpl', -(s.by.bnpl || 0)], ['loan', -(s.by.loan || 0)], ['charges', s.fees]]
+    .concat(Object.entries(s.by).filter(([c, v]) => (CAT[c] || CAT.other).group === 'spend' && v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]));
+  const avail = (s.opening || 0) + s.income;
+  const keep = s.closing != null ? Math.max(0, s.closing) : Math.max(0, net);
+  const total = Math.max(avail, parts.reduce((a, [, v]) => a + v, 0) + keep) || 1;
+  const segs = parts.filter(([, v]) => v > 0);
+  $('flow').innerHTML = segs.map(([c, v]) => `<div style="width:${(v / total * 100).toFixed(2)}%;background:${catColor(c)}" title="${esc(CAT[c].name)}: ${fmt(v)}"></div>`).join('') + (keep > 0 ? `<div style="width:${(keep / total * 100).toFixed(2)}%;background:var(--good)" title="Still in account: ${fmt(keep)}"></div>` : '');
+  $('flowLegend').innerHTML = segs.map(([c, v]) => `<span><i style="background:${catColor(c)}"></i>${esc(CAT[c].name)} ${fmt0(v)}</span>`).join('') + (keep > 0 ? `<span><i style="background:var(--good)"></i>Still in account ${fmt0(keep)}</span>` : '')
+    + `<span class="sub">Bar = ${s.opening != null ? `balance at start ${fmt0(s.opening)} + money in ${fmt0(s.income)} = AED ${fmt0(avail)}` : `money in AED ${fmt0(s.income)}`}</span>`
+    + (s.opening != null && net < 0 ? `<span class="sub" style="flex-basis:100%">This month AED ${fmt(-net)} more went out than came in, so it was taken from the balance you started with (${fmt(s.opening)} → ${fmt(s.closing)}).</span>` : '')
+    + (s.opening != null && net >= 0 ? `<span class="sub" style="flex-basis:100%">You kept AED ${fmt(net)} more than you started with (${fmt(s.opening)} → ${fmt(s.closing)}).</span>` : '');
+  renderCardPanel();
+  const spendCats = Object.entries(s.by).filter(([c, v]) => v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]);
+  const max = spendCats[0] ? spendCats[0][1] : 1;
+  $('catBars').innerHTML = spendCats.length ? spendCats.map(([c, v]) => `<div class="bar"><span>${esc(CAT[c].name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></b></span><span class="v">${fmt(v)}</span></div>`).join('') : '<p class="empty">No spending this month.</p>';
+}
+function renderCardPanel() {
+  const cs = cardStats(ovMonth), box = $('cardPanel');
+  if (!cs.list.length) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const cats = Object.entries(cs.by).sort((a, b) => b[1] - a[1]), max = cats[0] ? cats[0][1] : 1;
+  const food = (cs.by.food || 0) + (cs.by.groceries || 0), bn = cs.by.bnpl || 0, intr = cs.by.charges || 0;
+  const days = new Set(cs.list.filter(t => t.cat === 'food').map(t => t.date)).size;
+  box.innerHTML = `<h2>Spent on your credit card in ${monthLabel(ovMonth)}</h2>
+    <p class="sub">Card purchases by transaction date (these are paid later from your account, so they're not counted twice above). Total AED ${fmt(cs.spent)}.</p>
+    <div class="bars">${cats.map(([c, v]) => `<div class="bar"><span>${esc(CAT[c].name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></b></span><span class="v">${fmt(v)}</span></div>`).join('')}</div>
+    ${food ? `<p class="sub" style="margin-top:10px">Food & groceries: AED ${fmt(food)} over ${days} day${days === 1 ? '' : 's'} with food purchases.${bn ? ` Tabby/Tamara paid with this card: AED ${fmt(bn)} – those "interest-free" instalments now sit on a card charging interest.` : ''}${intr ? ` Interest charged: AED ${fmt(intr)}.` : ''}</p>` : ''}`;
+}
+function renderAlerts() {
+  const out = [], m = ovMonth, s = m ? monthStats(m) : null, t0 = today();
+  if (tx.length && (!settings.lastBackup || (t0 - pd(settings.lastBackup)) / 864e5 > 30)) out.push(['warn', settings.lastBackup ? 'Time for a backup' : 'No backup yet', 'Your data is only on this iPhone. Save a backup to Files from the Add tab.']);
+  if (s && s.fees > 0) out.push(['', 'Bank charges this month', `You paid AED ${fmt(s.fees)} in fees or interest. See Cards & charges for what each one is.`]);
+  if (s && s.income > 0 && s.remit / s.income > 0.35) out.push(['warn', `${Math.round(s.remit / s.income * 100)}% of your income was sent home`, 'That leaves little for card payments. Try sending after your card minimums are paid, or a fixed amount each month.']);
+  if (s && s.income > 0 && s.out > s.income) out.push(['warn', 'Spending more than you earn', `AED ${fmt(s.out - s.income)} more went out than came in this month${s.opening != null ? `, taken from your starting balance of ${fmt(s.opening)}` : ''}. If this repeats, the balance runs out.`]);
+  for (const c of settings.cards) {
+    if (!c.due || !(c.balance > 0)) continue;
+    const days = Math.round((pd(c.due) - t0) / 864e5);
+    const ps = paidSince(c);
+    if (days >= 0 && days <= 7 && c.minDue && ps >= c.minDue) out.push(['ok', `${c.name}: minimum already paid`, `You've paid AED ${fmt(ps)} since the statement, more than the AED ${fmt(c.minDue)} minimum due ${nice(c.due)}. No late fee. Interest still applies to the rest.`]);
+    else if (days >= 0 && days <= 7) out.push(['warn', `${c.name}: due in ${days} day${days === 1 ? '' : 's'}`, `Pay at least AED ${fmt(Math.max(0, (c.minDue || minPay(c.balance)) - ps))} more by ${nice(c.due)} to avoid the AED 241.50 late fee. Paying the full statement balance avoids interest.`]);
+    if (days < 0 && days > -30) out.push(['', `${c.name}: due date passed`, 'If the minimum wasn\'t paid, expect a AED 241.50 late fee and interest. Update the card details after your next statement.']);
+    const lk = liveCalc(c);
+    if (lk.room != null && lk.room < 0) out.push(['', `${c.name}: likely to go over the limit on ${nice(nextStmt(c))}`, `Only AED ${fmt(lk.available)} available, and about AED ${fmt0(lk.expectedCharge)} interest is added at the next statement. Pay at least AED ${fmt0(Math.ceil((lk.expectedCharge - lk.available) / 50) * 50 + 100)} before then and avoid using the card, or a AED 292.95 over-limit fee may be added.`]);
+    else if (c.info && c.info.limit && c.info.current > c.info.limit && !liveOk(c)) out.push(['', `${c.name} was over its limit`, `Balance AED ${fmt(c.info.current)} (including AED ${fmt(c.info.current - c.info.totalDue)} instalment plan) on a AED ${fmt0(c.info.limit)} limit – available credit was AED ${fmt(c.info.available)}. Going over the limit costs AED 292.95 a month.`]);
+    else if (c.limit && c.balance > c.limit) out.push(['', `${c.name} is over its limit`, 'Emirates NBD charges AED 292.95 each month you are over the limit.']);
+  }
+  for (const p of settings.plans) { const nx = planNext(p); if (nx && !p.viaCard && pd(nx) < t0) out.push(['', `${p.prov}: ${p.name} looks overdue`, `The instalment due ${nice(nx)} isn't marked as paid. If you've paid it, tap "Mark next paid" on the Plans tab.`]); }
+  $('alerts').innerHTML = out.map(([k, h, b]) => `<div class="alert ${k}"><b>${esc(h)}</b>${esc(b)}</div>`).join('');
+}
+function upcomingList(days) {
+  const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days);
+  const out = []; refreshCards();
+  for (const c of settings.cards) if (c.due && c.balance > 0) { const d = pd(c.due); if (d >= t0 && d <= end) out.push({ date: c.due, what: `${c.name} – minimum (full: ${fmt(c.stmt || c.balance)})`, amt: c.minDue || minPay(c.balance) }); }
+  for (const c of settings.cards) if (c.due && c.balance > 0) { const ps = paidSince(c); if (ps > 0) out.push({ date: c.due, what: `already paid since statement`, amt: -Math.min(ps, c.minDue || ps), paid: true }); }
+  for (const p of settings.plans) planDates(p).forEach((ds, i) => { if (i < p.paid) return; const d = pd(ds); if (d <= end) out.push({ date: ds, what: `${p.prov} – ${p.name} (${i + 1}/${p.n})${p.viaCard ? ' – added to your card bill' : ''}`, amt: p.amt, late: !p.viaCard && d < t0, info: !!p.viaCard }); });
+  return out.sort((a, b) => a.date.localeCompare(b.date) || (a.paid ? 1 : 0) - (b.paid ? 1 : 0));
+}
+function renderUpcoming() {
+  const u = upcomingList(45);
+  $('upcoming').innerHTML = u.length ? u.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span><span style="flex:1${x.info || x.paid ? ';color:var(--mute)' : ''}">${esc(x.what)}</span><span class="a ${x.paid ? 'pos' : ''}">${x.info ? '(' + fmt(x.amt) + ')' : fmt(x.amt)}</span></div>`).join('') + `<div class="item"><b>Still to pay</b><span class="a">${fmt(Math.max(0, u.filter(x => !x.info).reduce((a, x) => a + x.amt, 0)))}</span></div>`
+    : '<p class="empty">Nothing due. Add your cards and Tabby/Tamara plans to see due dates here.</p>';
+}
+
+/* ---------- transactions ---------- */
+let txCat = '', txQ = '';
+const catOptions = sel => CATS.map(([id, name]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('');
+function renderTx() {
+  const ms = months();
+  if (!ms.includes(txMonth) && txMonth !== 'all') txMonth = ms[0] || 'all';
+  $('txMonth').innerHTML = `<option value="all">All months</option>` + ms.map(m => `<option value="${m}"${m === txMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('');
+  $('txCat').innerHTML = `<option value="">All categories</option>` + catOptions(txCat);
+  const q = txQ.toUpperCase();
+  const list = tx.filter(t => (txMonth === 'all' || t.date.startsWith(txMonth)) && (!txCat || t.cat === txCat) && (!q || (t.desc + ' ' + t.label + ' ' + t.note).toUpperCase().includes(q)));
+  const inn = list.filter(t => t.amount > 0).reduce((a, t) => a + t.amount, 0), out = list.filter(t => t.amount < 0).reduce((a, t) => a - t.amount, 0);
+  $('txInfo').textContent = `${list.length} transactions · in AED ${fmt(inn)} · out AED ${fmt(out)}. Change a category and every transaction from the same place follows.`;
+  $('txBody').innerHTML = list.length ? list.map(t => `<tr>
+    <td style="white-space:nowrap">${nice(t.date)}</td>
+    <td><b>${esc(t.label)}</b>${t.onCard ? ' <span class="pill p">Card</span>' : ''}${t.note ? ` <span class="pill">${esc(t.note)}</span>` : ''}<span class="raw">${esc(t.desc)}</span></td>
+    <td><select data-id="${esc(t.id)}" aria-label="Category">${catOptions(t.cat)}</select></td>
+    <td class="num ${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : ''}${fmt(t.amount)}</td>
+    <td>${t.src === 'Manual' ? `<button class="ghost small" data-del="${esc(t.id)}">Delete</button>` : ''}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No transactions match.</td></tr>';
+}
+$('txBody').addEventListener('change', e => {
+  const sel = e.target.closest('select[data-id]'); if (!sel) return;
+  const t = tx.find(x => x.id === sel.dataset.id); if (!t) return;
+  settings.rules[t.key] = sel.value;
+  for (const x of tx) if (x.key === t.key && (x.amount > 0) === (t.amount > 0)) x.cat = sel.value;
+  persist(); renderAll();
+});
+$('txBody').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; tx = tx.filter(x => x.id !== b.dataset.del); persist(); renderAll(); });
+$('txMonth').addEventListener('change', e => { txMonth = e.target.value; renderTx(); });
+$('txCat').addEventListener('change', e => { txCat = e.target.value; renderTx(); });
+$('txSearch').addEventListener('input', e => { txQ = e.target.value; renderTx(); });
+$('mCat').innerHTML = catOptions('food');
+$('mDate').value = iso(new Date());
+$('mAdd').addEventListener('click', () => {
+  const amt = parseFloat($('mAmt').value), desc = $('mDesc').value.trim(), date = $('mDate').value;
+  if (!(amt > 0) || !desc || !date) return;
+  const amount = $('mIn').checked ? amt : -amt;
+  tx.push({ id: 'm' + Date.now().toString(36), date, desc, amount, balance: null, src: 'Manual', label: desc, note: '', card: '', key: desc.toUpperCase(), cat: $('mCat').value });
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+  persist(); $('mAmt').value = ''; $('mDesc').value = ''; renderAll();
+});
+
+/* ---------- cards ---------- */
+const FEES = [
+  ['Interest', 'Up to 3.49% a month (41.88% a year) on any balance you don\'t clear by the due date, charged from the transaction date. Rate can rise by 0.5% a month if you\'re late twice in six months.'],
+  ['Late payment fee', 'AED 241.50 each month the minimum payment isn\'t received by the due date.'],
+  ['Minimum payment', '5% of the balance or AED 100, whichever is higher. Paying only this keeps interest running on the rest.'],
+  ['Over-limit fee', 'AED 292.95 in any billing cycle where your balance goes over the limit.'],
+  ['Cash advance', '3.15% or AED 103.95 (whichever is higher), plus interest from day one. Avoid using the card at ATMs.'],
+  ['Foreign currency', '1.99% on purchases in other currencies, or in AED with a foreign shop online.'],
+  ['Credit Shield (insurance)', 'About 0.99–1.04% of your outstanding balance every month if enrolled. Easy to miss – check your statement.'],
+  ['Instalment plans', 'Interest-bearing plans up to 3.46% a month (reducing). 0% plans: AED 51.45 processing fee. Closing a plan early: 1.05% of what\'s left.'],
+  ['Due date', '25 days after the statement date. Pay the full statement balance by then and you pay no interest.'],
+];
+function liveHtml(c) {
+  const k = liveCalc(c), L = liveOk(c) ? c.live : {};
+  return `<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px">
+    <h3>Right now (from your Emirates NBD app)</h3>
+    <div class="form" style="margin-bottom:8px">
+      <div><label>Outstanding balance</label><input data-live="outstanding" type="number" inputmode="decimal" step="0.01" value="${L.outstanding ?? ''}" placeholder="e.g. 14882.99"></div>
+      <div><label>Available limit</label><input data-live="available" type="number" inputmode="decimal" step="0.01" value="${L.available ?? ''}" placeholder="e.g. 117.01"></div>
+      ${L.asOf ? `<p class="sub" style="align-self:center;margin:0">Updated ${nice(L.asOf)}</p>` : ''}
+    </div>
+    <div class="facts">
+      <div><div class="l">Payments since statement</div><div class="n pos">${fmt(k.ps)}</div></div>
+      <div><div class="l">Minimum payment due</div><div class="n ${k.minLeft > 0 ? 'neg' : 'pos'}">${fmt(k.minLeft)}</div></div>
+      <div><div class="l">Balance to avoid charges</div><div class="n">${fmt(k.toAvoid)}</div></div>
+      <div><div class="l">Payment due date</div><div class="n">${c.info.due ? nice(c.info.due) : '–'}</div></div>
+      ${k.outstanding != null ? `<div><div class="l">Outstanding now</div><div class="n">${fmt(k.outstanding)}</div></div>
+      <div><div class="l">Available</div><div class="n ${k.available < 500 ? 'neg' : ''}">${fmt(k.available)}</div></div>
+      ${k.newSpend != null ? `<div><div class="l">New spending since statement</div><div class="n">${fmt(k.newSpend)}</div></div>` : ''}
+      <div><div class="l">Card balance excl. instalment plan</div><div class="n">${fmt(k.cardBal)}</div></div>` : ''}
+    </div>
+    ${k.room != null && k.room < 0 ? `<div class="alert" style="margin:4px 0 0"><b>Likely over the limit on ${nice(nextStmt(c))}</b>About AED ${fmt0(k.expectedCharge)} interest will be added at the next statement, but only AED ${fmt(k.available)} of your limit is left. Pay at least AED ${fmt0(Math.ceil((k.expectedCharge - k.available) / 50) * 50 + 100)} before ${nice(nextStmt(c))} and avoid using the card, or a AED 292.95 over-limit fee may be added.</div>` : ''}
+  </div>`;
+}
+function cardInfoHtml(c) {
+  const I = c.info, ps = paidSince(c);
+  const over = I.limit && I.current > I.limit;
+  return `<div class="facts" style="margin-top:0">
+    <div><div class="l">Statement ${nice(I.stmtDate)}</div><div class="n">${fmt(I.totalDue)}</div></div>
+    <div><div class="l">Minimum due ${I.due ? nice(I.due) : ''}</div><div class="n">${fmt(I.minDue)}</div></div>
+    <div><div class="l">Paid since statement</div><div class="n ${ps >= I.minDue ? 'pos' : ''}">${fmt(ps)}</div></div>
+    <div><div class="l">Interest charged</div><div class="n neg">${fmt(I.charges)}</div></div>
+    <div><div class="l">Total owed on statement incl. EMI</div><div class="n">${fmt(I.current)}</div></div>
+    <div><div class="l">Limit / available on statement</div><div class="n ${over || I.available <= 0 ? 'neg' : ''}">${fmt0(I.limit)} / ${fmt0(I.available)}</div></div>
+  </div>
+  ${liveHtml(c)}
+  <p class="sub">Minimum due = 5% of the AED ${fmt(I.totalDue - (c.emiMonthly || 0))} card balance + the AED ${fmt(c.emiMonthly || 0)} instalment. ${ps >= I.minDue ? 'Minimum covered for this statement.' : `Pay AED ${fmt(Math.max(0, I.minDue - ps))} more by ${nice(I.due)} to avoid the late fee.`} Paying AED ${fmt(Math.max(0, I.totalDue - ps))} more by ${nice(I.due)} would stop new interest.</p>`;
+}
+const emiLeft = c => settings.plans.filter(p => p.viaCard === c.last4 && planLeft(p)).reduce((a, p) => a + (p.remaining ?? planLeft(p) * p.amt), 0);
+function cardCalc(c) {
+  const bal = c.balance || 0, r = (c.rate || 3.49) / 100;
+  const interest = bal * r, shield = c.shield ? bal * 0.0104 : 0;
+  let b = bal, mths = 0, paid = 0;
+  while (b > 0.5 && mths < 600) { b += b * r; const p = minPay(b); b -= p; paid += p; mths++; }
+  return { interest, shield, minOnlyMonths: mths, minOnlyInterest: Math.max(0, paid - bal), util: c.limit ? (bal + emiLeft(c)) / c.limit : null };
+}
+function renderCards() {
+  $('cardList').innerHTML = settings.cards.length ? settings.cards.map(c => {
+    const k = cardCalc(c), paidThis = tx.filter(t => !t.onCard && t.card === c.last4 && t.cat === 'ccpay').reduce((a, t) => a - t.amount, 0);
+    return `<div class="card" data-card="${esc(c.id)}">
+      <div class="cardhead"><div><h3>${esc(c.name)}</h3><span class="sub">Paid from your account so far: AED ${fmt(paidThis)}</span></div><button class="ghost small" data-delcard="${esc(c.id)}">Remove</button></div>
+      ${c.info ? cardInfoHtml(c) : ''}
+      <div class="form">
+        <div><label>Card name</label><input data-f="name" value="${esc(c.name)}"></div>
+        <div><label>Credit limit</label><input data-f="limit" type="number" inputmode="decimal" step="0.01" value="${c.limit ?? ''}"></div>
+        <div><label>Card balance now${c.manualBal ? '' : liveOk(c) ? ' (from ENBD app, excl. EMI)' : c.info ? ' (estimated)' : ''}</label><input data-f="balance" type="number" inputmode="decimal" step="0.01" value="${c.balance ?? ''}"></div>
+        <div><label>Last statement balance</label><input data-f="stmt" type="number" inputmode="decimal" step="0.01" value="${c.stmt ?? ''}"></div>
+        <div><label>Minimum due</label><input data-f="minDue" type="number" inputmode="decimal" step="0.01" value="${c.minDue ?? ''}"></div>
+        <div><label>Payment due date</label><input data-f="due" type="date" value="${esc(c.due || '')}"></div>
+        <div><label>Interest % per month</label><input data-f="rate" type="number" inputmode="decimal" step="0.01" value="${c.rate ?? 3.49}"></div>
+        <div><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input data-f="shield" type="checkbox"${c.shield ? ' checked' : ''}> Credit Shield on</label></div>
+      </div>
+      ${c.balance > 0 ? `<div class="facts">
+        <div><div class="l">Interest if not cleared</div><div class="n neg">${fmt(k.interest)}/mo</div></div>
+        ${c.shield ? `<div><div class="l">Credit Shield cost</div><div class="n neg">${fmt(k.shield)}/mo</div></div>` : ''}
+        <div><div class="l">Limit used${emiLeft(c) ? ' (incl. EMI)' : ''}</div><div class="n ${k.util > 0.3 ? 'neg' : ''}">${k.util == null ? '–' : Math.round(k.util * 100) + '%'}</div></div>
+        <div><div class="l">Minimum payments only</div><div class="n">${k.minOnlyMonths >= 600 ? '50+ years' : Math.floor(k.minOnlyMonths / 12) + 'y ' + (k.minOnlyMonths % 12) + 'm'}</div></div>
+        <div><div class="l">Interest that way</div><div class="n neg">${fmt0(k.minOnlyInterest)}</div></div>
+      </div>${k.util > 0.3 ? '<p class="sub">Using more than 30% of your limit can lower your Al Etihad Credit Bureau score.</p>' : ''}` : '<p class="sub" style="margin-top:10px">Fill in the balance from your latest card statement or the ENBD app to see interest, payoff time and due-date reminders.</p>'}
+    </div>`;
+  }).join('') : '<div class="card"><p class="empty">No cards yet. Cards you pay from your account appear here automatically, or add one.</p></div>';
+  refreshCards();
+  const charges = tx.filter(t => t.cat === 'charges');
+  $('chargeList').innerHTML = charges.length ? charges.map(t => `<div class="item"><span class="when">${nice(t.date)}</span><span style="flex:1">${esc(t.label)}<span class="raw">${esc(explainCharge(t.desc))}</span></span><span class="a neg">${fmt(-t.amount)}</span></div>`).join('')
+    : '<p class="empty">No fees, interest or penalties found in your statements yet.</p>';
+  $('feeList').innerHTML = FEES.map(([h, b]) => `<div class="item" style="display:block"><b>${esc(h)}</b><div class="sub">${esc(b)}</div></div>`).join('');
+  const a = [];
+  for (const c of settings.cards) if (c.balance > 0 && c.stmt > 0 && c.minDue > 0) a.push(['warn', `${c.name}: paying only the minimum costs about AED ${fmt(cardCalc(c).interest)} a month in interest`, 'Interest-free days only apply when the full statement balance is paid by the due date.']);
+  $('cardAlerts').innerHTML = a.map(([k, h, b]) => `<div class="alert ${k}"><b>${esc(h)}</b>${esc(b)}</div>`).join('');
+}
+function explainCharge(d) {
+  const D = d.toUpperCase();
+  if (/LATE/.test(D)) return 'Late payment fee – the minimum wasn\'t paid by the due date.';
+  if (/OVER ?LIMIT/.test(D)) return 'Over-limit fee – balance went above the credit limit.';
+  if (/FINANCE|INTEREST/.test(D)) return 'Interest – charged because the full statement balance wasn\'t paid by the due date.';
+  if (/SHIELD|INSURANCE/.test(D)) return 'Credit Shield insurance premium – ask the bank to cancel it if you don\'t need it.';
+  if (/ANNUAL/.test(D)) return 'Annual card fee – ask for a waiver or a no-fee card.';
+  if (/CASH/.test(D)) return 'Cash advance fee.';
+  if (/MAINTENANCE|MINIMUM BALANCE/.test(D)) return 'Account maintenance fee – usually waived when salary is credited.';
+  return 'Bank fee.';
+}
+$('cardList').addEventListener('change', e => {
+  const lv = e.target.closest('[data-live]'), lbox = e.target.closest('[data-card]');
+  if (lv && lbox) {
+    const c = settings.cards.find(x => x.id === lbox.dataset.card); if (!c) return;
+    c.live = Object.assign({}, c.live || {}); c.live[lv.dataset.live] = lv.value === '' ? null : parseFloat(lv.value); c.live.asOf = iso(new Date());
+    c.manualBal = false; persist(); setTimeout(renderAll, 0); return;
+  }
+  const inp = e.target.closest('[data-f]'), box = e.target.closest('[data-card]'); if (!inp || !box) return;
+  const c = settings.cards.find(x => x.id === box.dataset.card); if (!c) return;
+  const f = inp.dataset.f;
+  c[f] = f === 'shield' ? inp.checked : (inp.type === 'number' ? (inp.value === '' ? null : parseFloat(inp.value)) : inp.value);
+  if (f === 'balance') c.manualBal = inp.value !== '';
+  persist();
+  setTimeout(() => {
+    const ae = document.activeElement, f2 = ae && ae.dataset ? ae.dataset.f : null, box2 = ae && ae.closest ? ae.closest('[data-card]') : null, cid = box2 ? box2.dataset.card : null;
+    renderAll();
+    if (f2 && cid) { const el = document.querySelector(`[data-card="${CSS.escape(cid)}"] [data-f="${f2}"]`); if (el) el.focus(); }
+  }, 0);
+});
+$('cardList').addEventListener('click', e => { const b = e.target.closest('[data-delcard]'); if (!b) return; settings.cards = settings.cards.filter(c => c.id !== b.dataset.delcard); persist(); renderAll(); });
+$('addCard').addEventListener('click', () => { settings.cards.push({ id: 'c' + Date.now().toString(36), last4: '', name: 'Credit card', limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false }); persist(); renderAll(); });
+
+/* ---------- plans ---------- */
+let editPlan = null;
+function renderPlans() {
+  const active = settings.plans.filter(p => planLeft(p));
+  const owed = active.reduce((a, p) => a + planLeft(p) * p.amt, 0), monthly = active.reduce((a, p) => a + planMonthly(p), 0);
+  const fees = settings.plans.reduce((a, p) => a + (p.fee || 0) * p.n, 0);
+  $('planKpis').innerHTML = [['Active plans', active.length, false], ['Still to pay', owed, true], ['About per month', monthly, true], ['Fees & interest in plans', fees, true]]
+    .map(([l, v, money]) => `<div class="kpi"><div class="l">${l}</div><div class="n">${money ? fmt0(v) + ' <small>AED</small>' : v}</div></div>`).join('');
+  $('planList').innerHTML = settings.plans.length ? settings.plans.map(p => {
+    const nx = planNext(p), left = planLeft(p), late = nx && !p.viaCard && pd(nx) < today();
+    return `<div class="card"><div class="cardhead"><div><span class="pill${p.prov === 'Tabby' || p.prov === 'Tamara' ? ' p' : ''}">${esc(p.prov)}</span><h3 style="margin-top:6px">${esc(p.name)}</h3></div><span class="big" style="font-size:20px">${fmt(p.amt)}</span></div>
+      <div class="prog"><b style="width:${(p.paid / p.n * 100).toFixed(1)}%"></b></div>
+      <p class="sub">${p.paid} of ${p.n} ${p.viaCard ? 'billed' : 'paid'} · AED ${fmt(left * p.amt)} still to pay${p.remaining ? ` (principal left AED ${fmt(p.remaining)})` : ''}${p.fee ? ` · includes AED ${fmt(p.fee)} fee each` : ''}${p.viaCard ? ' · added to your card bill each month' : ''}</p>
+      <p>${left ? `Next: <b class="${late ? 'neg' : ''}">${late ? 'overdue since ' : ''}${nice(nx)}</b> · ends ${nice(planDates(p)[p.n - 1])}` : '<b class="pos">Fully paid</b>'}</p>
+      <div class="row">${left && !p.viaCard ? `<button class="small" data-pay="${esc(p.id)}">Mark next paid</button>` : ''}<button class="ghost small" data-unpay="${esc(p.id)}"${p.paid ? '' : ' disabled'}>Undo</button><button class="ghost small" data-edit="${esc(p.id)}">Edit</button><button class="ghost small" data-delp="${esc(p.id)}">Delete</button></div></div>`;
+  }).join('') : '<div class="card"><p class="empty">No plans yet. Add each Tabby, Tamara or card instalment plan once below; the app tracks what\'s left and when it\'s due.</p></div>';
+}
+$('planList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.pay || b.dataset.unpay || b.dataset.edit || b.dataset.delp; const p = settings.plans.find(x => x.id === id); if (!p) return;
+  if (b.dataset.pay) p.paid = Math.min(p.n, p.paid + 1);
+  else if (b.dataset.unpay) p.paid = Math.max(0, p.paid - 1);
+  else if (b.dataset.delp) settings.plans = settings.plans.filter(x => x !== p);
+  else { editPlan = p.id; $('pProv').value = p.prov; $('pName').value = p.name; $('pAmt').value = p.amt; $('pN').value = p.n; $('pPaid').value = p.paid; $('pFirst').value = p.first; $('pFreq').value = p.freq; $('pFee').value = p.fee || 0; $('planFormBox').open = true; $('planFormTitle').textContent = 'Edit plan'; $('pCancel').classList.remove('hide'); $('pName').focus(); return; }
+  persist(); renderAll();
+});
+function resetPlanForm() { editPlan = null; $('planFormTitle').textContent = 'Add an EMI, Tabby or Tamara plan'; $('pCancel').classList.add('hide'); $('pName').value = ''; $('pAmt').value = ''; $('pN').value = 4; $('pPaid').value = 1; $('pFirst').value = iso(new Date()); $('pFee').value = 0; }
+$('pCancel').addEventListener('click', resetPlanForm);
+$('pSave').addEventListener('click', () => {
+  const amt = parseFloat($('pAmt').value), n = parseInt($('pN').value, 10), paid = Math.min(n, Math.max(0, parseInt($('pPaid').value, 10) || 0));
+  const name = $('pName').value.trim() || 'Purchase', first = $('pFirst').value;
+  if (!(amt > 0) || !(n > 0) || !first) return;
+  const p = { id: editPlan || 'p' + Date.now().toString(36), prov: $('pProv').value, name, amt, n, paid, first, freq: $('pFreq').value, fee: parseFloat($('pFee').value) || 0 };
+  if (editPlan) settings.plans = settings.plans.map(x => x.id === editPlan ? Object.assign({}, x, p) : x); else settings.plans.push(p);
+  persist(); resetPlanForm(); renderAll();
+});
+
+/* ---------- payoff ---------- */
+const acctMonths = () => [...new Set(tx.filter(t => !t.onCard).map(t => t.date.slice(0, 7)))].sort().reverse();
+function avgMonth() {
+  const ms = acctMonths().slice(0, 3); if (!ms.length) return null;
+  const st = ms.map(monthStats);
+  const avg = k => st.reduce((a, s) => a + s[k], 0) / st.length;
+  return { income: avg('income'), spend: avg('spend'), remit: avg('remit'), fees: avg('fees'), n: ms.length };
+}
+function simulate(cards, budget, method, minOnly) {
+  const bs = cards.map(c => ({ name: c.name, b: c.balance, r: (c.rate || 3.49) / 100 }));
+  const rows = []; let interest = 0, m = 0;
+  while (bs.some(x => x.b > 0.5) && m < 360) {
+    m++;
+    for (const x of bs) if (x.b > 0) { const i = x.b * x.r; x.b += i; interest += i; }
+    let pot = minOnly ? Infinity : budget;
+    const pays = bs.map(x => { const p = Math.min(x.b, minPay(x.b), pot); pot -= p; return p; });
+    if (!minOnly && pot > 0) {
+      const order = bs.map((x, i) => i).filter(i => bs[i].b - pays[i] > 0).sort((a, b) => method === 'snowball' ? (bs[a].b - bs[b].b) : (bs[b].r - bs[a].r || bs[a].b - bs[b].b));
+      for (const i of order) { const extra = Math.min(pot, bs[i].b - pays[i]); pays[i] += extra; pot -= extra; if (pot <= 0) break; }
+    }
+    bs.forEach((x, i) => { x.b = Math.max(0, x.b - pays[i]); });
+    rows.push({ m, pays, bals: bs.map(x => x.b) });
+  }
+  return { months: m, interest, rows, done: !bs.some(x => x.b > 0.5) };
+}
+function renderPayoff() {
+  refreshCards();
+  const cards = settings.cards.filter(c => c.balance > 0);
+  const a = avgMonth(), instal = settings.plans.reduce((s, p) => s + planMonthly(p), 0);
+  const mins = cards.reduce((s, c) => s + minPay(c.balance), 0);
+  const cardSpend = settings.cards.reduce((s, c) => s + (c.info ? Math.max(0, (c.info.purchases || 0) - (c.emiMonthly || 0)) : 0), 0);
+  let raw = null, suggested = null;
+  if (a) { raw = a.income - a.spend - a.remit - a.fees - instal - cardSpend; suggested = Math.max(0, Math.floor(raw / 50) * 50); }
+  if (settings.budget == null && suggested != null) $('poBudget').placeholder = String(Math.max(suggested, Math.ceil(mins)));
+  if (document.activeElement !== $('poBudget')) $('poBudget').value = settings.budget ?? '';
+  $('poMethod').value = settings.method || 'avalanche';
+  const budget = settings.budget ?? Math.max(suggested || 0, Math.ceil(mins));
+  $('poHint').innerHTML = a ? `A month based on your statements: money in ${fmt0(a.income)} − account spending ${fmt0(a.spend)} − sent home ${fmt0(a.remit)}${cardSpend ? ` − new card spending ${fmt0(cardSpend)}` : ''}${instal ? ` − instalments ${fmt0(instal)}` : ''} = <b class="${raw < 0 ? 'neg' : ''}">AED ${fmt0(raw)}</b> left for paying down card balances. Minimum on the card balance now: AED ${fmt0(mins)}.`
+    + (raw < mins ? ` <b>Right now there isn't enough left to pay down the card, so the balance stays or grows.</b> To make progress you'd need about AED ${fmt0(Math.max(mins, 500) - raw)} a month from lower spending or sending less home for a while.` : '') : 'Add an account statement to get a suggested amount.';
+  const res = $('poResult');
+  if (!cards.length) { res.innerHTML = '<p class="empty">Add your card balance and interest rate on the Cards tab to see a plan.</p>'; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
+  if (budget < mins) { res.innerHTML = `<div class="alert"><b>AED ${fmt0(budget)} is below your minimum payments (AED ${fmt0(mins)})</b>Paying less than the minimum adds a AED 241.50 late fee per card each month. Look at the ideas below to find the difference.</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
+  const plan = simulate(cards, budget, settings.method, false), slow = simulate(cards, budget, settings.method, true);
+  const end = new Date(); end.setMonth(end.getMonth() + plan.months);
+  res.innerHTML = `<div class="kpis">
+    <div class="kpi"><div class="l">Card-free by</div><div class="n">${plan.done ? MNAME[end.getMonth()] + ' ' + end.getFullYear() : '30y+'}</div></div>
+    <div class="kpi"><div class="l">Interest you'll pay</div><div class="n neg">${fmt0(plan.interest)} <small>AED</small></div></div>
+    <div class="kpi"><div class="l">Saved vs minimums only</div><div class="n pos">${fmt0(Math.max(0, slow.interest - plan.interest))} <small>AED</small></div></div></div>
+    <p class="sub" style="margin-top:10px">Minimum payments only would take ${slow.done ? Math.floor(slow.months / 12) + ' years ' + (slow.months % 12) + ' months' : 'over 30 years'}. Order: ${esc(cards.slice().sort((x, y) => settings.method === 'snowball' ? x.balance - y.balance : (y.rate - x.rate)).map(c => c.name).join(' → '))}. Assumes new card spending each month is paid in full on top of this, and the instalment plan is paid as scheduled.</p>`;
+  $('poHead').innerHTML = `<tr><th>Month</th>${cards.map(c => `<th class="num">Pay ${esc(c.name)}</th><th class="num">Left</th>`).join('')}</tr>`;
+  const now = new Date();
+  $('poTable').innerHTML = plan.rows.slice(0, 24).map(r => { const d = new Date(now.getFullYear(), now.getMonth() + r.m, 1); return `<tr><td>${MNAME[d.getMonth()]} ${d.getFullYear()}</td>${r.pays.map((p, i) => `<td class="num">${fmt0(p)}</td><td class="num">${fmt0(r.bals[i])}</td>`).join('')}</tr>`; }).join('');
+  renderTips(a, budget, mins);
+}
+function renderTips(a, budget, mins) {
+  const tips = [];
+  const ms = acctMonths().slice(0, 3); const st = ms.map(monthStats);
+  const cat = id => st.length ? st.reduce((s, x) => s - (x.by[id] || 0), 0) / st.length : 0;
+  if (a && a.income && a.remit / a.income > 0.3) tips.push(['Send home after the card is paid', `You send about AED ${fmt0(a.remit)} a month home (${Math.round(a.remit / a.income * 100)}% of income). Pay card minimums first on salary day, then remit. Even AED 300 less a month for a few months cuts interest fast.`]);
+  const allCard = cardStats(null);
+  const cardFood = (allCard.by.food || 0), cardBn = allCard.by.bnpl || 0, cardInt = allCard.by.charges || 0;
+  if (cardInt > 0) tips.push(['Interest is your most expensive bill', `AED ${fmt(cardInt)} interest on your card statements – about AED ${fmt0(cardInt * 12)} a year if it continues. Every dirham you clear from the card balance saves about 3.25% a month.`]);
+  if (cardBn > 0) tips.push(['Stop paying Tabby/Tamara with the credit card', `AED ${fmt(cardBn)} of Tabby/Tamara instalments went on the card, where they start collecting card interest. Switch the payment method in the Tabby and Tamara apps to your debit card.`]);
+  if (cardFood > 0) tips.push(['Small daily food spends add up', `AED ${fmt(cardFood)} on cafeterias and restaurants on the card. Paying these by debit card or cash keeps them off a card that charges interest.`]);
+  if (cat('food') > 300) tips.push(['Food spending', `About AED ${fmt0(cat('food'))} a month on food. Cooking or a lunch budget of half that frees AED ${fmt0(cat('food') / 2)}.`]);
+  if (cat('transfer') > 300) tips.push(['Transfers to friends', `About AED ${fmt0(cat('transfer'))} a month goes to other people. Add notes so you can see what it's for.`]);
+  if (settings.plans.filter(p => planLeft(p)).length >= 2) tips.push(['Pause new Tabby / Tamara', 'Several instalment plans are running. Hold off new ones until a card is cleared – they all come out of the same salary.']);
+  tips.push(['Set up a direct debit', 'An automatic minimum payment from your salary account means you never pay the AED 241.50 late fee.']);
+  tips.push(['Pay before the statement date too', 'Interest is charged daily on what\'s unpaid. Paying part of the balance mid-month lowers next month\'s interest.']);
+  tips.push(['Ask about a Balance Conversion Plan', 'Emirates NBD can turn a card balance of AED 1,000+ into fixed instalments over 12–48 months, usually at a lower rate than card interest. Ask the bank for the rate and fees before agreeing.']);
+  tips.push(['Don\'t take cash on the card', 'Cash advances cost 3.15% (min AED 103.95) plus interest from the first day.']);
+  if (settings.cards.some(c => c.shield)) tips.push(['Check Credit Shield', 'You have Credit Shield ticked – it costs about 1% of your balance every month. Cancel it if you don\'t need the cover.']);
+  $('tips').innerHTML = tips.map(([h, b]) => `<div class="item" style="display:block"><b>${esc(h)}</b><div class="sub">${esc(b)}</div></div>`).join('');
+}
+$('poBudget').addEventListener('change', e => { settings.budget = e.target.value === '' ? null : parseFloat(e.target.value); persist(); renderPayoff(); });
+$('poMethod').addEventListener('change', e => { settings.method = e.target.value; persist(); renderPayoff(); });
+
+/* ---------- imports list ---------- */
+function renderImports() {
+  $('imports').innerHTML = settings.imports.length ? settings.imports.map(i => `<div class="item"><span style="flex:1">${esc(i.src)}<span class="raw">${i.from ? nice(i.from) + ' – ' + nice(i.to) + ' ' + i.to.slice(0, 4) : ''}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
+  renderBackupInfo();
+}
+$('wipe').addEventListener('click', () => {
+  if (!confirm('Delete every transaction, card and plan on this iPhone? Save a backup first if you might want them back.')) return;
+  tx = []; settings = blank(); save(); renderAll();
+});
+
+/* ---------- tabs ---------- */
+const VIEWS = ['overview', 'transactions', 'cards', 'plans', 'payoff', 'import'];
+function show(v) {
+  if (!VIEWS.includes(v)) v = 'overview';
+  for (const x of VIEWS) $('v-' + x).hidden = x !== v;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+}
+function go(v) { show(v); try { history.replaceState(null, '', '#' + v); } catch (er) {} window.scrollTo({ top: 0 }); }
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+$('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist(); renderOverview(); });
+$('ovMonth').addEventListener('change', e => { ovMonth = e.target.value; renderOverview(); });
+
+function renderAll() { refreshCards(); renderOverview(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); }
+resetPlanForm();
+show(location.hash.slice(1));
+load();
+renderAll();
+setSave(tx.length ? 'Saved on this iPhone' : 'Nothing saved yet');
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__app = { importFile, get tx() { return tx; }, get settings() { return settings; } };
+}
+</script>
+</body>
+</html>
