@@ -74,6 +74,7 @@ window.__tabbyDue = days => {
     .map(s => ({ date: s.due, what: `Tabby Card – ${mName(s.m)} statement${s.r.min ? ` (minimum ${fmt(s.r.min)})` : ''}`, amt: s.left, late: s.d < 0 }));
 };
 C.tabbyNow = tabbyNow;
+C.importTabby = t => importTabby(t);
 
 /* ---------- import (paste, or a link ending in #tabby=…) ---------- */
 function importTabby(text) {
