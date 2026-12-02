@@ -327,8 +327,14 @@ body[data-view=hub] .nav{display:none}
 .hsearch input::placeholder{color:var(--mute)}
 .mstack{position:relative;margin-bottom:14px}
 .mc{display:block;width:100%;text-align:left;border-radius:30px;padding:20px 20px 22px;min-height:0;font:inherit;cursor:pointer}
-.mc.ae{background:#111;color:#fff;padding-bottom:56px}
-.mc.in{background:var(--mint);color:var(--ink);margin-top:-36px;position:relative}
+.mc.ae{background:#111;color:#fff}
+.mc.cc{background:linear-gradient(135deg,#0f2f6b,#1b4fb0);color:#fff}
+.mc.tc{background:#c9b8ff;color:var(--ink)}
+.mc.tk{background:#ffe27a;color:var(--ink)}
+.mc.in{background:var(--mint);color:var(--ink)}
+.mstack .mc:not(:last-child){padding-bottom:58px}
+.mstack .mc+.mc{margin-top:-38px;position:relative;box-shadow:0 -6px 18px -10px rgba(0,0,0,.25)}
+.mc-meta{font-size:14px;opacity:.6;margin-top:2px}
 .mc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .mc-n{font:800 clamp(34px,10vw,44px)/1.02 var(--font);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mc-n small{font-size:.42em;letter-spacing:0;font-weight:700;margin-left:4px;opacity:.7}
@@ -387,6 +393,10 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .mc-eye svg{width:18px;height:18px}
 .mc-lab{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600}
 .mc-dots{letter-spacing:.06em}
+.sheet-dlg{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;border-radius:30px 30px 0 0;background:var(--card);color:var(--ink)}
+.sheet-dlg::backdrop{background:rgba(17,17,17,.35)}
+.sheet-in{display:grid;gap:8px;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
+.sheet-in h2{margin:0}.sheet-in .sub{margin:0 0 8px}.sheet-in label{margin:6px 0 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -410,6 +420,16 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
     <p class="sub aswitch"><span id="aSwitchT">New here?</span> <button class="link" id="aSwitch" type="button">Create an account</button></p>
   </div>
 </div>
+<dialog id="walletDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in">
+    <h2>Tabby</h2>
+    <p class="sub">Copy these from the Tabby app. Pocket can’t read Tabby, so update them when they change.</p>
+    <label for="tbLimit">Tabby Card – total limit (AED)</label><input id="tbLimit" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 5000">
+    <label for="tbAvail">Tabby Card – available now (AED)</label><input id="tbAvail" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 4850">
+    <label for="tbCash">Tabby Cash – balance (AED)</label><input id="tbCash" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 120">
+    <div class="row" style="margin-top:6px"><button value="save" id="tbSave">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
 <button class="toast" id="toast" data-go="reminders" aria-live="polite"><span class="ic"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span><span><b id="toastT"></b><span class="sub" id="toastB"></span></span></button>
 <header class="nav" id="nav"><div class="nav-in">
   <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg><span id="backT">Back</span></button></span>
@@ -595,6 +615,9 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
     <form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form>
     <div class="mstack">
       <div class="mc ae" id="mcAe" role="button" tabindex="0" data-go="overview"></div>
+      <div class="mc cc" id="mcCc" role="button" tabindex="0" data-go="cards"></div>
+      <div class="mc tc" id="mcTc" role="button" tabindex="0" data-wallet="card"></div>
+      <div class="mc tk" id="mcTk" role="button" tabindex="0" data-wallet="cash"></div>
       <div class="mc in" id="mcIn" role="button" tabindex="0" data-go="d-home"></div>
     </div>
     <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
