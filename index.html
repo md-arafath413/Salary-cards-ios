@@ -2023,7 +2023,14 @@ function importInbox(e) {
   const id = 'sc' + e.id;
   if (tx.some(t => t.id === id) || dtx.some(t => t.id === id)) return true;
   let date = iso(new Date()); const w = e.when ? new Date(String(e.when)) : null; if (w && !isNaN(w)) date = iso(w);
-  const where = String(e.where || '').toLowerCase().startsWith('ind') ? 'india' : 'uae';
+  // Simple shortcuts: "india" / "inr" / "rs" / "₹" in the note means India; an amount typed in the note is used if none was sent.
+  let note = String(e.note || '').trim(), amt = String(e.amt || '');
+  const indiaRe = /(^|\s)(india|inr|rs\.?|rupees?)(?=\s|$)|₹/i;
+  let where = String(e.where || '').toLowerCase();
+  where = where.startsWith('ind') ? 'india' : where.startsWith('uae') ? 'uae' : indiaRe.test(note) ? 'india' : 'uae';
+  note = note.replace(indiaRe, ' ').replace(/(^|\s)(uae|aed)(?=\s|$)/i, ' ').replace(/\s+/g, ' ').trim();
+  if (!(parseFloat(amt.replace(/[^\d.]/g, '')) > 0)) { const m = note.match(/(\d+(?:[.,]\d+)?)/); if (m) { amt = m[1].replace(',', '.'); note = note.replace(m[0], ' ').replace(/\s+/g, ' ').trim(); } }
+  e = { ...e, note, amt };
   const inc = e.inc === true || /^(1|true|yes|in)$/i.test(String(e.inc || ''));
   const err = quickSave(e.amt, e.note, where, inc, { id, date, via: true });
   if (err) { console.warn('shortcut entry skipped:', err, e); }
