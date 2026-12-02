@@ -281,7 +281,7 @@ function domTotals() {
 function intlTotals() {
   refreshCards();
   const last = {};
-  for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { d: t.date, b: t.balance }; else if (L.d === t.date) L.b = t.balance; }
+  for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { d: t.date, b: t.balance }; }
   const bal = Object.values(last).reduce((a, x) => a + x.b, 0);
   const cards = C.settings.cards.reduce((a, c) => a + (c.balance || 0) + emiLeft(c), 0);
   const bnpl = C.settings.plans.filter(p => !p.viaCard && planLeft(p)).reduce((a, p) => a + planLeft(p) * p.amt, 0);
@@ -361,7 +361,7 @@ function renderHub() {
   const SHORT = { 'state bank of india': 'SBI', 'indian bank': 'IB', 'indian overseas bank': 'IOB', 'canara bank': 'CB', 'bank of baroda': 'BOB', 'punjab national bank': 'PNB', 'hdfc bank': 'HDFC', 'icici bank': 'ICICI', 'axis bank': 'AXIS', 'kotak mahindra bank': 'KMB', 'city union bank': 'CUB', 'karur vysya bank': 'KVB', 'tamilnad mercantile bank': 'TMB', 'federal bank': 'FED' };
   const ini = n => { const k = String(n || '').trim().toLowerCase(); return esc(SHORT[k] || k.split(/\s+/).filter(w => w && w !== 'bank' && w !== 'of').map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'); };
   const last = {};
-  for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; else if (L.d === t.date) L.b = t.balance; }
+  for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; }
   const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-go="overview" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${fmt(x.b)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
   const inRows = C.dom.accounts.map(a => `<button class="brow" data-go="d-home" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fmt(a.balance || 0)}<small>INR</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
   $('hubAccts').innerHTML = aeRows + inRows || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
