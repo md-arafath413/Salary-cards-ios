@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket – Add</title>
+<script>
+// Shortcut / Back Tap entry point: remember the request, then open Pocket, which shows the Add a transaction panel.
+try {
+  var q = new URLSearchParams(location.search);
+  localStorage.setItem('sc.pending', JSON.stringify({ amt: q.get('amt') || '', note: q.get('note') || '', where: (q.get('where') || '').toLowerCase(), inc: q.get('in') || '', at: Date.now() }));
+} catch (e) {}
+location.replace('../?v=' + Date.now() + '#hub');
+</script></head><body style="background:#f3f1ed;font:16px -apple-system,sans-serif;display:grid;place-items:center;height:100vh;margin:0">Opening Pocket…</body></html>
