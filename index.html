@@ -967,7 +967,6 @@ async function attachCloud(adapter, id, listen) {
     } else { lsSave(); setSave('Synced to your account'); }
   }
   renderAll();
-  setTimeout(processPending, 300);
   // Changes made on your other devices arrive here.
   listen(docs2 => {
     if (saveTimer && (dirtyMonths.size || settingsDirty || dDirtyMonths.size || dSettDirty)) return;
@@ -995,7 +994,6 @@ async function initStore() {
   dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   renderAll();
   openToast();
-  try { if (!localStorage.getItem('sc.authOn')) setTimeout(processPending, 300); } catch (e) {}
 }
 
 /* ---------- PDF reading ---------- */
@@ -2002,8 +2000,9 @@ $('quickForm').addEventListener('submit', e => {
   const err = quickSave($('qkAmt').value, $('qkNote').value, qkWhere, $('qkIn').checked);
   if (err) { e.preventDefault(); $('qkMsg').textContent = err; }
 });
+// Called by auth.js once the app is unlocked (signed in, or sign-in switched off).
 function processPending() {
-  if ($('quickDlg').open) return;
+  if ($('quickDlg').open || !$('auth').hidden || document.documentElement.classList.contains('authwait')) return;
   let p = null; try { p = JSON.parse(localStorage.getItem('sc.pending') || 'null'); localStorage.removeItem('sc.pending'); } catch (e) {}
   if (!p || Date.now() - (p.at || 0) > 10 * 60 * 1000) return;
   show('hub');
