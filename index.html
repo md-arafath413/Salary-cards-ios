@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f3f1ed">
 <title>Pocket</title>
-<script>try{if(localStorage.getItem("sc.hide"))document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
+<script>try{if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
 <style>
 /* VOICE work: a calm iPhone money app, what to pay next, no scolding
    IDEA a UAE banking app: greeting hub, two bank worlds (India, UAE), navy money cards, round quick actions
@@ -354,7 +354,7 @@ body[data-view=hub] .nav{display:none}
 .dots{display:flex}.dots span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--font);margin-left:-10px;box-shadow:0 0 0 3px #fff;background:var(--fill)}
 .dots span:nth-child(2){background:#b79cff;color:#fff}.dots span:nth-child(3){background:#f2df4a}
 .empty{color:var(--mute)}
-html.hideamt .mc-n,html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hideamt .tv,html.hideamt .et-n,html.hideamt .w-bal,html.hideamt .big-bal,html.hideamt .etx .r b,html.hideamt .item .a,html.hideamt td.num{filter:blur(9px)}
+html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hideamt .tv,html.hideamt .et-n,html.hideamt .w-bal,html.hideamt .big-bal,html.hideamt .etx .r b,html.hideamt .item .a,html.hideamt td.num{filter:blur(9px)}
 /* tab bar: light glass, black active */
 .tabbar{background:rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(17,17,17,.08),0 14px 34px -12px rgba(17,17,17,.22)}
 .tabbar::before{display:none}
@@ -383,6 +383,10 @@ html.hideamt .mc-n,html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hide
 .aform input{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .amsg.ok{color:var(--good)}
 .dhero.rnet{background:#111;color:#fff}.dhero.rnet .l,.dhero.rnet .sub,.dhero.rnet .tl{color:rgba(255,255,255,.6)!important}.dhero.rnet .tv{color:#fff}.dhero.rnet .hero-facts{border-top-color:rgba(255,255,255,.16)}
+.mc-eye{display:inline-flex;align-items:center;gap:6px;background:none;color:inherit;min-height:32px;padding:0;margin-top:2px;font:400 16px var(--font);opacity:.65;border-radius:0}
+.mc-eye svg{width:18px;height:18px}
+.mc-lab{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600}
+.mc-dots{letter-spacing:.06em}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -590,7 +594,7 @@ html.hideamt .mc-n,html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hide
     </div>
     <form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form>
     <div class="mstack">
-      <button class="mc ae" id="mcAe" data-go="overview"></button>
+      <div class="mc ae" id="mcAe" role="button" tabindex="0" data-go="overview"></div>
       <div class="mc in" id="mcIn" role="button" tabindex="0" data-go="d-home"></div>
     </div>
     <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
@@ -1918,8 +1922,11 @@ function renderBackupInfo() {
   $('backupInfo').textContent = (mode === 'cloud' ? 'Your data syncs to your account. A backup file is an extra copy you control. ' : 'Your data is saved on this device. ') + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup file yet.');
 }
 try { localStorage.removeItem('sc.theme'); } catch (e) {}
-function paintHide() { const on = document.documentElement.classList.contains('hideamt'); $('hideAmt').querySelector('use').setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
-$('hideAmt').addEventListener('click', () => { const on = document.documentElement.classList.toggle('hideamt'); try { on ? localStorage.setItem('sc.hide', '1') : localStorage.removeItem('sc.hide'); } catch (e) {} paintHide(); });
+function paintHide() { const on = document.documentElement.classList.contains('hideamt'); for (const u of document.querySelectorAll('#hideAmt use, [data-eye] use')) u.setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
+function toggleHide() { const on = document.documentElement.classList.toggle('hideamt'); try { localStorage.setItem('sc.hide', on ? '1' : '0'); } catch (e) {} if (window.__core.renderHub) window.__core.renderHub(); paintHide(); }
+$('hideAmt').addEventListener('click', toggleHide);
+document.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleHide(); }, true);
+window.__paintHide = paintHide;
 paintHide();
 $('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $('hubQ').value.trim(); $('txSearch').value = q; txQ = q; show('transactions'); try { history.replaceState(null, '', '#transactions'); } catch (er) {} renderTx(); $('hubQ').blur(); });
 window.__core = { attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
