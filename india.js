@@ -338,7 +338,7 @@ function renderHub() {
   const amtT = (v, cur) => `${v < 0 ? '−' : ''}${fmt(Math.abs(v))}<small>${cur}</small>`;
   const accSrc = (C.tx.find(t => !t.onCard && t.balance != null) || {}).src || '', accLast = (accSrc.match(/(\d{4})$/) || [])[1];
   const ccC = walletCards.find(c => c.id === 'cc');
-  $('enbdRail').innerHTML = `
+  const railHTML = `
     <button class="rc" data-go="transactions" role="listitem" aria-label="Debit card, current account">
       <img src="cards/enbd-debit.webp" alt="Emirates NBD Go4it Visa Gold debit card" loading="lazy" width="880" height="552">
       <span class="rc-t"><span>Debit card${accLast ? ' ••' + accLast : ''}</span><b>${amtT(I.bal, 'AED')}</b><em>Available in your current account</em></span>
@@ -347,7 +347,7 @@ function renderHub() {
       <img src="cards/enbd-credit.webp" alt="Emirates NBD credit card" loading="lazy" width="880" height="552">
       <span class="rc-t"><span>Credit card${C.settings.cards[0] && C.settings.cards[0].last4 ? ' ••' + C.settings.cards[0].last4 : ''}</span>${ccC && !ccC.setup ? `<b>${amtT(ccC.v, 'AED')}</b><em>${ccC.lab === 'Owed' ? 'Owed – add your limit to see what’s available' : esc(ccC.meta || 'Available')}</em>` : '<b>Set up</b><em>Add your card statement</em>'}</span>
     </button>`;
-  $('cardsRail').innerHTML = $('enbdRail').innerHTML.replace('data-go="cards"', 'data-go="transactions"');
+  $('cardsRail').innerHTML = railHTML.replace('data-go="cards"', 'data-go="transactions"');
   $('tabbyHero').innerHTML = `<img src="cards/tabby.webp" alt="Tabby Card and Tabby Cash" loading="lazy" width="722" height="676">
     <div class="tb-rows">
       <div class="tb-row"><span>Tabby Card</span>${tbOk ? `<b>${amtT(W.tbAvail ?? W.tbLimit ?? 0, 'AED')}</b><em>Available${W.tbLimit ? ` of ${fmt0(W.tbLimit)} limit` : ''}</em>` : '<b>Set up</b><em>Add your limit</em>'}</div>
@@ -379,7 +379,8 @@ function renderHub() {
   // UAE net worth, shown on the Emirates NBD page
   const showAe = I.has || C.settings.cards.length || plans.length;
   $('uaeNet').classList.toggle('hide', !showAe);
-  if (showAe) $('uaeNet').innerHTML = `<div class="l">Net worth in the UAE</div><div class="big-bal money">${I.net < 0 ? '−' : ''}AED ${fmt(Math.abs(I.net))}</div><div class="sub">What your accounts hold minus cards and instalments still owed</div><div class="hero-facts">${tfacts([['In accounts', 'AED ' + fmt0(I.bal)], ['Cards owed', 'AED ' + fmt0(I.cards)], ['Tabby / Tamara', 'AED ' + fmt0(I.bnpl)]])}</div>`;
+  const aeNet = I.bal - I.cards;
+  if (showAe) $('uaeNet').innerHTML = `<div class="l">Net worth in the UAE</div><div class="big-bal money">${aeNet < 0 ? '\u2212' : ''}AED ${fmt(Math.abs(aeNet))}</div><div class="sub">Your Emirates NBD account minus what your Emirates NBD cards owe</div><div class="hero-facts" style="grid-template-columns:repeat(2,minmax(0,1fr))">${tfacts([['In accounts', 'AED ' + fmt0(I.bal)], ['Cards owed', 'AED ' + fmt0(I.cards)]])}</div>`;
   // settings: currency
   if (document.activeElement !== $('fxRate')) $('fxRate').value = C.dom.fx || '';
   $('fxRate').placeholder = fx.toFixed(2);
