@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f3f1ed">
 <title>Pocket</title>
-<script>try{var q=new URLSearchParams(location.search);if(q.has("add")){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
+<script>try{var q=new URLSearchParams(location.search);if(q.has("add")||location.hash==="#add"){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
 <script>try{if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
 <style>
 /* VOICE work: a calm iPhone money app, what to pay next, no scolding
@@ -1868,7 +1868,7 @@ $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.datase
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
 $('dtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
-window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+window.addEventListener('hashchange', () => { if (location.hash === '#add') { try { history.replaceState(null, '', '#hub'); } catch (er) {} show('hub'); openQuick(); return; } show(location.hash.slice(1)); });
 $('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderOverview(); });
 $('ovMonth').addEventListener('change', e => { ovMonth = e.target.value; renderOverview(); });
 
@@ -2009,6 +2009,8 @@ function processPending() {
   if (p.amt && p.note) { const err = quickSave(p.amt, p.note, p.where === 'india' ? 'india' : 'uae', p.inc && p.inc !== '0'); if (err) openQuick(p); }
   else openQuick(p);
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(processPending, 200); });
+addEventListener('pageshow', () => setTimeout(processPending, 300));
 window.__core = { processPending, openQuick, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
