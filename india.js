@@ -491,6 +491,22 @@ document.addEventListener('click', e => { if (e.target.id === 'fxAuto') { C.dom.
 let dEditAcct = null, dSel = (() => { try { return localStorage.getItem('sc.dacct') || ''; } catch (e) { return ''; } })();
 const INCARD = { 'Indian Bank': 'cards/indian-bank.webp' };
 const INCOL = { 'Indian Bank': '#1f3f8f', 'State Bank of India': '#1a5fb4', 'Indian Overseas Bank': '#2a4a9c', 'Canara Bank': '#0a6ab6', 'Bank of Baroda': '#f26522', 'Punjab National Bank': '#a6192e', 'Union Bank of India': '#c8102e', 'HDFC Bank': '#004c8f', 'ICICI Bank': '#b02a30', 'Axis Bank': '#97144d', 'Kotak Mahindra Bank': '#ed1c24', 'Federal Bank': '#1e3c8c', 'City Union Bank': '#7a1f3d', 'Karur Vysya Bank': '#0b6e4f', 'Tamilnad Mercantile Bank': '#0f4c81', 'India Post': '#c8102e' };
+const acctType = a => { const t = a.type || 'Savings'; return /account/i.test(t) ? t : t + ' account'; };
+function acctInfo(a) {
+  const cp = (v, l) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(l)}"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>` : '';
+  const fy = (() => { const d = today(); return `${d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1}-04-01`; })();
+  const intRead = C.dtx.filter(t => t.acct === a.id && t.cat === 'interest' && t.date >= fy).reduce((s2, t) => s2 + t.amount, 0);
+  const intY = a.intYear != null && a.intYear !== '' ? +a.intYear : intRead || null;
+  $('aiT').textContent = `${a.bank || 'Bank'}${a.last4 ? ' ••' + a.last4 : ''}`;
+  $('aiList').innerHTML = [['Account holder name', a.holder, a.holder], ['Account type', acctType(a)], ['Account number', a.acctNo || (a.last4 ? '•••• ' + a.last4 : ''), a.acctNo], ['Bank IFSC', a.ifsc, a.ifsc], ['Branch', [a.branch, a.branchCode && 'code ' + a.branchCode].filter(Boolean).join(', ')], ['Account status', a.status || 'Open'], ['Opened on', a.opened && nice(a.opened) + ' ' + a.opened.slice(0, 4)], ['Nominee', a.nominee], ['Available balance', a.balance != null ? fR2(a.balance) : ''], ['Interest this year', intY != null ? fR2(intY) : '']]
+    .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cp(c, l) : ''}</span></div>`).join('');
+  const all = [['Name', a.holder], ['Account number', a.acctNo], ['IFSC', a.ifsc], ['Bank', a.bank], ['Branch', a.branch]].filter(r => r[1]).map(([l, v]) => `${l}: ${v}`).join('\n');
+  $('aiCopyAll').dataset.copy = all; $('aiCopyAll').classList.toggle('hide', !a.acctNo);
+  $('aiEdit').dataset.acct = a.id;
+  $('acctInfoDlg').showModal();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-dinfo]'); if (b) { const a = acctById(b.dataset.dinfo); if (a) acctInfo(a); } });
+$('aiEdit').addEventListener('click', () => $('acctInfoDlg').close());
 const fRk = v => Math.abs(v) >= 1e5 ? (v / 1e5).toFixed(1) + 'L' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'K' : String(Math.round(v));
 const DCI = { groceries: 'bag', food: 'fork', shopping: 'bag', bills: 'globe', mobile: 'media', fuel: 'car', transport: 'car', health: 'plus', education: 'doc', rent: 'home', family: 'user', insurance: 'flag', subs: 'media', upi: 'send', transfer: 'send', cash: 'wallet', other: 'card', invest: 'trend', fd: 'bank', emi: 'loan', cc: 'card', charges: 'flag' };
 function dListHTML(list, both) {
@@ -524,10 +540,10 @@ function renderDHome() {
     const recent = C.dtx.filter(t => t.acct === a.id).sort((x, y) => -dChron(x, y)).slice(0, 10);
     const cp = (v, l) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(l)}"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>` : '';
     $('dTop').innerHTML = `<div class="etile acc">
-        ${img ? `<img class="et-card" src="${img}" alt="${esc(a.bank)} debit card" width="365" height="235">` : `<div class="gcard" style="--bc:${INCOL[a.bank] || '#3d3a36'}"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.type || 'Savings')} account</span><em>${a.last4 ? '•••• ' + esc(a.last4) : ''}</em></div>`}
-        <span class="et-row"><span>${esc(a.type || 'Savings')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
+        ${img ? `<img class="et-card" src="${img}" alt="${esc(a.bank)} debit card" width="365" height="235">` : `<div class="gcard" style="--bc:${INCOL[a.bank] || '#3d3a36'}"><b>${esc(a.bank || 'Bank')}</b><span>${esc(acctType(a))}</span><em>${a.last4 ? '•••• ' + esc(a.last4) : ''}</em></div>`}
+        <span class="et-row"><span>${esc(acctType(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
         <span class="et-n"><span class="cur">₹</span>${(+a.balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>')}</span>
-        ${a.acctNo || a.ifsc ? `<div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}`}</div>` : ''}
+        <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : a.last4 ? '•••• ' + esc(a.last4) : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Balance at the end of each month; this month shows the latest balance.</p>
         ${a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : ''}
@@ -540,10 +556,7 @@ function renderDHome() {
       </div>
       <div class="card"><div class="sec-h"><span>Transactions</span><button data-dsee="${esc(a.id)}">See all</button></div>
         ${recent.length ? dListHTML(recent) : '<p class="empty">Add a statement from this bank to see its transactions.</p>'}</div>
-      <details class="card"><summary>Account details</summary><div class="dl" style="margin-top:6px">
-        ${[['Account holder name', a.holder], ['Account type', a.type], ['Account number', a.acctNo || (a.last4 ? '•••• ' + a.last4 : ''), a.acctNo], ['Account status', a.status], ['Bank IFSC', a.ifsc, a.ifsc], ['Branch', [a.branch, a.branchCode && 'code ' + a.branchCode].filter(Boolean).join(', ')], ['Opened on', a.opened && nice(a.opened) + ' ' + a.opened.slice(0, 4)], ['Nominee', a.nominee], ['Available balance', a.balance != null ? fR2(a.balance) : ''], ['Interest credited this year', intY != null ? fR2(intY) : '']]
-          .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cp(c, l) : ''}</span></div>`).join('')}
-      </div><button class="ghost small" data-acct="${esc(a.id)}" style="margin-top:10px">Edit account</button></details>`;
+      `;
   }
   $('daBanks').innerHTML = BANKS.map(b => `<option value="${esc(b)}">`).join('');
   const ms = dMonths(), cm = ms.includes(m) ? m : ms[0];
