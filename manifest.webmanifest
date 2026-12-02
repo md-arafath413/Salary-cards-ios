@@ -1,12 +1,12 @@
 {
   "name": "Salary & Cards",
   "short_name": "Salary & Cards",
-  "description": "Your UAE money in one place: salary, spending, cards, EMIs, Tabby and Tamara.",
+  "description": "Your money in one place: Emirates NBD cards, Tabby and Tamara in the UAE, plus Indian bank accounts, FDs and loans.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#06222e",
-  "theme_color": "#06222e",
+  "background_color": "#06173a",
+  "theme_color": "#06173a",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
