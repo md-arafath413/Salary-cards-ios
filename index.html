@@ -579,7 +579,7 @@ html.hideamt .bv{filter:blur(8px)}
       <button type="button" id="pfReset" class="hide"><svg class="i" viewBox="0 0 24 24"><use href="#i-key"/></svg>Change password</button>
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
-    <p class="note">Your statements and figures stay on this iPhone. Signing in locks the app to your account; save a backup from Home to move data to another phone.</p>
+    <p class="note">Your transactions, accounts and plans sync to your account, so they appear on every device where you sign in. Statement PDFs are never uploaded – only the transactions read from them.</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -870,7 +870,7 @@ function dpersist(months, sett) {
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
 }
 async function flush() {
-  if (mode !== 'cloud') { lsSave(); setSave(mode === 'local' ? 'Saved on this iPhone' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
+  if (mode !== 'cloud') { lsSave(); setSave(mode === 'local' ? 'Saved on this device' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
   setSave('Saving…');
   const jobs = [];
   const col = db.collection('data/users/' + uid);
@@ -880,9 +880,61 @@ async function flush() {
   for (const m of dDirtyMonths) jobs.push(put('dtx-' + m, { items: dtx.filter(t => t.date.slice(0, 7) === m) }));
   if (dSettDirty) jobs.push(put('domestic', JSON.parse(JSON.stringify(dom))));
   dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false;
-  try { await Promise.all(jobs); setSave('Saved to your Claude account'); }
-  catch (e) { setSave(e && e.code === 'quota_exceeded' ? 'Storage is full – delete old statements' : 'Could not save – will retry on your next change'); }
+  lsSave();
+  try { await Promise.all(jobs); setSave('Synced to your account'); }
+  catch (e) { setSave(e && e.code === 'quota_exceeded' ? 'Storage is full – delete old statements' : 'Saved on this device – will sync when online'); }
 }
+/* ---------- sync with your Firebase account (called by auth.js after sign-in) ---------- */
+function applyDocs(docs) {
+  tx = []; settings = blank(); dom = dblank(); dtx = [];
+  for (const { id, b } of docs) {
+    if (id === 'settings') settings = Object.assign(blank(), b);
+    else if (id === 'domestic') dom = Object.assign(dblank(), b);
+    else if (id.startsWith('tx-')) tx.push(...(b.items || []));
+    else if (id.startsWith('dtx-')) dtx.push(...(b.items || []));
+  }
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+  dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+}
+const hasData = () => tx.length || dtx.length || settings.imports.length || settings.plans.length || settings.cards.length || dom.accounts.length || dom.deposits.length || dom.loans.length;
+async function attachCloud(adapter, id, listen) {
+  db = adapter; uid = id;
+  setSave('Syncing…');
+  const snap = await db.collection('').get();
+  const docs = snap.docs.map(d => ({ id: d.id, b: d.data() }));
+  if (!docs.length) {
+    // First device to sync: upload what is on this device.
+    mode = 'cloud';
+    if (hasData()) { for (const t of tx) dirtyMonths.add(t.date.slice(0, 7)); for (const t of dtx) dDirtyMonths.add(t.date.slice(0, 7)); settingsDirty = dSettDirty = true; await flush(); }
+    else setSave('Synced to your account');
+  } else {
+    const had = hasData();
+    try { const cur = localStorage.getItem('salaryCards'); if (cur && had) localStorage.setItem('salaryCards.beforeSync', cur); } catch (e) {}
+    const L = { tx, settings, dom, dtx };
+    applyDocs(docs); mode = 'cloud';
+    if (had) {
+      // Both this device and the account have data: keep everything from both.
+      const ids = new Set(tx.map(t => t.id)), dids = new Set(dtx.map(t => t.id));
+      const addTx = L.tx.filter(t => !ids.has(t.id)), addD = L.dtx.filter(t => !dids.has(t.id));
+      tx.push(...addTx); dtx.push(...addD);
+      const sc = x => (x.imports || []).length + (x.plans || []).length + (x.cards || []).length;
+      const dc = x => (x.accounts || []).length + (x.deposits || []).length + (x.loans || []).length + (x.imports || []).length;
+      const sBetter = sc(L.settings) > sc(settings), dBetter = dc(L.dom) > dc(dom);
+      if (sBetter) settings = L.settings; if (dBetter) dom = L.dom;
+      tx.sort((a, b) => b.date.localeCompare(a.date)); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+      for (const t of addTx) dirtyMonths.add(t.date.slice(0, 7)); for (const t of addD) dDirtyMonths.add(t.date.slice(0, 7));
+      settingsDirty = sBetter; dSettDirty = dBetter;
+      await flush();
+    } else { lsSave(); setSave('Synced to your account'); }
+  }
+  renderAll();
+  // Changes made on your other devices arrive here.
+  listen(docs2 => {
+    if (saveTimer && (dirtyMonths.size || settingsDirty || dDirtyMonths.size || dSettDirty)) return;
+    applyDocs(docs2); lsSave(); renderAll(); setSave('Synced to your account');
+  });
+}
+function detachCloud() { db = null; uid = null; mode = 'local'; setSave('Saved on this device'); }
 async function initStore() {
   let ok = false;
   try {
@@ -898,7 +950,7 @@ async function initStore() {
       } }
     }
   } catch (e) { ok = false; }
-  if (!ok) { mode = 'local'; lsLoad(); setSave('Saved on this iPhone'); }
+  if (!ok) { mode = 'local'; lsLoad(); setSave('Saved on this device'); }
   tx.sort((a, b) => b.date.localeCompare(a.date));
   dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   renderAll();
@@ -1868,13 +1920,13 @@ $('bkPick').addEventListener('change', async e => { const f = e.target.files[0];
 $('bkPaste').addEventListener('click', () => restore($('bkText').value));
 function renderBackupInfo() {
   const lb = settings.lastBackup;
-  $('backupInfo').textContent = 'Your data (UAE and India) lives only on this iPhone. ' + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup yet – save one to Files so a lost or reset phone doesn’t lose it.');
+  $('backupInfo').textContent = (mode === 'cloud' ? 'Your data syncs to your account. A backup file is an extra copy you control. ' : 'Your data is saved on this device. ') + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup file yet.');
 }
 try { localStorage.removeItem('sc.theme'); } catch (e) {}
 function paintHide() { const on = document.documentElement.classList.contains('hideamt'); $('hideAmt').querySelector('use').setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
 $('hideAmt').addEventListener('click', () => { const on = document.documentElement.classList.toggle('hideamt'); try { on ? localStorage.setItem('sc.hide', '1') : localStorage.removeItem('sc.hide'); } catch (e) {} paintHide(); });
 paintHide();
-window.__core = { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 function renderAll() { refreshCards(); renderOverview(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
