@@ -131,6 +131,7 @@ function lockScreen(on) {
   $('auth').hidden = !on;
   document.body.classList.toggle('locked', on);
   if (on) { mode(false); window.scrollTo(0, 0); }
+  else setTimeout(() => window.__core?.processPending?.(), 400);
 }
 
 /* ---------- start ---------- */
