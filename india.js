@@ -314,12 +314,12 @@ function renderHub() {
   $('hubName').textContent = first || 'Your profile';
   const D = domTotals(), I = intlTotals(), fx = fxRate(), fa = autoFx();
   const n2 = v => { const [i, d] = fmt(Math.abs(v)).split('.'); return `${v < 0 ? '−' : ''}${i}.${d}`; };
-  // UAE money card (black)
-  const nA = new Set(C.tx.filter(t => !t.onCard && t.balance != null).map(t => t.src)).size;
-  $('mcAe').innerHTML = `<div class="mc-top"><div><div class="mc-n">${n2(I.bal)}<small>AED</small></div><div class="mc-sub">${I.has ? `In ${nA} Emirates NBD account${nA === 1 ? '' : 's'}${I.cards ? ` · cards owe ${fmt0(I.cards)}` : ''}` : 'Add your Emirates NBD statement'}</div></div><span class="mc-lab">UAE</span></div>`;
-  // India money card (mint)
-  const nI = C.dom.accounts.length;
-  $('mcIn').innerHTML = `<div class="mc-top"><div><div class="mc-n">${n2(D.bal)}<small>INR</small></div><div class="mc-sub">${nI ? `${nI} account${nI === 1 ? '' : 's'}` : 'Add your Indian bank'}</div></div><span class="mc-lab">India</span></div>
+  // Money cards: hidden by default, eye to show
+  const hid = document.documentElement.classList.contains('hideamt');
+  const big = (v, cur) => hid ? `<span class="mc-dots">••••••</span><small>${cur}</small>` : `${n2(v)}<small>${cur}</small>`;
+  const eye = `<button class="mc-eye" data-eye aria-label="Show or hide amounts">Available ${I_(hid ? 'eyeoff' : 'eye')}</button>`;
+  $('mcAe').innerHTML = `<div class="mc-top"><div><div class="mc-n">${big(I.bal, 'AED')}</div>${eye}</div><span class="mc-lab">Current Account</span></div>`;
+  $('mcIn').innerHTML = `<div class="mc-top"><div><div class="mc-n">${big(D.bal, 'INR')}</div>${eye}</div><span class="mc-lab">Savings Account</span></div>
     <div class="mc-btns"><button data-go="d-import">${I_('plus')}Add statement</button><button data-go="d-home">${I_('send')}Open</button></div>`;
   // Coming up
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
@@ -352,7 +352,7 @@ function renderHub() {
   $('fxRate').placeholder = fx.toFixed(2);
   $('fxNote').textContent = C.dom.fx ? 'Using your own rate. Clear it to use the rate from your last transfer home.' : fa ? `Rate from your transfer home on ${nice(fa.date)} (fees included). Type your own to override.` : 'No transfer home found yet, so 24.00 is used. Type today\'s rate to override.';
 }
-$('mcIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('mcIn').click(); } });
+for (const id of ['mcIn', 'mcAe']) $(id).addEventListener('keydown', e => { if (e.target === $(id) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $(id).click(); } });
 $('fxRate').addEventListener('change', e => { C.dom.fx = e.target.value === '' ? null : parseFloat(e.target.value); dpersist([], true); renderHub(); });
 
 /* ----- domestic home ----- */
