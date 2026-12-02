@@ -338,10 +338,10 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
     <div class="grid g2">
       <div>
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose statement PDFs">
-          <b>Drop statement PDFs here</b>
-          <span class="sub">or click to choose. Emirates NBD account and credit card statements are read. Files stay in your browser; only the transactions are saved.</span>
+          <b>Drop statements here</b>
+          <span class="sub">or click to choose. Emirates NBD account and credit card statement PDFs, and the card transactions Excel export from the Emirates NBD app, are read. Files stay in your browser; only the transactions are saved.</span>
         </div>
-        <input type="file" id="pick" accept="application/pdf,.pdf" multiple hidden>
+        <input type="file" id="pick" accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
         <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
         <div id="importLog" style="margin-top:14px"></div>
       </div>
@@ -574,7 +574,7 @@ const KW = [
   ['fuel', /ENOC|ADNOC|EPPCO|EMARAT|PETROL|CAR WASH|AUTOMOBILE|GARAGE|TYRE/],
   ['food', /TALABAT|DELIVEROO|CAREEM ?FOOD|NOON ?FOOD|ZOMATO|UBER ?EATS|MCDONALD|KFC|BURGER|PIZZA|SUBWAY|STARBUCKS|COSTA|TIM HORTON|CAFE|COFFEE|RESTAURANT|SHAWARMA|BIRYANI|KITCHEN|GRILL|BAKERY|DOMINO|HARDEE|POPEYES|SHAKE SHACK|\bFOOD\b|LUNCH|DINNER|BREAKFAST|CAFETERIA|\bREST\b|RESTAUR|SMILES FOOD|MANDI|KARAK/],
   ['groceries', /CARREFOUR|LULU|SPINNEYS|WAITROSE|UNION CO|CHOITHRAM|GRANDIOSE|\bVIVA\b|NESTO|AL MAYA|KIBSONS|SUPERMARKET|HYPERMARKET|GROCER|BAQALA|WEST ZONE|CO-?OP|INSTASHOP|MINIMA|MINI ?MART|\bMART\b/],
-  ['transport', /\bRTA\b|\bNOL\b|SALIK|CAREEM|UBER|TAXI|\bHALA\b|METRO|PARKING|MAWAQIF|YANGO|\bBOLT\b|DIGITAL DUBAI/],
+  ['transport', /\bRTA\b|\bNOL\b|SALIK|CAREEM|UBER|TAXI|\bHALA\b|METRO|PARKING|MAWAQIF|YANGO|\bBOLT\b|DIGITAL DUBAI|\bBUS\b/],
   ['bills', /\bDU\b|EMIRATES INTEGRATED|ETISALAT|\bE&|DEWA|SEWA|ADDC|FEWA|EMPOWER|TABREED|EMICOOL|INTERNET|RECHARGE/],
   ['rent', /\bRENT\b|EJARI|PROPERTY|REAL ESTATE|BED ?SPACE/],
   ['subs', /NETFLIX|SPOTIFY|APPLE\.COM|ITUNES|GOOGLE|YOUTUBE|\bOSN\b|SHAHID|ANGHAMI|PRIME VIDEO|AMAZON PRIME|GOOGLE ONE|DISNEY|OPENAI|CHATGPT|ANTHROPIC|CLAUDE\.AI|ICLOUD|MICROSOFT|ADOBE|PLAYSTATION|XBOX|STEAM/],
@@ -805,7 +805,9 @@ async function importCard(st, file, box) {
     c.limit = I.limit; c.stmt = I.totalDue; c.minDue = I.minDue; c.due = I.due; if (I.rate) c.rate = I.rate;
     c.emiMonthly = st.emis.reduce((a, e) => a + e.amt, 0); c.manualBal = false;
   }
-  const have = new Set(tx.map(t => t.id)); let added = 0; const months = new Set(); const seen = {};
+  const months = new Set(tx.filter(t => t.fromExport && t.card === I.last4 && t.date >= I.from && t.date <= I.to).map(t => t.date.slice(0, 7)));
+  tx = tx.filter(t => !(t.fromExport && t.card === I.last4 && t.date >= I.from && t.date <= I.to));
+  const have = new Set(tx.map(t => t.id)); let added = 0; const seen = {};
   for (const r of st.rows) {
     const base = [src, r.date, r.posted, r.amount, r.desc].join('|'); seen[base] = (seen[base] || 0) + 1;
     const id = hashId(base + '|' + seen[base]);
@@ -839,13 +841,119 @@ async function importCard(st, file, box) {
 }
 const hashId = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 't' + (h >>> 0).toString(36); };
 
+/* ---------- Emirates NBD app card export (.xlsx) ---------- */
+async function unzipText(buf, wanted) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('not a zip file');
+  const n = dv.getUint16(eocd + 10, true), out = {};
+  let p = dv.getUint32(eocd + 16, true);
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    if (!wanted.some(w => w.test(name))) continue;
+    const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = buf.subarray(start, start + csize);
+    let bytes;
+    if (method === 0) bytes = data;
+    else if (method === 8) bytes = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else continue;
+    out[name] = new TextDecoder().decode(bytes);
+  }
+  return out;
+}
+function xlsxRows(files) {
+  const P = s => new DOMParser().parseFromString(s, 'application/xml');
+  const ssx = files['xl/sharedStrings.xml'];
+  const ss = ssx ? [...P(ssx).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const sheet = Object.keys(files).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0];
+  if (!sheet) return [];
+  const rows = [];
+  for (const r of P(files[sheet]).getElementsByTagName('row')) {
+    const row = [];
+    for (const c of r.getElementsByTagName('c')) {
+      let idx = 0; for (const ch of (c.getAttribute('r') || '').replace(/\d+/g, '')) idx = idx * 26 + ch.charCodeAt(0) - 64;
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
+      row[Math.max(0, idx - 1)] = t === 's' ? (v ? ss[+v.textContent] ?? '' : '') : t === 'inlineStr' ? (is ? is.textContent : '') : v ? v.textContent : '';
+    }
+    rows.push(Array.from(row, x => x ?? ''));
+  }
+  return rows;
+}
+function exportDate(v) {
+  const s = String(v ?? '').trim(); let m;
+  if (/^\d{5}(\.\d+)?$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + parseFloat(s) * 864e5).toISOString().slice(0, 10);
+  if ((m = s.match(/^([A-Z][a-z]{2})[a-z]* (\d{1,2}),? (\d{4})$/)) && MON[m[1]] != null) return `${m[3]}-${String(MON[m[1]] + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  if ((m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return `${m[1]}-${m[2]}-${m[3]}`;
+  return '';
+}
+function parseCardExport(rows) {
+  const hi = rows.findIndex(r => r.some(c => /^date$/i.test(String(c).trim())) && r.some(c => /debit\s*\/\s*credit/i.test(String(c))));
+  if (hi < 0) return null;
+  const H = rows[hi].map(c => String(c).trim().toLowerCase()), ci = re => H.findIndex(h => re.test(h));
+  const cD = ci(/^date$/), cT = ci(/details|description/), cA = ci(/^amount$/), cC = ci(/currency/), cS = ci(/debit\s*\/\s*credit/), cSt = ci(/status/);
+  const last4 = ((rows.slice(0, hi).flat().join(' ').match(/Card (?:Number|No\.?):?\s*([\dX*•x ]{8,})/i) || [])[1] || '').trim().replace(/\D+$/, '').slice(-4);
+  const out = []; let skipped = 0;
+  for (const r of rows.slice(hi + 1)) {
+    const date = exportDate(r[cD]); if (!date) continue;
+    const st = String(cSt >= 0 ? r[cSt] : '').trim().toUpperCase();
+    const amt = parseFloat(String(r[cA] ?? '').replace(/,/g, ''));
+    if (/CANCEL|DECLIN|REVERS|FAIL|REJECT/.test(st) || !(amt > 0)) { skipped++; continue; }
+    out.push({ date, desc: String(r[cT] ?? '').trim(), amount: /credit/i.test(r[cS]) ? amt : -amt, status: st, cur: String(cC >= 0 ? r[cC] : 'AED') || 'AED' });
+  }
+  return { last4, rows: out, skipped };
+}
+async function importCardExport(ex, file, box) {
+  const last4 = ex.last4 || (settings.cards.length === 1 ? settings.cards[0].last4 : '');
+  if (!last4) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't tell which card this is. Add a card statement PDF first.`; return; }
+  const src = `Emirates NBD card ••${last4}`;
+  if (!settings.cards.some(x => x.last4 === last4)) settings.cards.push({ id: 'c' + last4, last4, name: `Credit card ••${last4}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.25, shield: false });
+  const covered = settings.imports.filter(i => i.src === src && !i.export && i.from && i.to);
+  const inStmt = d => covered.some(i => d >= i.from && d <= i.to);
+  const ms = new Set(tx.filter(t => t.fromExport && t.card === last4).map(t => t.date.slice(0, 7)));
+  tx = tx.filter(t => !(t.fromExport && t.card === last4));
+  let added = 0, onStmt = 0, pend = 0, foreign = 0; const seen = {};
+  for (const r of ex.rows) {
+    if (inStmt(r.date)) { onStmt++; continue; }
+    const base = ['X', last4, r.date, r.amount, r.desc].join('|'); seen[base] = (seen[base] || 0) + 1;
+    const d = describe(r.desc, r.amount), label = cardLabel(r.desc), key = label.toUpperCase(), pending = /AUTHORI[SZ]ED|PENDING/.test(r.status);
+    const cat = r.amount > 0 ? (/REFUND/.test(r.status) ? 'refund' : 'ccpay') : (d.cat === 'transfer' ? 'other' : d.cat);
+    if (r.cur && r.cur !== 'AED') foreign++;
+    tx.push({ id: hashId(base + '|' + seen[base]), date: r.date, desc: r.desc, amount: r.amount, balance: null, src, onCard: true, fromExport: true, pending, label, note: pending ? 'Pending' : (r.cur !== 'AED' ? r.cur : ''), card: last4, key, cat: settings.rules[key] || cat });
+    added++; ms.add(r.date.slice(0, 7)); if (pending) pend++;
+  }
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+  const ds = ex.rows.map(r => r.date).sort(), from = ds[0] || '', to = ds[ds.length - 1] || '';
+  settings.imports = settings.imports.filter(i => !(i.src === src && i.export));
+  settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
+  persist([...ms], true);
+  box.className = 'alert ok';
+  box.innerHTML = `<b>${esc(file.name)}</b>Card ••${esc(last4)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added${pend ? `, ${pend} still pending` : ''}.`
+    + (onStmt ? `<br>${onStmt} skipped because a card statement you added already has them.` : '')
+    + (ex.skipped ? `<br>${ex.skipped} cancelled or reversed ignored.` : '')
+    + (foreign ? `<br>${foreign} were in another currency and are shown at their original amount.` : '')
+    + '<br>Adding a newer export replaces this one; adding the card statement later replaces the billed part.';
+  if (ms.size) { const m = [...ms].sort().pop(); ovMonth = m; txMonth = m; }
+  renderAll();
+}
+
 /* ---------- import ---------- */
 let pending = null;
 async function importFile(file, password) {
   const log = $('importLog');
   const box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
   let pages;
-  try { pages = await pdfLines(new Uint8Array(await file.arrayBuffer()), password); }
+  const buf0 = new Uint8Array(await file.arrayBuffer());
+  if (buf0[0] === 0x50 && buf0[1] === 0x4b) {
+    let ex = null;
+    try { ex = parseCardExport(xlsxRows(await unzipText(buf0, [/^xl\/sharedStrings\.xml$/, /^xl\/worksheets\/sheet\d+\.xml$/]))); }
+    catch (e) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't read this Excel file. Download it again from the Emirates NBD app.`; return; }
+    if (!ex || !ex.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This Excel file isn't a card transaction export from the Emirates NBD app (it needs Date, Details, Amount and Debit/Credit columns).`; return; }
+    return importCardExport(ex, file, box);
+  }
+  try { pages = await pdfLines(buf0, password); }
   catch (e) {
     if (e && e.name === 'PasswordException') { box.remove(); pending = file; $('pwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved).`; $('pwBox').classList.remove('hide'); $('pw').value = ''; $('pw').focus(); return; }
     box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't open this PDF. Is it a statement downloaded from online banking?`; return;
@@ -884,7 +992,7 @@ drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') 
 $('pick').addEventListener('change', async e => { for (const f of [...e.target.files]) await importFile(f); e.target.value = ''; });
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
-drop.addEventListener('drop', async e => { for (const f of [...e.dataTransfer.files].filter(f => /pdf$/i.test(f.name))) await importFile(f); });
+drop.addEventListener('drop', async e => { for (const f of [...e.dataTransfer.files].filter(f => /\.(pdf|xlsx)$/i.test(f.name))) await importFile(f); });
 
 /* ---------- helpers ---------- */
 const months = () => [...new Set(tx.map(t => t.date.slice(0, 7)))].sort().reverse();
