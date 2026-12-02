@@ -282,10 +282,11 @@ function intlTotals() {
   refreshCards();
   const last = {};
   for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { d: t.date, b: t.balance }; }
-  const bal = Object.values(last).reduce((a, x) => a + x.b, 0);
-  const cards = C.settings.cards.reduce((a, c) => a + (c.balance || 0) + emiLeft(c), 0);
+  const OB = C.bankTotals();
+  const bal = Object.values(last).reduce((a, x) => a + x.b, 0) + OB.bal;
+  const cards = C.settings.cards.reduce((a, c) => a + (c.balance || 0) + emiLeft(c), 0) + OB.owed;
   const bnpl = C.settings.plans.filter(p => !p.viaCard && planLeft(p)).reduce((a, p) => a + planLeft(p) * p.amt, 0);
-  return { bal, has: Object.keys(last).length > 0, cards, bnpl, net: bal - cards - bnpl };
+  return { bal, has: Object.keys(last).length > 0 || (C.settings.banks || []).length > 0, cards, bnpl, net: bal - cards - bnpl };
 }
 function autoFx() {
   for (const t of C.tx) { if (t.cat !== 'remit' || t.amount >= 0) continue; const m = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); if (m) { const inr = +m[1].replace(/,/g, ''); if (inr > 0) return { rate: inr / -t.amount, date: t.date }; } }
@@ -324,10 +325,10 @@ function renderHub() {
   const tbOk = W.tbLimit != null || W.tbAvail != null;
   const TB = (C.tabbyNow && C.tabbyNow()) || { avail: W.tbAvail ?? W.tbLimit };
   walletCards = [
-    { id: 'ae', name: 'Current Account', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['overview', 'card', 'Open account']] },
+    { id: 'ae', name: 'Current Account', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['!ovacc', 'card', 'Open account']] },
     !cs.length ? { id: 'cc', name: 'NBD Credit Card', setup: 'Add your card statement', acts: [['import', 'plus', 'Add statement']] }
-      : ccAv != null ? { id: 'cc', name: 'NBD Credit Card', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['cards', 'card', 'Open card'], ['@cc', 'gear', 'Edit limit']] }
-      : { id: 'cc', name: 'NBD Credit Card', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['cards', 'card', 'Open card']] },
+      : ccAv != null ? { id: 'cc', name: 'NBD Credit Card', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['!ovcrd', 'card', 'Open card'], ['@cc', 'gear', 'Edit limit']] }
+      : { id: 'cc', name: 'NBD Credit Card', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'card', 'Open card']] },
     tbOk ? { id: 'tc', name: 'Tabby Card', v: TB.avail ?? 0, cur: 'AED', lab: 'Available', meta: TB.owed ? `Owes ${hid ? '••••' : fmt(TB.owed)}${TB.next ? ` · due ${nice(TB.next.date)}` : ''}` : W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '', acts: [['tabby', 'card', 'Open'], ['!tbadd', 'plus', 'Add purchase']] }
       : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up'], ['tabby', 'card', 'Open']] },
     W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['tabby', 'card', 'Open'], ['@cash', 'gear', 'Update']] }
@@ -363,9 +364,10 @@ function renderHub() {
   const ini = n => { const k = String(n || '').trim().toLowerCase(); return esc(SHORT[k] || k.split(/\s+/).filter(w => w && w !== 'bank' && w !== 'of').map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'); };
   const last = {};
   for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; }
-  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-go="overview" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${fmt(x.b)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
+  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${fmt(x.b)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
   const inRows = C.dom.accounts.map(a => `<button class="brow" data-go="d-home" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fmt(a.balance || 0)}<small>INR</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
-  $('hubAccts').innerHTML = aeRows + inRows || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
+  const obRows = (C.settings.banks || []).map(b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${b.type === 'card' ? '−' : ''}${fmt(b.bal || 0)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+  $('hubAccts').innerHTML = aeRows + obRows + inRows || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
   // What you owe: cards, pay-later, loans
   const plans = C.settings.plans.filter(p => !p.viaCard && planLeft(p));
   const nextPlan = plans.map(p => ({ p, d: toPay().find(x => x.what && x.what.includes(p.name)) })).filter(x => x.d).sort((a, b) => a.d.date.localeCompare(b.d.date))[0];
@@ -382,7 +384,7 @@ function renderHub() {
   const showAe = I.has || C.settings.cards.length || plans.length;
   $('uaeNet').classList.toggle('hide', !showAe);
   const aeNet = I.bal - I.cards;
-  if (showAe) $('uaeNet').innerHTML = `<div class="l">Net worth in the UAE</div><div class="big-bal money">${aeNet < 0 ? '\u2212' : ''}AED ${fmt(Math.abs(aeNet))}</div><div class="sub">Your Emirates NBD account minus what your Emirates NBD cards owe</div><div class="hero-facts" style="grid-template-columns:repeat(2,minmax(0,1fr))">${tfacts([['In accounts', 'AED ' + fmt0(I.bal)], ['Cards owed', 'AED ' + fmt0(I.cards)]])}</div>`;
+  if (showAe) $('uaeNet').innerHTML = `<span>UAE net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '\u2212' : ''}AED ${fmt0(Math.abs(aeNet))}</b></span><span>In accounts <b>${fmt0(I.bal)}</b></span><span>Cards owed <b>${fmt0(I.cards)}</b></span>`;
   // Converter
   paintFx();
 }
@@ -400,7 +402,7 @@ function renderWallet() {
     if (!sel) return `<div class="wc ${c.id}" role="listitem" style="view-transition-name:wc-${c.id}">${head}</div>`;
     const big = c.setup ? `<div class="wc-n setup">Set up</div><div class="wc-meta">${esc(c.setup)}</div>`
       : `<div class="wc-n">${amt(c.v)}<small>${c.cur}</small></div><div class="wc-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wc-meta">${esc(c.meta)}</span>` : ''}</div>`;
-    const acts = c.acts.map(([go, ic, t]) => go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
+    const acts = c.acts.map(([go, ic, t]) => go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
     return `<div class="wc ${c.id} sel" role="listitem" style="view-transition-name:wc-${c.id}">${head}<div class="wc-b">${big}<div class="wc-acts">${acts}</div></div></div>`;
   }).join('');
 }

@@ -651,11 +651,26 @@ html.hideamt .tst-a,html.hideamt .tbx-a,html.hideamt .tcat>span:last-child{filte
 .tbx-ic.inn{background:#dcfadb;color:var(--good)}
 .tbx-r{text-align:right;display:grid;gap:1px}.tbx-b{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 html.hideamt .tbx-b{filter:blur(8px)}
+/* Banks: country switch, bank chips, typed-in banks */
+.reg-seg{margin:0 0 14px}
+body:not([data-sec=intl]):not([data-sec=dom]) .reg-seg{display:none}
+body[data-sec=intl]:not([data-view=overview]) .reg-seg,body[data-sec=dom]:not([data-view=d-home]) .reg-seg{display:none}
+.netline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 4px 12px;font-size:14px;color:var(--mute)}
+.netline b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}.netline b.neg{color:var(--pink)}
+html.hideamt .netline b{filter:blur(8px)}
+.bchips{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px;scrollbar-width:none}
+.bchips button{flex:none;display:flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:999px;background:#fff;color:var(--ink);font:600 14px var(--font);box-shadow:0 0 0 1px var(--line)}
+.bchips button[aria-selected=true]{background:var(--ink);color:#fff}
+.bchips i{width:10px;height:10px;border-radius:50%}
+.bchips [data-addbank]{width:38px;padding:0;justify-content:center;font-size:20px}
+#v-overview[data-bank=other] #enbdTop,#v-overview[data-bank=other] .month,#v-overview[data-bank=other] #ovBody,#v-overview[data-bank=other] #ovEmpty,#v-overview[data-bank=other] #uaeNet{display:none!important}
+.gcard{aspect-ratio:1.594;border-radius:14px;padding:18px 20px;display:grid;grid-template-rows:auto 1fr auto;color:#fff;background:linear-gradient(135deg,var(--bc),color-mix(in srgb,var(--bc) 55%,#000));box-shadow:0 14px 28px -16px rgba(22,22,26,.55)}
+.gcard b{font:800 22px var(--font);letter-spacing:-.02em}.gcard span{font-size:14px;opacity:.85}.gcard em{font-style:normal;font-size:16px;letter-spacing:.12em;opacity:.9}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.2 7.6C3.9 9.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.3-1"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4L9 19H5v-4z"/></symbol><symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3.5v7a2 2 0 0 0 2 2v8M11 3.5v7a2 2 0 0 1-2 2M9 3.5v6M16.5 20.5v-17c-2 1-3 3.5-3 7h3"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol><symbol id="i-media" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 18h3"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5v-4l2-5h10l2 5v4zM5 16.5V19M19 16.5V19"/><circle cx="8.5" cy="13.5" r=".8"/><circle cx="15.5" cy="13.5" r=".8"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.2 7.6C3.9 9.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.3-1"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4L9 19H5v-4z"/></symbol><symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3.5v7a2 2 0 0 0 2 2v8M11 3.5v7a2 2 0 0 1-2 2M9 3.5v6M16.5 20.5v-17c-2 1-3 3.5-3 7h3"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol><symbol id="i-media" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 18h3"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5v-4l2-5h10l2 5v4zM5 16.5V19M19 16.5V19"/><circle cx="8.5" cy="13.5" r=".8"/><circle cx="15.5" cy="13.5" r=".8"/></symbol><symbol id="i-bankplus" viewBox="0 0 24 24"><path d="M3.5 9.5 11 5.3l7.5 4.2M5.5 11v5.5M9.5 11v5.5M13.5 11v3M3.5 19.5h10"/><path d="M18.5 14v6M15.5 17h6"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
 <div id="lock" class="lockscr" role="dialog" aria-modal="true" aria-labelledby="lkT">
   <div class="lock-in">
     <img class="auth-logo" src="pocket-mark.svg" alt="">
@@ -759,6 +774,18 @@ html.hideamt .tbx-b{filter:blur(8px)}
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="txdDel" formnovalidate>Delete</button></div>
   </form>
 </dialog>
+<dialog id="bankDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in" id="bankForm">
+    <h2 id="bkT">Add a UAE bank</h2>
+    <p class="sub">Type the figures from the bank’s app. Pocket reads Emirates NBD statements today; other banks start with what you type here.</p>
+    <label for="bnBank">Bank</label><input id="bnBank" list="bnBanks" placeholder="e.g. Mashreq, HSBC" autocomplete="off"><datalist id="bnBanks"></datalist>
+    <div class="row2"><div><label for="bnType">Type</label><select id="bnType"><option value="current">Current account</option><option value="savings">Savings account</option><option value="card">Credit card</option></select></div><div><label for="bnLast4">Last 4 digits</label><input id="bnLast4" inputmode="numeric" maxlength="4" placeholder="1234"></div></div>
+    <div class="row2"><div><label for="bnBal" id="bnBalL">Balance (AED)</label><input id="bnBal" type="number" step="0.01" inputmode="decimal"></div><div class="bn-card"><label for="bnLimit">Credit limit (AED)</label><input id="bnLimit" type="number" step="1" min="0" inputmode="decimal"></div></div>
+    <div class="row2 bn-card"><div><label for="bnDue">Payment due</label><input id="bnDue" type="date"></div><div><label for="bnMin">Minimum to pay</label><input id="bnMin" type="number" step="0.01" min="0" inputmode="decimal" placeholder="optional"></div></div>
+    <p class="amsg" id="bnMsg"></p>
+    <div class="row"><button value="save" id="bnSave">Add bank</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="bnDel" formnovalidate>Remove</button></div>
+  </form>
+</dialog>
 <dialog id="ccDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>NBD credit card limit</h2>
@@ -782,6 +809,7 @@ html.hideamt .tbx-b{filter:blur(8px)}
   <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg><span id="backT">Back</span></button></span>
   <span class="nav-t" id="navT">Home</span>
   <span class="nav-r">
+    <button class="ib intl-only" data-addbank aria-label="Add a UAE bank"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib intl-only" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
   </span>
 </div></header>
@@ -803,10 +831,13 @@ html.hideamt .tbx-b{filter:blur(8px)}
 </nav>
 <div class="wrap">
   <div class="lt"><h1 id="title">Home</h1><div class="save" id="saveState">Loading…</div></div>
+  <div class="seg reg-seg" id="regSeg" role="tablist" aria-label="Country"><button type="button" role="tab" data-region="uae"><span aria-hidden="true">🇦🇪</span> UAE</button><button type="button" role="tab" data-region="india"><span aria-hidden="true">🇮🇳</span> India</button></div>
 
   <!-- OVERVIEW -->
   <section id="v-overview" role="tabpanel">
-    <div class="dhero rnet hide" id="uaeNet"></div>
+    <div class="bchips hide" id="bankChips" role="tablist" aria-label="UAE banks"></div>
+    <div class="netline hide" id="uaeNet"></div>
+    <div id="otherBank" class="hide"></div>
     <div id="enbdTop" class="enbd hide"></div>
     <div class="month"><select id="ovMonth" aria-label="Month"></select></div>
     <div id="ovEmpty" class="card hide"><h2>Start with a statement</h2><p>Add your Emirates NBD account statement PDF and the app will sort every transaction for you.</p><button data-go="import">Add statements</button></div>
@@ -2065,6 +2096,73 @@ function txListHTML(list, opt = {}) {
     return head + `<button class="tbx" data-txid="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${catColor(t.cat)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${CI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r"><span class="tbx-a ${inn ? 'pos' : ''}">${inn ? '+' : '−'}${fmt(Math.abs(t.amount))}</span>${t.balance != null ? `<span class="tbx-b">Bal ${fmt(t.balance)}</span>` : ''}</span></button>`;
   }).join('');
 }
+/* ---------- other UAE banks (typed in) ---------- */
+const BANKS = { 'Mashreq': '#f26f21', 'HSBC': '#db0011', 'ADCB': '#b0122b', 'First Abu Dhabi Bank': '#1f2a6b', 'Abu Dhabi Islamic Bank': '#0f6aa6', 'Dubai Islamic Bank': '#0b5f45', 'Emirates Islamic': '#00807a', 'RAKBANK': '#c8102e', 'Commercial Bank of Dubai': '#0a4d8c', 'Wio': '#5b2be0', 'Liv': '#e8336d', 'Mashreq Neo': '#f26f21', 'Citibank': '#056dae', 'Standard Chartered': '#0473ea', 'National Bank of Fujairah': '#7a1f3d', 'Ajman Bank': '#8a6d1d' };
+const bankColor = n => BANKS[n] || BANKS[Object.keys(BANKS).find(k => k.toLowerCase() === String(n).trim().toLowerCase())] || '#3d3a36';
+const bankList = () => (settings.banks ||= []);
+let curBank = (() => { try { return localStorage.getItem('sc.bank') || 'enbd'; } catch (e) { return 'enbd'; } })();
+const bankName = b => `${b.bank}${b.type === 'card' ? ' credit card' : b.type === 'savings' ? ' savings' : ''}`;
+function bankTotals() { let bal = 0, owed = 0; for (const b of bankList()) { if (b.type === 'card') owed += Math.max(0, b.bal || 0); else bal += b.bal || 0; } return { bal, owed }; }
+function bankDue(days) {
+  const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days);
+  return bankList().filter(b => b.type === 'card' && b.due && b.bal > 0 && pd(b.due) <= end).map(b => ({ date: b.due, what: `${bankName(b)}${b.last4 ? ' ••' + b.last4 : ''} – ${b.min ? 'minimum' : 'payment'}`, amt: b.min || b.bal, late: pd(b.due) < t0 }));
+}
+function renderBanks() {
+  const L = bankList();
+  if (curBank !== 'enbd' && !L.some(b => b.id === curBank)) curBank = 'enbd';
+  const ov = document.getElementById('v-overview'); ov.dataset.bank = curBank === 'enbd' ? 'enbd' : 'other';
+  $('bankChips').classList.toggle('hide', !L.length);
+  $('bankChips').innerHTML = [['enbd', 'Emirates NBD', '#2f6fd6']].concat(L.map(b => [b.id, b.bank + (b.last4 ? ' ••' + b.last4 : ''), bankColor(b.bank)])).map(([id, n, c]) => `<button type="button" role="tab" data-bankchip="${esc(id)}" aria-selected="${id === curBank}"><i style="background:${c}"></i>${esc(n)}</button>`).join('') + '<button type="button" data-addbank aria-label="Add a bank">+</button>';
+  if (curView === 'overview') $('title').textContent = $('navT').textContent = curBank === 'enbd' ? 'Emirates NBD' : (L.find(b => b.id === curBank) || {}).bank || 'Bank';
+  const b = L.find(x => x.id === curBank), box = $('otherBank');
+  box.classList.toggle('hide', !b); if (!b) return;
+  const card = b.type === 'card', av = card && b.limit ? b.limit - (b.bal || 0) : null, used = card && b.limit ? Math.min(100, Math.max(0, (b.bal || 0) / b.limit * 100)) : 0;
+  const d = b.due ? Math.round((pd(b.due) - today()) / 864e5) : null;
+  box.innerHTML = `<div class="etile crd">
+      <div class="gcard" style="--bc:${bankColor(b.bank)}"><b>${esc(b.bank)}</b><span>${card ? 'Credit card' : b.type === 'savings' ? 'Savings account' : 'Current account'}</span><em>${b.last4 ? '•••• ' + esc(b.last4) : ''}</em></div>
+      <span class="et-row"><span>${card ? (b.limit ? 'Available' : 'Owed') : 'Balance'}</span><span>${b.asOf ? 'Updated ' + nice(b.asOf) : ''}</span></span>
+      <span class="et-n">${moneyH(card && b.limit ? av : b.bal || 0)}</span>
+      ${card && b.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(b.bal || 0)}</span><span>Limit AED ${fmt0(b.limit)}</span></span>` : ''}
+      ${card && b.due ? `<div class="facts ckf"><div><div class="l">Payment due</div><div class="n ${d < 0 ? 'neg' : ''}">${d < 0 ? 'Was due ' + nice(b.due) : d === 0 ? 'Due today' : nice(b.due) + ', in ' + d + ' day' + (d === 1 ? '' : 's')}</div></div>${b.min ? `<div><div class="l">Minimum</div><div class="n">AED ${fmt(b.min)}</div></div>` : ''}</div>` : ''}
+      <div class="row"><button class="small" data-editbank="${esc(b.id)}">Update figures</button></div>
+    </div>
+    <p class="note">Pocket can’t read ${esc(b.bank)} statements yet, so these are the figures you typed. Send a sample statement PDF and its transactions can be read like Emirates NBD.</p>`;
+}
+let editBank = null;
+function openBank(b) {
+  editBank = b ? b.id : null;
+  $('bnBanks').innerHTML = Object.keys(BANKS).map(n => `<option value="${esc(n)}">`).join('');
+  $('bkT').textContent = b ? `Update ${b.bank}` : 'Add a UAE bank'; $('bnSave').textContent = b ? 'Save' : 'Add bank'; $('bnDel').classList.toggle('hide', !b);
+  $('bnBank').value = b ? b.bank : ''; $('bnType').value = b ? b.type : 'current'; $('bnLast4').value = b ? b.last4 || '' : '';
+  $('bnBal').value = b ? b.bal ?? '' : ''; $('bnLimit').value = b ? b.limit ?? '' : ''; $('bnDue').value = b ? b.due || '' : ''; $('bnMin').value = b ? b.min ?? '' : ''; $('bnMsg').textContent = '';
+  paintBankType(); $('bankDlg').showModal();
+}
+function paintBankType() { const card = $('bnType').value === 'card'; document.querySelectorAll('#bankDlg .bn-card').forEach(e => e.classList.toggle('hide', !card)); $('bnBalL').textContent = card ? 'Owed now (AED)' : 'Balance (AED)'; }
+$('bnType').addEventListener('change', paintBankType);
+$('bankForm').addEventListener('submit', e => {
+  const v = e.submitter && e.submitter.value; if (v === 'cancel') return;
+  if (v === 'del') { if (!confirm('Remove this bank from Pocket?')) { e.preventDefault(); return; } settings.banks = bankList().filter(x => x.id !== editBank); curBank = 'enbd'; persist([], true); renderAll(); return; }
+  const n = id => { const x = $(id).value.trim(); return x === '' ? null : +parseFloat(x).toFixed(2); };
+  const bank = $('bnBank').value.trim(), type = $('bnType').value;
+  if (!bank) { e.preventDefault(); $('bnMsg').textContent = 'Which bank?'; return; }
+  if (/emirates nbd|^enbd$/i.test(bank)) { e.preventDefault(); $('bnMsg').textContent = 'Emirates NBD is already in Pocket – add its statements instead.'; return; }
+  const b = { id: editBank || 'bk' + Date.now().toString(36), bank: (Object.keys(BANKS).find(k => k.toLowerCase() === bank.toLowerCase()) || bank), type, last4: $('bnLast4').value.replace(/\D/g, '').slice(-4), bal: n('bnBal'), asOf: iso(new Date()) };
+  if (type === 'card') Object.assign(b, { limit: n('bnLimit'), due: $('bnDue').value || '', min: n('bnMin') });
+  settings.banks = editBank ? bankList().map(x => x.id === editBank ? b : x) : bankList().concat(b);
+  curBank = b.id; try { localStorage.setItem('sc.bank', curBank); } catch (er) {}
+  persist([], true); show('overview'); renderAll();
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-addbank]')) { openBank(null); return; }
+  const eb = e.target.closest('[data-editbank]'); if (eb) { openBank(bankList().find(x => x.id === eb.dataset.editbank)); return; }
+  const bk = e.target.closest("[data-bankchip]");
+  if (bk) { curBank = bk.dataset.bankchip; try { localStorage.setItem('sc.bank', curBank); } catch (er) {} renderBanks(); renderEnbdTop(); window.scrollTo(0, 0); return; }
+  const rg = e.target.closest('[data-region]');
+  if (rg) { const to = rg.dataset.region === 'india' ? 'd-home' : 'overview'; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} if (to === 'overview') renderBanks(); return; }
+  // From Home: open a bank page on the right side
+  const og = e.target.closest('[data-ovgo]');
+  if (og) { curBank = og.dataset.ovbank || 'enbd'; ovMode = og.dataset.ovgo === 'crd' ? 'crd' : 'acc'; try { localStorage.setItem('sc.ovmode', ovMode); localStorage.setItem('sc.bank', curBank); } catch (er) {} show('overview'); try { history.replaceState(null, '', '#overview'); } catch (er) {} renderBanks(); renderEnbdTop(); }
+});
 let ovMode = (() => { try { return localStorage.getItem('sc.ovmode') === 'crd' ? 'crd' : 'acc'; } catch (e) { return 'acc'; } })();
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-ovmode]');
@@ -2427,6 +2525,7 @@ function show(v) {
   if (!VIEWS.includes(v)) v = 'hub';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   const sec = secOf(v); document.body.dataset.sec = sec; document.body.dataset.view = v; curView = v;
+  document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.region === 'india') === (sec === 'dom'))));
   document.querySelectorAll('#tabs button, #dtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
@@ -2468,7 +2567,7 @@ function countUp(root) {
   }
 }
 const remDays = () => settings.remindDays || 3;
-const toPay = () => upcomingList(45).concat(window.__tabbyDue ? window.__tabbyDue(45) : []).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
+const toPay = () => upcomingList(45).concat(window.__tabbyDue ? window.__tabbyDue(45) : [], bankDue(45)).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
 const daysTo = x => Math.round((pd(x.date) - today()) / 864e5);
 const dueSoon = () => toPay().filter(x => x.late || daysTo(x) <= remDays());
 function renderReminders() {
@@ -2643,11 +2742,11 @@ $('scNewKey').addEventListener('click', async e => {
   catch (er) { b.textContent = 'Couldn’t make a new key – try again'; console.error(er); }
   setTimeout(() => { b.disabled = false; b.textContent = 'Make a new key'; }, 4000);
 });
-window.__core = { importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
-function renderAll() { if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
+function renderAll() { if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
 resetPlanForm();
 show(location.hash.slice(1));
 renderAll();
