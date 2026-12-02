@@ -2003,7 +2003,7 @@ function renderEnbdTop() {
     <div class="tiles2">
       <div class="etile acc">
         <button class="et-link" data-go="transactions"><span class="et-h">${ICO.wallet} Accounts ${ICO.chev}</span></button>
-        <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD Go4it Visa Gold debit card" width="1760" height="1104">
+        <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" width="1760" height="1104">
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
         <span class="et-n">${moneyH(a.b)}</span>
         <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : 'IBAN appears after you add an account statement'}</div>
@@ -2012,7 +2012,7 @@ function renderEnbdTop() {
       </div>
       <div class="etile crd">
         <button class="et-link" data-go="cards"><span class="et-h">${ICO.card} Cards ${ICO.chev}</span></button>
-        <img class="et-card" src="cards/enbd-credit.webp" alt="Emirates NBD credit card" width="1760" height="1104">
+        <img class="et-card" src="cards/enbd-credit.webp" alt="Emirates NBD U By Emaar Visa credit card" width="1760" height="1104">
         ${cs.length ? `<span class="et-row"><span>Credit card${settings.cards[0].last4 ? ' ••' + settings.cards[0].last4 : ''}</span><span>${cLim ? 'Available' : 'Owed'}</span></span>
         <span class="et-n">${moneyH(cLim ? cAv : cOut)}</span>
         ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(cOut)}</span><span>Limit AED ${fmt0(cLim)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}${cardKeyFacts(settings.cards[0])}` : '<span class="et-row"><span>Add a card statement to see your card</span></span>'}
