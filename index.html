@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Salary & Cards">
+<meta name="apple-mobile-web-app-title" content="Pocket">
 <meta name="format-detection" content="telephone=no">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f3f1ed">
-<title>Salary &amp; Cards</title>
+<title>Pocket</title>
 <script>try{if(localStorage.getItem("sc.hide"))document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
 <style>
 /* VOICE work: a calm iPhone money app, what to pay next, no scolding
@@ -391,7 +391,7 @@ html.hideamt .mc-n,html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hide
   <div class="auth-in">
     <img class="auth-logo" src="icon-180.png" alt="">
     <h1 id="authT">Welcome back</h1>
-    <p class="sub" id="authS">Sign in to Salary &amp; Cards</p>
+    <p class="sub" id="authS">Sign in to Pocket</p>
     <button class="gbtn glass" id="aGoogle" type="button"><span class="g">G</span>Continue with Google</button>
     <div class="or"><span>or</span></div>
     <form id="aForm" class="aform">
@@ -1789,7 +1789,7 @@ $('wipe').addEventListener('click', async () => {
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans', 'd-import'];
 const VIEWS = ['hub', 'profile', 'settings', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
-const TITLES = { hub: 'Salary & Cards', profile: 'Profile', settings: 'Settings', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const TITLES = { hub: 'Pocket', profile: 'Profile', settings: 'Settings', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['import', 'reminders', 'd-import'];
 const secOf = v => ['hub', 'profile', 'settings'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
@@ -1858,15 +1858,15 @@ function icsFile(items, days) {
   const alarm = (trig, what) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(what)}`, `TRIGGER:${trig}`, 'END:VALARM'];
   const ev = items.map(x => { const d = x.date.replace(/-/g, ''), what = `Pay AED ${fmt(x.amt)} – ${x.what}`;
     return ['BEGIN:VEVENT', `UID:${hashId(x.date + x.what)}@salary-cards`, `DTSTAMP:${stamp}`, `DTSTART:${d}T100000`, `DTEND:${d}T101500`, `SUMMARY:${e(what)}`, ...alarm(`-P${days}D`, what), ...alarm('-PT1H', what), 'END:VEVENT'].join('\r\n'); });
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Salary and Cards//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pocket//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 { const t = icsFile([{ date: '2026-12-25', what: 'a, b;', amt: 10 }], 3); console.assert(t.includes('DTSTART:20261225T100000') && t.includes('SUMMARY:Pay AED 10.00 – a\\, b\\;\r\nBEGIN:VALARM') && t.includes('TRIGGER:-P3D'), 'ics file check failed'); }
 $('remDays').addEventListener('change', e => { settings.remindDays = +e.target.value; persist([], true); renderReminders(); });
 $('remCal').addEventListener('click', async () => {
   const items = toPay().filter(x => !x.late);
   const note = $('remNote');
-  if (!dl) { const r = await saveFile('salary-cards-reminders.ics', icsFile(items, remDays()), 'text/calendar'); if (r !== 'cancelled') note.textContent = `${items.length} reminder${items.length === 1 ? '' : 's'} ready. Open the file and tap Add All to put them in Calendar.`; return; }
-  try { await dl.save({ filename: 'salary-cards-reminders.ics', data: icsFile(items, remDays()) }); note.textContent = `${items.length} reminder${items.length === 1 ? '' : 's'} ready. Open the file and tap Add All to put them in Calendar.`; }
+  if (!dl) { const r = await saveFile('pocket-reminders.ics', icsFile(items, remDays()), 'text/calendar'); if (r !== 'cancelled') note.textContent = `${items.length} reminder${items.length === 1 ? '' : 's'} ready. Open the file and tap Add All to put them in Calendar.`; return; }
+  try { await dl.save({ filename: 'pocket-reminders.ics', data: icsFile(items, remDays()) }); note.textContent = `${items.length} reminder${items.length === 1 ? '' : 's'} ready. Open the file and tap Add All to put them in Calendar.`; }
   catch (er) { note.textContent = 'The calendar file wasn\'t saved. Tap the button again and allow the download.'; }
 });
 function openToast() {
@@ -1891,8 +1891,8 @@ function backupText() { return JSON.stringify({ app: 'salary-cards', v: 2, at: n
 function bkMsg(kind, html) { $('bkLog').innerHTML = `<div class="alert ${kind}">${html}</div>`; }
 function restore(text) {
   let o;
-  try { o = JSON.parse(String(text).trim()); } catch (e) { bkMsg('', '<b>That isn’t a Salary & Cards backup</b>Copy the whole text again and paste it.'); return; }
-  if (!o || !Array.isArray(o.tx) || typeof o.settings !== 'object') { bkMsg('', '<b>That isn’t a Salary & Cards backup</b>The text is missing transactions or settings.'); return; }
+  try { o = JSON.parse(String(text).trim()); } catch (e) { bkMsg('', '<b>That isn’t a Pocket backup</b>Copy the whole text again and paste it.'); return; }
+  if (!o || !Array.isArray(o.tx) || typeof o.settings !== 'object') { bkMsg('', '<b>That isn’t a Pocket backup</b>The text is missing transactions or settings.'); return; }
   const n = tx.length + dtx.length;
   if (n && !confirm(`Replace the ${n} transactions on this iPhone with the ones in the backup?`)) return;
   tx = o.tx.map(x => ({ ...x })); settings = Object.assign(blank(), o.settings);
@@ -1903,7 +1903,7 @@ function restore(text) {
   $('bkText').value = '';
 }
 $('bkSave').addEventListener('click', async () => {
-  const name = `salary-cards-backup-${iso(new Date())}.json`;
+  const name = `pocket-backup-${iso(new Date())}.json`;
   const r = await saveFile(name, backupText(), 'application/json');
   if (r === 'cancelled') return;
   settings.lastBackup = iso(new Date()); persist([], true); renderBackupInfo();

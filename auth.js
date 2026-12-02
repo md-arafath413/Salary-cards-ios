@@ -65,7 +65,7 @@ $('pfNameIn').addEventListener('change', async e => {
   const name = e.target.value.trim(); writeP({ ...readP(), name }); paint();
   if (user && fa) { try { await fa.updateProfile(user, { displayName: name }); } catch (er) {} }
 });
-$('pfOut').addEventListener('click', async () => { if (auth && confirm('Sign out of Salary & Cards on this iPhone?')) await fa.signOut(auth); });
+$('pfOut').addEventListener('click', async () => { if (auth && confirm('Sign out of Pocket on this device?')) await fa.signOut(auth); });
 $('pfReset').addEventListener('click', async () => {
   try { await fa.sendPasswordResetEmail(auth, user.email); alert(`We sent a link to ${user.email} to set a new password.`); }
   catch (er) { alert(msgFor(er)); }
@@ -87,7 +87,7 @@ const busy = b => { for (const id of ['aGo', 'aGoogle']) $(id).disabled = b; };
 function mode(up) {
   signUp = up; say('');
   $('authT').textContent = up ? 'Create your account' : 'Welcome back';
-  $('authS').textContent = up ? 'Use your Gmail and a password.' : 'Sign in to Salary & Cards';
+  $('authS').textContent = up ? 'Use your Gmail and a password.' : 'Sign in to Pocket';
   $('aNameBox').hidden = !up; $('aGo').textContent = up ? 'Create account' : 'Sign in';
   $('aPass').autocomplete = up ? 'new-password' : 'current-password';
   $('aSwitchT').textContent = up ? 'Have an account?' : 'New here?';
