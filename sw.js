@@ -1,5 +1,5 @@
 // Offline cache for Pocket. Bump VERSION when files change.
-const VERSION = 'pocket-v13';
+const VERSION = 'pocket-v14';
 const FILES = ['./', './index.html', './india.js', './auth.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf'];
 
 self.addEventListener('install', e => {
