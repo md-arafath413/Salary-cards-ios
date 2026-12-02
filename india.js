@@ -315,9 +315,12 @@ function renderHub() {
   $('hubIntBal').textContent = I.has ? 'AED ' + fmt(I.bal) : 'AED –';
   $('hubIntFacts').innerHTML = tfacts([['Cards owed', 'AED ' + fmt0(I.cards)], ['Tabby / Tamara', 'AED ' + fmt0(I.bnpl)], ['Statements', String(C.settings.imports.length)]]);
   const net = I.net + D.net / fx;
-  $('hubTotal').innerHTML = `<small>AED</small> ${net < 0 ? '−' : ''}${fmt(Math.abs(net))}`;
-  $('hubTotalR').textContent = fRs(net * fx);
-  $('hubTotalR').className = net < 0 ? 'neg' : net > 0 ? 'pos' : '';
+  const cur = (() => { try { return localStorage.getItem('sc.cur') || 'AED'; } catch (e) { return 'AED'; } })();
+  const shown = cur === 'INR' ? net * fx : net, [ip, dp] = fmt(Math.abs(shown)).split('.');
+  $('hubTotal').innerHTML = `${shown < 0 ? '−' : ''}${cur === 'INR' ? '₹' : ''}${ip}<span class="dec">.${dp}</span>`;
+  $('hubCur').firstChild.textContent = cur;
+  $('hubTotalR').textContent = cur === 'INR' ? (net < 0 ? '−' : '') + 'AED ' + fmt0(Math.abs(net)) : fRs(net * fx);
+  $('hubTotalR').className = 'money ' + (net < 0 ? 'neg' : net > 0 ? 'pos' : '');
   $('hubNet').innerHTML = [['Net worth (AED)', (net < 0 ? '−' : '') + 'AED ' + fmt0(Math.abs(net)), net < 0], ['Net worth (₹)', fRs(net * fx), net < 0], ['India side', fRs(D.net), D.net < 0], ['UAE side', (I.net < 0 ? '−' : '') + 'AED ' + fmt0(Math.abs(I.net)), I.net < 0]]
     .map(([l, v, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${n ? 'neg' : ''}" style="font-size:clamp(19px,5vw,24px)">${esc(v)}</div></div>`).join('');
   if (document.activeElement !== $('fxRate')) $('fxRate').value = C.dom.fx || '';
@@ -325,7 +328,12 @@ function renderHub() {
   $('fxNote').textContent = C.dom.fx ? 'Using your own rate. Clear it to use the rate from your last transfer home.' : fa ? `Rate from your transfer home on ${nice(fa.date)} (fees included). Type your own to override.` : 'No transfer home found yet, so 24.00 is used. Type today\'s rate to override.';
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
   $('hubDue').innerHTML = due.length ? due.map(x => dueRow(x, x.cur)).join('') : '<p class="empty">Nothing due in the next two weeks.</p>';
+  const nx = due[0], ic = n => `<span class="pi"><svg class="i" viewBox="0 0 24 24"><use href="#i-${n}"/></svg></span>`;
+  const lb = C.settings.lastBackup;
+  if (nx) { $('hubPromo').dataset.go = 'reminders'; $('hubPromo').innerHTML = `${ic('bell')}<span><b>${nx.late ? 'Overdue: ' : 'Next: '}${esc(nx.what)}</b><small>${nx.late ? 'Pay as soon as you can' : nice(nx.date)} · ${nx.cur === 'INR' ? fR(nx.amt) : 'AED ' + fmt(nx.amt)}</small></span>`; }
+  else { $('hubPromo').dataset.go = 'settings'; $('hubPromo').innerHTML = `${ic('cloud')}<span><b>${lb ? 'Backed up ' + nice(lb) : 'Save a backup'}</b><small>${lb ? 'Save a fresh one after new statements' : 'Keep your data safe in Files'}</small></span>`; }
 }
+$('hubCur').addEventListener('click', () => { let c = 'AED'; try { c = localStorage.getItem('sc.cur') === 'INR' ? 'AED' : 'INR'; localStorage.setItem('sc.cur', c); } catch (e) {} renderHub(); });
 $('fxRate').addEventListener('change', e => { C.dom.fx = e.target.value === '' ? null : parseFloat(e.target.value); dpersist([], true); renderHub(); });
 document.querySelectorAll('.tile').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
 
