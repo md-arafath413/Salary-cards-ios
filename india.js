@@ -10,7 +10,7 @@ const DCATS = [
   ['salary', 'Salary / income', 'in', '#1a7f5a'], ['fromuae', 'Received from UAE', 'in', '#2f9e74'], ['interest', 'Interest earned', 'in', '#5bb894'], ['received', 'Money received', 'in', '#86cdb0'], ['refund', 'Refunds & cashback', 'in', '#b0dfcb'],
   ['groceries', 'Groceries & provisions', 'spend', '#e8590c'], ['food', 'Food & dining', 'spend', '#f08c00'], ['shopping', 'Shopping', 'spend', '#7048e8'], ['bills', 'Electricity, gas & bills', 'spend', '#1c7ed6'], ['mobile', 'Mobile & DTH recharge', 'spend', '#4dabf7'],
   ['fuel', 'Fuel & vehicle', 'spend', '#495057'], ['transport', 'Travel & transport', 'spend', '#0ca678'], ['health', 'Health & medical', 'spend', '#e03131'], ['education', 'Education', 'spend', '#d6336c'], ['rent', 'Rent & house', 'spend', '#5f3dc4'],
-  ['family', 'Family & household', 'spend', '#ae3ec9'], ['insurance', 'Insurance (LIC etc.)', 'spend', '#1098ad'], ['upi', 'UPI payments', 'spend', '#868e96'], ['transfer', 'Transfers (NEFT/IMPS)', 'spend', '#748ffc'], ['cash', 'ATM cash', 'spend', '#adb5bd'], ['other', 'Other', 'spend', '#ced4da'],
+  ['family', 'Family & household', 'spend', '#ae3ec9'], ['insurance', 'Insurance (LIC etc.)', 'spend', '#1098ad'], ['subs', 'Subscriptions & apps', 'spend', '#9c36b5'], ['upi', 'UPI payments', 'spend', '#868e96'], ['transfer', 'Transfers (NEFT/IMPS)', 'spend', '#748ffc'], ['cash', 'ATM cash', 'spend', '#adb5bd'], ['other', 'Other', 'spend', '#ced4da'],
   ['invest', 'Investments & SIP', 'save', '#2b8a3e'], ['fd', 'Fixed / recurring deposit', 'save', '#37b24d'],
   ['emi', 'Loan EMI', 'debt', '#f76707'], ['cc', 'Credit card bill', 'debt', '#fd7e14'], ['charges', 'Bank charges', 'fees', '#c92a2a'],
 ];
@@ -18,27 +18,29 @@ const DCAT = Object.fromEntries(DCATS.map(([id, name, group, color]) => [id, { i
 const dcat = id => DCAT[id] || DCAT.other;
 const dCatOpts = sel => DCATS.map(([id, name]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('');
 const DKW = [
-  ['charges', /CHARGES|CHRG|CHGS|SMS ALERT|\bAMC\b|MIN(IMUM)? BAL|NON[- ]MAINT|DEBIT CARD (FEE|ANNUAL)|ANNUAL FEE|PENALTY|\bGST\b/],
+  ['cash', /^TRAN DATE.*\/SELF|\/SELF-?$/],
+  ['charges', /\bCHARGES|CHRG|CHGS|SMS ALERT|\bAMC\b|MIN(IMUM)? BAL|NON[- ]MAINT|DEBIT CARD (FEE|ANNUAL)|ANNUAL FEE|PENALTY|\bGST\b/],
   ['emi', /\bEMI\b|LOAN|\bNACH\b|\bACH\b|\bECS\b|BAJAJ FIN|MUTHOOT|MANAPPURAM|HOME ?FIN|HDFC LTD|LIC HFL|TATA CAPITAL/],
   ['cc', /CREDIT ?CARD|\bCC (PAY|BILL)|CARD ?BILL|\bCRED\b/],
   ['fd', /\bFD\b|FIXED DEP|TERM DEP|\bRD\b|RECURRING|DEPOSIT (BOOK|A\/C)|SWEEP/],
   ['invest', /\bSIP\b|MUTUAL ?FUND|\bMF\b|ZERODHA|GROWW|UPSTOX|ANGEL ?ONE|\bCAMS\b|KFIN|\bNPS\b|\bPPF\b|SUKANYA|\bSGB\b|GOLD BOND/],
   ['insurance', /\bLIC\b|LIFE INS|INSURANCE|POLICY|PREMIUM|STAR HEALTH|HDFC LIFE|ICICI PRU|SBI LIFE|CARE HEALTH|PMJJBY|PMSBY/],
   ['cash', /\bATM\b|CASH ?WDL|CASH WITHDRAWAL|\bATW\b|\bNFS\b|SELF CHQ|CASH PAID/],
-  ['bills', /TNEB|TANGEDCO|TNPDCL|ELECTRICITY|\bEB BILL|BESCOM|KSEB|WATER|INDANE|BHARAT ?GAS|HP ?GAS|\bLPG\b|BROADBAND|\bBSNL\b|ACT FIBER|BILLDESK|\bBBPS\b|PROPERTY TAX|CORPORATION/],
+  ['subs', /NETFLIX|GOOGLE PLAY|PLAYSTORE|APPLE MEDIA|APPLE\.COM|ITUNES|SPOTIFY|HOTSTAR|JIOCINEMA|PRIME VIDEO|YOUTUBE|SONYLIV|ZEE5/],
+  ['bills', /BHARAT ?CONNECT|BROADB|TNEB|TANGEDCO|TNPDCL|ELECTRICITY|\bEB BILL|BESCOM|KSEB|WATER|INDANE|BHARAT ?GAS|HP ?GAS|\bLPG\b|BROADBAND|\bBSNL\b|ACT FIBER|BILLDESK|\bBBPS\b|PROPERTY TAX|CORPORATION/],
   ['mobile', /RECHARGE|\bJIO\b|AIRTEL|VODAFONE|\bVI\b|TATA ?PLAY|SUN DIRECT|\bDTH\b|DISH TV/],
   ['fuel', /PETROL|FUEL|DIESEL|INDIAN ?OIL|\bIOCL?\b|\bHPCL\b|\bBPCL\b|BHARAT PETRO|SHELL|NAYARA|SERVICE STATION|FILLING/],
   ['transport', /IRCTC|RAILWAY|\bUBER\b|\bOLA\b|RAPIDO|REDBUS|ABHIBUS|\bTNSTC\b|\bSETC\b|FASTAG|\bTOLL\b|METRO|INDIGO|AIR INDIA|MAKEMYTRIP|GOIBIBO|IXIGO/],
   ['groceries', /BIGBASKET|BLINKIT|ZEPTO|INSTAMART|D ?MART|AVENUE SUPER|RELIANCE (FRESH|SMART|RETAIL)|JIOMART|MORE RETAIL|SUPERMARKET|KIRANA|PROVISION|MILK|AAVIN|VEGETABLE|FRUITS/],
   ['food', /SWIGGY|ZOMATO|RESTAURANT|BIRYANI|\bCAFE\b|BAKERY|BAKES|SWEETS|DOMINO|\bKFC\b|MCDONALD|ANNAPOORNA|SARAVANA BHAVAN|ADYAR ANANDA|HOTEL/],
-  ['shopping', /AMAZON|FLIPKART|MYNTRA|MEESHO|\bAJIO\b|NYKAA|CROMA|RELIANCE DIGITAL|POORVIKA|SANGEETHA|CHENNAI SILKS|POTHYS|SARAVANA STORES|TANISHQ|JEWEL|LALITHAA|TEXTILE|SILKS|\bSTORES?\b/],
+  ['shopping', /AMAZON|FLIPKART|MYNTRA|MEESHO|\bAJIO\b|NYKAA|CROMA|RELIANCE DIGITAL|ZUDIO|TRENT|WESTSIDE|PANTALOONS|POORVIKA|SANGEETHA|CHENNAI SILKS|POTHYS|SARAVANA STORES|TANISHQ|JEWEL|LALITHAA|TEXTILE|SILKS|\bSTORES?\b/],
   ['health', /PHARMA|MEDICAL|HOSPITAL|CLINIC|APOLLO|DIAGNOSTIC|\bLABS?\b|MEDPLUS|NETMEDS|\b1MG\b|PHARMEASY|DENTAL/],
   ['education', /SCHOOL|COLLEGE|UNIVERSITY|TUITION|ACADEMY|COACHING|EXAM FEE/],
   ['rent', /\bRENT\b|HOUSE RENT|LEASE/],
 ];
 const DIN = [
   ['salary', /SALARY|\bSAL\b|PAYROLL/],
-  ['fromuae', /INWARD|REMIT|FOREIGN|SWIFT|FIRC|AL ANSARI|LULU|EXCHANGE|WESTERN UNION|MONEYGRAM|\bWISE\b|REMITLY|INSTAREM|\bAED\b|\bUAE\b|DUBAI|EMIRATES NBD|ENBD|MASHREQ/],
+  ['fromuae', /\/EBIL\/|\bEBIL\d|INWARD|REMIT|FOREIGN|SWIFT|FIRC|AL ANSARI|LULU|EXCHANGE|WESTERN UNION|MONEYGRAM|\bWISE\b|REMITLY|INSTAREM|\bAED\b|\bUAE\b|DUBAI|EMIRATES NBD|ENBD|MASHREQ/],
   ['interest', /\bINT\b|INT\.? ?PD|INTEREST|INT\.? ?CR|INT\.COLL/],
   ['refund', /REFUND|REVERSAL|\bREV\b|CASHBACK|CASH BACK/],
   ['fd', /\bFD\b|FIXED DEP|TERM DEP|\bRD\b|MATURITY|CLOSURE PROCEEDS|PREMAT/],
@@ -46,14 +48,17 @@ const DIN = [
 function dDescribe(desc, amount) {
   const D = String(desc).toUpperCase().replace(/\s+/g, ' ');
   let name = '', m;
-  if ((m = D.match(/UPI\/(?:DR|CR|P2A|P2M|REV)\/\d{6,}\/([^/]{2,40})\//))) name = m[1];
+  if ((m = D.match(/^[A-Z]{4}0[A-Z0-9]{6}(?:UPI)?\/([A-Z][A-Z0-9 .&']{1,40}?)\s*\//))) name = m[1];
+  else if ((m = D.match(/UPI\/(?:DR|CR|P2A|P2M|REV)\/\d{6,}\/([^/]{2,40})\//))) name = m[1];
   else if ((m = D.match(/UPI[-\/](?:(?:DR|CR)[-\/])?(?:\d{9,}[-\/])?([A-Z][A-Z0-9 .&']{1,40}?)[-\/@]/))) name = m[1];
   else if ((m = D.match(/(?:NEFT|IMPS|RTGS)[-\/ ](?:(?:DR|CR)[-\/ ])?(?:[A-Z]{0,6}\d[A-Z0-9]{6,}[-\/ ])?([A-Z][A-Z .&']{2,40}?)(?:[-\/]|$)/))) name = m[1];
   const clean = D.replace(/\b[A-Z]{0,6}\d[\dA-Z]{5,}\b/g, ' ').replace(/[\/_|:@-]+/g, ' ').replace(/\b(UPI|NEFT|IMPS|RTGS|TO|BY|TRANSFER|TRF|DR|CR|POS|ECOM|PUR|PAYMENT)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  const label = (name ? titleCase(name) : titleCase(clean || D)).slice(0, 40);
+  let label = (name ? titleCase(name) : titleCase(clean || D)).slice(0, 40);
+  if (/^TRAN DATE.*\/SELF|\/SELF-?$/.test(D)) label = 'ATM cash withdrawal';
+  else if (/\/EBIL\//.test(D) && amount > 0) label = 'From Emirates NBD (UAE)';
   let cat;
   if (amount > 0) { const k = DIN.find(([, re]) => re.test(D)); cat = k ? k[0] : 'received'; }
-  else { const k = DKW.find(([, re]) => re.test(D)); cat = k ? k[0] : /UPI/.test(D) ? 'upi' : /NEFT|IMPS|RTGS|TRANSFER|TRF/.test(D) ? 'transfer' : 'other'; }
+  else { const k = DKW.find(([, re]) => re.test(D)); cat = k ? k[0] : /UPI|^[A-Z]{4}0[A-Z0-9]{6}\//.test(D) ? 'upi' : /NEFT|IMPS|RTGS|TRANSFER|TRF/.test(D) ? 'transfer' : 'other'; }
   return { label, key: label.toUpperCase(), cat };
 }
 
@@ -80,7 +85,7 @@ function dNum(s) {
 }
 const signed = n => n ? (n.s === 'DR' ? -Math.abs(n.v) : n.v) : null;
 const AMTT = /^\(?[+-]?(?:\d{1,3}(?:,\d{2,3})+|\d+)\.\d{1,2}\)?(?:CR|DR|Cr|Dr)?$/;
-const SKIPLINE = /page \d|statement|opening bal|closing bal|total|generated|computer|branch|ifsc|customer|narration|withdrawal|deposit amt|this is a|account no|a\/c no|address|email|phone|nominee|currency|period/i;
+const SKIPLINE = /transaction details|debits\s+credits|page \d|statement|opening bal|closing bal|total|generated|computer|branch|ifsc|customer|narration|withdrawal|deposit amt|this is a|account no|a\/c no|address|email|phone|nominee|currency|period/i;
 function finishRows(rows, opening) {
   if (rows.length > 1 && rows[0].date > rows[rows.length - 1].date) rows.reverse();
   let prev = opening, checked = 0, withBal = 0;
@@ -95,7 +100,7 @@ function finishRows(rows, opening) {
     if (prev != null && r.balance != null) { withBal++; if (Math.abs(prev + r.amount - r.balance) < 0.015) checked++; }
     if (r.balance != null) prev = r.balance;
     delete r.amt; delete r.sfx;
-    r.desc = r.desc.replace(/\s+/g, ' ').trim();
+    r.desc = r.desc.replace(/\bDate\s+Transaction Details\s+Debits\s+Credits\s+Balance\b/i, ' ').replace(/\s+/g, ' ').trim();
   });
   return { rows, opening, checked, withBal };
 }
@@ -107,7 +112,7 @@ function dParseTextRows(lines) {
     if (ob) { if (opening == null) opening = signed(dNum(ob[1] + (ob[2] || ''))); cur = null; continue; }
     const dm = t.match(DSTART), date = dm ? dParseDate(dm[1]) : '';
     if (date) {
-      let rest = t.slice(dm[0].length).trim();
+      let rest = t.slice(dm[0].length).trim().replace(/\b(?:INR|Rs\.?)\s*(?=[\d(+-])/gi, '').replace(/₹\s*/g, '');
       const d2 = rest.match(DSTART); if (d2 && dParseDate(d2[1])) rest = rest.slice(d2[0].length).trim();
       const toks = rest.split(' ').filter(Boolean), nums = [];
       while (toks.length) {
@@ -593,27 +598,44 @@ $('dlList').addEventListener('click', e => {
 $('dlList').addEventListener('change', e => { const i = e.target.closest('[data-pp]'); if (!i) return; prepayVal[i.dataset.pp] = i.value; renderDLoans(); const el = $('pp_' + i.dataset.pp); if (el) el.focus(); });
 
 /* ----- import ----- */
+const IFSC_BANK = { SBIN: 'State Bank of India', IDIB: 'Indian Bank', IOBA: 'Indian Overseas Bank', CNRB: 'Canara Bank', BARB: 'Bank of Baroda', PUNB: 'Punjab National Bank', UBIN: 'Union Bank of India', BKID: 'Bank of India', HDFC: 'HDFC Bank', ICIC: 'ICICI Bank', UTIB: 'Axis Bank', KKBK: 'Kotak Mahindra Bank', IDFB: 'IDFC FIRST Bank', FDRL: 'Federal Bank', SIBL: 'South Indian Bank', KVBL: 'Karur Vysya Bank', CIUB: 'City Union Bank', TMBL: 'Tamilnad Mercantile Bank', INDB: 'IndusInd Bank', YESB: 'Yes Bank', IPOS: 'India Post' };
+function dHeader(text) {
+  const T = String(text || '').replace(/\s+/g, ' ');
+  const acno = (T.match(/(?:Account|A\/c)\s*(?:Number|No\.?)\s*:?\s*(\d{9,18})/i) || [])[1] || '';
+  const ifsc = ((T.match(/IFSC(?:\s*Code)?\s*:?\s*([A-Z]{4}0[A-Z0-9]{6})/i) || [])[1] || '').toUpperCase();
+  const branch = (T.match(/Branch(?:\s*Name)?\s*:?\s*([A-Z][A-Za-z .]{2,30}?)\s+(?:IFSC|Account|Customer|Ending|Opening|MICR|Total)/) || [])[1] || '';
+  const ty = (T.match(/Account Type\s*:?\s*([A-Za-z]+)/i) || [])[1] || '';
+  const type = /\bNRE\b/.test(T) ? 'NRE' : /\bNRO\b/.test(T) ? 'NRO' : /current/i.test(ty) ? 'Current' : 'Savings';
+  return { last4: acno.slice(-4), ifsc, branch: titleCase(branch), type, bank: IFSC_BANK[ifsc.slice(0, 4)] || '' };
+}
 let dPending = null;
 async function dImportFile(file, password) {
   const log = $('dImpLog'), box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
-  const acct = acctById($('dImpAcct').value);
-  if (!acct) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Add the bank account on the Home tab first, then choose it above.`; return; }
-  let parsed = null;
+  let acct = acctById($('dImpAcct').value), parsed = null, headText = '', created = false;
   try {
     const buf = new Uint8Array(await file.arrayBuffer());
     if (buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44) {
       let pages;
       try { pages = await pdfLines(buf, password); }
       catch (e) { if (e && e.name === 'PasswordException') { box.remove(); dPending = file; $('dPwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved). Indian banks often use part of your name with your date of birth, or your customer ID.`; $('dPwBox').classList.remove('hide'); $('dPw').value = ''; $('dPw').focus(); return; } throw e; }
-      parsed = dParseTextRows(pages.flat().map(l => l.items.map(i => i.s).join(' ')));
+      const lines = pages.flat().map(l => l.items.map(i => i.s).join(' ')); headText = lines.slice(0, 60).join(' ');
+      parsed = dParseTextRows(lines);
     } else if ((buf[0] === 0x50 && buf[1] === 0x4b) || (buf[0] === 0xd0 && buf[1] === 0xcf)) {
       box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This is an Excel workbook. Open it in Excel or Google Sheets, save it as CSV, then add the CSV here.`; return;
     } else {
-      const text = new TextDecoder().decode(buf);
+      const text = new TextDecoder().decode(buf); headText = text.slice(0, 4000);
       parsed = dParseTable(text); if (!parsed || !parsed.rows.length) parsed = dParseTextRows(text.split(/\r?\n/));
     }
   } catch (e) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't open this file. Download the statement again from net banking as PDF or CSV.`; return; }
   if (!parsed || !parsed.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found. If it's a scanned PDF, download the e-statement from net banking instead, or send it to Claude in chat so the app can learn this layout.`; return; }
+  const H = dHeader(headText);
+  if (H.last4) {
+    const same = C.dom.accounts.find(a => a.last4 === H.last4);
+    if (same) acct = same;
+    else if (acct && !acct.last4) Object.assign(acct, { last4: H.last4, ifsc: acct.ifsc || H.ifsc, branch: acct.branch || H.branch });
+    else { acct = { id: 'a' + Date.now().toString(36), bank: H.bank || 'Bank', nick: '', type: H.type, last4: H.last4, ifsc: H.ifsc, branch: H.branch, balance: null, asOf: '', minAmb: null }; C.dom.accounts.push(acct); created = true; }
+  }
+  if (!acct) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't tell which account this is. Add the account on the Home tab, choose it above and add the file again.`; return; }
   const have = new Set(C.dtx.map(t => t.id)), seen = {}, ms = new Set(); let added = 0;
   parsed.rows.forEach((r, i) => {
     const k = ['D', acct.id, r.date, r.amount, r.balance, r.desc].join('|'); seen[k] = (seen[k] || 0) + 1;
@@ -631,7 +653,7 @@ async function dImportFile(file, password) {
   dpersist([...ms], true);
   const ok = parsed.withBal > 0 && parsed.checked === parsed.withBal, bad = parsed.withBal - parsed.checked;
   box.className = 'alert ' + (ok ? 'ok' : 'warn');
-  box.innerHTML = `<b>${esc(file.name)}</b>${esc(acctName(acct))}, ${nice(from)} – ${nice(to)} ${to.slice(0, 4)}: ${parsed.rows.length} transactions read, ${added} new${added < parsed.rows.length ? ` (${parsed.rows.length - added} already saved)` : ''}.`
+  box.innerHTML = `<b>${esc(file.name)}</b>${created ? 'New account added from the statement: ' : ''}${esc(acctName(acct))}, ${nice(from)} – ${nice(to)} ${to.slice(0, 4)}: ${parsed.rows.length} transactions read, ${added} new${added < parsed.rows.length ? ` (${parsed.rows.length - added} already saved)` : ''}.`
     + (parsed.withBal ? (ok ? '<br>Running balance checks out on every row.' : `<br><span class="neg">${bad} row${bad === 1 ? '' : 's'} didn't match the running balance – check them on the Activity tab (⇅ swaps in/out).</span>`) : '<br>No running balance in this file, so money in vs out was read from the wording – check the Activity tab.');
   if (ms.size) { const m = [...ms].sort().pop(); diMonth = m; dtMonth = m; }
   C.renderAll();
@@ -647,7 +669,7 @@ $('dPick').addEventListener('change', async e => { for (const f of [...e.target.
 ddrop.addEventListener('drop', async e => { for (const f of [...e.dataTransfer.files]) await dImportFile(f); });
 function renderDImports() {
   const sel = $('dImpAcct').value;
-  $('dImpAcct').innerHTML = C.dom.accounts.length ? acctOpts(sel || C.dom.accounts[0].id) : '<option value="">Add an account on Home first</option>';
+  $('dImpAcct').innerHTML = C.dom.accounts.length ? acctOpts(sel || C.dom.accounts[0].id) : '<option value="">New account (read from the statement)</option>';
   $('dImports').innerHTML = C.dom.imports.length ? C.dom.imports.map(i => `<div class="item"><span style="flex:1">${esc(acctName(acctById(i.acct)))}<span class="raw">${esc(i.name)} · ${nice(i.from)} – ${nice(i.to)} ${i.to.slice(0, 4)}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('dWipe').addEventListener('click', async () => {
