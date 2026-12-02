@@ -2003,13 +2003,14 @@ $('quickForm').addEventListener('submit', e => {
   if (err) { e.preventDefault(); $('qkMsg').textContent = err; }
 });
 function processPending() {
+  if ($('quickDlg').open) return;
   let p = null; try { p = JSON.parse(localStorage.getItem('sc.pending') || 'null'); localStorage.removeItem('sc.pending'); } catch (e) {}
   if (!p || Date.now() - (p.at || 0) > 10 * 60 * 1000) return;
   show('hub');
   if (p.amt && p.note) { const err = quickSave(p.amt, p.note, p.where === 'india' ? 'india' : 'uae', p.inc && p.inc !== '0'); if (err) openQuick(p); }
   else openQuick(p);
 }
-window.__core = { openQuick, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { processPending, openQuick, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 function renderAll() { refreshCards(); renderOverview(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
