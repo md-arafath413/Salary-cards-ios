@@ -6,7 +6,7 @@ const FB = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let fa = null, auth = null, user = null, signUp = false, sync = null, unInbox = null, shortcutInfo = null;
+let fa = null, auth = null, user = null, signUp = false, sync = null, unInbox = null, shortcutInfo = null, Fmod = null, fdbRef = null;
 
 /* ---------- profile (kept on this iPhone, per account) ---------- */
 const pKey = () => 'sc.profile.' + (user ? user.uid : 'local');
@@ -65,7 +65,16 @@ $('pfNameIn').addEventListener('change', async e => {
   const name = e.target.value.trim(); writeP({ ...readP(), name }); paint();
   if (user && fa) { try { await fa.updateProfile(user, { displayName: name }); } catch (er) {} }
 });
-$('pfOut').addEventListener('click', async () => { if (auth && confirm('Sign out of Pocket on this device?')) await fa.signOut(auth); });
+// Signing out also wipes this device's copy (your data stays safe in your account).
+async function clearDevice() {
+  try { for (const k of Object.keys(localStorage)) if (k === 'salaryCards' || k === 'salaryCards.beforeSync' || (k.startsWith('sc.') && !['sc.lock', 'sc.hide', 'sc.authOn'].includes(k))) localStorage.removeItem(k); } catch (e) {}
+  try { if (Fmod && fdbRef) { await Fmod.terminate(fdbRef); await Fmod.clearIndexedDbPersistence(fdbRef); } } catch (e) {}
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+}
+$('pfOut').addEventListener('click', async () => {
+  if (!auth || !confirm('Sign out of Pocket on this device? Your data stays in your account, and this device’s copy is removed.')) return;
+  await fa.signOut(auth); await clearDevice(); location.replace(location.pathname);
+});
 $('pfReset').addEventListener('click', async () => {
   try { await fa.sendPasswordResetEmail(auth, user.email); alert(`We sent a link to ${user.email} to set a new password.`); }
   catch (er) { alert(msgFor(er)); }
@@ -148,6 +157,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
     const fbApp = app.initializeApp(firebaseConfig);
     auth = A.getAuth(fbApp);
     let fdb; try { fdb = F.initializeFirestore(fbApp, { localCache: F.persistentLocalCache() }); } catch (e) { fdb = F.getFirestore(fbApp); }
+    Fmod = F; fdbRef = fdb;
     // Each account's data lives at users/{uid}/data/{part}; Firestore rules only let that account read or write it.
     const adapter = uid => { const col = F.collection(fdb, 'users', uid, 'data'); return { collection: () => ({
       get: async () => { const q = await F.getDocs(col); return { docs: q.docs.map(d => ({ id: d.id, data: () => JSON.parse(d.data().j || '{}') })) }; },
