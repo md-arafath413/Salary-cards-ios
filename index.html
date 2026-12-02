@@ -21,7 +21,7 @@
    COLOUR cool grey ground, white surfaces, bank-blue tint, navy cards for the UAE, deep teal for India
    TYPE the iPhone's own system font (SF Pro), large titles
    LAYOUT large title, sticky blurred nav with bell and +, bottom tab bar; one column like a phone */
-:root{color-scheme:light dark;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;--bg:light-dark(#eef1f6,#05080f);--card:light-dark(#fff,#111827);--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--ink:light-dark(#000,#fff);--mute:light-dark(rgba(60,60,67,.62),rgba(235,235,245,.62));--line:light-dark(rgba(60,60,67,.2),rgba(84,84,88,.65));--tint:light-dark(#0a56c9,#6aa6ff);--pink:light-dark(#d70f3c,#ff4f73);--good:light-dark(#248a3d,#30d158);--warn:light-dark(#c25e00,#ff9f0a);--bar:light-dark(rgba(248,250,253,.86),rgba(17,24,39,.84));--hero:linear-gradient(150deg,#06173a 0%,#0b2d66 55%,#1b56b8 100%);--dhero:linear-gradient(150deg,#073b36 0%,#0c6656 55%,#169274 100%);--cIn:light-dark(#0a56c9,#4f8ff0);--cOut:light-dark(#d9480f,#e8692c);--ease:cubic-bezier(.2,.8,.2,1)}
+:root{color-scheme:light dark;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;--bg:light-dark(#eef1f6,#05080f);--card:light-dark(#fff,#111827);--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--ink:light-dark(#000,#fff);--mute:light-dark(rgba(60,60,67,.62),rgba(235,235,245,.62));--line:light-dark(rgba(60,60,67,.2),rgba(84,84,88,.65));--tint:light-dark(#0a56c9,#6aa6ff);--pink:light-dark(#d70f3c,#ff4f73);--good:light-dark(#248a3d,#30d158);--warn:light-dark(#c25e00,#ff9f0a);--bar:light-dark(rgba(248,250,253,.86),rgba(17,24,39,.84));--hero:linear-gradient(150deg,#06173a 0%,#0b2d66 55%,#1b56b8 100%);--dhero:linear-gradient(150deg,#073b36 0%,#0c6656 55%,#169274 100%);--cIn:light-dark(#0a56c9,#4f8ff0);--cOut:light-dark(#d9480f,#e8692c);--navy:light-dark(#1b2a72,#9fb2ff);--ease:cubic-bezier(.2,.8,.2,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
@@ -174,6 +174,32 @@ body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))
 .ax{font:12px var(--font);fill:var(--mute)}
 .card.dim{opacity:.55}
 .row.month{gap:8px}
+.enbd{display:grid;gap:14px;margin-bottom:22px}
+.tiles2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.tiles2{grid-template-columns:minmax(0,1fr)}}
+.etile{display:grid;gap:8px;align-content:start;text-align:left;background:var(--card);color:var(--ink);border-radius:18px;padding:16px 16px 16px 22px;min-height:0;font:400 15px var(--font);position:relative;box-shadow:0 8px 26px -16px rgba(6,23,58,.4)}
+.etile::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:0 3px 3px 0;background:var(--line)}
+.et-h{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.14em;color:var(--navy);font-weight:500}
+.et-h svg{width:22px;height:22px}
+.et-n{font:600 clamp(24px,7vw,30px)/1.15 var(--font);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.et-n .cur{font-size:.55em;font-weight:600;color:var(--mute);margin-right:4px}.et-n .dec{color:var(--mute);font-weight:400}
+.et-bar{height:5px;border-radius:3px;background:var(--fill);overflow:hidden}.et-bar b{display:block;height:100%;background:var(--navy)}
+.et-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
+.iban{display:flex;align-items:center;gap:6px;font-size:14px;letter-spacing:.08em;color:var(--mute);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.cp{background:none;color:var(--navy);min-height:32px;min-width:32px;padding:0;border-radius:8px;display:inline-grid;place-items:center}.cp svg{width:18px;height:18px}.cp.ok{color:var(--good)}
+.vbars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;height:170px;align-items:end;margin:14px 0 30px;border-bottom:1px dashed var(--line)}
+.vb{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;position:relative}
+.vb b{width:min(56px,80%);border-radius:7px 7px 0 0;background:linear-gradient(180deg,#3557e0,#13206b);opacity:.5}.vb b.now{opacity:1}
+.vv{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vm{position:absolute;bottom:-24px;font-size:12px;color:var(--mute)}
+.sec-h{display:flex;justify-content:space-between;align-items:center;gap:10px;letter-spacing:.14em;font-size:14px;font-weight:500;color:var(--ink);margin:0 0 6px}
+.sec-h button{background:none;color:var(--navy);min-height:36px;padding:0;letter-spacing:.12em;font-size:13px;font-weight:600}
+.etx{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:11px 0;border-bottom:.5px solid var(--line);font-size:15px}
+.etx:last-child{border-bottom:0}
+.etx .ic{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--navy)}.etx .ic svg{width:20px;height:20px}
+.etx .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.etx .r b{display:block;font-weight:600}.etx .r span,.etx .d{font-size:12px;color:var(--mute)}
+.dl{display:grid}.dl>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:.5px solid var(--line);font-size:15px}.dl>div:last-child{border-bottom:0}.dl>div>span:first-child{color:var(--mute)}.dl>div>span:last-child{text-align:right;display:flex;align-items:center;gap:4px;justify-content:flex-end;overflow-wrap:anywhere}
+.qa.sq button span{border-radius:16px;background:linear-gradient(145deg,var(--card),var(--fill));color:var(--navy)}
 textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);border:0;border-radius:12px;padding:10px 12px;min-height:110px;width:100%;margin-top:8px}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:.5px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
 @media(prefers-reduced-motion:no-preference){[role=tabpanel]:not([hidden]){animation:rise .4s var(--ease)}.bar .t b,.prog b,.w-use b{transform-origin:left;animation:grow .8s var(--ease) both}.flow{animation:wipe 1s var(--ease) both}.alert{animation:rise .45s var(--ease) both}}
@@ -213,6 +239,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
 
   <!-- OVERVIEW -->
   <section id="v-overview" role="tabpanel">
+    <div id="enbdTop" class="enbd hide"></div>
     <div class="month"><select id="ovMonth" aria-label="Month"></select></div>
     <div id="ovEmpty" class="card hide"><h2>Start with a statement</h2><p>Add your Emirates NBD account statement PDF and the app will sort every transaction for you.</p><button data-go="import">Add statements</button></div>
     <div id="ovBody">
@@ -699,7 +726,12 @@ function parseEnbdAccount(pages) {
   rows.forEach(r => { r.desc = r.desc.join(' ').replace(/\s+/g, ' ').trim(); });
   let bad = 0;
   for (let i = 0; i < rows.length - 1; i++) if (rows[i].balance != null && rows[i + 1].balance != null && Math.abs(rows[i + 1].balance + rows[i].amount - rows[i].balance) > 0.01) bad++;
-  return { kind: 'account', bank: 'Emirates NBD', account: acct.slice(-4), type, from: per ? toIso(per[1]) : '', to: per ? toIso(per[2]) : '', rows, bad };
+  const info = {
+    name: titleCase((all.match(/^\s*([A-Z][A-Z .'-]{3,60}?)\s+Date\s+\d{2} [A-Z][a-z]{2} \d{4}/m) || [])[1] || ''),
+    iban: (all.match(/\b(AE\d{21})\b/) || [])[1] || '', acctNo: acct,
+    branch: titleCase((all.match(/Branch\s+([A-Z][A-Z ]+?BRANCH)/) || [])[1] || ''), type,
+    currency: (all.match(/Currency\s+([A-Z]{3})\b/) || [])[1] || 'AED' };
+  return { kind: 'account', bank: 'Emirates NBD', info, account: acct.slice(-4), type, from: per ? toIso(per[1]) : '', to: per ? toIso(per[2]) : '', rows, bad };
 }
 function parseEnbdCard(pages) {
   const lines = pages.map(ls => ls.map(l => ({ y: l.y, items: l.items, text: l.items.map(i => i.s).join(' ') })));
@@ -824,6 +856,7 @@ async function importFile(file, password) {
   if (!st) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This statement layout isn't supported yet. Send one to Claude in chat and the app will learn it.`; return; }
   if (!st.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this statement.`; return; }
   const src = `${st.bank} ${st.type} ••${st.account}`;
+  if (st.info) { settings.acctInfo = settings.acctInfo || {}; const pv = settings.acctInfo[src]; if (!pv || (st.to || '') >= (pv.to || '')) settings.acctInfo[src] = { ...st.info, to: st.to }; }
   const have = new Set(tx.map(t => t.id)); let added = 0; const months = new Set();
   for (const r of st.rows) {
     const id = hashId([src, r.date, r.amount, r.balance, r.desc].join('|'));
@@ -966,6 +999,69 @@ function renderCardPanel() {
     <div class="bars">${cats.map(([c, v]) => `<div class="bar"><span>${esc(CAT[c].name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></b></span><span class="v">${fmt(v)}</span></div>`).join('')}</div>
     ${food ? `<p class="sub" style="margin-top:10px">Food & groceries: AED ${fmt(food)} over ${days} day${days === 1 ? '' : 's'} with food purchases.${bn ? ` Tabby/Tamara paid with this card: AED ${fmt(bn)} – those "interest-free" instalments now sit on a card charging interest.` : ''}${intr ? ` Interest charged: AED ${fmt(intr)}.` : ''}</p>` : ''}`;
 }
+/* ---------- bank-style overview (accounts, cards, chart, recent) ---------- */
+const ICO = {
+  wallet: '<svg class="i" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 16.5z"/><path d="M3 9h18M16 13.5h2"/></svg>',
+  card: '<svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>',
+  chev: '<svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M6 6l6 6-6 6M12 6l6 6-6 6"/></svg>',
+  copy: '<svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  inn: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>',
+  out: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20V8M6 14l6-6 6 6M5 4h14"/></svg>',
+};
+const fmtIban = s => String(s || '').replace(/(.{4})/g, '$1 ').trim();
+const moneyH = v => { const [i, d] = fmt(v).split('.'); return `<span class="cur">AED</span>${i}<span class="dec">.${d}</span>`; };
+const fmtK = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'K' : String(Math.round(v));
+const cpBtn = (v, label) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(label)}">${ICO.copy}</button>` : '';
+function acctLatest() {
+  const last = {};
+  for (const t of tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; else if (L.d === t.date) L.b = t.balance; }
+  return Object.values(last).sort((x, y) => y.d.localeCompare(x.d));
+}
+function renderEnbdTop() {
+  const box = $('enbdTop'), accts = acctLatest();
+  if (!accts.length && !settings.cards.length) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const a = accts[0], info = (a && settings.acctInfo && settings.acctInfo[a.src]) || {};
+  const total = accts.reduce((s, x) => s + x.b, 0);
+  const cs = settings.cards.map(c => { const I = c.info || {}, L = liveOk(c) ? c.live : null; return { c, out: L ? L.outstanding : (I.current ?? c.balance ?? 0), avail: L && L.available != null ? L.available : I.available, limit: I.limit || c.limit }; });
+  const cOut = cs.reduce((s, x) => s + (x.out || 0), 0), cLim = cs.reduce((s, x) => s + (x.limit || 0), 0), cAv = cs.reduce((s, x) => s + (x.avail || 0), 0);
+  const used = cLim ? Math.min(100, Math.max(0, (cLim - cAv) / cLim * 100)) : 0;
+  const ms6 = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 5 + i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+  const bal = ms6.map(m => { let b = null, bd = ''; if (a) for (const t of tx) if (!t.onCard && t.balance != null && t.src === a.src && t.date.slice(0, 7) <= m && t.date >= bd) { bd = t.date; b = t.balance; } return b; });
+  const mx = Math.max(1, ...bal.filter(v => v != null).map(Math.abs));
+  const typeName = titleCase(info.type || (a ? a.src.replace(/^Emirates NBD\s*/, '').replace(/\s*••\d+$/, '') : 'Account'));
+  const recent = tx.filter(t => !t.onCard).slice(0, 6);
+  const asOf = a ? `as of ${nice(a.d)}` : '';
+  box.innerHTML = `
+    <div class="tiles2">
+      <button class="etile" data-go="transactions"><span class="et-h">${ICO.wallet} ACCOUNTS ${ICO.chev}</span><span class="et-n">${moneyH(total)}</span><span class="et-row"><span>${accts.length} account${accts.length === 1 ? '' : 's'}</span><span>${asOf}</span></span></button>
+      <button class="etile" data-go="cards"><span class="et-h">${ICO.card} CARDS ${ICO.chev}</span><span class="et-n">${moneyH(cOut)}</span>
+        ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Available limit</span><span class="${cAv < 500 ? 'neg' : ''}">AED ${fmt(cAv)}</span></span>` : '<span class="et-row"><span>Add a card statement to see your limit</span></span>'}</button>
+    </div>
+    ${a ? `<div class="card">
+      <div class="et-row" style="font-size:14px"><span>${esc(typeName)}</span><span>${esc(asOf)}</span></div>
+      <div class="et-n" style="margin:4px 0 6px">${moneyH(a.b)}</div>
+      <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : 'IBAN appears after you add an account statement'}</div>
+      <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((m, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(m)}: ${v == null ? 'no statement' : 'AED ' + fmt(v)}"><span class="vv">${v == null ? '' : fmtK(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+m.slice(5) - 1]}</span></div>`; }).join('')}</div>
+      <p class="sub" style="font-size:12px;margin:0">Bars show the balance at the end of each month (this month: latest balance).</p>
+    </div>` : ''}
+    <div class="qa sq" style="margin:4px 0 0">
+      <button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>E-Statement</button>
+      <button data-go="cards"><span>${ICO.card}</span>Card payment</button>
+      <button data-go="plans"><span><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span>Instalments</button>
+      <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span>Reminders</button>
+    </div>
+    ${recent.length ? `<div class="card"><div class="sec-h"><span>TRANSACTIONS</span><button data-go="transactions">VIEW ALL »</button></div>
+      ${recent.map(t => `<div class="etx"><span class="ic">${t.amount > 0 ? ICO.inn : ICO.out}</span><span><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.label)}</span><span class="d">${nice(t.date)} · ${esc((CAT[t.cat] || CAT.other).name)}</span></span><span class="r"><b class="${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : '−'} AED ${fmt(Math.abs(t.amount))}</b>${t.balance != null ? `<span>Bal ${fmt(t.balance)}</span>` : ''}</span></div>`).join('')}</div>` : ''}
+    ${a ? `<details class="card"><summary>Account details</summary><div class="dl" style="margin-top:6px">
+      ${[['Account holder name', info.name], ['Account type', typeName], ['Account status', 'Active'], ['Currency', info.currency || 'AED'], ['IBAN', info.iban && fmtIban(info.iban), info.iban], ['Account number', info.acctNo, info.acctNo], ['Branch', info.branch], ['Last statement up to', info.to && nice(info.to) + ' ' + info.to.slice(0, 4)]]
+        .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cpBtn(c, l) : ''}</span></div>`).join('')}
+      </div>${info.name ? '' : '<p class="sub" style="font-size:13px;margin-top:8px">Add your latest account statement again to fill in the name, IBAN and branch. Transactions already saved are not duplicated.</p>'}</details>` : ''}`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1500); } catch (er) {}
+}, true);
 function renderAlerts() {
   const out = [], m = ovMonth, s = m ? monthStats(m) : null, t0 = today();
   if ((tx.length || dtx.length) && (!settings.lastBackup || (t0 - pd(settings.lastBackup)) / 864e5 > 30)) out.push(['warn', settings.lastBackup ? 'Time for a backup' : 'No backup yet', 'Your data is only on this iPhone. Save a backup to Files from the Banks home page.']);
@@ -1418,7 +1514,7 @@ function renderBackupInfo() {
 window.__core = { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
-function renderAll() { refreshCards(); renderOverview(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
+function renderAll() { refreshCards(); renderOverview(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
 resetPlanForm();
 show(location.hash.slice(1));
 renderAll();
