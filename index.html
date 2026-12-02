@@ -14,6 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f3f1ed">
 <title>Pocket</title>
+<script>try{var q=new URLSearchParams(location.search);if(q.has("add")){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
 <script>try{if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
 <style>
 /* VOICE work: a calm iPhone money app, what to pay next, no scolding
@@ -397,6 +398,11 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .sheet-dlg::backdrop{background:rgba(17,17,17,.35)}
 .sheet-in{display:grid;gap:8px;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
 .sheet-in h2{margin:0}.sheet-in .sub{margin:0 0 8px}.sheet-in label{margin:6px 0 0}
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--fill)}
+.seg button{flex:1;min-height:40px;padding:0;border-radius:999px;background:none;color:var(--ink);font:600 15px var(--font)}
+.seg button[aria-checked=true]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.qk-amt{font:800 40px var(--font)!important;letter-spacing:-.04em;min-height:72px!important;text-align:center;background:none!important}
+.qk-in{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;margin:4px 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -420,6 +426,17 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
     <p class="sub aswitch"><span id="aSwitchT">New here?</span> <button class="link" id="aSwitch" type="button">Create an account</button></p>
   </div>
 </div>
+<dialog id="quickDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in" id="quickForm">
+    <h2>Add a transaction</h2>
+    <div class="seg qk-where" role="radiogroup" aria-label="Where"><button type="button" role="radio" data-where="uae">UAE · AED</button><button type="button" role="radio" data-where="india">India · ₹</button></div>
+    <input id="qkAmt" class="qk-amt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" aria-label="Amount">
+    <input id="qkNote" placeholder="What was it for? e.g. Talabat dinner" autocomplete="off" aria-label="What for">
+    <label class="qk-in"><input type="checkbox" id="qkIn"> Money in (not spent)</label>
+    <p class="amsg" id="qkMsg"></p>
+    <div class="row"><button value="save" id="qkSave">Add</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
 <dialog id="walletDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>Tabby</h2>
@@ -950,6 +967,7 @@ async function attachCloud(adapter, id, listen) {
     } else { lsSave(); setSave('Synced to your account'); }
   }
   renderAll();
+  setTimeout(processPending, 300);
   // Changes made on your other devices arrive here.
   listen(docs2 => {
     if (saveTimer && (dirtyMonths.size || settingsDirty || dDirtyMonths.size || dSettDirty)) return;
@@ -977,6 +995,7 @@ async function initStore() {
   dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   renderAll();
   openToast();
+  try { if (!localStorage.getItem('sc.authOn')) setTimeout(processPending, 300); } catch (e) {}
 }
 
 /* ---------- PDF reading ---------- */
@@ -1952,7 +1971,45 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-eye]
 window.__paintHide = paintHide;
 paintHide();
 $('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $('hubQ').value.trim(); $('txSearch').value = q; txQ = q; show('transactions'); try { history.replaceState(null, '', '#transactions'); } catch (er) {} renderTx(); $('hubQ').blur(); });
-window.__core = { attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
+/* ---------- quick add (Back Tap shortcut opens …/?add=1&amt=25&note=Lunch&where=uae) ---------- */
+let qkWhere = 'uae';
+function paintWhere() { document.querySelectorAll('.qk-where button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.where === qkWhere))); }
+document.querySelector('.qk-where').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { qkWhere = b.dataset.where; paintWhere(); } });
+function quickSave(amt, note, where, inc) {
+  amt = parseFloat(String(amt).replace(/[^\d.]/g, '')); note = String(note || '').trim();
+  if (!(amt > 0)) return 'Type an amount.';
+  if (!note) return 'Say what it was for.';
+  const date = iso(new Date());
+  if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc); if (r) return r; }
+  else {
+    const amount = inc ? amt : -amt, d = describe(note.toUpperCase(), amount);
+    tx.push({ id: 'm' + Date.now().toString(36), date, desc: note, amount, balance: null, src: 'Manual', label: note, note: '', card: '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+    tx.sort((a, b) => b.date.localeCompare(a.date)); persist([date.slice(0, 7)]); renderAll();
+  }
+  $('toastT').textContent = `Added ${where === 'india' ? '₹' : 'AED '}${fmt(amt)}`;
+  $('toastB').textContent = `${note} · ${inc ? 'money in' : 'spent'} today`;
+  $('toast').dataset.go = where === 'india' ? 'd-activity' : 'transactions';
+  $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); $('toast').dataset.go = 'reminders'; }, 4000);
+  return '';
+}
+function openQuick(p) {
+  qkWhere = p && p.where === 'india' ? 'india' : 'uae'; paintWhere();
+  $('qkAmt').value = p && p.amt || ''; $('qkNote').value = p && p.note || ''; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); $('qkMsg').textContent = '';
+  $('quickDlg').showModal(); setTimeout(() => ($('qkAmt').value ? $('qkNote') : $('qkAmt')).focus(), 60);
+}
+$('quickForm').addEventListener('submit', e => {
+  if (e.submitter && e.submitter.value !== 'save') return;
+  const err = quickSave($('qkAmt').value, $('qkNote').value, qkWhere, $('qkIn').checked);
+  if (err) { e.preventDefault(); $('qkMsg').textContent = err; }
+});
+function processPending() {
+  let p = null; try { p = JSON.parse(localStorage.getItem('sc.pending') || 'null'); localStorage.removeItem('sc.pending'); } catch (e) {}
+  if (!p || Date.now() - (p.at || 0) > 10 * 60 * 1000) return;
+  show('hub');
+  if (p.amt && p.note) { const err = quickSave(p.amt, p.note, p.where === 'india' ? 'india' : 'uae', p.inc && p.inc !== '0'); if (err) openQuick(p); }
+  else openQuick(p);
+}
+window.__core = { openQuick, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 function renderAll() { refreshCards(); renderOverview(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
