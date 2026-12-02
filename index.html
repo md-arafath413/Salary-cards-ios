@@ -666,6 +666,10 @@ html.hideamt .netline b{filter:blur(8px)}
 #v-overview[data-bank=other] #enbdTop,#v-overview[data-bank=other] .month,#v-overview[data-bank=other] #ovBody,#v-overview[data-bank=other] #ovEmpty,#v-overview[data-bank=other] #uaeNet{display:none!important}
 .gcard{aspect-ratio:1.594;border-radius:14px;padding:18px 20px;display:grid;grid-template-rows:auto 1fr auto;color:#fff;background:linear-gradient(135deg,var(--bc),color-mix(in srgb,var(--bc) 55%,#000));box-shadow:0 14px 28px -16px rgba(22,22,26,.55)}
 .gcard b{font:800 22px var(--font);letter-spacing:-.02em}.gcard span{font-size:14px;opacity:.85}.gcard em{font-style:normal;font-size:16px;letter-spacing:.12em;opacity:.9}
+/* India: same layout as Emirates NBD */
+.dsub{font-size:13px;color:var(--mute)}
+.amb.low{color:var(--pink)}
+.nom-warn{margin:0;padding:10px 12px;border-radius:14px;background:#fff4dd;font-size:13px;line-height:1.4}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -786,6 +790,16 @@ html.hideamt .netline b{filter:blur(8px)}
     <div class="row"><button value="save" id="bnSave">Add bank</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="bnDel" formnovalidate>Remove</button></div>
   </form>
 </dialog>
+<dialog id="dtxDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in">
+    <h2 id="dtdT">Transaction</h2>
+    <p class="sub" id="dtdSub" style="margin:0"></p>
+    <p class="sub" id="dtdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
+    <label for="dtdCat">Category</label><select id="dtdCat"></select>
+    <p class="sub" style="font-size:13px;margin:0">Every transaction with the same name moves to this category too.</p>
+    <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="flip" class="ghost" formnovalidate>Swap in / out</button><button value="del" class="ghost danger hide" id="dtdDel" formnovalidate>Delete</button></div>
+  </form>
+</dialog>
 <dialog id="ccDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>NBD credit card limit</h2>
@@ -810,6 +824,7 @@ html.hideamt .netline b{filter:blur(8px)}
   <span class="nav-t" id="navT">Home</span>
   <span class="nav-r">
     <button class="ib intl-only" data-addbank aria-label="Add a UAE bank"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
+    <button class="ib dom-only" data-acct="new" aria-label="Add an Indian bank account"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib intl-only" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
   </span>
 </div></header>
@@ -1031,20 +1046,18 @@ html.hideamt .netline b{filter:blur(8px)}
       </details>
       <div id="bkLog" style="margin-top:12px"></div>
     </div>
+    <details class="card"><summary>Add details Claude gave you</summary>
+      <textarea id="clPaste" placeholder="Paste the text or link from Claude"></textarea>
+      <div class="row" style="margin-top:8px"><button id="clGo">Add to Pocket</button></div><p class="sub" id="clMsg" style="margin-top:8px"></p>
+    </details>
   </section>
 
   <!-- DOMESTIC HOME -->
   <section id="v-d-home" role="tabpanel" hidden>
-    <div class="dhero" id="dHero"></div>
-    <div class="qa">
-      <button data-go="d-import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-docplus"/></svg></span>Add statement</button>
-      <button data-dq="tx"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></span>Add entry</button>
-      <button data-go="d-deposits"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg></span>Deposits</button>
-      <button data-go="d-loans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg></span>Loans</button>
-    </div>
-    <h3 class="gh">Your accounts</h3>
-    <div class="accts" id="dAccts"></div>
-    <details class="card" id="dAcctForm" style="margin-top:12px"><summary id="dAcctFormT">Add an Indian bank account</summary>
+    <div class="bchips hide" id="dChips" role="tablist" aria-label="Indian banks"></div>
+    <div class="netline" id="dHero"></div>
+    <div id="dTop" class="enbd"></div>
+    <details class="card" id="dAcctForm" style="margin-top:12px" hidden><summary id="dAcctFormT">Add an Indian bank account</summary>
       <div class="form" style="margin-top:12px">
         <div><label for="da_bank">Bank</label><input id="da_bank" list="daBanks" placeholder="e.g. State Bank of India"><datalist id="daBanks"></datalist></div>
         <div><label for="da_nick">Nickname</label><input id="da_nick" placeholder="e.g. Salary account"></div>
@@ -1055,8 +1068,15 @@ html.hideamt .netline b{filter:blur(8px)}
         <div><label for="da_balance">Balance now (₹)</label><input id="da_balance" type="number" step="0.01" inputmode="decimal"></div>
         <div><label for="da_asOf">Balance as of</label><input id="da_asOf" type="date"></div>
         <div><label for="da_minAmb">Minimum average balance (₹)</label><input id="da_minAmb" type="number" step="100" min="0" placeholder="0 if none"></div>
+        <div><label for="da_acctNo">Full account number</label><input id="da_acctNo" inputmode="numeric" placeholder="optional – for copying"></div>
+        <div><label for="da_holder">Account holder name</label><input id="da_holder" placeholder="As on the passbook"></div>
+        <div><label for="da_status">Account status</label><select id="da_status"><option>Open</option><option>Dormant</option><option>Frozen</option><option>Closed</option></select></div>
+        <div><label for="da_branchCode">Branch code</label><input id="da_branchCode" inputmode="numeric"></div>
+        <div><label for="da_opened">Opened on</label><input id="da_opened" type="date"></div>
+        <div><label for="da_nominee">Nominee</label><select id="da_nominee"><option value="">Not sure</option><option>Registered</option><option>Not registered</option></select></div>
+        <div><label for="da_intYear">Interest credited this year (₹)</label><input id="da_intYear" type="number" step="0.01" min="0" inputmode="decimal" placeholder="from the bank app"></div>
       </div>
-      <p class="note" style="margin:0 0 12px">Only the last 4 digits are kept. Statements you add update the balance automatically.</p>
+      <p class="note" style="margin:0 0 12px">Saved privately to your account. Statements you add update the balance automatically.</p>
       <div class="row"><button id="daSave">Save account</button><button class="ghost" id="daCancel">Cancel</button><button class="ghost hide" id="daDel">Remove account</button></div>
     </details>
     <div class="grid g2" style="margin-top:16px">
@@ -1076,7 +1096,7 @@ html.hideamt .netline b{filter:blur(8px)}
         <div><label for="dtQ">Search</label><input id="dtQ" type="search" placeholder="Name, shop, UPI ID"></div>
       </div>
       <p class="sub" id="dtInfo"></p>
-      <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead><tbody id="dtBody"></tbody></table></div>
+      <div id="dtBody"></div>
     </div>
     <details class="card" style="margin-top:16px" id="dManual"><summary>Add a cash or other entry by hand</summary>
       <div class="form" style="margin-top:12px">

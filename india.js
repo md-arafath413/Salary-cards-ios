@@ -333,7 +333,7 @@ function renderHub() {
       : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up'], ['tabby', 'card', 'Open']] },
     W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['tabby', 'card', 'Open'], ['@cash', 'gear', 'Update']] }
       : { id: 'tk', name: 'Tabby Cash', setup: 'Add your balance from the Tabby app', acts: [['@cash', 'plus', 'Set up']] },
-    { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: C.dom.accounts.length ? '' : 'Add your Indian bank', acts: [['d-import', 'plus', 'Add statement'], ['d-home', 'send', 'Open']] },
+    { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: C.dom.accounts.length ? '' : 'Add your Indian bank', acts: [['d-import', 'plus', 'Add statement'], ['!dgo', 'send', 'Open']] },
   ];
   renderWallet();
   // Bank pages: the real card designs
@@ -365,7 +365,7 @@ function renderHub() {
   const last = {};
   for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; }
   const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${fmt(x.b)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
-  const inRows = C.dom.accounts.map(a => `<button class="brow" data-go="d-home" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fmt(a.balance || 0)}<small>INR</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+  const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fmt(a.balance || 0)}<small>INR</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
   const obRows = (C.settings.banks || []).map(b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${b.type === 'card' ? '−' : ''}${fmt(b.bal || 0)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
   $('hubAccts').innerHTML = aeRows + obRows + inRows || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
   // What you owe: cards, pay-later, loans
@@ -402,7 +402,7 @@ function renderWallet() {
     if (!sel) return `<div class="wc ${c.id}" role="listitem" style="view-transition-name:wc-${c.id}">${head}</div>`;
     const big = c.setup ? `<div class="wc-n setup">Set up</div><div class="wc-meta">${esc(c.setup)}</div>`
       : `<div class="wc-n">${amt(c.v)}<small>${c.cur}</small></div><div class="wc-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wc-meta">${esc(c.meta)}</span>` : ''}</div>`;
-    const acts = c.acts.map(([go, ic, t]) => go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
+    const acts = c.acts.map(([go, ic, t]) => go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
     return `<div class="wc ${c.id} sel" role="listitem" style="view-transition-name:wc-${c.id}">${head}<div class="wc-b">${big}<div class="wc-acts">${acts}</div></div></div>`;
   }).join('');
 }
@@ -445,22 +445,70 @@ $('fxRate').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preven
 document.addEventListener('click', e => { if (e.target.id === 'fxAuto') { C.dom.fx = null; dpersist([], true); paintFx(); } });
 
 /* ----- domestic home ----- */
-let dEditAcct = null;
+let dEditAcct = null, dSel = (() => { try { return localStorage.getItem('sc.dacct') || ''; } catch (e) { return ''; } })();
+const INCARD = { 'Indian Bank': 'cards/indian-bank.webp' };
+const INCOL = { 'Indian Bank': '#1f3f8f', 'State Bank of India': '#1a5fb4', 'Indian Overseas Bank': '#2a4a9c', 'Canara Bank': '#0a6ab6', 'Bank of Baroda': '#f26522', 'Punjab National Bank': '#a6192e', 'Union Bank of India': '#c8102e', 'HDFC Bank': '#004c8f', 'ICICI Bank': '#b02a30', 'Axis Bank': '#97144d', 'Kotak Mahindra Bank': '#ed1c24', 'Federal Bank': '#1e3c8c', 'City Union Bank': '#7a1f3d', 'Karur Vysya Bank': '#0b6e4f', 'Tamilnad Mercantile Bank': '#0f4c81', 'India Post': '#c8102e' };
+const fRk = v => Math.abs(v) >= 1e5 ? (v / 1e5).toFixed(1) + 'L' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'K' : String(Math.round(v));
+const DCI = { groceries: 'bag', food: 'fork', shopping: 'bag', bills: 'globe', mobile: 'media', fuel: 'car', transport: 'car', health: 'plus', education: 'doc', rent: 'home', family: 'user', insurance: 'flag', subs: 'media', upi: 'send', transfer: 'send', cash: 'wallet', other: 'card', invest: 'trend', fd: 'bank', emi: 'loan', cc: 'card', charges: 'flag' };
+function dListHTML(list, both) {
+  let lastD = ''; const y = String(new Date().getFullYear());
+  return list.map(t => {
+    const c = dcat(t.cat), inn = t.amount > 0;
+    const head = t.date !== lastD ? `<div class="tbx-d">${nice(t.date)}${t.date.slice(0, 4) !== y ? ' ' + t.date.slice(0, 4) : ''}</div>` : ''; lastD = t.date;
+    const sub = [c.name, both ? acctName(acctById(t.acct)) : ''].filter(Boolean).map(esc).join(' · ');
+    return head + `<button class="tbx" data-dtx="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${c.color}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${inn ? 'in' : DCI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r"><span class="tbx-a ${inn ? 'pos' : ''}">${inn ? '+' : '−'}${fR2(Math.abs(t.amount)).replace('−', '')}</span>${t.balance != null ? `<span class="tbx-b">Bal ${fR2(t.balance)}</span>` : ''}</span></button>`;
+  }).join('');
+}
 function renderDHome() {
   const D = domTotals(), latest = C.dom.accounts.map(a => a.asOf).filter(Boolean).sort().pop();
-  $('dHero').innerHTML = `<div class="l">Net worth in India</div><div class="big-bal money">${D.net < 0 ? '−' : ''}${fR2(Math.abs(D.net))}</div>
-    <div class="sub">${C.dom.accounts.length} account${C.dom.accounts.length === 1 ? '' : 's'}${latest ? ` · balances as of ${nice(latest)}` : ''}</div>
-    <div class="hero-facts">${tfacts([['In accounts', fRs(D.bal)], ['Deposits', fRs(D.dep)], ['Loans owed', fRs(D.loans)]])}</div>`;
+  const A = C.dom.accounts;
+  if (!A.some(x => x.id === dSel)) dSel = (A[0] || {}).id || '';
+  const a = acctById(dSel);
+  $('dHero').innerHTML = `<span>India net worth <b class="${D.net < 0 ? 'neg' : ''}">${D.net < 0 ? '−' : ''}${fR(Math.abs(D.net))}</b></span><span>In accounts <b>${fR(D.bal)}</b></span><span>Deposits <b>${fR(D.dep)}</b></span><span>Loans owed <b>${fR(D.loans)}</b></span>`;
+  $('dChips').classList.toggle('hide', A.length < 2);
+  $('dChips').innerHTML = A.map(x => `<button type="button" role="tab" data-dchip="${esc(x.id)}" aria-selected="${x.id === dSel}"><i style="background:${INCOL[x.bank] || '#3d3a36'}"></i>${esc(x.bank || 'Bank')}${x.last4 ? ' ••' + esc(x.last4) : ''}</button>`).join('') + '<button type="button" data-acct="new" aria-label="Add a bank">+</button>';
   const m = thisMonth();
-  $('dAccts').innerHTML = C.dom.accounts.map(a => {
+  if (!a) { $('dTop').innerHTML = `<div class="card"><h2>Add your Indian bank</h2><p class="sub">Add the account, then its statements, to see balances, graphs and where your rupees go.</p><button data-acct="new">Add account</button></div>`; }
+  else {
+    const ms6 = Array.from({ length: 6 }, (_, i) => prevMonth(m, 5 - i));
+    const bal = ms6.map((mm, i) => { const end = i === 5 ? iso(today()) : `${mm}-31`; const v = dBalAt(a.id, end); return v == null && i === 5 && a.balance != null ? +a.balance : v; });
+    const mx = Math.max(1, ...bal.filter(v => v != null).map(Math.abs));
     const amb = dAMB(a.id, m), low = amb != null && a.minAmb && amb < a.minAmb;
-    return `<button class="acct" data-acct="${esc(a.id)}" aria-label="Edit ${esc(acctName(a))}">
-      <span class="w-row"><b>${esc(a.bank || 'Bank')}</b><span class="chip">${esc(a.type || 'Savings')}</span></span>
-      <span class="w-bal"><small>${esc(a.nick || 'Balance')}</small>${fR2(a.balance || 0)}</span>
-      <span class="w-row"><span>${a.last4 ? '•••• ' + esc(a.last4) : esc(a.ifsc || '')}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
-      ${amb != null ? `<span class="w-row amb ${low ? 'low' : ''}"><span>Avg balance this month ${fR(amb)}</span>${a.minAmb ? `<span>${low ? 'below' : 'meets'} ${fR(a.minAmb)}</span>` : ''}</span>` : ''}
-    </button>`;
-  }).join('') + `<button class="acct add" data-acct="new"><span style="font-size:34px;line-height:1">+</span><span>Add an Indian bank account</span></button>`;
+    const fy = (() => { const d = today(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-04-01`; })();
+    const intRead = C.dtx.filter(t => t.acct === a.id && t.cat === 'interest' && t.date >= fy).reduce((s2, t) => s2 + t.amount, 0);
+    const intY = a.intYear != null && a.intYear !== '' ? +a.intYear : intRead || null;
+    const img = INCARD[a.bank];
+    const recent = C.dtx.filter(t => t.acct === a.id).sort((x, y) => -dChron(x, y)).slice(0, 10);
+    const cp = (v, l) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(l)}"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>` : '';
+    $('dTop').innerHTML = `<div class="etile acc">
+        ${img ? `<img class="et-card" src="${img}" alt="${esc(a.bank)} debit card" width="365" height="235">` : `<div class="gcard" style="--bc:${INCOL[a.bank] || '#3d3a36'}"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.type || 'Savings')} account</span><em>${a.last4 ? '•••• ' + esc(a.last4) : ''}</em></div>`}
+        <span class="et-row"><span>${esc(a.type || 'Savings')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
+        <span class="et-n"><span class="cur">₹</span>${(+a.balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>')}</span>
+        ${a.acctNo || a.ifsc ? `<div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}`}</div>` : ''}
+        <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
+        <p class="sub" style="font-size:12px;margin:0">Balance at the end of each month; this month shows the latest balance.</p>
+        <div class="facts ckf">${[
+          amb != null ? [`Average balance ${MNAME[+m.slice(5) - 1]}`, fR(amb) + (a.minAmb ? (low ? ' – below ' : ' – meets ') + fR(a.minAmb) : ''), low ? 'neg' : ''] : null,
+          intY != null ? ['Interest this year', fR2(intY), 'pos'] : null,
+          ['Branch', [a.branch, a.branchCode].filter(Boolean).join(' · ') || '–', ''],
+          ['Status', a.status || 'Open', ''],
+        ].filter(Boolean).map(([l, v, c]) => `<div><div class="l">${esc(l)}</div><div class="n ${c}">${esc(v)}</div></div>`).join('')}</div>
+        ${a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : ''}
+        <div class="row"><button class="ghost small" data-acct="${esc(a.id)}">Edit account</button></div>
+      </div>
+      <div class="qa sq" style="margin:4px 0 0">
+        <button data-go="d-import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-docplus"/></svg></span>Add statement</button>
+        <button data-dq="tx"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></span>Add entry</button>
+        <button data-go="d-deposits"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg></span>Deposits</button>
+        <button data-go="d-loans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg></span>Loans</button>
+      </div>
+      <div class="card"><div class="sec-h"><span>Transactions</span><button data-dsee="${esc(a.id)}">See all</button></div>
+        ${recent.length ? dListHTML(recent) : '<p class="empty">Add a statement from this bank to see its transactions.</p>'}</div>
+      <details class="card"><summary>Account details</summary><div class="dl" style="margin-top:6px">
+        ${[['Account holder name', a.holder], ['Account type', a.type], ['Account number', a.acctNo || (a.last4 ? '•••• ' + a.last4 : ''), a.acctNo], ['Account status', a.status], ['Bank IFSC', a.ifsc, a.ifsc], ['Branch', [a.branch, a.branchCode && 'code ' + a.branchCode].filter(Boolean).join(', ')], ['Opened on', a.opened && nice(a.opened) + ' ' + a.opened.slice(0, 4)], ['Nominee', a.nominee], ['Available balance', a.balance != null ? fR2(a.balance) : ''], ['Interest credited this year', intY != null ? fR2(intY) : '']]
+          .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cp(c, l) : ''}</span></div>`).join('')}
+      </div></details>`;
+  }
   $('daBanks').innerHTML = BANKS.map(b => `<option value="${esc(b)}">`).join('');
   const ms = dMonths(), cm = ms.includes(m) ? m : ms[0];
   if (cm) {
@@ -482,22 +530,28 @@ function renderDHome() {
   }
   $('dUae').innerHTML = `<h2>Money home from the UAE</h2>${rows.length ? `<div class="scroll"><table><thead><tr><th>Month</th><th class="num">Sent (ENBD)</th><th class="num">In rupees</th><th class="num">Received in India</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">Transfers home from your Emirates NBD statements and money received in your Indian accounts will line up here.</p>'}`;
 }
-const daFields = ['bank', 'nick', 'type', 'last4', 'ifsc', 'branch', 'balance', 'asOf', 'minAmb'];
+const daFields = ['bank', 'nick', 'type', 'last4', 'ifsc', 'branch', 'balance', 'asOf', 'minAmb', 'acctNo', 'holder', 'status', 'branchCode', 'opened', 'nominee', 'intYear'];
 function openAcctForm(id) {
   const a = id && id !== 'new' ? acctById(id) : null; dEditAcct = a ? a.id : null;
-  for (const f of daFields) { const el = $('da_' + f); el.value = a ? (a[f] ?? '') : f === 'type' ? 'Savings' : f === 'asOf' ? iso(new Date()) : ''; }
+  for (const f of daFields) { const el = $('da_' + f); el.value = a ? (a[f] ?? (f === 'status' ? 'Open' : '')) : f === 'type' ? 'Savings' : f === 'status' ? 'Open' : f === 'asOf' ? iso(new Date()) : ''; }
   $('dAcctFormT').textContent = a ? `Edit ${acctName(a)}` : 'Add an Indian bank account';
-  $('daDel').classList.toggle('hide', !a); $('dAcctForm').open = true; $('da_bank').focus();
+  $('daDel').classList.toggle('hide', !a); $('dAcctForm').hidden = false; $('dAcctForm').open = true; if (curViewIsNotDHome()) show('d-home'); setTimeout(() => { $('dAcctForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('da_bank').focus(); }, 60);
 }
-$('dAccts').addEventListener('click', e => { const b = e.target.closest('[data-acct]'); if (b) openAcctForm(b.dataset.acct); });
+const curViewIsNotDHome = () => document.body.dataset.view !== 'd-home';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-acct]'); if (b) { openAcctForm(b.dataset.acct); return; }
+  const ch = e.target.closest('[data-dchip]'); if (ch) { dSel = ch.dataset.dchip; try { localStorage.setItem('sc.dacct', dSel); } catch (er) {} renderDHome(); return; }
+  const see = e.target.closest('[data-dsee]'); if (see) { dtAcct = see.dataset.dsee; show('d-activity'); renderDTx(); return; }
+  const go = e.target.closest('[data-dgo]'); if (go) { if (go.dataset.dgo) { dSel = go.dataset.dgo; try { localStorage.setItem('sc.dacct', dSel); } catch (er) {} } show('d-home'); try { history.replaceState(null, '', '#d-home'); } catch (er) {} renderDHome(); }
+});
 $('daSave').addEventListener('click', () => {
   const v = f => $('da_' + f).value.trim();
   if (!v('bank')) { $('da_bank').focus(); return; }
   const a = dEditAcct ? acctById(dEditAcct) : { id: 'a' + Date.now().toString(36) };
   for (const f of daFields) a[f] = ['balance', 'minAmb'].includes(f) ? (v(f) === '' ? null : parseFloat(v(f))) : v(f);
-  a.last4 = (a.last4 || '').replace(/\D/g, '').slice(-4); a.ifsc = (a.ifsc || '').toUpperCase();
+  a.acctNo = (a.acctNo || '').replace(/\s/g, ''); if (a.acctNo && !a.last4) a.last4 = a.acctNo.slice(-4); a.last4 = (a.last4 || '').replace(/\D/g, '').slice(-4); a.ifsc = (a.ifsc || '').toUpperCase(); a.intYear = a.intYear === '' ? null : a.intYear == null ? null : +a.intYear;
   if (!dEditAcct) C.dom.accounts.push(a);
-  dEditAcct = null; $('dAcctForm').open = false; dpersist([], true); C.renderAll();
+  dSel = a.id; dEditAcct = null; $('dAcctForm').open = false; $('dAcctForm').hidden = true; dpersist([], true); C.renderAll();
 });
 $('daDel').addEventListener('click', () => {
   if (!dEditAcct) return; const id = dEditAcct, n = C.dtx.filter(t => t.acct === id).length;
@@ -505,9 +559,9 @@ $('daDel').addEventListener('click', () => {
   const ms = new Set(C.dtx.filter(t => t.acct === id).map(t => t.date.slice(0, 7)));
   C.dom.accounts = C.dom.accounts.filter(a => a.id !== id); C.dtx = C.dtx.filter(t => t.acct !== id);
   $('daDel').textContent = 'Remove account'; delete $('daDel').dataset.sure;
-  dEditAcct = null; $('dAcctForm').open = false; dpersist([...ms], true); C.renderAll();
+  dEditAcct = null; $('dAcctForm').open = false; $('dAcctForm').hidden = true; dpersist([...ms], true); C.renderAll();
 });
-$('daCancel').addEventListener('click', () => { dEditAcct = null; $('dAcctForm').open = false; });
+$('daCancel').addEventListener('click', () => { dEditAcct = null; $('dAcctForm').open = false; $('dAcctForm').hidden = true; });
 
 /* ----- domestic activity ----- */
 let dtAcct = '', dtMonth = '', dtCat = '', dtQ = '';
@@ -522,27 +576,30 @@ function renderDTx() {
   const q = dtQ.toUpperCase();
   const list = C.dtx.filter(t => (!dtAcct || t.acct === dtAcct) && (dtMonth === 'all' || t.date.startsWith(dtMonth)) && (!dtCat || t.cat === dtCat) && (!q || (t.desc + ' ' + t.label).toUpperCase().includes(q)));
   const inn = list.filter(t => t.amount > 0).reduce((a, t) => a + t.amount, 0), out = list.filter(t => t.amount < 0).reduce((a, t) => a - t.amount, 0);
-  $('dtInfo').textContent = `${list.length} transactions · in ${fR2(inn)} · out ${fR2(out)}. Change a category and every transaction with the same name follows. Tap ⇅ if money in/out was read the wrong way round.`;
+  $('dtInfo').textContent = `${list.length} transactions · in ${fR2(inn)} · out ${fR2(out)}. Tap one to change its category or swap money in and out.`;
   const shown = list.slice(0, 400);
-  $('dtBody').innerHTML = shown.length ? shown.map(t => `<tr>
-    <td style="white-space:nowrap">${nice(t.date)}</td>
-    <td><b>${esc(t.label)}</b> <span class="pill">${esc(acctName(acctById(t.acct)))}</span><span class="raw">${esc(t.desc)}</span></td>
-    <td><select data-did="${esc(t.id)}" aria-label="Category">${dCatOpts(t.cat)}</select></td>
-    <td class="num ${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : ''}${fR2(t.amount)}</td>
-    <td style="white-space:nowrap"><button class="ghost small" data-flip="${esc(t.id)}" aria-label="Swap money in and out">⇅</button>${t.manual ? ` <button class="ghost small" data-ddel="${esc(t.id)}">Delete</button>` : ''}</td></tr>`).join('') + (list.length > 400 ? `<tr><td colspan="5" class="empty">Showing the first 400 – narrow by month or search.</td></tr>` : '')
-    : `<tr><td colspan="5" class="empty">${C.dtx.length ? 'No transactions match.' : 'No transactions yet. Add a statement or an entry by hand.'}</td></tr>`;
+  $('dtBody').innerHTML = shown.length ? dListHTML(shown, !dtAcct) + (list.length > 400 ? '<p class="empty">Showing the first 400 – narrow by month or search.</p>' : '')
+    : `<p class="empty">${C.dtx.length ? 'No transactions match.' : 'No transactions yet. Add a statement or an entry by hand.'}</p>`;
 }
-$('dtBody').addEventListener('change', e => {
-  const s = e.target.closest('select[data-did]'); if (!s) return;
-  const t = C.dtx.find(x => x.id === s.dataset.did); if (!t) return;
-  C.dom.rules[t.key] = s.value; const ms = new Set();
-  for (const x of C.dtx) if (x.key === t.key && (x.amount > 0) === (t.amount > 0)) { x.cat = s.value; ms.add(x.date.slice(0, 7)); }
-  dpersist([...ms], true); C.renderAll();
+let dtxEdit = null;
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-dtx]'); if (!r) return;
+  const t = C.dtx.find(x => x.id === r.dataset.dtx); if (!t) return;
+  dtxEdit = t.id;
+  $('dtdT').textContent = t.label || t.desc;
+  $('dtdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}${fR2(Math.abs(t.amount))} · ${acctName(acctById(t.acct))}`;
+  $('dtdRaw').textContent = t.desc !== t.label ? t.desc : '';
+  $('dtdCat').innerHTML = dCatOpts(t.cat); $('dtdDel').classList.toggle('hide', !t.manual);
+  $('dtxDlg').showModal();
 });
-$('dtBody').addEventListener('click', e => {
-  const f = e.target.closest('[data-flip]'), d = e.target.closest('[data-ddel]');
-  if (f) { const t = C.dtx.find(x => x.id === f.dataset.flip); if (!t) return; t.amount = -t.amount; t.cat = dDescribe(t.desc, t.amount).cat; dpersist([t.date.slice(0, 7)]); C.renderAll(); }
-  if (d) { const t = C.dtx.find(x => x.id === d.dataset.ddel); C.dtx = C.dtx.filter(x => x !== t); if (t) dpersist([t.date.slice(0, 7)]); C.renderAll(); }
+$('dtxDlg').addEventListener('close', () => {
+  const v = $('dtxDlg').returnValue, t = C.dtx.find(x => x.id === dtxEdit); if (!t) return;
+  if (v === 'del') { C.dtx = C.dtx.filter(x => x !== t); dpersist([t.date.slice(0, 7)]); C.renderAll(); return; }
+  if (v === 'flip') { t.amount = -t.amount; t.cat = dDescribe(t.desc, t.amount).cat; dpersist([t.date.slice(0, 7)]); C.renderAll(); return; }
+  if (v !== 'save' || $('dtdCat').value === t.cat) return;
+  C.dom.rules[t.key] = $('dtdCat').value; const ms = new Set();
+  for (const x of C.dtx) if (x.key === t.key && (x.amount > 0) === (t.amount > 0)) { x.cat = $('dtdCat').value; ms.add(x.date.slice(0, 7)); }
+  dpersist([...ms], true); C.renderAll();
 });
 $('dtAcct').addEventListener('change', e => { dtAcct = e.target.value; renderDTx(); });
 $('dtMonth').addEventListener('change', e => { dtMonth = e.target.value; renderDTx(); });
@@ -827,3 +884,18 @@ $('walletDlg').addEventListener('close', () => {
   if (W.tbLimit != null && W.tbAvail != null && W.tbAvail > W.tbLimit) W.tbAvail = W.tbLimit;
   C.dom.wallet = W; dpersist([], true); renderHub(); if (C.renderTabby) C.renderTabby();
 });
+
+/* ----- details pasted from Claude: { inAcct: { match: { bank, last4 }, set: {...} } } ----- */
+function importClaude(text) {
+  const raw = String(text || '').trim().replace(/^.*#(acct|tabby)=/, '');
+  let j; try { j = JSON.parse(raw); } catch (e) { try { j = JSON.parse(decodeURIComponent(escape(atob(raw.replace(/-/g, '+').replace(/_/g, '/'))))); } catch (er) { return 'That doesn’t look like details from Claude.'; } }
+  if (j && (j.stmts || j.tx) && C.importTabby) return C.importTabby(JSON.stringify(j));
+  if (!j || !j.inAcct) return 'That doesn’t look like details from Claude.';
+  const { match = {}, set = {} } = j.inAcct;
+  let a = C.dom.accounts.find(x => match.last4 && x.last4 === match.last4) || C.dom.accounts.find(x => x.bank === match.bank && C.dom.accounts.filter(y => y.bank === match.bank).length === 1);
+  const isNew = !a; if (!a) { a = { id: 'a' + Date.now().toString(36), bank: match.bank, last4: match.last4 || '' }; C.dom.accounts.push(a); }
+  Object.assign(a, set); dSel = a.id; try { localStorage.setItem('sc.dacct', dSel); } catch (e) {}
+  dpersist([], true); C.renderAll();
+  return `${isNew ? 'Added' : 'Updated'} ${a.bank}${a.last4 ? ' ••' + a.last4 : ''}.`;
+}
+$('clGo').addEventListener('click', () => { $('clMsg').textContent = importClaude($('clPaste').value); if (/^(Added|Updated)/.test($('clMsg').textContent)) $('clPaste').value = ''; });
