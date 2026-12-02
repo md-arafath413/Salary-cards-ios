@@ -1628,6 +1628,76 @@ async function importFile(file, password) {
   if (months.size) { const m = [...months].sort().pop(); ovMonth = m; txMonth = m; }
   renderAll();
 }
+
+/* ---------- reconcile: after every import, make sure one bank movement is counted once ----------
+   Account rows from a PDF and from the app export are the same movement when the bank reference in the remarks
+   matches (or, with no reference, the amount and running balance match) within a few days. Card rows match on
+   amount, merchant and date. A hand-typed entry that the bank file now has is merged into the bank's row.
+   Then the running balance is walked to spot a row that doesn't follow from the one before. */
+function reconcile() {
+  const R = { merged: [], manual: [], breaks: [] }, drop = new Set(), months = new Set();
+  const norm = d => String(d || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
+  const near = (a, b, n) => Math.abs(pd(a.date) - pd(b.date)) <= n * 864e5;
+  const cents = v => Math.round(v * 100);
+  // 1. Account: same reference / balance, different source file or date
+  const acct = tx.filter(t => !t.onCard && t.src !== 'Manual');
+  for (let i = 0; i < acct.length; i++) for (let j = i + 1; j < acct.length; j++) {
+    const a = acct[i], b = acct[j];
+    if (drop.has(a.id) || drop.has(b.id) || a.src !== b.src) continue;
+    const ra = txRef(a.desc), rb = txRef(b.desc);
+    const same = (a.fromExport !== b.fromExport) ? sameMove(a, b) : (ra && ra === rb && cents(a.amount) === cents(b.amount) && near(a, b, 4));
+    if (!same) continue;
+    const gone = a.fromExport && !b.fromExport ? a : b.fromExport && !a.fromExport ? b : (a.date > b.date ? a : b);
+    drop.add(gone.id); R.merged.push(gone);
+  }
+  // 2. Card: a statement row and an export row for the same purchase
+  const card = tx.filter(t => t.onCard);
+  for (const a of card) {
+    if (!a.fromExport || drop.has(a.id)) continue;
+    const b = card.find(t => !t.fromExport && !drop.has(t.id) && t.card === a.card && cents(t.amount) === cents(a.amount) && near(t, a, 3) && norm(t.desc) === norm(a.desc));
+    if (b) { drop.add(a.id); R.merged.push(a); }
+  }
+  // 3. Hand-typed entries the bank now shows
+  for (const m of tx.filter(t => t.src === 'Manual')) {
+    const b = tx.find(t => t.src !== 'Manual' && !drop.has(t.id) && !t.mergedManual && cents(t.amount) === cents(m.amount) && near(t, m, 3) && t.date >= m.date);
+    if (!b) continue;
+    if (!b.note && m.desc) b.note = m.desc;
+    b.mergedManual = m.id; drop.add(m.id); R.manual.push(m);
+  }
+  if (drop.size) { for (const t of tx) if (drop.has(t.id)) months.add(t.date.slice(0, 7)); tx = tx.filter(t => !drop.has(t.id)); }
+  // 4. Running balance: each row's balance should be the previous one plus its amount
+  sortTx();
+  for (const src of new Set(tx.filter(t => !t.onCard && t.balance != null).map(t => t.src))) {
+    // Card purchases can carry their purchase date but post days later, so dates aren't in balance order:
+    // each row just needs an earlier row (or one up to a week later) whose balance is this row's balance minus its amount.
+    const rows = tx.filter(t => t.src === src && !t.onCard && t.balance != null);
+    const oldest = rows.reduce((a, t) => (t.date < a ? t.date : a), '9999');
+    const byBal = new Map(); for (const t of rows) { const k = cents(t.balance); if (!byBal.has(k)) byBal.set(k, []); byBal.get(k).push(t); }
+    for (const t of rows) {
+      if (t.date <= oldest) continue;
+      const prev = (byBal.get(cents(t.balance - t.amount)) || []).some(p => p !== t && pd(p.date) - pd(t.date) <= 7 * 864e5);
+      if (!prev) R.breaks.push({ src, row: t, before: Math.round((t.balance - t.amount) * 100) / 100 });
+    }
+  }
+  if (months.size) persist([...months], true);
+  return R;
+}
+function reconcileNote(R) {
+  const L = [];
+  if (R.merged.length) L.push(`<span class="neg">${R.merged.length} transaction${R.merged.length > 1 ? 's were' : ' was'} in two files and counted twice</span> – kept once: ` + R.merged.slice(0, 4).map(t => `${esc(t.label || t.desc)} ${fmt(Math.abs(t.amount))} (${nice(t.date)})`).join(', ') + (R.merged.length > 4 ? '…' : ''));
+  if (R.manual.length) L.push(`${R.manual.length} entr${R.manual.length > 1 ? 'ies' : 'y'} you added by hand now appear${R.manual.length > 1 ? '' : 's'} in the bank file, so ${R.manual.length > 1 ? 'they were' : 'it was'} merged: ` + R.manual.slice(0, 4).map(t => `${esc(t.desc)} ${fmt(Math.abs(t.amount))}`).join(', '));
+  if (R.breaks.length) L.push(`<span class="neg">Running balance doesn't add up in ${R.breaks.length} place${R.breaks.length > 1 ? 's' : ''}</span>: ` + R.breaks.sort((a, b) => b.row.date.localeCompare(a.row.date)).slice(0, 3).map(b => `before ${esc(b.row.label || b.row.desc)} on ${nice(b.row.date)} the balance should have been ${fmt(b.before)}, but no transaction ends there`).join('; ') + '. A statement or export for those dates may be missing.');
+  return L.length ? '<br><b style="display:inline;margin:0">Check:</b> ' + L.join('<br>') : '<br>Checked against your other files: no transaction counted twice, and the running balance adds up.';
+}
+importFile = (orig => async function (file, password) {
+  const n0 = $('importLog').children.length;
+  await orig(file, password);
+  const box = $('importLog').firstElementChild;
+  if (!box || $('importLog').children.length === n0 || !box.classList.contains('ok')) return;
+  const R = reconcile();
+  box.insertAdjacentHTML('beforeend', reconcileNote(R));
+  renderAll();
+})(importFile);
 $('pwGo').addEventListener('click', () => { const f = pending; pending = null; $('pwBox').classList.add('hide'); if (f) importFile(f, $('pw').value); });
 $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwGo').click(); });
 const drop = $('drop');
