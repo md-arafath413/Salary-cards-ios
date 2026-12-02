@@ -1547,10 +1547,10 @@ async function importCardExport(ex, file, box) {
   for (const r of ex.rows) {
     if (inStmt(r.date)) { onStmt++; continue; }
     const base = ['X', last4, r.date, r.amount, r.desc].join('|'); seen[base] = (seen[base] || 0) + 1;
-    const d = describe(r.desc, r.amount), label = cardLabel(r.desc), key = label.toUpperCase(), pending = /AUTHORI[SZ]ED|PENDING/.test(r.status);
+    const d = describe(r.desc, r.amount), label = cardLabel(r.desc), key = label.toUpperCase(), pending = /AUTHORI[SZ]ED|PENDING|REFUNDED/.test(r.status);
     const cat = r.amount > 0 ? (/REFUND/.test(r.status) ? 'refund' : 'ccpay') : (d.cat === 'transfer' ? 'other' : d.cat);
     if (r.cur && r.cur !== 'AED') foreign++;
-    tx.push({ id: hashId(base + '|' + seen[base]), date: r.date, desc: r.desc, amount: r.amount, balance: null, src, onCard: true, fromExport: true, pending, label, note: pending ? 'Pending' : (r.cur !== 'AED' ? r.cur : ''), card: last4, key, cat: settings.rules[key] || cat });
+    tx.push({ id: hashId(base + '|' + seen[base]), date: r.date, desc: r.desc, amount: r.amount, balance: null, src, onCard: true, fromExport: true, pending, label, note: pending ? (r.amount > 0 ? 'Refund pending' : 'Pending') : (r.cur !== 'AED' ? r.cur : ''), card: last4, key, cat: settings.rules[key] || cat });
     added++; ms.add(r.date.slice(0, 7)); if (pending) pend++;
   }
   sortTx();
@@ -1655,10 +1655,16 @@ const nextStmt = c => { if (!c.info || !c.info.stmtDate) return ''; const d = pd
    after the statement wins. */
 function cardNow(c) {
   const I = c.info || {}, L = liveOk(c) ? c.live : null, lim = I.limit || c.limit || null;
-  if (L) return { out: L.outstanding, avail: L.available != null ? L.available : lim ? lim - L.outstanding : null, limit: lim, est: false };
+  // A refund still marked pending isn't given back by the bank yet, so it doesn't count until it settles
+  const since = d => ({ paid: tx.filter(t => !t.onCard && t.card === c.last4 && t.cat === 'ccpay' && t.date > d).reduce((a, t) => a - t.amount, 0), spent: tx.filter(t => t.onCard && t.card === c.last4 && t.date > d && !(t.amount > 0 && t.pending)).reduce((a, t) => a - t.amount, 0) });
+  if (L) {
+    const k = L.asOf ? since(L.asOf) : { paid: 0, spent: 0 }, dlt = Math.round((k.spent - k.paid) * 100) / 100;
+    const out = Math.round((L.outstanding + dlt) * 100) / 100;
+    return { out, avail: L.available != null ? Math.round((L.available - dlt) * 100) / 100 : lim ? lim - out : null, limit: lim, est: dlt !== 0, ...k };
+  }
   const base = I.current ?? I.totalDue ?? c.balance ?? 0;
   if (!I.stmtDate) return { out: base, avail: I.available ?? (lim ? lim - base : null), limit: lim, est: false };
-  const spent = tx.filter(t => t.onCard && t.card === c.last4 && t.date > I.stmtDate).reduce((a, t) => a - t.amount, 0);
+  const { spent } = since(I.stmtDate);
   const out = Math.round((base - paidSince(c) + spent) * 100) / 100;
   const avail = lim ? Math.round((lim - out) * 100) / 100 : I.available != null ? Math.round((I.available + base - out) * 100) / 100 : null;
   return { out, avail, limit: lim, est: true, spent, paid: paidSince(c) };
