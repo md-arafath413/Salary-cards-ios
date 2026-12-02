@@ -530,14 +530,7 @@ function renderDHome() {
         ${a.acctNo || a.ifsc ? `<div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}`}</div>` : ''}
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Balance at the end of each month; this month shows the latest balance.</p>
-        <div class="facts ckf">${[
-          amb != null ? [`Average balance ${MNAME[+m.slice(5) - 1]}`, fR(amb) + (a.minAmb ? (low ? ' – below ' : ' – meets ') + fR(a.minAmb) : ''), low ? 'neg' : ''] : null,
-          intY != null ? ['Interest this year', fR2(intY), 'pos'] : null,
-          ['Branch', [a.branch, a.branchCode].filter(Boolean).join(' · ') || '–', ''],
-          ['Status', a.status || 'Open', ''],
-        ].filter(Boolean).map(([l, v, c]) => `<div><div class="l">${esc(l)}</div><div class="n ${c}">${esc(v)}</div></div>`).join('')}</div>
         ${a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : ''}
-        <div class="row"><button class="ghost small" data-acct="${esc(a.id)}">Edit account</button></div>
       </div>
       <div class="qa sq" style="margin:4px 0 0">
         <button data-go="d-import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-docplus"/></svg></span>Add statement</button>
@@ -550,7 +543,7 @@ function renderDHome() {
       <details class="card"><summary>Account details</summary><div class="dl" style="margin-top:6px">
         ${[['Account holder name', a.holder], ['Account type', a.type], ['Account number', a.acctNo || (a.last4 ? '•••• ' + a.last4 : ''), a.acctNo], ['Account status', a.status], ['Bank IFSC', a.ifsc, a.ifsc], ['Branch', [a.branch, a.branchCode && 'code ' + a.branchCode].filter(Boolean).join(', ')], ['Opened on', a.opened && nice(a.opened) + ' ' + a.opened.slice(0, 4)], ['Nominee', a.nominee], ['Available balance', a.balance != null ? fR2(a.balance) : ''], ['Interest credited this year', intY != null ? fR2(intY) : '']]
           .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cp(c, l) : ''}</span></div>`).join('')}
-      </div></details>`;
+      </div><button class="ghost small" data-acct="${esc(a.id)}" style="margin-top:10px">Edit account</button></details>`;
   }
   $('daBanks').innerHTML = BANKS.map(b => `<option value="${esc(b)}">`).join('');
   const ms = dMonths(), cm = ms.includes(m) ? m : ms[0];
