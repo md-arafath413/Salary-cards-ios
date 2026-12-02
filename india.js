@@ -302,7 +302,7 @@ function dUpcoming(days) {
   for (const d of C.dom.deposits) { if (d.closed) continue; const c = depCalc(d), e = pd(c.end); if (e <= end && (e >= t0 || !d.closed)) out.push({ date: c.end, what: `${depName(d)} ${e < t0 ? 'matured – renew or close it' : 'matures'}`, amt: c.maturity, income: true }); }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
-const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)} · ${cur === 'INR' ? 'India' : 'UAE'}</span></span><span class="ma ${x.income ? 'pos' : ''}">${cur === 'INR' ? fR(x.amt) : 'AED ' + fmt(x.amt)}</span></div>`;
+const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}, ${cur === 'INR' ? 'India' : 'UAE'}</span></span><span class="ma ${x.income ? 'pos' : ''}">${cur === 'INR' ? fR(x.amt) : 'AED ' + fmt(x.amt)}</span></div>`;
 const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
 /* ----- hub ----- */
@@ -318,8 +318,8 @@ function renderHub() {
   const hid = document.documentElement.classList.contains('hideamt');
   const big = (v, cur) => hid ? `<span class="mc-dots">••••••</span><small>${cur}</small>` : `${n2(v)}<small>${cur}</small>`;
   const eye = `<button class="mc-eye" data-eye aria-label="Show or hide amounts">Available ${I_(hid ? 'eyeoff' : 'eye')}</button>`;
-  const card = (lab, v, cur, meta) => `<div class="mc-top"><div><div class="mc-n">${big(v, cur)}</div>${eye}${meta ? `<div class="mc-meta">${meta}</div>` : ''}</div><span class="mc-lab">${lab}</span></div>`;
-  const setup = (lab, msg) => `<div class="mc-top"><div><div class="mc-n" style="font-size:28px">Set up</div><div class="mc-meta" style="opacity:.7">${msg}</div></div><span class="mc-lab">${lab}</span></div>`;
+  const card = (lab, v, cur, meta) => `<div class="mc-lab">${lab}</div><div class="mc-n">${big(v, cur)}</div><div class="mc-foot">${eye}${meta ? `<span class="mc-meta">${meta}</span>` : ''}</div>`;
+  const setup = (lab, msg) => `<div class="mc-lab">${lab}</div><div class="mc-n mc-setup">Set up</div><div class="mc-foot"><span class="mc-meta">${msg}</span></div>`;
   $('mcAe').innerHTML = card('Current Account', I.bal, 'AED');
   // Emirates NBD credit card(s)
   const cs = C.settings.cards.map(c => { const L = c.live && c.live.outstanding != null ? c.live : null, inf = c.info || {}; const out = L ? L.outstanding : (inf.current ?? c.balance ?? 0); const lim = inf.limit || c.limit || null; const av = L && L.available != null ? L.available : inf.available != null ? inf.available : lim ? lim - out : null; return { out: +out || 0, lim, av }; });

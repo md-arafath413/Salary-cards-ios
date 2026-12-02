@@ -1,6 +1,6 @@
 // Offline cache for Pocket. Bump VERSION when files change.
-const VERSION = 'pocket-v10';
-const FILES = ['./', './index.html', './india.js', './auth.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg'];
+const VERSION = 'pocket-v12';
+const FILES = ['./', './index.html', './india.js', './auth.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -15,10 +15,10 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   const u = new URL(req.url);
   // Our own files, plus the Firebase sign-in library so the app still opens offline.
-  if (req.method !== 'GET' || (u.origin !== location.origin && !(u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')))) return;
+  if (req.method !== 'GET' || (u.origin !== location.origin && !((u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com'))) return;
   // Network first, so updates show straight away; the saved copy is used when offline.
   // The big PDF reader files and Firebase library rarely change, so they come from the saved copy first.
-  const cacheFirst = /pdf(\.worker)?\.min\.mjs$/.test(u.pathname) || u.hostname === 'www.gstatic.com';
+  const cacheFirst = /pdf(\.worker)?\.min\.mjs$/.test(u.pathname) || u.hostname === 'www.gstatic.com' || u.hostname === 'fonts.gstatic.com';
   e.respondWith(caches.open(VERSION).then(async cache => {
     const key = req.mode === 'navigate' ? './index.html' : req;
     if (cacheFirst) { const hit = await cache.match(req); if (hit) return hit; }
