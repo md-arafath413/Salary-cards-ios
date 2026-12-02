@@ -6,7 +6,7 @@ const FB = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let fa = null, auth = null, user = null, signUp = false, sync = null;
+let fa = null, auth = null, user = null, signUp = false, sync = null, unInbox = null, shortcutInfo = null;
 
 /* ---------- profile (kept on this iPhone, per account) ---------- */
 const pKey = () => 'sc.profile.' + (user ? user.uid : 'local');
@@ -155,12 +155,29 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
     let unlisten = null;
     sync = async u => {
       if (unlisten) { unlisten(); unlisten = null; }
+      if (unInbox) { unInbox(); unInbox = null; }
       if (!u) { window.__core?.detachCloud?.(); return; }
       for (let i = 0; i < 50 && !window.__core?.attachCloud; i++) await new Promise(r => setTimeout(r, 100));
       const col = F.collection(fdb, 'users', u.uid, 'data');
       try {
         await window.__core.attachCloud(adapter(u.uid), u.uid, cb => { unlisten = F.onSnapshot(col, q => { if (q.metadata.hasPendingWrites || q.metadata.fromCache) return; cb(q.docs.map(d => ({ id: d.id, b: JSON.parse(d.data().j || '{}') }))); }); });
       } catch (er) { console.error('sync', er); window.__core?.setSave?.('Sync failed – saved on this device'); }
+      // Shortcut inbox: the Back Tap shortcut drops entries in users/{uid}/inbox using a secret key; Pocket files them and empties the inbox.
+      try {
+        const metaRef = F.doc(fdb, 'users', u.uid, 'meta', 'shortcut');
+        let k = (await F.getDoc(metaRef)).data()?.k;
+        if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join(''); await F.setDoc(metaRef, { k }); }
+        shortcutInfo = { uid: u.uid, key: k };
+        window.__core?.paintShortcut?.(shortcutInfo);
+        unInbox = F.onSnapshot(F.collection(fdb, 'users', u.uid, 'inbox'), q => {
+          for (const d of q.docs) {
+            if (d.metadata.hasPendingWrites) continue;
+            const v = d.data();
+            const ok = window.__core?.importInbox?.({ id: d.id, amt: v.amt, note: v.note, where: v.where, inc: v.in, when: v.when });
+            if (ok !== false) F.deleteDoc(d.ref).catch(() => {});
+          }
+        });
+      } catch (er) { console.error('inbox', er); }
     };
     A.getRedirectResult(auth).catch(er => { lockScreen(true); say(msgFor(er)); });
     A.onAuthStateChanged(auth, u => {
