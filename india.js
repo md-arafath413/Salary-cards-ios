@@ -322,14 +322,15 @@ function renderHub() {
   let ccLim = cs.reduce((a, x) => a + (x.lim || 0), 0), ccAv = cs.length && cs.every(x => x.av != null) ? cs.reduce((a, x) => a + x.av, 0) : null;
   if (ccAv == null && W.ccLimit) { ccLim = W.ccLimit; ccAv = W.ccLimit - ccOut; }
   const tbOk = W.tbLimit != null || W.tbAvail != null;
+  const TB = (C.tabbyNow && C.tabbyNow()) || { avail: W.tbAvail ?? W.tbLimit };
   walletCards = [
     { id: 'ae', name: 'Current Account', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['overview', 'card', 'Open account']] },
     !cs.length ? { id: 'cc', name: 'NBD Credit Card', setup: 'Add your card statement', acts: [['import', 'plus', 'Add statement']] }
       : ccAv != null ? { id: 'cc', name: 'NBD Credit Card', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['cards', 'card', 'Open card'], ['@cc', 'gear', 'Edit limit']] }
       : { id: 'cc', name: 'NBD Credit Card', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['cards', 'card', 'Open card']] },
-    tbOk ? { id: 'tc', name: 'Tabby Card', v: W.tbAvail ?? W.tbLimit ?? 0, cur: 'AED', lab: 'Available', meta: W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '', acts: [['@card', 'gear', 'Update']] }
-      : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up']] },
-    W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', acts: [['@cash', 'gear', 'Update']] }
+    tbOk ? { id: 'tc', name: 'Tabby Card', v: TB.avail ?? 0, cur: 'AED', lab: 'Available', meta: TB.owed ? `Owes ${hid ? '••••' : fmt(TB.owed)}${TB.next ? ` · due ${nice(TB.next.date)}` : ''}` : W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '', acts: [['tabby', 'card', 'Open'], ['!tbadd', 'plus', 'Add purchase']] }
+      : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up'], ['tabby', 'card', 'Open']] },
+    W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['tabby', 'card', 'Open'], ['@cash', 'gear', 'Update']] }
       : { id: 'tk', name: 'Tabby Cash', setup: 'Add your balance from the Tabby app', acts: [['@cash', 'plus', 'Set up']] },
     { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: C.dom.accounts.length ? '' : 'Add your Indian bank', acts: [['d-import', 'plus', 'Add statement'], ['d-home', 'send', 'Open']] },
   ];
@@ -350,10 +351,10 @@ function renderHub() {
   $('cardsRail').innerHTML = railHTML.replace('data-go="cards"', 'data-go="transactions"');
   $('tabbyHero').innerHTML = `<img src="cards/tabby.webp" alt="Tabby Card and Tabby Cash" loading="lazy" width="722" height="676">
     <div class="tb-rows">
-      <div class="tb-row"><span>Tabby Card</span>${tbOk ? `<b>${amtT(W.tbAvail ?? W.tbLimit ?? 0, 'AED')}</b><em>Available${W.tbLimit ? ` of ${fmt0(W.tbLimit)} limit` : ''}</em>` : '<b>Set up</b><em>Add your limit</em>'}</div>
+      <div class="tb-row"><span>Tabby Card</span>${tbOk ? `<b>${amtT(TB.avail ?? 0, 'AED')}</b><em>Available${W.tbLimit ? ` of ${fmt0(W.tbLimit)} limit` : ''}</em>` : '<b>Set up</b><em>Add your limit</em>'}</div>
       <div class="tb-row"><span>Tabby Cash</span>${W.tbCash != null ? `<b>${amtT(W.tbCash, 'AED')}</b><em>Balance</em>` : '<b>Set up</b><em>Add your balance</em>'}</div>
     </div>
-    <button class="ghost small" data-wallet="card">Update Tabby</button>`;
+    <button class="ghost small" data-go="tabby">Open Tabby</button>`;
   // Coming up
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
   $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRow(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
@@ -373,6 +374,7 @@ function renderHub() {
   let owe = '';
   if (C.settings.cards.length) { const nxc = toPay().find(x => /card/i.test(x.what)); owe += `<button class="ucard" data-go="cards"><div class="u-top"><span class="u-lab">Credit cards</span>${dots(C.settings.cards.map(c => c.name || 'C'))}</div><div class="u-n">${n2(I.cards)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nxc ? daysTxt(nxc) : 'Nothing due right now'}</div></button>`; }
   if (plans.length) owe += `<button class="ucard" data-go="plans"><div class="u-top"><span class="u-lab">Pay later plans</span>${dots(plans.map(p => p.prov))}</div><div class="u-n">${n2(I.bnpl)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nextPlan ? daysTxt(nextPlan.d) : plans.length + ' running'}</div></button>`;
+  if (TB.owed > 0) owe += `<button class="ucard" data-go="tabby"><div class="u-top"><span class="u-lab">Tabby Card</span>${dots(['T'])}</div><div class="u-n">${n2(TB.owed)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${TB.next ? daysTxt(TB.next) : 'Nothing due right now'}</div></button>`;
   const loans = C.dom.loans.filter(l => !l.closed);
   if (loans.length) owe += `<button class="ucard" data-go="d-loans"><div class="u-top"><span class="u-lab">Loans in India</span>${dots(loans.map(l => l.kind || 'L'))}</div><div class="u-n">${n2(D.loans)} <small style="font-size:.5em;color:var(--mute)">INR</small></div><div class="u-sub">EMIs ${fR(D.emis)} a month</div></button>`;
   $('hubOwe').innerHTML = owe;
@@ -381,10 +383,8 @@ function renderHub() {
   $('uaeNet').classList.toggle('hide', !showAe);
   const aeNet = I.bal - I.cards;
   if (showAe) $('uaeNet').innerHTML = `<div class="l">Net worth in the UAE</div><div class="big-bal money">${aeNet < 0 ? '\u2212' : ''}AED ${fmt(Math.abs(aeNet))}</div><div class="sub">Your Emirates NBD account minus what your Emirates NBD cards owe</div><div class="hero-facts" style="grid-template-columns:repeat(2,minmax(0,1fr))">${tfacts([['In accounts', 'AED ' + fmt0(I.bal)], ['Cards owed', 'AED ' + fmt0(I.cards)]])}</div>`;
-  // settings: currency
-  if (document.activeElement !== $('fxRate')) $('fxRate').value = C.dom.fx || '';
-  $('fxRate').placeholder = fx.toFixed(2);
-  $('fxNote').textContent = C.dom.fx ? 'Using your own rate. Clear it to use the rate from your last transfer home.' : fa ? `Rate from your transfer home on ${nice(fa.date)} (fees included). Type your own to override.` : 'No transfer home found yet, so 24.00 is used. Type today\'s rate to override.';
+  // Converter
+  paintFx();
 }
 /* ----- wallet ----- */
 let walletCards = [], wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
@@ -400,7 +400,7 @@ function renderWallet() {
     if (!sel) return `<div class="wc ${c.id}" role="listitem" style="view-transition-name:wc-${c.id}">${head}</div>`;
     const big = c.setup ? `<div class="wc-n setup">Set up</div><div class="wc-meta">${esc(c.setup)}</div>`
       : `<div class="wc-n">${amt(c.v)}<small>${c.cur}</small></div><div class="wc-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wc-meta">${esc(c.meta)}</span>` : ''}</div>`;
-    const acts = c.acts.map(([go, ic, t]) => go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
+    const acts = c.acts.map(([go, ic, t]) => go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
     return `<div class="wc ${c.id} sel" role="listitem" style="view-transition-name:wc-${c.id}">${head}<div class="wc-b">${big}<div class="wc-acts">${acts}</div></div></div>`;
   }).join('');
 }
@@ -419,7 +419,28 @@ $('ccDlg').addEventListener('close', () => {
   const v = $('ccLim').value.trim();
   C.dom.wallet = { ...(C.dom.wallet || {}), ccLimit: v === '' ? null : Math.max(0, parseFloat(v)) }; dpersist([], true); renderHub();
 });
-$('fxRate').addEventListener('change', e => { C.dom.fx = e.target.value === '' ? null : parseFloat(e.target.value); dpersist([], true); renderHub(); });
+/* ----- AED ⇄ INR converter (home page) ----- */
+let fxFrom = 'aed';
+const fxNum = v => { const n = parseFloat(String(v).replace(/[^\d.]/g, '')); return n > 0 ? n : 0; };
+const fxFmt = n => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+function paintFx() {
+  const fx = fxRate(), fa = autoFx();
+  $('fxRateT').textContent = `1 AED = ₹ ${fx.toFixed(fx < 100 ? 4 : 2).replace(/0{1,2}$/, '')}`;
+  if (fxFrom === 'aed') { if (document.activeElement !== $('fxInr')) $('fxInr').value = fxFmt(fxNum($('fxAed').value) * fx); }
+  else if (document.activeElement !== $('fxAed')) $('fxAed').value = fxFmt(fxNum($('fxInr').value) / fx);
+  $('fxNote').innerHTML = C.dom.fx ? 'Your own rate. <button type="button" class="link" id="fxAuto">Use my last transfer instead</button>'
+    : fa ? `Rate from your transfer home on ${nice(fa.date)}, fees included.` : 'No transfer home found yet – tap the rate to type today’s.';
+}
+for (const [id, side] of [['fxAed', 'aed'], ['fxInr', 'inr']]) {
+  $(id).addEventListener('input', () => { fxFrom = side; paintFx(); });
+  $(id).addEventListener('focus', e => { e.target.value = String(fxNum(e.target.value) || '').replace(/\.00$/, ''); });
+  $(id).addEventListener('blur', e => { e.target.value = fxFmt(fxNum(e.target.value)); });
+}
+$('fxRateBtn').addEventListener('click', () => { $('fxRateBtn').classList.add('hide'); $('fxRate').classList.remove('hide'); $('fxRate').value = C.dom.fx || fxRate().toFixed(4); $('fxRate').focus(); $('fxRate').select(); });
+const fxDone = () => { const v = $('fxRate').value.trim(); C.dom.fx = v === '' || !(parseFloat(v) > 0) ? null : parseFloat(v); $('fxRate').classList.add('hide'); $('fxRateBtn').classList.remove('hide'); dpersist([], true); paintFx(); };
+$('fxRate').addEventListener('change', fxDone); $('fxRate').addEventListener('blur', () => { if (!$('fxRate').classList.contains('hide')) fxDone(); });
+$('fxRate').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('fxRate').blur(); } });
+document.addEventListener('click', e => { if (e.target.id === 'fxAuto') { C.dom.fx = null; dpersist([], true); paintFx(); } });
 
 /* ----- domestic home ----- */
 let dEditAcct = null;
@@ -797,7 +818,10 @@ document.addEventListener('click', e => {
 $('walletDlg').addEventListener('close', () => {
   if ($('walletDlg').returnValue !== 'save') return;
   const num = id => { const v = $(id).value.trim(); return v === '' ? null : Math.max(0, parseFloat(v)); };
-  const W = { ...(C.dom.wallet || {}), tbLimit: num('tbLimit'), tbAvail: num('tbAvail'), tbCash: num('tbCash') };
+  const old = C.dom.wallet || {}, W = { ...old, tbLimit: num('tbLimit'), tbAvail: num('tbAvail'), tbCash: num('tbCash') };
+  const now = new Date().toISOString();
+  if (W.tbAvail !== old.tbAvail || W.tbLimit !== old.tbLimit) W.tbAsOf = now; // purchases typed in after this lower "available"
+  if (W.tbCash !== old.tbCash) W.tbCashAsOf = iso(new Date());
   if (W.tbLimit != null && W.tbAvail != null && W.tbAvail > W.tbLimit) W.tbAvail = W.tbLimit;
-  C.dom.wallet = W; dpersist([], true); renderHub();
+  C.dom.wallet = W; dpersist([], true); renderHub(); if (C.renderTabby) C.renderTabby();
 });

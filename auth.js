@@ -145,6 +145,14 @@ function lockScreen(on) {
 
 /* ---------- start ---------- */
 window.__auth = { enabled: false, firstName: '', paint, profile };
+// Back Tap: replace the shortcut's secret key, so an old copy of the shortcut text stops working.
+window.__auth.newShortcutKey = async () => {
+  if (!Fmod || !fdbRef || !shortcutInfo) throw new Error('Sign in first.');
+  const k = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('');
+  await Fmod.setDoc(Fmod.doc(fdbRef, 'users', shortcutInfo.uid, 'meta', 'shortcut'), { k });
+  shortcutInfo = { ...shortcutInfo, key: k };
+  window.__core?.paintShortcut?.(shortcutInfo);
+};
 if (!firebaseConfig || !firebaseConfig.apiKey) {
   try { localStorage.removeItem('sc.authOn'); } catch (e) {}
   lockScreen(false); paint();
