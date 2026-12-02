@@ -20,6 +20,37 @@
 .mc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .mc-foot .mc-meta{margin:0}
 .form:has(#txSearch) > div:has(#txSearch),.form:has(#dtQ) > div:has(#dtQ){grid-column:1/-1}
+
+/* ===== Wallet: pick a card, it comes forward; the rest wait below as a pile ===== */
+.wstack{display:flex;flex-direction:column;margin-bottom:var(--s5)}
+.wc{position:relative;border-radius:22px;overflow:hidden;color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.35) inset}
+.wc.ae{background:var(--ink);color:#fff}.wc.cc{background:linear-gradient(135deg,#123a7a,#2457b8);color:#fff}
+.wc.tc{background:var(--lilac)}.wc.tk{background:var(--butter)}.wc.in{background:var(--mint)}
+.wc-h{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:0 20px;background:none;color:inherit;border-radius:0;font:600 16px var(--font);text-align:left}
+.wc-h:active{transform:none}
+.wc-name{opacity:.8}
+.wc-amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wc.sel{min-height:220px;display:flex;flex-direction:column;box-shadow:0 18px 36px -22px rgba(22,22,26,.55)}
+.wc.sel .wc-amt{display:none}
+.wc.sel .wc-name{opacity:.7}
+.wc-b{display:flex;flex-direction:column;flex:1;padding:0 20px 20px}
+.wc-n{font:800 clamp(38px,11vw,48px)/1 var(--font);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wc-n small{font-size:.4em;font-weight:700;letter-spacing:0;margin-left:5px;opacity:.7}
+.wc-n.setup{font-size:32px}
+.wc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:2px}
+.wc-meta{font-size:14px;opacity:.68}
+.wc-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:18px}
+.wc-acts button{min-height:46px;padding:0 18px;background:#fff;color:var(--ink);font:600 15px var(--font);display:inline-flex;align-items:center;gap:8px}
+.wc.ae .wc-acts button,.wc.cc .wc-acts button{background:rgba(255,255,255,.16);color:#fff}
+.wc-acts svg{width:18px;height:18px;stroke-width:2.2}
+.wc.sel+.wc{margin-top:14px}
+.wc:not(.sel)+.wc:not(.sel){margin-top:-16px;box-shadow:0 -10px 18px -14px rgba(22,22,26,.45)}
+.wc:not(.sel){cursor:pointer}
+.wc:not(.sel) .wc-h{min-height:64px;padding-bottom:4px}
+.wc-pile-label{font-size:13px;color:var(--mute);margin:10px 4px 6px}
+@media(prefers-reduced-motion:no-preference){
+  ::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+}
 </style>
 <script>try{var q=new URLSearchParams(location.search);if(q.has("add")||location.hash==="#add"){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
 <script>try{if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
@@ -536,6 +567,14 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
     <div class="row"><button value="save" id="qkSave">Add</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
   </form>
 </dialog>
+<dialog id="ccDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in">
+    <h2>NBD credit card limit</h2>
+    <p class="sub">Your card statement PDF includes it; the app's Excel export doesn't. Type it once and Pocket works out what's available.</p>
+    <label for="ccLim">Total credit limit (AED)</label><input id="ccLim" type="number" step="1" min="0" inputmode="decimal" placeholder="e.g. 20000">
+    <div class="row" style="margin-top:6px"><button value="save">Save limit</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
 <dialog id="walletDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>Tabby</h2>
@@ -729,13 +768,7 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
       </span>
     </div>
     <form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form>
-    <div class="mstack">
-      <div class="mc ae" id="mcAe" role="button" tabindex="0" data-go="overview"></div>
-      <div class="mc cc" id="mcCc" role="button" tabindex="0" data-go="cards"></div>
-      <div class="mc tc" id="mcTc" role="button" tabindex="0" data-wallet="card"></div>
-      <div class="mc tk" id="mcTk" role="button" tabindex="0" data-wallet="cash"></div>
-      <div class="mc in" id="mcIn" role="button" tabindex="0" data-go="d-home"></div>
-    </div>
+    <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
     <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
     <div class="hcard"><button class="hc-h" data-go="settings">Accounts<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubAccts"></div></div>
     <div id="hubOwe"></div>
