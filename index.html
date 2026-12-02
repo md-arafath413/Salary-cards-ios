@@ -3,144 +3,218 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Salary &amp; Cards</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Salary &amp; Cards">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#dff1f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#06222e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Salary & Cards">
 <meta name="format-detection" content="telephone=no">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#05080f" media="(prefers-color-scheme: dark)">
+<title>Salary &amp; Cards</title>
 <style>
-/* VOICE: a calm money desk — plain numbers, what to pay next, no scolding
-   IDEA: a payslip that tracks where every dirham went after it landed
-   PICTURE: the salary bar split into where it went, plus due-date list
-   COLOUR and TYPE: Ice and ink — ice ground, ink, one hot pink; system fonts so it works offline
-   LAYOUT: iPhone app — tab bar at the bottom on phones, tabs across the top on wide screens */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0b2f3e);--ink:light-dark(#06222e,#e3f2f7);--mute:light-dark(#4b6773,#93b3bf);--line:light-dark(#c4dde6,#1b4456);--pink:#ff2e7e;--good:light-dark(#0b7a55,#4fd1a0);--warn:light-dark(#a35a00,#ffb44c);--display:"SF Pro Display",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;--text:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+/* VOICE work: a calm iPhone money app, what to pay next, no scolding
+   IDEA a UAE banking app: greeting hub, two bank worlds (India, UAE), navy money cards, round quick actions
+   PICTURE the month's money as a hero card, salary bar split into where it went
+   COLOUR cool grey ground, white surfaces, bank-blue tint, navy cards for the UAE, deep teal for India
+   TYPE the iPhone's own system font (SF Pro), large titles
+   LAYOUT large title, sticky blurred nav with bell and +, bottom tab bar; one column like a phone */
+:root{color-scheme:light dark;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;--bg:light-dark(#eef1f6,#05080f);--card:light-dark(#fff,#111827);--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));--ink:light-dark(#000,#fff);--mute:light-dark(rgba(60,60,67,.62),rgba(235,235,245,.62));--line:light-dark(rgba(60,60,67,.2),rgba(84,84,88,.65));--tint:light-dark(#0a56c9,#6aa6ff);--pink:light-dark(#d70f3c,#ff4f73);--good:light-dark(#248a3d,#30d158);--warn:light-dark(#c25e00,#ff9f0a);--bar:light-dark(rgba(248,250,253,.86),rgba(17,24,39,.84));--hero:linear-gradient(150deg,#06173a 0%,#0b2d66 55%,#1b56b8 100%);--dhero:linear-gradient(150deg,#073b36 0%,#0c6656 55%,#169274 100%);--cIn:light-dark(#0a56c9,#4f8ff0);--cOut:light-dark(#d9480f,#e8692c);--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow-x:clip}
-.wrap{max-width:1240px;margin:0 auto;padding:max(env(safe-area-inset-top),20px) max(4vw,16px,env(safe-area-inset-right)) 64px max(4vw,16px,env(safe-area-inset-left))}
-h1,h2,h3,.big{font-family:var(--display);font-weight:700}
-h1{font-size:clamp(28px,4.2vw,44px);line-height:1.05;margin:0;letter-spacing:-.01em}
-h2{font-size:21px;margin:0 0 12px}
-h3{font-size:17px;margin:0 0 8px}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 var(--font);letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1,h2,h3,.big{font-family:var(--font);font-weight:700;letter-spacing:-.02em}
+h1{font-size:34px;line-height:1.1;margin:0}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:17px;font-weight:600;margin:0 0 6px}
 p{margin:0 0 10px}
-.sub{color:var(--mute);font-size:14px}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end}
-.save{font-size:13px;color:var(--mute)}
-nav.tabs{display:flex;gap:4px;overflow-x:auto;margin:22px 0 22px;border-bottom:2px solid var(--ink)}
-nav.tabs button{flex:none;display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:0;color:var(--ink);font:600 15px var(--text);padding:12px 14px;min-height:44px;border-bottom:4px solid transparent;margin-bottom:-2px;cursor:pointer}
-nav.tabs button[aria-selected=true]{border-bottom-color:var(--pink)}
-nav.tabs svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav.tabs .s{display:none}
-@media(max-width:700px){
-  .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;gap:0;overflow:visible;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
-  nav.tabs button{flex:1 1 0;flex-direction:column;gap:2px;padding:6px 0 4px;font-size:10.5px;font-weight:600;color:var(--mute);border:0;margin:0;min-height:50px}
-  nav.tabs button[aria-selected=true]{color:var(--pink)}
-  nav.tabs svg{width:25px;height:25px}
-  nav.tabs .l{display:none}nav.tabs .s{display:block}
-  .top{align-items:start}
-}
-.card{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:0 1px 0 var(--line)}
-@media(max-width:600px){.card{padding:16px}}
-.grid{display:grid;gap:16px}
-.g2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
-.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.kpi .l{font-size:13px;color:var(--mute)}
-.kpi .n{font:700 clamp(22px,3vw,32px)/1.1 var(--display);white-space:nowrap;font-variant-numeric:tabular-nums}
-.kpi .n small{font-size:14px;font-weight:500;color:var(--mute)}
+.sub{color:var(--mute);font-size:15px}
+.i{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nav{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top);border-bottom:.5px solid transparent;transition:background .25s,border-color .25s}
+.nav.scrolled{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom-color:var(--line)}
+.nav-in{max-width:760px;margin:0 auto;height:44px;display:flex;align-items:center;justify-content:center;position:relative}
+.nav-t{font-weight:600;font-size:17px;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
+.nav.scrolled .nav-t{opacity:1;transform:none}
+.nav-l,.nav-r{position:absolute;top:0;display:flex}
+.nav-l{left:4px}
+.nav-r{right:4px}
+.ib{background:none;border:0;color:var(--tint);min-height:44px;min-width:44px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:2px;position:relative;border-radius:22px;font:400 17px var(--font)}
+.ib svg{width:24px;height:24px}
+.badge{position:absolute;top:5px;right:3px;background:var(--pink);color:#fff;font:600 11px/18px var(--font);min-width:18px;height:18px;border-radius:9px;padding:0 5px;text-align:center}
+.lt{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:2px 4px 14px}
+.save{font-size:12px;color:var(--mute);padding-bottom:6px;text-align:right}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;max-width:120px;background:none;border:0;color:var(--mute);display:grid;justify-items:center;gap:3px;font:500 10px/1.1 var(--font);min-height:50px;padding:5px 0 3px;border-radius:12px}
+.tabbar svg{width:25px;height:25px}
+.tabbar button[aria-selected=true]{color:var(--tint)}
+.tabbar button[aria-selected=true] svg{stroke-width:2.3}
+.card{background:var(--card);border-radius:18px;padding:16px}
+.grid{display:grid;gap:14px}
+.g2,.g3{grid-template-columns:minmax(0,1fr)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+.kpi .l{font-size:13px;color:var(--mute);font-weight:500}
+.kpi .n{font:700 clamp(21px,6vw,28px)/1.15 var(--font);letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi .n small{font-size:13px;font-weight:600;color:var(--mute)}
 .neg{color:var(--pink)}.pos{color:var(--good)}
-.flow{display:flex;height:46px;border-radius:10px;overflow:hidden;margin:14px 0 10px;background:var(--line)}
-.flow div{height:100%;min-width:2px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.bars{display:grid;gap:9px}
-.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
-.bar .t{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
-.bar .t b{display:block;height:100%;border-radius:6px}
-.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap}
-.list{display:grid;gap:0}
-.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+#acctBlock{background:var(--hero);color:#fff;border-radius:24px;padding:20px;box-shadow:0 14px 36px -14px rgba(6,23,58,.6)}
+#acctBlock .kpi .l,#acctBlock .sub,#acctBlock .kpi .n small{color:rgba(255,255,255,.8)}
+#acctBlock .neg,#acctBlock .pos{color:#fff}
+#acctBlock .legend{color:rgba(255,255,255,.94)}
+#acctBlock .flow{background:rgba(255,255,255,.22)}
+.flow{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;margin:18px 0 12px;background:var(--fill)}
+.flow div{height:100%;min-width:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+.bar .t b{display:block;height:100%;border-radius:4px}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.list{display:grid}
+.item{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;border-bottom:.5px solid var(--line);font-size:15px}
 .item:last-child{border-bottom:0}
 .item .a{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-.when{font:700 13px var(--text);color:var(--mute);white-space:nowrap;min-width:5.5em}
-.alert{border-left:5px solid var(--pink);background:var(--card);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:10px}
-.alert.warn{border-left-color:var(--warn)}
-.alert.ok{border-left-color:var(--good)}
-.alert b{display:block;margin-bottom:2px}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.when{font-weight:600;font-size:13px;color:var(--mute);white-space:nowrap;min-width:4.8em}
+.alert{position:relative;background:var(--card);border-radius:18px;padding:13px 14px 13px 52px;font-size:15px;margin-bottom:10px}
+.alert::before{content:"!";position:absolute;left:14px;top:13px;width:26px;height:26px;border-radius:8px;background:var(--pink);color:#fff;font:700 15px/26px var(--font);text-align:center}
+.alert.warn::before{background:var(--warn)}
+.alert.ok::before{content:"\2713";background:var(--good)}
+.alert b{display:block;margin-bottom:2px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 6px;border-bottom:.5px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.raw{display:block;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
-input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
-textarea{min-height:90px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
-td select{min-height:36px;padding:5px 8px;font-size:14px;width:auto;max-width:13em}
-input[type=checkbox]{width:20px;min-height:20px;height:20px;accent-color:var(--pink)}
-button{font:600 15px var(--text);min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;touch-action:manipulation}
-button.ghost{background:transparent;color:var(--ink)}
-button.small{min-height:34px;padding:0 10px;font-size:13px;border-width:1px}
-button:disabled{opacity:.4;cursor:not-allowed}
-:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.raw{display:block;color:var(--mute);font-size:12px;overflow-wrap:anywhere;font-weight:400}
+.scroll{overflow-x:auto}
+label{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:5px}
+input,select{font:inherit;font-size:17px;color:var(--ink);background-color:var(--fill);border:0;border-radius:12px;padding:10px 12px;min-height:44px;width:100%;appearance:none;-webkit-appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+td select{min-height:34px;padding:5px 30px 5px 10px;font-size:14px;width:auto;max-width:12em}
+input[type=checkbox]{appearance:auto;-webkit-appearance:auto;width:22px;min-height:22px;height:22px;accent-color:var(--tint)}
+button{font:600 17px var(--font);min-height:50px;padding:0 20px;border-radius:14px;border:0;background:var(--tint);color:#fff;cursor:pointer;transition:transform .15s var(--ease),opacity .15s}
+button:active{transform:scale(.96);opacity:.85}
+button.ghost{background:var(--fill);color:var(--tint)}
+button.small{min-height:34px;padding:0 14px;font-size:15px;border-radius:17px}
+button:disabled{opacity:.35;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
-.drop{border:2px dashed var(--ink);border-radius:16px;padding:26px;display:grid;gap:6px;cursor:pointer;background:var(--card);text-align:left}
-.drop.on{border-color:var(--pink)}
-.drop b{font:700 20px var(--display)}
-.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
-.pill.p{background:var(--pink);color:#fff}
-.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 4px}
-.prog b{display:block;height:100%;background:var(--ink)}
+.drop{border:2px dashed var(--tint);border-radius:22px;padding:34px 22px;display:grid;gap:6px;justify-items:center;text-align:center;cursor:pointer;background:var(--card);transition:transform .2s var(--ease),background .2s}
+.drop.on{background:var(--fill);transform:scale(.98)}
+.drop b{font:700 20px var(--font)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--fill);white-space:nowrap}
+.pill.p{background:var(--tint);color:#fff}
+.prog{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin:10px 0 6px}
+.prog b{display:block;height:100%;background:var(--tint);border-radius:3px}
 .cardhead{display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:8px}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 14px;font-size:14px;margin:10px 0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;font-size:15px;margin:12px 0}
 .facts .l{color:var(--mute);font-size:12px}
-.facts .n{font-weight:700;font-variant-numeric:tabular-nums}
-.empty{color:var(--mute);padding:18px 0}
-details summary{cursor:pointer;font-weight:600;min-height:28px}
+.facts .n{font-weight:600;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);padding:14px 0;text-align:center}
+details>summary{cursor:pointer;font-weight:600;color:var(--tint);list-style:none;min-height:28px}
+details>summary::-webkit-details-marker{display:none}
+details.edit{border-top:.5px solid var(--line);margin-top:12px;padding-top:12px}
+details.edit[open] .form{margin:10px 0 12px}
 .hide{display:none!important}
-a{color:inherit}
-.note{font-size:12px;color:var(--mute);margin-top:14px}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
-@media(prefers-reduced-motion:no-preference){.flow div,.bar .t b,.prog b{transition:width .4s ease}}
+a{color:var(--tint)}
+.note{font-size:12px;color:var(--mute);margin-top:14px;padding:0 4px}
+.gh{font-size:13px;font-weight:600;color:var(--mute);margin:20px 4px 8px}
+.month{margin-bottom:14px}
+.month select{width:auto;min-height:36px;border-radius:18px;font-weight:600;font-size:15px;padding:6px 34px 6px 14px;background-color:var(--card)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.setrow label{margin:0;color:var(--ink);font-size:17px;font-weight:400}
+.setrow input,.setrow select{width:9em;text-align:right}
+.wallet{position:relative;overflow:hidden;aspect-ratio:1.586;max-width:400px;border-radius:18px;padding:16px 18px;margin:0 0 12px;color:#fff;background:var(--hero);display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 14px 30px -14px rgba(6,23,58,.6)}
+.wallet::after{content:"";position:absolute;right:-25%;top:-45%;width:75%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.13);pointer-events:none}
+.w-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;opacity:.92}
+.w-bal{font:700 clamp(24px,7vw,30px)/1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.w-bal small{display:block;font:500 12px var(--font);opacity:.8;margin-bottom:6px;letter-spacing:0}
+.w-use{height:5px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}
+.w-use b{display:block;height:100%;background:#fff;border-radius:3px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:50;width:min(560px,calc(100% - 16px));transform:translate(-50%,-160%);transition:transform .5s cubic-bezier(.2,.9,.3,1.15);display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;min-height:0;border-radius:22px;background:var(--bar);color:var(--ink);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:0 12px 40px rgba(0,0,0,.2);font:400 15px/1.3 var(--font)}
+.toast.on{transform:translate(-50%,0)}
+.toast:active{transform:translate(-50%,0) scale(.98)}
+.toast .ic{flex:none;width:38px;height:38px;border-radius:10px;background:var(--hero);color:#fff;display:grid;place-items:center}
+.toast .ic svg{width:22px;height:22px}
+.toast b{display:block;font-weight:600}
+body:not([data-sec=intl]) .intl-only{display:none!important}
+body:not([data-sec=dom]) .dom-only{display:none!important}
+body[data-sec=hub] .lt{display:none}
+body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.hello{padding:4px 4px 18px}.hello .sub{margin:0 0 2px}
+.tile{display:block;position:relative;overflow:hidden;border-radius:24px;padding:20px;margin-bottom:14px;color:#fff;cursor:pointer;box-shadow:0 14px 34px -16px rgba(6,23,58,.7);transition:transform .2s var(--ease)}
+.tile:active{transform:scale(.98)}
+.tile.dom{background:var(--dhero)}.tile.intl{background:var(--hero)}
+.tile::after,.dhero::after{content:"";position:absolute;right:-18%;top:-55%;width:60%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.09);pointer-events:none}
+.tile-top{display:flex;justify-content:space-between;align-items:center}
+.chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.18);white-space:nowrap}
+.tile-name{font-size:15px;opacity:.85;margin-top:14px}
+.tile-bal,.big-bal{font:700 clamp(28px,8vw,38px)/1.1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 14px;white-space:nowrap}
+.tile-facts,.hero-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid rgba(255,255,255,.22);padding-top:12px}
+.tl{font-size:12px;opacity:.78}.tv{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dhero{position:relative;overflow:hidden;background:var(--dhero);color:#fff;border-radius:24px;padding:20px;box-shadow:0 14px 34px -16px rgba(7,59,54,.7)}
+.dhero .l{font-size:13px;opacity:.85}.dhero .sub{color:rgba(255,255,255,.82);margin:-8px 0 14px}
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 4px}
+.qa button{background:none;color:var(--ink);display:grid;justify-items:center;gap:6px;font:500 12px/1.2 var(--font);padding:4px 0;min-height:0;text-align:center}
+.qa button span{width:54px;height:54px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--tint);box-shadow:0 2px 10px rgba(6,23,58,.08)}
+.qa svg{width:24px;height:24px}
+.accts{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px}
+.acct{flex:0 0 min(300px,82%);scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:172px;text-align:left;border-radius:18px;padding:16px;background:var(--card);color:var(--ink);font:400 15px var(--font);border:.5px solid var(--line)}
+.acct .w-row{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.acct .chip{background:var(--fill)}
+.acct .w-bal{font:700 26px/1.1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.acct .w-bal small{display:block;font:500 12px var(--font);color:var(--mute);margin-bottom:4px}
+.acct .amb{color:var(--good);font-size:12px}.acct .amb.low{color:var(--pink)}
+.acct.add{align-items:center;justify-content:center;color:var(--tint);border:1.5px dashed var(--tint);background:transparent}
+.fig{position:relative;height:240px;margin-top:10px}.fig.short{height:190px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ax{font:12px var(--font);fill:var(--mute)}
+.card.dim{opacity:.55}
+.row.month{gap:8px}
+textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);border:0;border-radius:12px;padding:10px 12px;min-height:110px;width:100%;margin-top:8px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:.5px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:no-preference){[role=tabpanel]:not([hidden]){animation:rise .4s var(--ease)}.bar .t b,.prog b,.w-use b{transform-origin:left;animation:grow .8s var(--ease) both}.flow{animation:wipe 1s var(--ease) both}.alert{animation:rise .45s var(--ease) both}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<button class="toast" id="toast" data-go="reminders" aria-live="polite"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span><span><b id="toastT"></b><span class="sub" id="toastB"></span></span></button>
+<header class="nav" id="nav"><div class="nav-in">
+  <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="backT">Back</span></button></span>
+  <span class="nav-t" id="navT">Home</span>
+  <span class="nav-r">
+    <button class="ib intl-only" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><span class="badge hide" id="badge"></span></button>
+    <button class="ib dom-only" data-go="d-import" aria-label="Add Indian bank statements"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib intl-only" data-go="import" aria-label="Add statements"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </span>
+</div></header>
+<nav class="tabbar intl-only" role="tablist" id="tabs">
+  <button role="tab" data-v="overview"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button role="tab" data-v="transactions"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Activity</button>
+  <button role="tab" data-v="cards"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cards</button>
+  <button role="tab" data-v="plans"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Instalments</button>
+  <button role="tab" data-v="payoff"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Pay-off</button>
+</nav>
+<nav class="tabbar dom-only" role="tablist" id="dtabs">
+  <button role="tab" data-v="d-home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button role="tab" data-v="d-activity"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Activity</button>
+  <button role="tab" data-v="d-insights"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</button>
+  <button role="tab" data-v="d-deposits"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18M5 10v10M19 10v10M9 10v10M15 10v10M3 21h18M12 3l9 5H3z"/></svg>Deposits</button>
+  <button role="tab" data-v="d-loans"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/></svg>Loans</button>
+</nav>
 <div class="wrap">
-  <div class="top">
-    <div>
-      <h1>Salary &amp; Cards</h1>
-      <p class="sub" style="margin:6px 0 0">Your UAE money in one place: salary, spending, cards, EMIs, Tabby and Tamara.</p>
-    </div>
-    <div class="save" id="saveState">Loading…</div>
-  </div>
-
-  <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-v="overview"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg><span class="l">Overview</span><span class="s">Home</span></button>
-    <button role="tab" data-v="transactions"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="l">Transactions</span><span class="s">Activity</span></button>
-    <button role="tab" data-v="cards"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg><span class="l">Cards &amp; charges</span><span class="s">Cards</span></button>
-    <button role="tab" data-v="plans"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4M8 14h2M14 14h2"/></svg><span class="l">Instalments</span><span class="s">Plans</span></button>
-    <button role="tab" data-v="payoff"><svg viewBox="0 0 24 24"><path d="M4 19 10 13l4 4 6-8"/><path d="M15 9h5v5"/></svg><span class="l">Pay-off plan</span><span class="s">Pay off</span></button>
-    <button role="tab" data-v="import"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span class="l">Add statements</span><span class="s">Add</span></button>
-  </nav>
+  <div class="lt"><h1 id="title">Home</h1><div class="save" id="saveState">Loading…</div></div>
 
   <!-- OVERVIEW -->
   <section id="v-overview" role="tabpanel">
-    <div class="row" style="justify-content:space-between;margin-bottom:14px">
-      <div style="min-width:160px;flex:1;max-width:240px"><label for="ovMonth">Month</label><select id="ovMonth"></select></div>
-      <div style="flex:1;max-width:220px"><label for="usualSal">Usual monthly salary (AED)</label><input id="usualSal" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 4500"></div>
-    </div>
-    <div id="ovEmpty" class="card hide"><h2>Start with a statement</h2><p>Add your Emirates NBD account statement PDF and the app will sort every transaction for you. Moving from the Claude version? Restore your backup on the Add tab.</p><button data-go="import">Add statements</button></div>
+    <div class="month"><select id="ovMonth" aria-label="Month"></select></div>
+    <div id="ovEmpty" class="card hide"><h2>Start with a statement</h2><p>Add your Emirates NBD account statement PDF and the app will sort every transaction for you.</p><button data-go="import">Add statements</button></div>
     <div id="ovBody">
       <div class="alert warn hide" id="noAcct"><b>No account statement for this month</b>Add the Emirates NBD account statement for this month to see salary, balances and money out.</div>
       <div class="card" id="acctBlock"><div class="kpis" id="kpis"></div>
@@ -153,6 +227,7 @@ a{color:inherit}
         <div>
           <div id="alerts"></div>
           <div class="card"><h2>Coming up (next 45 days)</h2><div class="list" id="upcoming"></div></div>
+          <div class="card setrow" style="margin-top:14px"><label for="usualSal">Usual salary (AED)</label><input id="usualSal" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 4500"></div>
         </div>
       </div>
     </div>
@@ -173,7 +248,7 @@ a{color:inherit}
       <div class="form" style="margin-top:12px">
         <div><label for="mDate">Date</label><input id="mDate" type="date"></div>
         <div style="grid-column:span 2"><label for="mDesc">Description</label><input id="mDesc" placeholder="e.g. Cash – groceries"></div>
-        <div><label for="mAmt">Amount spent (AED)</label><input id="mAmt" type="number" inputmode="decimal" step="0.01" min="0"></div>
+        <div><label for="mAmt">Amount spent (AED)</label><input id="mAmt" type="number" step="0.01" min="0"></div>
         <div><label for="mCat">Category</label><select id="mCat"></select></div>
         <div><label><input type="checkbox" id="mIn"> Money in</label></div>
         <button id="mAdd">Add</button>
@@ -189,7 +264,7 @@ a{color:inherit}
     <div class="grid g2">
       <div class="card"><h2>Charges found in your statements</h2><div class="list" id="chargeList"></div></div>
       <div class="card"><h2>Emirates NBD card charges to watch</h2><div class="list" id="feeList"></div>
-        <p class="note">From Emirates NBD's Key Facts Statement and schedule of charges (fees include VAT). Your card's own rate is on your statement and may differ. <a href="https://www.emiratesnbd.com/en/kfs/credit-card" target="_blank" rel="noopener">Emirates NBD Key Facts Statement</a></p></div>
+        <p class="note">From Emirates NBD's Key Facts Statement and schedule of charges (fees include VAT). Your card's own rate is on your statement and may differ. <a href="https://www.emiratesnbd.com/en/kfs/credit-card">Emirates NBD Key Facts Statement</a></p></div>
     </div>
   </section>
 
@@ -201,12 +276,12 @@ a{color:inherit}
       <div class="form" style="margin-top:12px">
         <div><label for="pProv">Type</label><select id="pProv"><option>Tabby</option><option>Tamara</option><option>Card EMI (Emirates NBD)</option><option>Personal loan</option><option>Other</option></select></div>
         <div style="grid-column:span 2"><label for="pName">What it's for</label><input id="pName" placeholder="e.g. iPhone from Sharaf DG"></div>
-        <div><label for="pAmt">Each instalment (AED)</label><input id="pAmt" type="number" inputmode="decimal" step="0.01" min="0"></div>
-        <div><label for="pN">Number of instalments</label><input id="pN" type="number" inputmode="numeric" min="1" value="4"></div>
-        <div><label for="pPaid">Already paid</label><input id="pPaid" type="number" inputmode="numeric" min="0" value="1"></div>
+        <div><label for="pAmt">Each instalment (AED)</label><input id="pAmt" type="number" step="0.01" min="0"></div>
+        <div><label for="pN">Number of instalments</label><input id="pN" type="number" min="1" value="4"></div>
+        <div><label for="pPaid">Already paid</label><input id="pPaid" type="number" min="0" value="1"></div>
         <div><label for="pFirst">First instalment date</label><input id="pFirst" type="date"></div>
         <div><label for="pFreq">How often</label><select id="pFreq"><option value="1m">Every month</option><option value="2w">Every 2 weeks</option></select></div>
-        <div><label for="pFee">Fee or interest in each instalment (AED)</label><input id="pFee" type="number" inputmode="decimal" step="0.01" min="0" value="0"></div>
+        <div><label for="pFee">Fee or interest in each instalment (AED)</label><input id="pFee" type="number" step="0.01" min="0" value="0"></div>
         <button id="pSave">Save plan</button>
         <button id="pCancel" class="ghost hide">Cancel edit</button>
       </div>
@@ -220,7 +295,7 @@ a{color:inherit}
       <div class="card">
         <h2>How to clear your cards</h2>
         <div class="form">
-          <div><label for="poBudget">I can pay towards cards each month (AED)</label><input id="poBudget" type="number" inputmode="decimal" min="0" step="50"></div>
+          <div><label for="poBudget">I can pay towards cards each month (AED)</label><input id="poBudget" type="number" min="0" step="50"></div>
           <div><label for="poMethod">Pay extra to</label><select id="poMethod"><option value="avalanche">Highest interest first (saves most)</option><option value="snowball">Smallest balance first (quick wins)</option></select></div>
         </div>
         <p class="sub" id="poHint" style="margin-top:8px"></p>
@@ -236,28 +311,196 @@ a{color:inherit}
     <div class="grid g2">
       <div>
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose statement PDFs">
-          <b>Choose statement PDFs</b>
-          <span class="sub">Tap to pick from Files, Mail downloads or iCloud Drive. Emirates NBD account and credit card statements are read. PDFs never leave your iPhone; only the transactions are saved.</span>
+          <b>Drop statement PDFs here</b>
+          <span class="sub">or click to choose. Emirates NBD account and credit card statements are read. Files stay in your browser; only the transactions are saved.</span>
         </div>
         <input type="file" id="pick" accept="application/pdf,.pdf" multiple hidden>
         <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
         <div id="importLog" style="margin-top:14px"></div>
       </div>
-      <div class="grid" style="align-content:start">
-        <div class="card"><h2>Backup</h2>
-          <p class="sub" id="backupInfo">Your data lives only on this iPhone. Save a backup to Files now and then.</p>
-          <div class="row"><button id="bkSave">Save backup</button><button class="ghost" id="bkOpen">Restore from file</button></div>
-          <input type="file" id="bkPick" accept="application/json,.json,.txt" hidden>
-          <details style="margin-top:14px"><summary>Paste data from the Claude version</summary>
-            <p class="sub" style="margin-top:8px">In the Claude version, open Add statements and tap “Copy my data for the iPhone app”. Then paste it here.</p>
-            <textarea id="bkText" placeholder='{"app":"salary-cards", …}'></textarea>
-            <div class="row" style="margin-top:8px"><button id="bkPaste">Restore pasted data</button></div>
-          </details>
-          <div id="bkLog" style="margin-top:12px"></div>
+      <div class="card"><h2>Statements added</h2><div class="list" id="imports"></div>
+        <details style="margin-top:14px"><summary>Start over</summary><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost" id="wipe">Delete everything</button></details>
+      </div>
+    </div>
+  </section>
+  <!-- REMINDERS -->
+  <section id="v-reminders" role="tabpanel" hidden>
+    <div class="card setrow"><label for="remDays">Remind me before a due date</label><select id="remDays"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="5">5 days</option><option value="7">1 week</option></select></div>
+    <div id="remList"></div>
+    <button id="remCal" style="width:100%;margin-top:18px">Add reminders to iPhone Calendar</button>
+    <p class="note" id="remNote">Opens a calendar file with every upcoming payment. Each one gets an alert before the due date and an hour before, so your iPhone reminds you even when this app is closed. After a new statement, add them again; delete old events you no longer need.</p>
+  </section>
+  <!-- HUB -->
+  <section id="v-hub" role="tabpanel" hidden>
+    <div class="hello"><p class="sub" id="hubDate"></p><h1 id="hubHi">Hello</h1></div>
+    <div class="tile dom" role="button" tabindex="0" data-go="d-home" aria-label="Open domestic banks">
+      <div class="tile-top"><span class="chip">India · ₹</span><svg class="i" viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7"/></svg></div>
+      <div class="tile-name">Domestic banks</div>
+      <div class="tile-bal" id="hubDomBal">₹0</div>
+      <div class="tile-facts" id="hubDomFacts"></div>
+    </div>
+    <div class="tile intl" role="button" tabindex="0" data-go="overview" aria-label="Open international banks">
+      <div class="tile-top"><span class="chip">UAE · AED</span><svg class="i" viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7"/></svg></div>
+      <div class="tile-name">International banks</div>
+      <div class="tile-bal" id="hubIntBal">AED –</div>
+      <div class="tile-facts" id="hubIntFacts"></div>
+    </div>
+    <h3 class="gh">Due in the next two weeks</h3>
+    <div class="card list" id="hubDue"></div>
+    <h3 class="gh">Everything together</h3>
+    <div class="card"><div class="kpis" id="hubNet"></div>
+      <div class="setrow" style="margin-top:16px"><label for="fxRate">1 AED in rupees</label><input id="fxRate" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <p class="sub" id="fxNote" style="font-size:12px;margin-top:6px"></p>
+    </div>
+    <h3 class="gh">Backup</h3>
+    <div class="card">
+      <p class="sub" id="backupInfo">Your data lives only on this iPhone. Save a backup to Files now and then.</p>
+      <div class="row"><button id="bkSave">Save backup</button><button class="ghost" id="bkOpen">Restore from file</button></div>
+      <input type="file" id="bkPick" accept="application/json,.json,.txt" hidden>
+      <details style="margin-top:14px"><summary>Paste backup text</summary>
+        <textarea id="bkText" placeholder='{"app":"salary-cards", …}'></textarea>
+        <div class="row" style="margin-top:8px"><button id="bkPaste">Restore pasted data</button></div>
+      </details>
+      <div id="bkLog" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- DOMESTIC HOME -->
+  <section id="v-d-home" role="tabpanel" hidden>
+    <div class="dhero" id="dHero"></div>
+    <div class="qa">
+      <button data-go="d-import"><span><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></span>Add statement</button>
+      <button data-dq="tx"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Add entry</button>
+      <button data-go="d-deposits"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18M5 10v10M19 10v10M9 10v10M15 10v10M3 21h18M12 3l9 5H3z"/></svg></span>Deposits</button>
+      <button data-go="d-loans"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/></svg></span>Loans</button>
+    </div>
+    <h3 class="gh">Your accounts</h3>
+    <div class="accts" id="dAccts"></div>
+    <details class="card" id="dAcctForm" style="margin-top:12px"><summary id="dAcctFormT">Add an Indian bank account</summary>
+      <div class="form" style="margin-top:12px">
+        <div><label for="da_bank">Bank</label><input id="da_bank" list="daBanks" placeholder="e.g. State Bank of India"><datalist id="daBanks"></datalist></div>
+        <div><label for="da_nick">Nickname</label><input id="da_nick" placeholder="e.g. Salary account"></div>
+        <div><label for="da_type">Account type</label><select id="da_type"><option>Savings</option><option>NRE</option><option>NRO</option><option>Current</option><option>Salary</option><option>Joint</option></select></div>
+        <div><label for="da_last4">Last 4 digits of account</label><input id="da_last4" inputmode="numeric" maxlength="4" placeholder="1234"></div>
+        <div><label for="da_ifsc">IFSC</label><input id="da_ifsc" placeholder="SBIN0000xxx"></div>
+        <div><label for="da_branch">Branch</label><input id="da_branch" placeholder="e.g. Thanjavur main"></div>
+        <div><label for="da_balance">Balance now (₹)</label><input id="da_balance" type="number" step="0.01" inputmode="decimal"></div>
+        <div><label for="da_asOf">Balance as of</label><input id="da_asOf" type="date"></div>
+        <div><label for="da_minAmb">Minimum average balance (₹)</label><input id="da_minAmb" type="number" step="100" min="0" placeholder="0 if none"></div>
+      </div>
+      <p class="note" style="margin:0 0 12px">Only the last 4 digits are kept. Statements you add update the balance automatically.</p>
+      <div class="row"><button id="daSave">Save account</button><button class="ghost" id="daCancel">Cancel</button><button class="ghost hide" id="daDel">Remove account</button></div>
+    </details>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h2>This month</h2><div id="dMonthSum"></div></div>
+      <div class="card"><h2>Coming up</h2><div class="list" id="dUpcoming"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px" id="dUae"></div>
+  </section>
+
+  <!-- DOMESTIC ACTIVITY -->
+  <section id="v-d-activity" role="tabpanel" hidden>
+    <div class="card">
+      <div class="form" style="margin-bottom:14px">
+        <div><label for="dtAcct">Account</label><select id="dtAcct"></select></div>
+        <div><label for="dtMonth">Month</label><select id="dtMonth"></select></div>
+        <div><label for="dtCat">Category</label><select id="dtCat"></select></div>
+        <div><label for="dtQ">Search</label><input id="dtQ" type="search" placeholder="Name, shop, UPI ID"></div>
+      </div>
+      <p class="sub" id="dtInfo"></p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead><tbody id="dtBody"></tbody></table></div>
+    </div>
+    <details class="card" style="margin-top:16px" id="dManual"><summary>Add a cash or other entry by hand</summary>
+      <div class="form" style="margin-top:12px">
+        <div><label for="dmAcct">Account</label><select id="dmAcct"></select></div>
+        <div><label for="dmDate">Date</label><input id="dmDate" type="date"></div>
+        <div style="grid-column:span 2"><label for="dmDesc">Description</label><input id="dmDesc" placeholder="e.g. Cash – vegetables"></div>
+        <div><label for="dmAmt">Amount (₹)</label><input id="dmAmt" type="number" step="0.01" min="0" inputmode="decimal"></div>
+        <div><label for="dmCat">Category</label><select id="dmCat"></select></div>
+        <div><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="dmIn"> Money in</label></div>
+        <button id="dmAdd">Add</button>
+      </div>
+      <p class="sub" id="dmNote" style="margin-top:8px"></p>
+    </details>
+  </section>
+
+  <!-- DOMESTIC INSIGHTS -->
+  <section id="v-d-insights" role="tabpanel" hidden>
+    <div class="row month"><select id="diMonth" aria-label="Month"></select><select id="diAcct" aria-label="Account"></select></div>
+    <div id="diEmpty" class="card hide"><h2>No statements yet</h2><p>Add a statement from your Indian bank to see graphs, monthly averages and your average balance.</p><button data-go="d-import">Add statement</button></div>
+    <div id="diBody">
+      <div class="card"><div class="kpis" id="diKpis"></div></div>
+      <div class="card" style="margin-top:16px"><h2>Money in and spent, last 12 months</h2><div class="legend" id="diLeg"></div><div class="fig"><svg id="diBars" role="img" aria-label="Money in and spent by month"></svg></div></div>
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card"><h2>Monthly averages</h2><div id="diAvg"></div></div>
+        <div class="card"><h2>Where it went</h2><div class="bars" id="diCats"></div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h2>Month-end balance</h2><div class="fig short"><svg id="diLine" role="img" aria-label="Month-end balance"></svg></div></div>
+      <div class="card" style="margin-top:16px"><h2>Average monthly balance</h2><p class="sub">Banks check the average of each day's closing balance across the month. Set the minimum for each account (tap the account on Home) to see when you fall short and could be charged.</p><div class="scroll"><table id="diAmb"></table></div></div>
+    </div>
+  </section>
+
+  <!-- DOMESTIC DEPOSITS -->
+  <section id="v-d-deposits" role="tabpanel" hidden>
+    <div class="card kpis" id="ddKpis" style="margin-bottom:16px"></div>
+    <div class="grid g3" id="ddList"></div>
+    <details class="card" style="margin-top:16px" id="ddForm"><summary id="ddFormT">Add a fixed or recurring deposit</summary>
+      <div class="form" style="margin-top:12px">
+        <div><label for="dd_kind">Type</label><select id="dd_kind"><option value="FD">Fixed deposit</option><option value="RD">Recurring deposit</option><option value="Other">Other (PPF, NSC, post office)</option></select></div>
+        <div><label for="dd_bank">Bank</label><input id="dd_bank" list="ddBanks"><datalist id="ddBanks"></datalist></div>
+        <div><label for="dd_name">Name or number</label><input id="dd_name" placeholder="e.g. Tax-saver FD"></div>
+        <div><label for="dd_tax">Held as</label><select id="dd_tax"><option>Resident</option><option>NRE</option><option>NRO</option></select></div>
+        <div><label for="dd_amt" id="dd_amtL">Amount deposited (₹)</label><input id="dd_amt" type="number" step="1" min="0" inputmode="decimal"></div>
+        <div><label for="dd_rate">Interest % a year</label><input id="dd_rate" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 7.10"></div>
+        <div><label for="dd_start">Start date</label><input id="dd_start" type="date"></div>
+        <div><label for="dd_months">Tenure (months)</label><input id="dd_months" type="number" min="0" step="1"></div>
+        <div><label for="dd_days">+ extra days</label><input id="dd_days" type="number" min="0" step="1"></div>
+        <div id="dd_payoutBox"><label for="dd_payout">Interest</label><select id="dd_payout"><option value="cum">Added at maturity (cumulative)</option><option value="m">Paid out monthly</option><option value="q">Paid out quarterly</option></select></div>
+        <button id="ddSave">Save deposit</button><button class="ghost hide" id="ddCancel">Cancel edit</button>
+      </div>
+      <p class="sub" id="ddNote" style="margin-top:8px"></p>
+    </details>
+    <p class="note">Maturity values are estimates using quarterly compounding, as most Indian banks do; your deposit receipt has the exact figure. Banks deduct 10% TDS once a resident's interest at one bank passes ₹50,000 a year (₹1 lakh for senior citizens); NRO interest has TDS of about 30% plus surcharge and cess; NRE interest is tax-free in India.</p>
+  </section>
+
+  <!-- DOMESTIC LOANS -->
+  <section id="v-d-loans" role="tabpanel" hidden>
+    <div class="card kpis" id="dlKpis" style="margin-bottom:16px"></div>
+    <div class="grid g3" id="dlList"></div>
+    <details class="card" style="margin-top:16px" id="dlForm"><summary id="dlFormT">Add a loan</summary>
+      <div class="form" style="margin-top:12px">
+        <div><label for="dl_kind">Type</label><select id="dl_kind"><option>Home loan</option><option>Personal loan</option><option>Vehicle loan</option><option>Gold loan</option><option>Education loan</option><option>Other loan</option></select></div>
+        <div><label for="dl_lender">Lender</label><input id="dl_lender" list="ddBanks" placeholder="e.g. Indian Bank"></div>
+        <div><label for="dl_name">What it's for</label><input id="dl_name" placeholder="e.g. House in Ammapet"></div>
+        <div><label for="dl_amt">Loan amount (₹)</label><input id="dl_amt" type="number" step="1" min="0" inputmode="decimal"></div>
+        <div><label for="dl_rate">Interest % a year</label><input id="dl_rate" type="number" step="0.01" min="0" inputmode="decimal"></div>
+        <div><label for="dl_months">Tenure (months)</label><input id="dl_months" type="number" min="1" step="1"></div>
+        <div><label for="dl_repay">Repayment</label><select id="dl_repay"><option value="emi">Monthly EMI</option><option value="bullet">Principal + interest at the end</option></select></div>
+        <div><label for="dl_first" id="dl_firstL">First EMI date</label><input id="dl_first" type="date"></div>
+        <div id="dl_emiBox"><label for="dl_emi">EMI on your schedule (₹, optional)</label><input id="dl_emi" type="number" step="0.01" min="0" inputmode="decimal" placeholder="worked out if empty"></div>
+        <div id="dl_paidBox"><label for="dl_paid">EMIs paid (optional)</label><input id="dl_paid" type="number" min="0" step="1" placeholder="counted from dates"></div>
+        <button id="dlSave">Save loan</button><button class="ghost hide" id="dlCancel">Cancel edit</button>
+      </div>
+      <p class="sub" id="dlNote" style="margin-top:8px"></p>
+    </details>
+    <p class="note">EMIs are worked out on a reducing balance. EMIs whose date has passed are counted as paid unless you enter the number paid. Floating rates change; update the rate when the bank revises it.</p>
+  </section>
+
+  <!-- DOMESTIC IMPORT -->
+  <section id="v-d-import" role="tabpanel" hidden>
+    <div class="grid g2">
+      <div>
+        <div class="card setrow" style="margin-bottom:12px"><label for="dImpAcct">Statement for</label><select id="dImpAcct" style="width:auto;max-width:60%"></select></div>
+        <div class="drop" id="dDrop" tabindex="0" role="button" aria-label="Choose statement files">
+          <b>Drop statements here</b>
+          <span class="sub">PDF e-statements or CSV downloads from any Indian bank (SBI, Indian Bank, HDFC, ICICI, Axis, Canara…). Files stay in your browser; only the transactions are saved.</span>
         </div>
-        <div class="card"><h2>Statements added</h2><div class="list" id="imports"></div>
-          <details style="margin-top:14px"><summary>Start over</summary><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved on this iPhone.</p><button class="ghost" id="wipe">Delete everything</button></details>
-        </div>
+        <input type="file" id="dPick" accept=".pdf,.csv,.txt,.tsv,.xls,application/pdf,text/csv" multiple hidden>
+        <div id="dPwBox" class="card hide" style="margin-top:12px"><label for="dPw" id="dPwLabel">This PDF has a password</label><div class="row"><input id="dPw" type="password" style="flex:1"><button id="dPwGo">Open</button></div></div>
+        <div id="dImpLog" style="margin-top:14px"></div>
+      </div>
+      <div class="card"><h2>Statements added</h2><div class="list" id="dImports"></div>
+        <details style="margin-top:14px"><summary>Start over (Indian banks only)</summary><p class="sub" style="margin-top:8px">Deletes all Indian accounts, transactions, deposits and loans saved in this app. Your UAE data stays.</p><button class="ghost" id="dWipe">Delete Indian bank data</button></details>
       </div>
     </div>
   </section>
@@ -325,6 +568,7 @@ function describe(desc, amount) {
   else if ((m = D.match(/CARD NO\.?\s*\d{4}\*+(\d{4})\s+(.+?)(\s+[A-Z]+:AE|\s+DUBAI|\s+SHARJAH|\s+ABU DHABI|\s+\d{2}-\d{2}-\d{4}|$)/))) label = titleCase(m[2]);
   const nm = D.match(/BNK REF\.?-?[\d-]+\s+([A-Z][A-Z .]{1,30})$/);
   if (nm) note = titleCase(nm[1]);
+  // category
   let cat = '';
   if (amount > 0) cat = /SALARY/.test(D) ? 'salary' : /REFUND|REVERSAL/.test(D) ? 'refund' : 'received';
   else {
@@ -335,54 +579,62 @@ function describe(desc, amount) {
   return { label, note, card, cat, key: label.toUpperCase() };
 }
 
-/* ---------- state + storage (on this device only) ---------- */
-const KEY = 'salaryCards';
-const blank = () => ({ rules: {}, cards: [], plans: [], imports: [], budget: null, method: 'avalanche', salary: null, lastBackup: null });
+/* ---------- state + storage ---------- */
+const blank = () => ({ rules: {}, cards: [], plans: [], imports: [], budget: null, method: 'avalanche', salary: null });
 let tx = [], settings = blank();
-let saveTimer = null;
+const dblank = () => ({ accounts: [], deposits: [], loans: [], rules: {}, imports: [], fx: null });
+let dom = dblank(), dtx = [];
+let db = null, uid = null, mode = 'loading';
+const dirtyMonths = new Set(); let settingsDirty = false, saveTimer = null;
+const dDirtyMonths = new Set(); let dSettDirty = false;
+const writeChain = {};
+function lsLoad() { try { const s = JSON.parse(localStorage.getItem('salaryCards') || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {} }
+function lsSave() { try { localStorage.setItem('salaryCards', JSON.stringify({ tx, settings, dom, dtx })); } catch (e) {} }
 function setSave(t) { $('saveState').textContent = t; }
-function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); } } catch (e) {}
-  tx.sort((a, b) => b.date.localeCompare(a.date));
+function persist(months, sett) {
+  for (const m of months || []) dirtyMonths.add(m);
+  if (sett) settingsDirty = true;
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
 }
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ tx, settings })); setSave('Saved on this iPhone'); }
-  catch (e) { setSave('Couldn’t save – phone storage may be full'); }
+function dpersist(months, sett) {
+  for (const m of months || []) dDirtyMonths.add(m);
+  if (sett) dSettDirty = true;
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
 }
-function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveTimer) { clearTimeout(saveTimer); save(); } });
-
-/* ---------- backup ---------- */
-function backupText() { return JSON.stringify({ app: 'salary-cards', v: 1, at: new Date().toISOString(), tx, settings }); }
-function bkMsg(kind, html) { $('bkLog').innerHTML = `<div class="alert ${kind}">${html}</div>`; }
-function restore(text) {
-  let o;
-  try { o = JSON.parse(String(text).trim()); } catch (e) { bkMsg('', '<b>That isn’t a Salary & Cards backup</b>Copy the whole text again and paste it.'); return; }
-  if (!o || !Array.isArray(o.tx) || typeof o.settings !== 'object') { bkMsg('', '<b>That isn’t a Salary & Cards backup</b>The text is missing transactions or settings.'); return; }
-  if (tx.length && !confirm(`Replace the ${tx.length} transactions on this iPhone with the ${o.tx.length} in the backup?`)) return;
-  tx = o.tx.map(x => ({ ...x })); settings = Object.assign(blank(), o.settings);
-  tx.sort((a, b) => b.date.localeCompare(a.date));
-  save(); renderAll();
-  bkMsg('ok', `<b>Restored</b>${o.tx.length} transactions, ${settings.cards.length} card${settings.cards.length === 1 ? '' : 's'} and ${settings.plans.length} plan${settings.plans.length === 1 ? '' : 's'}.`);
-  $('bkText').value = '';
+async function flush() {
+  if (mode !== 'cloud') { lsSave(); setSave(mode === 'local' ? 'Saved on this iPhone' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
+  setSave('Saving…');
+  const jobs = [];
+  const col = db.collection('data/users/' + uid);
+  const put = (id, body) => { writeChain[id] = (writeChain[id] || Promise.resolve()).then(() => col.doc(id).set(body)); return writeChain[id]; };
+  for (const m of dirtyMonths) jobs.push(put('tx-' + m, { items: tx.filter(t => t.date.slice(0, 7) === m) }));
+  if (settingsDirty) jobs.push(put('settings', JSON.parse(JSON.stringify(settings))));
+  for (const m of dDirtyMonths) jobs.push(put('dtx-' + m, { items: dtx.filter(t => t.date.slice(0, 7) === m) }));
+  if (dSettDirty) jobs.push(put('domestic', JSON.parse(JSON.stringify(dom))));
+  dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false;
+  try { await Promise.all(jobs); setSave('Saved to your Claude account'); }
+  catch (e) { setSave(e && e.code === 'quota_exceeded' ? 'Storage is full – delete old statements' : 'Could not save – will retry on your next change'); }
 }
-$('bkSave').addEventListener('click', async () => {
-  const name = `salary-cards-backup-${iso(new Date())}.json`;
-  const file = new File([backupText()], name, { type: 'application/json' });
-  const done = () => { settings.lastBackup = iso(new Date()); save(); renderBackupInfo(); };
+async function initStore() {
+  let ok = false;
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Salary & Cards backup' }); done(); bkMsg('ok', '<b>Backup ready</b>Choose “Save to Files” to keep it in iCloud Drive or on the iPhone.'); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000); done();
-  bkMsg('ok', `<b>Backup saved</b>${esc(name)}`);
-});
-$('bkOpen').addEventListener('click', () => $('bkPick').click());
-$('bkPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(await f.text()); });
-$('bkPaste').addEventListener('click', () => restore($('bkText').value));
-function renderBackupInfo() {
-  const lb = settings.lastBackup;
-  $('backupInfo').textContent = 'Your data lives only on this iPhone. ' + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup yet – save one to Files so a lost or reset phone doesn’t lose it.');
+    if (window.claude && window.claude.use) {
+      const timeout = new Promise(r => setTimeout(() => r([null, null]), 10000));
+      const [d, u] = await Promise.race([Promise.all([window.claude.use('db'), window.claude.use('user')]), timeout]);
+      if (d && u) { const id = await u.id(); if (id) {
+        db = d; uid = id;
+        const snap = await db.collection('data/users/' + uid).get();
+        tx = []; settings = blank(); dom = dblank(); dtx = [];
+        for (const doc of snap.docs) { const b = doc.data() || {}; if (doc.id === 'settings') settings = Object.assign(blank(), JSON.parse(JSON.stringify(b))); else if (doc.id.startsWith('tx-')) tx.push(...(b.items || []).map(x => ({ ...x }))); else if (doc.id === 'domestic') dom = Object.assign(dblank(), JSON.parse(JSON.stringify(b))); else if (doc.id.startsWith('dtx-')) dtx.push(...(b.items || []).map(x => ({ ...x }))); }
+        mode = 'cloud'; ok = true; setSave('Saved to your Claude account');
+      } }
+    }
+  } catch (e) { ok = false; }
+  if (!ok) { mode = 'local'; lsLoad(); setSave('Saved on this iPhone'); }
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+  dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  renderAll();
+  openToast();
 }
 
 /* ---------- PDF reading ---------- */
@@ -461,12 +713,14 @@ function parseEnbdCard(pages) {
   const per = all.match(/(\d{2})-([A-Z][a-z]{2})-(\d{2}) to (\d{2})-([A-Z][a-z]{2})-(\d{2})/);
   const pIso = (d, mo, y) => `20${y}-${String(MON[mo] + 1).padStart(2, '0')}-${d}`;
   const info = { last4, type: typ, from: per ? pIso(per[1], per[2], per[3]) : '', to: per ? pIso(per[4], per[5], per[6]) : '' };
+  // header facts
   const p1 = lines[0];
   const hi = p1.findIndex(l => /Credit Limit/.test(l.text) && /Minimum Payment Due/.test(l.text));
   if (hi >= 0) {
     const vals = p1.slice(hi + 1).find(l => l.items.length >= 5 && l.items.every(i => /^[\d,./]+$/.test(i.s)));
     if (vals) { const v = vals.items.map(i => i.s); info.limit = money(v[0]); info.available = money(v[1]); info.stmtDate = dmy(v[2]); info.due = dmy(v[3]); info.minDue = money(v[4]); }
   }
+  // summary
   for (const ls of lines) {
     const si = ls.findIndex(l => /Previous Statement/.test(l.text) && /Current Balance/.test(l.text));
     if (si < 0) continue;
@@ -475,6 +729,7 @@ function parseEnbdCard(pages) {
   }
   const rate = all.match(/\n?\s*[\d,]+\s+[\d,]+\s+(\d+(?:\.\d+)?)%\s+\d+\s+[\d.,]+/);
   info.rate = rate ? parseFloat(rate[1]) : null;
+  // transactions + EMIs
   const rows = [], emis = [];
   for (const ls of lines) {
     const hdr = ls.findIndex(l => /^Transaction Date/.test(l.text) && /Amount/.test(l.text));
@@ -514,7 +769,7 @@ async function importCard(st, file, box) {
   if (!c) { c = { id: 'c' + I.last4, last4: I.last4, name: '', limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.25, shield: false }; settings.cards.push(c); }
   const newer = !c.info || (I.stmtDate || '') >= (c.info.stmtDate || '');
   if (newer) {
-    c.info = I; c.name = `${I.type || 'Credit card'} ••${I.last4}`;
+    c.info = I; c.name = `${I.type || 'Credit card'} ••${I.last4}`.replace(/^U By Emaar/, 'U By Emaar');
     c.limit = I.limit; c.stmt = I.totalDue; c.minDue = I.minDue; c.due = I.due; if (I.rate) c.rate = I.rate;
     c.emiMonthly = st.emis.reduce((a, e) => a + e.amt, 0); c.manualBal = false;
   }
@@ -542,7 +797,7 @@ async function importCard(st, file, box) {
   tx.sort((a, b) => b.date.localeCompare(a.date));
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === I.from && i.to === I.to));
   settings.imports.unshift({ src, from: I.from, to: I.to, n: st.rows.length, at: iso(new Date()) });
-  persist();
+  persist([...months], true);
   const ck = I.check, okAll = ck && ck.purchases && ck.credits && ck.charges && ck.total;
   box.className = 'alert ' + (okAll ? 'ok' : 'warn');
   box.innerHTML = `<b>${esc(file.name)}</b>${esc(c.name)}, ${nice(I.from)} – ${nice(I.to)}: ${st.rows.length} lines read, ${added} new. Statement balance AED ${fmt(I.totalDue)}, minimum AED ${fmt(I.minDue)} due ${I.due ? nice(I.due) : '–'}.`
@@ -566,7 +821,7 @@ async function importFile(file, password) {
   const cs = parseEnbdCard(pages);
   if (cs) { if (!cs.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this card statement.`; return; } return importCard(cs, file, box); }
   const st = parseEnbdAccount(pages);
-  if (!st) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This statement layout isn't supported yet. Send one to Claude in chat and the app can learn it.`; return; }
+  if (!st) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This statement layout isn't supported yet. Send one to Claude in chat and the app will learn it.`; return; }
   if (!st.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this statement.`; return; }
   const src = `${st.bank} ${st.type} ••${st.account}`;
   const have = new Set(tx.map(t => t.id)); let added = 0; const months = new Set();
@@ -582,7 +837,7 @@ async function importFile(file, password) {
   tx.sort((a, b) => b.date.localeCompare(a.date));
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === st.from && i.to === st.to));
   settings.imports.unshift({ src, from: st.from, to: st.to, n: st.rows.length, at: iso(new Date()) });
-  persist();
+  persist([...months], true);
   const check = st.bad ? `<br><span class="neg">${st.bad} balance step${st.bad > 1 ? 's' : ''} didn't add up – please check those rows.</span>` : '<br>Running balance checks out on every row.';
   box.className = 'alert ok'; box.innerHTML = `<b>${esc(file.name)}</b>${esc(src)}, ${st.from ? nice(st.from) + ' – ' + nice(st.to) : ''}: ${st.rows.length} transactions read, ${added} new${added < st.rows.length ? ` (${st.rows.length - added} already saved)` : ''}.${check}`;
   if (months.size) { const m = [...months].sort().pop(); ovMonth = m; txMonth = m; }
@@ -645,6 +900,7 @@ function monthStats(m) {
   const list = tx.filter(t => t.date.slice(0, 7) === m && !t.onCard);
   const by = sumBy(list);
   const g = grp => Object.entries(by).filter(([c]) => (CAT[c] || CAT.other).group === grp).reduce((a, [, v]) => a + v, 0);
+  // opening/closing balance per account, from the statement's running balance (rows are kept newest first)
   let opening = null, closing = null;
   for (const src of new Set(list.filter(t => t.balance != null).map(t => t.src))) {
     const rows = list.filter(t => t.src === src && t.balance != null);
@@ -680,7 +936,8 @@ function renderOverview() {
   k.push(['Money out', s.out, '', `Spent ${fmt0(s.spend)} · sent home ${fmt0(s.remit)} · cards & EMIs ${fmt0(s.debt)}${s.fees ? ' · fees ' + fmt0(s.fees) : ''}`]);
   if (s.closing != null) k.push(['Balance now', s.closing, s.closing < 0 ? 'neg' : '', 'Matches the balance on your statement']);
   else k.push(['Money in minus out', net, net < 0 ? 'neg' : 'pos', '']);
-  $('kpis').innerHTML = k.map(([l, v, c, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${c}">${fmt(v)} <small>AED</small></div>${n ? `<div class="sub" style="font-size:12px;margin-top:2px">${esc(n)}</div>` : ''}</div>`).join('');
+  $('kpis').innerHTML = k.map(([l, v, c, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${c}"><span data-to="${v}">${fmt(v)}</span> <small>AED</small></div>${n ? `<div class="sub" style="font-size:12px;margin-top:2px">${esc(n)}</div>` : ''}</div>`).join('');
+  if (ovMonth !== lastAnim) { lastAnim = ovMonth; countUp($('kpis')); }
   const parts = [['remit', s.remit], ['ccpay', -(s.by.ccpay || 0)], ['bnpl', -(s.by.bnpl || 0)], ['loan', -(s.by.loan || 0)], ['charges', s.fees]]
     .concat(Object.entries(s.by).filter(([c, v]) => (CAT[c] || CAT.other).group === 'spend' && v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]));
   const avail = (s.opening || 0) + s.income;
@@ -711,7 +968,7 @@ function renderCardPanel() {
 }
 function renderAlerts() {
   const out = [], m = ovMonth, s = m ? monthStats(m) : null, t0 = today();
-  if (tx.length && (!settings.lastBackup || (t0 - pd(settings.lastBackup)) / 864e5 > 30)) out.push(['warn', settings.lastBackup ? 'Time for a backup' : 'No backup yet', 'Your data is only on this iPhone. Save a backup to Files from the Add tab.']);
+  if ((tx.length || dtx.length) && (!settings.lastBackup || (t0 - pd(settings.lastBackup)) / 864e5 > 30)) out.push(['warn', settings.lastBackup ? 'Time for a backup' : 'No backup yet', 'Your data is only on this iPhone. Save a backup to Files from the Banks home page.']);
   if (s && s.fees > 0) out.push(['', 'Bank charges this month', `You paid AED ${fmt(s.fees)} in fees or interest. See Cards & charges for what each one is.`]);
   if (s && s.income > 0 && s.remit / s.income > 0.35) out.push(['warn', `${Math.round(s.remit / s.income * 100)}% of your income was sent home`, 'That leaves little for card payments. Try sending after your card minimums are paid, or a fixed amount each month.']);
   if (s && s.income > 0 && s.out > s.income) out.push(['warn', 'Spending more than you earn', `AED ${fmt(s.out - s.income)} more went out than came in this month${s.opening != null ? `, taken from your starting balance of ${fmt(s.opening)}` : ''}. If this repeats, the balance runs out.`]);
@@ -727,7 +984,7 @@ function renderAlerts() {
     else if (c.info && c.info.limit && c.info.current > c.info.limit && !liveOk(c)) out.push(['', `${c.name} was over its limit`, `Balance AED ${fmt(c.info.current)} (including AED ${fmt(c.info.current - c.info.totalDue)} instalment plan) on a AED ${fmt0(c.info.limit)} limit – available credit was AED ${fmt(c.info.available)}. Going over the limit costs AED 292.95 a month.`]);
     else if (c.limit && c.balance > c.limit) out.push(['', `${c.name} is over its limit`, 'Emirates NBD charges AED 292.95 each month you are over the limit.']);
   }
-  for (const p of settings.plans) { const nx = planNext(p); if (nx && !p.viaCard && pd(nx) < t0) out.push(['', `${p.prov}: ${p.name} looks overdue`, `The instalment due ${nice(nx)} isn't marked as paid. If you've paid it, tap "Mark next paid" on the Plans tab.`]); }
+  for (const p of settings.plans) { const nx = planNext(p); if (nx && pd(nx) < t0) out.push(['', `${p.prov}: ${p.name} looks overdue`, `The instalment due ${nice(nx)} isn't marked as paid. If you've paid it, tap "Mark next paid" on the Instalments tab.`]); }
   $('alerts').innerHTML = out.map(([k, h, b]) => `<div class="alert ${k}"><b>${esc(h)}</b>${esc(b)}</div>`).join('');
 }
 function upcomingList(days) {
@@ -768,10 +1025,11 @@ $('txBody').addEventListener('change', e => {
   const sel = e.target.closest('select[data-id]'); if (!sel) return;
   const t = tx.find(x => x.id === sel.dataset.id); if (!t) return;
   settings.rules[t.key] = sel.value;
-  for (const x of tx) if (x.key === t.key && (x.amount > 0) === (t.amount > 0)) x.cat = sel.value;
-  persist(); renderAll();
+  const ms = new Set();
+  for (const x of tx) if (x.key === t.key && (x.amount > 0) === (t.amount > 0)) { x.cat = sel.value; ms.add(x.date.slice(0, 7)); }
+  persist([...ms], true); renderAll();
 });
-$('txBody').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; tx = tx.filter(x => x.id !== b.dataset.del); persist(); renderAll(); });
+$('txBody').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; const t = tx.find(x => x.id === b.dataset.del); tx = tx.filter(x => x !== t); if (t) persist([t.date.slice(0, 7)]); renderAll(); });
 $('txMonth').addEventListener('change', e => { txMonth = e.target.value; renderTx(); });
 $('txCat').addEventListener('change', e => { txCat = e.target.value; renderTx(); });
 $('txSearch').addEventListener('input', e => { txQ = e.target.value; renderTx(); });
@@ -783,7 +1041,7 @@ $('mAdd').addEventListener('click', () => {
   const amount = $('mIn').checked ? amt : -amt;
   tx.push({ id: 'm' + Date.now().toString(36), date, desc, amount, balance: null, src: 'Manual', label: desc, note: '', card: '', key: desc.toUpperCase(), cat: $('mCat').value });
   tx.sort((a, b) => b.date.localeCompare(a.date));
-  persist(); $('mAmt').value = ''; $('mDesc').value = ''; renderAll();
+  persist([date.slice(0, 7)]); $('mAmt').value = ''; $('mDesc').value = ''; renderAll();
 });
 
 /* ---------- cards ---------- */
@@ -798,13 +1056,14 @@ const FEES = [
   ['Instalment plans', 'Interest-bearing plans up to 3.46% a month (reducing). 0% plans: AED 51.45 processing fee. Closing a plan early: 1.05% of what\'s left.'],
   ['Due date', '25 days after the statement date. Pay the full statement balance by then and you pay no interest.'],
 ];
+const openEdit = new Set();
 function liveHtml(c) {
   const k = liveCalc(c), L = liveOk(c) ? c.live : {};
   return `<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px">
     <h3>Right now (from your Emirates NBD app)</h3>
     <div class="form" style="margin-bottom:8px">
-      <div><label>Outstanding balance</label><input data-live="outstanding" type="number" inputmode="decimal" step="0.01" value="${L.outstanding ?? ''}" placeholder="e.g. 14882.99"></div>
-      <div><label>Available limit</label><input data-live="available" type="number" inputmode="decimal" step="0.01" value="${L.available ?? ''}" placeholder="e.g. 117.01"></div>
+      <div><label>Outstanding balance</label><input data-live="outstanding" type="number" step="0.01" value="${L.outstanding ?? ''}" placeholder="e.g. 14882.99"></div>
+      <div><label>Available limit</label><input data-live="available" type="number" step="0.01" value="${L.available ?? ''}" placeholder="e.g. 117.01"></div>
       ${L.asOf ? `<p class="sub" style="align-self:center;margin:0">Updated ${nice(L.asOf)}</p>` : ''}
     </div>
     <div class="facts">
@@ -843,21 +1102,23 @@ function cardCalc(c) {
   return { interest, shield, minOnlyMonths: mths, minOnlyInterest: Math.max(0, paid - bal), util: c.limit ? (bal + emiLeft(c)) / c.limit : null };
 }
 function renderCards() {
+  const ms = new Set();
   $('cardList').innerHTML = settings.cards.length ? settings.cards.map(c => {
     const k = cardCalc(c), paidThis = tx.filter(t => !t.onCard && t.card === c.last4 && t.cat === 'ccpay').reduce((a, t) => a - t.amount, 0);
     return `<div class="card" data-card="${esc(c.id)}">
-      <div class="cardhead"><div><h3>${esc(c.name)}</h3><span class="sub">Paid from your account so far: AED ${fmt(paidThis)}</span></div><button class="ghost small" data-delcard="${esc(c.id)}">Remove</button></div>
+      <div class="wallet"><div class="w-row"><b>Emirates NBD</b><span>${k.util == null ? '' : Math.round(k.util * 100) + '% of limit used'}</span></div><div class="w-bal"><small>Balance</small>AED ${fmt(c.balance || 0)}</div><div><div class="w-use"><b style="width:${Math.min(100, Math.round((k.util || 0) * 100))}%"></b></div><div class="w-row" style="margin-top:8px"><span>${esc(c.name)}</span>${c.limit ? `<span>Limit ${fmt0(c.limit)}</span>` : ''}</div></div></div>
+      <p class="sub">Paid from your account so far: AED ${fmt(paidThis)}</p>
       ${c.info ? cardInfoHtml(c) : ''}
-      <div class="form">
+      <details class="edit" data-ed="${esc(c.id)}"${openEdit.has(c.id) ? ' open' : ''}><summary>Edit card details</summary><div class="form">
         <div><label>Card name</label><input data-f="name" value="${esc(c.name)}"></div>
-        <div><label>Credit limit</label><input data-f="limit" type="number" inputmode="decimal" step="0.01" value="${c.limit ?? ''}"></div>
-        <div><label>Card balance now${c.manualBal ? '' : liveOk(c) ? ' (from ENBD app, excl. EMI)' : c.info ? ' (estimated)' : ''}</label><input data-f="balance" type="number" inputmode="decimal" step="0.01" value="${c.balance ?? ''}"></div>
-        <div><label>Last statement balance</label><input data-f="stmt" type="number" inputmode="decimal" step="0.01" value="${c.stmt ?? ''}"></div>
-        <div><label>Minimum due</label><input data-f="minDue" type="number" inputmode="decimal" step="0.01" value="${c.minDue ?? ''}"></div>
+        <div><label>Credit limit</label><input data-f="limit" type="number" step="0.01" value="${c.limit ?? ''}"></div>
+        <div><label>Card balance now${c.manualBal ? '' : liveOk(c) ? ' (from ENBD app, excl. EMI)' : c.info ? ' (estimated)' : ''}</label><input data-f="balance" type="number" step="0.01" value="${c.balance ?? ''}"></div>
+        <div><label>Last statement balance</label><input data-f="stmt" type="number" step="0.01" value="${c.stmt ?? ''}"></div>
+        <div><label>Minimum due</label><input data-f="minDue" type="number" step="0.01" value="${c.minDue ?? ''}"></div>
         <div><label>Payment due date</label><input data-f="due" type="date" value="${esc(c.due || '')}"></div>
-        <div><label>Interest % per month</label><input data-f="rate" type="number" inputmode="decimal" step="0.01" value="${c.rate ?? 3.49}"></div>
+        <div><label>Interest % per month</label><input data-f="rate" type="number" step="0.01" value="${c.rate ?? 3.49}"></div>
         <div><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input data-f="shield" type="checkbox"${c.shield ? ' checked' : ''}> Credit Shield on</label></div>
-      </div>
+      </div><button class="ghost small" data-delcard="${esc(c.id)}">Remove card</button></details>
       ${c.balance > 0 ? `<div class="facts">
         <div><div class="l">Interest if not cleared</div><div class="n neg">${fmt(k.interest)}/mo</div></div>
         ${c.shield ? `<div><div class="l">Credit Shield cost</div><div class="n neg">${fmt(k.shield)}/mo</div></div>` : ''}
@@ -870,7 +1131,7 @@ function renderCards() {
   refreshCards();
   const charges = tx.filter(t => t.cat === 'charges');
   $('chargeList').innerHTML = charges.length ? charges.map(t => `<div class="item"><span class="when">${nice(t.date)}</span><span style="flex:1">${esc(t.label)}<span class="raw">${esc(explainCharge(t.desc))}</span></span><span class="a neg">${fmt(-t.amount)}</span></div>`).join('')
-    : '<p class="empty">No fees, interest or penalties found in your statements yet.</p>';
+    : '<p class="empty">No fees, interest or penalties found in your account statements. Card statements will show card fees once they can be added.</p>';
   $('feeList').innerHTML = FEES.map(([h, b]) => `<div class="item" style="display:block"><b>${esc(h)}</b><div class="sub">${esc(b)}</div></div>`).join('');
   const a = [];
   for (const c of settings.cards) if (c.balance > 0 && c.stmt > 0 && c.minDue > 0) a.push(['warn', `${c.name}: paying only the minimum costs about AED ${fmt(cardCalc(c).interest)} a month in interest`, 'Interest-free days only apply when the full statement balance is paid by the due date.']);
@@ -892,22 +1153,22 @@ $('cardList').addEventListener('change', e => {
   if (lv && lbox) {
     const c = settings.cards.find(x => x.id === lbox.dataset.card); if (!c) return;
     c.live = Object.assign({}, c.live || {}); c.live[lv.dataset.live] = lv.value === '' ? null : parseFloat(lv.value); c.live.asOf = iso(new Date());
-    c.manualBal = false; persist(); setTimeout(renderAll, 0); return;
+    c.manualBal = false; persist([], true); setTimeout(renderAll, 0); return;
   }
   const inp = e.target.closest('[data-f]'), box = e.target.closest('[data-card]'); if (!inp || !box) return;
   const c = settings.cards.find(x => x.id === box.dataset.card); if (!c) return;
   const f = inp.dataset.f;
   c[f] = f === 'shield' ? inp.checked : (inp.type === 'number' ? (inp.value === '' ? null : parseFloat(inp.value)) : inp.value);
   if (f === 'balance') c.manualBal = inp.value !== '';
-  persist();
+  persist([], true);
   setTimeout(() => {
     const ae = document.activeElement, f2 = ae && ae.dataset ? ae.dataset.f : null, box2 = ae && ae.closest ? ae.closest('[data-card]') : null, cid = box2 ? box2.dataset.card : null;
     renderAll();
     if (f2 && cid) { const el = document.querySelector(`[data-card="${CSS.escape(cid)}"] [data-f="${f2}"]`); if (el) el.focus(); }
   }, 0);
 });
-$('cardList').addEventListener('click', e => { const b = e.target.closest('[data-delcard]'); if (!b) return; settings.cards = settings.cards.filter(c => c.id !== b.dataset.delcard); persist(); renderAll(); });
-$('addCard').addEventListener('click', () => { settings.cards.push({ id: 'c' + Date.now().toString(36), last4: '', name: 'Credit card', limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false }); persist(); renderAll(); });
+$('cardList').addEventListener('click', e => { const b = e.target.closest('[data-delcard]'); if (!b) return; settings.cards = settings.cards.filter(c => c.id !== b.dataset.delcard); persist([], true); renderAll(); });
+$('addCard').addEventListener('click', () => { settings.cards.push({ id: 'c' + Date.now().toString(36), last4: '', name: 'Credit card', limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false }); persist([], true); renderAll(); });
 
 /* ---------- plans ---------- */
 let editPlan = null;
@@ -918,7 +1179,7 @@ function renderPlans() {
   $('planKpis').innerHTML = [['Active plans', active.length, false], ['Still to pay', owed, true], ['About per month', monthly, true], ['Fees & interest in plans', fees, true]]
     .map(([l, v, money]) => `<div class="kpi"><div class="l">${l}</div><div class="n">${money ? fmt0(v) + ' <small>AED</small>' : v}</div></div>`).join('');
   $('planList').innerHTML = settings.plans.length ? settings.plans.map(p => {
-    const nx = planNext(p), left = planLeft(p), late = nx && !p.viaCard && pd(nx) < today();
+    const nx = planNext(p), left = planLeft(p), late = nx && pd(nx) < today();
     return `<div class="card"><div class="cardhead"><div><span class="pill${p.prov === 'Tabby' || p.prov === 'Tamara' ? ' p' : ''}">${esc(p.prov)}</span><h3 style="margin-top:6px">${esc(p.name)}</h3></div><span class="big" style="font-size:20px">${fmt(p.amt)}</span></div>
       <div class="prog"><b style="width:${(p.paid / p.n * 100).toFixed(1)}%"></b></div>
       <p class="sub">${p.paid} of ${p.n} ${p.viaCard ? 'billed' : 'paid'} · AED ${fmt(left * p.amt)} still to pay${p.remaining ? ` (principal left AED ${fmt(p.remaining)})` : ''}${p.fee ? ` · includes AED ${fmt(p.fee)} fee each` : ''}${p.viaCard ? ' · added to your card bill each month' : ''}</p>
@@ -933,7 +1194,7 @@ $('planList').addEventListener('click', e => {
   else if (b.dataset.unpay) p.paid = Math.max(0, p.paid - 1);
   else if (b.dataset.delp) settings.plans = settings.plans.filter(x => x !== p);
   else { editPlan = p.id; $('pProv').value = p.prov; $('pName').value = p.name; $('pAmt').value = p.amt; $('pN').value = p.n; $('pPaid').value = p.paid; $('pFirst').value = p.first; $('pFreq').value = p.freq; $('pFee').value = p.fee || 0; $('planFormBox').open = true; $('planFormTitle').textContent = 'Edit plan'; $('pCancel').classList.remove('hide'); $('pName').focus(); return; }
-  persist(); renderAll();
+  persist([], true); renderAll();
 });
 function resetPlanForm() { editPlan = null; $('planFormTitle').textContent = 'Add an EMI, Tabby or Tamara plan'; $('pCancel').classList.add('hide'); $('pName').value = ''; $('pAmt').value = ''; $('pN').value = 4; $('pPaid').value = 1; $('pFirst').value = iso(new Date()); $('pFee').value = 0; }
 $('pCancel').addEventListener('click', resetPlanForm);
@@ -942,8 +1203,8 @@ $('pSave').addEventListener('click', () => {
   const name = $('pName').value.trim() || 'Purchase', first = $('pFirst').value;
   if (!(amt > 0) || !(n > 0) || !first) return;
   const p = { id: editPlan || 'p' + Date.now().toString(36), prov: $('pProv').value, name, amt, n, paid, first, freq: $('pFreq').value, fee: parseFloat($('pFee').value) || 0 };
-  if (editPlan) settings.plans = settings.plans.map(x => x.id === editPlan ? Object.assign({}, x, p) : x); else settings.plans.push(p);
-  persist(); resetPlanForm(); renderAll();
+  if (editPlan) settings.plans = settings.plans.map(x => x.id === editPlan ? p : x); else settings.plans.push(p);
+  persist([], true); resetPlanForm(); renderAll();
 });
 
 /* ---------- payoff ---------- */
@@ -986,8 +1247,8 @@ function renderPayoff() {
   $('poHint').innerHTML = a ? `A month based on your statements: money in ${fmt0(a.income)} − account spending ${fmt0(a.spend)} − sent home ${fmt0(a.remit)}${cardSpend ? ` − new card spending ${fmt0(cardSpend)}` : ''}${instal ? ` − instalments ${fmt0(instal)}` : ''} = <b class="${raw < 0 ? 'neg' : ''}">AED ${fmt0(raw)}</b> left for paying down card balances. Minimum on the card balance now: AED ${fmt0(mins)}.`
     + (raw < mins ? ` <b>Right now there isn't enough left to pay down the card, so the balance stays or grows.</b> To make progress you'd need about AED ${fmt0(Math.max(mins, 500) - raw)} a month from lower spending or sending less home for a while.` : '') : 'Add an account statement to get a suggested amount.';
   const res = $('poResult');
-  if (!cards.length) { res.innerHTML = '<p class="empty">Add your card balance and interest rate on the Cards tab to see a plan.</p>'; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
-  if (budget < mins) { res.innerHTML = `<div class="alert"><b>AED ${fmt0(budget)} is below your minimum payments (AED ${fmt0(mins)})</b>Paying less than the minimum adds a AED 241.50 late fee per card each month. Look at the ideas below to find the difference.</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
+  if (!cards.length) { res.innerHTML = '<p class="empty">Add your card balance and interest rate on the Cards & charges tab to see a plan.</p>'; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
+  if (budget < mins) { res.innerHTML = `<div class="alert"><b>AED ${fmt0(budget)} is below your minimum payments (AED ${fmt0(mins)})</b>Paying less than the minimum adds a AED 241.50 late fee per card each month. Look at the ideas on the right to find the difference.</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
   const plan = simulate(cards, budget, settings.method, false), slow = simulate(cards, budget, settings.method, true);
   const end = new Date(); end.setMonth(end.getMonth() + plan.months);
   res.innerHTML = `<div class="kpis">
@@ -1007,7 +1268,7 @@ function renderTips(a, budget, mins) {
   if (a && a.income && a.remit / a.income > 0.3) tips.push(['Send home after the card is paid', `You send about AED ${fmt0(a.remit)} a month home (${Math.round(a.remit / a.income * 100)}% of income). Pay card minimums first on salary day, then remit. Even AED 300 less a month for a few months cuts interest fast.`]);
   const allCard = cardStats(null);
   const cardFood = (allCard.by.food || 0), cardBn = allCard.by.bnpl || 0, cardInt = allCard.by.charges || 0;
-  if (cardInt > 0) tips.push(['Interest is your most expensive bill', `AED ${fmt(cardInt)} interest on your card statements – about AED ${fmt0(cardInt * 12)} a year if it continues. Every dirham you clear from the card balance saves about 3.25% a month.`]);
+  if (cardInt > 0) tips.push(['Interest is your most expensive bill', `AED ${fmt(cardInt)} interest on the last card statement – about AED ${fmt0(cardInt * 12)} a year if it continues. Every dirham you clear from the card balance saves about 3.25% a month.`]);
   if (cardBn > 0) tips.push(['Stop paying Tabby/Tamara with the credit card', `AED ${fmt(cardBn)} of Tabby/Tamara instalments went on the card, where they start collecting card interest. Switch the payment method in the Tabby and Tamara apps to your debit card.`]);
   if (cardFood > 0) tips.push(['Small daily food spends add up', `AED ${fmt(cardFood)} on cafeterias and restaurants on the card. Paying these by debit card or cash keeps them off a card that charges interest.`]);
   if (cat('food') > 300) tips.push(['Food spending', `About AED ${fmt0(cat('food'))} a month on food. Cooking or a lunch budget of half that frees AED ${fmt0(cat('food') / 2)}.`]);
@@ -1020,43 +1281,152 @@ function renderTips(a, budget, mins) {
   if (settings.cards.some(c => c.shield)) tips.push(['Check Credit Shield', 'You have Credit Shield ticked – it costs about 1% of your balance every month. Cancel it if you don\'t need the cover.']);
   $('tips').innerHTML = tips.map(([h, b]) => `<div class="item" style="display:block"><b>${esc(h)}</b><div class="sub">${esc(b)}</div></div>`).join('');
 }
-$('poBudget').addEventListener('change', e => { settings.budget = e.target.value === '' ? null : parseFloat(e.target.value); persist(); renderPayoff(); });
-$('poMethod').addEventListener('change', e => { settings.method = e.target.value; persist(); renderPayoff(); });
+$('poBudget').addEventListener('change', e => { settings.budget = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderPayoff(); });
+$('poMethod').addEventListener('change', e => { settings.method = e.target.value; persist([], true); renderPayoff(); });
 
 /* ---------- imports list ---------- */
 function renderImports() {
   $('imports').innerHTML = settings.imports.length ? settings.imports.map(i => `<div class="item"><span style="flex:1">${esc(i.src)}<span class="raw">${i.from ? nice(i.from) + ' – ' + nice(i.to) + ' ' + i.to.slice(0, 4) : ''}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
-  renderBackupInfo();
 }
-$('wipe').addEventListener('click', () => {
-  if (!confirm('Delete every transaction, card and plan on this iPhone? Save a backup first if you might want them back.')) return;
-  tx = []; settings = blank(); save(); renderAll();
+$('wipe').addEventListener('click', async () => {
+  const ms = months(); tx = []; settings = blank();
+  if (mode === 'cloud') { const col = db.collection('data/users/' + uid); try { await Promise.all(ms.map(m => col.doc('tx-' + m).delete()).concat(col.doc('settings').delete())); } catch (e) {} setSave('Everything deleted'); }
+  else { lsSave(); }
+  renderAll();
 });
 
 /* ---------- tabs ---------- */
-const VIEWS = ['overview', 'transactions', 'cards', 'plans', 'payoff', 'import'];
+const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans', 'd-import'];
+const VIEWS = ['hub', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
+const TITLES = { hub: 'Salary & Cards', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const SUBS = ['import', 'reminders', 'd-import'];
+const secOf = v => v === 'hub' ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 function show(v) {
-  if (!VIEWS.includes(v)) v = 'overview';
+  if (!VIEWS.includes(v)) v = 'hub';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  const sec = secOf(v); document.body.dataset.sec = sec; curView = v;
+  document.querySelectorAll('#tabs button, #dtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  $('title').textContent = $('navT').textContent = TITLES[v];
+  const sub = SUBS.includes(v);
+  $('back').classList.toggle('hide', sec === 'hub');
+  $('backT').textContent = sub ? 'Back' : 'Banks';
+  if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
+  if (v === 'hub' && window.__core && window.__core.renderHub) window.__core.renderHub();
+  window.scrollTo(0, 0);
 }
-function go(v) { show(v); try { history.replaceState(null, '', '#' + v); } catch (er) {} window.scrollTo({ top: 0 }); }
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
-document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+$('back').addEventListener('click', () => { const to = SUBS.includes(curView) ? (secOf(curView) === 'dom' ? lastDTab : lastTab) : 'hub'; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
+addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 24), { passive: true });
+$('toast').addEventListener('click', () => $('toast').classList.remove('on'));
+$('cardList').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.ed) d.open ? openEdit.add(d.dataset.ed) : openEdit.delete(d.dataset.ed); }, true);
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
+$('dtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
 window.addEventListener('hashchange', () => show(location.hash.slice(1)));
-$('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist(); renderOverview(); });
+$('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderOverview(); });
 $('ovMonth').addEventListener('change', e => { ovMonth = e.target.value; renderOverview(); });
 
-function renderAll() { refreshCards(); renderOverview(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); }
+/* ---------- reminders ---------- */
+let lastAnim = '', dl = null, toastShown = false;
+function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of root.querySelectorAll('[data-to]')) {
+    const to = +el.dataset.to, t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 700); el.textContent = fmt(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+}
+const remDays = () => settings.remindDays || 3;
+const toPay = () => upcomingList(45).filter(x => !x.paid && !x.info);
+const daysTo = x => Math.round((pd(x.date) - today()) / 864e5);
+const dueSoon = () => toPay().filter(x => x.late || daysTo(x) <= remDays());
+function renderReminders() {
+  const u = toPay();
+  const groups = [['Overdue', x => x.late], ['Next 7 days', x => !x.late && daysTo(x) <= 7], ['Later', x => !x.late && daysTo(x) > 7]];
+  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${esc(x.what)}</span><span class="a">${fmt(x.amt)}</span></div>`).join('')}</div>` : ''; }).join('')
+    : '<h3 class="gh">Upcoming</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
+  $('remDays').value = String(remDays());
+  const n = dueSoon().length;
+  $('badge').textContent = n; $('badge').classList.toggle('hide', !n);
+  $('remCal').disabled = !u.some(x => !x.late);
+}
+// shortcut: lines are not folded at 75 bytes as RFC 5545 asks; iOS Calendar accepts them. Fold if another calendar app rejects the file.
+function icsFile(items, days) {
+  const e = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const alarm = (trig, what) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(what)}`, `TRIGGER:${trig}`, 'END:VALARM'];
+  const ev = items.map(x => { const d = x.date.replace(/-/g, ''), what = `Pay AED ${fmt(x.amt)} – ${x.what}`;
+    return ['BEGIN:VEVENT', `UID:${hashId(x.date + x.what)}@salary-cards`, `DTSTAMP:${stamp}`, `DTSTART:${d}T100000`, `DTEND:${d}T101500`, `SUMMARY:${e(what)}`, ...alarm(`-P${days}D`, what), ...alarm('-PT1H', what), 'END:VEVENT'].join('\r\n'); });
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Salary and Cards//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+{ const t = icsFile([{ date: '2026-12-25', what: 'a, b;', amt: 10 }], 3); console.assert(t.includes('DTSTART:20261225T100000') && t.includes('SUMMARY:Pay AED 10.00 – a\\, b\\;\r\nBEGIN:VALARM') && t.includes('TRIGGER:-P3D'), 'ics file check failed'); }
+$('remDays').addEventListener('change', e => { settings.remindDays = +e.target.value; persist([], true); renderReminders(); });
+$('remCal').addEventListener('click', async () => {
+  const items = toPay().filter(x => !x.late);
+  const note = $('remNote');
+  if (!dl) { const r = await saveFile('salary-cards-reminders.ics', icsFile(items, remDays()), 'text/calendar'); if (r !== 'cancelled') note.textContent = `${items.length} reminder${items.length === 1 ? '' : 's'} ready. Open the file and tap Add All to put them in Calendar.`; return; }
+  try { await dl.save({ filename: 'salary-cards-reminders.ics', data: icsFile(items, remDays()) }); note.textContent = `${items.length} reminder${items.length === 1 ? '' : 's'} ready. Open the file and tap Add All to put them in Calendar.`; }
+  catch (er) { note.textContent = 'The calendar file wasn\'t saved. Tap the button again and allow the download.'; }
+});
+function openToast() {
+  if (toastShown) return;
+  const s = dueSoon(); if (!s.length) return;
+  toastShown = true;
+  $('toastT').textContent = s.length === 1 ? s[0].what : `${s.length} payments due soon`;
+  $('toastB').textContent = s.length === 1 ? `${s[0].late ? 'Overdue' : 'Due ' + nice(s[0].date)} · AED ${fmt(s[0].amt)}` : `Next ${s[0].late ? 'overdue' : 'on ' + nice(s[0].date)} · AED ${fmt(s.reduce((a, x) => a + x.amt, 0))} in total`;
+  setTimeout(() => $('toast').classList.add('on'), 400);
+  setTimeout(() => $('toast').classList.remove('on'), 7000);
+}
+window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {});
+/* ---------- backup (iPhone build) ---------- */
+async function saveFile(name, text, type) {
+  const file = new File([text], name, { type });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return 'shared'; } }
+  catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); return 'saved';
+}
+function backupText() { return JSON.stringify({ app: 'salary-cards', v: 2, at: new Date().toISOString(), tx, settings, dom, dtx }); }
+function bkMsg(kind, html) { $('bkLog').innerHTML = `<div class="alert ${kind}">${html}</div>`; }
+function restore(text) {
+  let o;
+  try { o = JSON.parse(String(text).trim()); } catch (e) { bkMsg('', '<b>That isn’t a Salary & Cards backup</b>Copy the whole text again and paste it.'); return; }
+  if (!o || !Array.isArray(o.tx) || typeof o.settings !== 'object') { bkMsg('', '<b>That isn’t a Salary & Cards backup</b>The text is missing transactions or settings.'); return; }
+  const n = tx.length + dtx.length;
+  if (n && !confirm(`Replace the ${n} transactions on this iPhone with the ones in the backup?`)) return;
+  tx = o.tx.map(x => ({ ...x })); settings = Object.assign(blank(), o.settings);
+  if (o.dom) { dom = Object.assign(dblank(), o.dom); dtx = (o.dtx || []).map(x => ({ ...x })); }
+  tx.sort((a, b) => b.date.localeCompare(a.date)); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  lsSave(); renderAll();
+  bkMsg('ok', `<b>Restored</b>${o.tx.length} UAE transactions${o.dom ? `, ${dtx.length} Indian bank transactions, ${dom.accounts.length} Indian account${dom.accounts.length === 1 ? '' : 's'}` : ' (your Indian bank data was kept – this backup had none)'}.`);
+  $('bkText').value = '';
+}
+$('bkSave').addEventListener('click', async () => {
+  const name = `salary-cards-backup-${iso(new Date())}.json`;
+  const r = await saveFile(name, backupText(), 'application/json');
+  if (r === 'cancelled') return;
+  settings.lastBackup = iso(new Date()); persist([], true); renderBackupInfo();
+  bkMsg('ok', r === 'shared' ? '<b>Backup ready</b>Choose “Save to Files” to keep it in iCloud Drive or on the iPhone.' : `<b>Backup saved</b>${esc(name)}`);
+});
+$('bkOpen').addEventListener('click', () => $('bkPick').click());
+$('bkPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(await f.text()); });
+$('bkPaste').addEventListener('click', () => restore($('bkText').value));
+function renderBackupInfo() {
+  const lb = settings.lastBackup;
+  $('backupInfo').textContent = 'Your data (UAE and India) lives only on this iPhone. ' + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup yet – save one to Files so a lost or reset phone doesn’t lose it.');
+}
+window.__core = { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
+  get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
+  get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
+function renderAll() { refreshCards(); renderOverview(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
 resetPlanForm();
 show(location.hash.slice(1));
-load();
 renderAll();
-setSave(tx.length ? 'Saved on this iPhone' : 'Nothing saved yet');
-try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+initStore();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__app = { importFile, get tx() { return tx; }, get settings() { return settings; } };
 }
 </script>
+<script type="module" src="india.js"></script>
 </body>
 </html>

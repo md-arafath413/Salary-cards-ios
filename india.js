@@ -1,0 +1,665 @@
+// India (domestic banks) module for Salary & Cards. Shares state with the main page through window.__core.
+const C = window.__core;
+const { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank } = C;
+/* ================= DOMESTIC: Indian banks ================= */
+const fR = n => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(Number(n) || 0)).toLocaleString('en-IN');
+const fR2 = n => (n < 0 ? '−' : '') + '₹' + Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fRs = n => { const a = Math.abs(Number(n) || 0), s = n < 0 ? '−' : ''; return s + (a >= 1e7 ? '₹' + (a / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? '₹' + (a / 1e5).toFixed(2) + ' L' : fR(a)); };
+const p2 = n => String(n).padStart(2, '0');
+const DCATS = [
+  ['salary', 'Salary / income', 'in', '#1a7f5a'], ['fromuae', 'Received from UAE', 'in', '#2f9e74'], ['interest', 'Interest earned', 'in', '#5bb894'], ['received', 'Money received', 'in', '#86cdb0'], ['refund', 'Refunds & cashback', 'in', '#b0dfcb'],
+  ['groceries', 'Groceries & provisions', 'spend', '#e8590c'], ['food', 'Food & dining', 'spend', '#f08c00'], ['shopping', 'Shopping', 'spend', '#7048e8'], ['bills', 'Electricity, gas & bills', 'spend', '#1c7ed6'], ['mobile', 'Mobile & DTH recharge', 'spend', '#4dabf7'],
+  ['fuel', 'Fuel & vehicle', 'spend', '#495057'], ['transport', 'Travel & transport', 'spend', '#0ca678'], ['health', 'Health & medical', 'spend', '#e03131'], ['education', 'Education', 'spend', '#d6336c'], ['rent', 'Rent & house', 'spend', '#5f3dc4'],
+  ['family', 'Family & household', 'spend', '#ae3ec9'], ['insurance', 'Insurance (LIC etc.)', 'spend', '#1098ad'], ['upi', 'UPI payments', 'spend', '#868e96'], ['transfer', 'Transfers (NEFT/IMPS)', 'spend', '#748ffc'], ['cash', 'ATM cash', 'spend', '#adb5bd'], ['other', 'Other', 'spend', '#ced4da'],
+  ['invest', 'Investments & SIP', 'save', '#2b8a3e'], ['fd', 'Fixed / recurring deposit', 'save', '#37b24d'],
+  ['emi', 'Loan EMI', 'debt', '#f76707'], ['cc', 'Credit card bill', 'debt', '#fd7e14'], ['charges', 'Bank charges', 'fees', '#c92a2a'],
+];
+const DCAT = Object.fromEntries(DCATS.map(([id, name, group, color]) => [id, { id, name, group, color }]));
+const dcat = id => DCAT[id] || DCAT.other;
+const dCatOpts = sel => DCATS.map(([id, name]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('');
+const DKW = [
+  ['charges', /CHARGES|CHRG|CHGS|SMS ALERT|\bAMC\b|MIN(IMUM)? BAL|NON[- ]MAINT|DEBIT CARD (FEE|ANNUAL)|ANNUAL FEE|PENALTY|\bGST\b/],
+  ['emi', /\bEMI\b|LOAN|\bNACH\b|\bACH\b|\bECS\b|BAJAJ FIN|MUTHOOT|MANAPPURAM|HOME ?FIN|HDFC LTD|LIC HFL|TATA CAPITAL/],
+  ['cc', /CREDIT ?CARD|\bCC (PAY|BILL)|CARD ?BILL|\bCRED\b/],
+  ['fd', /\bFD\b|FIXED DEP|TERM DEP|\bRD\b|RECURRING|DEPOSIT (BOOK|A\/C)|SWEEP/],
+  ['invest', /\bSIP\b|MUTUAL ?FUND|\bMF\b|ZERODHA|GROWW|UPSTOX|ANGEL ?ONE|\bCAMS\b|KFIN|\bNPS\b|\bPPF\b|SUKANYA|\bSGB\b|GOLD BOND/],
+  ['insurance', /\bLIC\b|LIFE INS|INSURANCE|POLICY|PREMIUM|STAR HEALTH|HDFC LIFE|ICICI PRU|SBI LIFE|CARE HEALTH|PMJJBY|PMSBY/],
+  ['cash', /\bATM\b|CASH ?WDL|CASH WITHDRAWAL|\bATW\b|\bNFS\b|SELF CHQ|CASH PAID/],
+  ['bills', /TNEB|TANGEDCO|TNPDCL|ELECTRICITY|\bEB BILL|BESCOM|KSEB|WATER|INDANE|BHARAT ?GAS|HP ?GAS|\bLPG\b|BROADBAND|\bBSNL\b|ACT FIBER|BILLDESK|\bBBPS\b|PROPERTY TAX|CORPORATION/],
+  ['mobile', /RECHARGE|\bJIO\b|AIRTEL|VODAFONE|\bVI\b|TATA ?PLAY|SUN DIRECT|\bDTH\b|DISH TV/],
+  ['fuel', /PETROL|FUEL|DIESEL|INDIAN ?OIL|\bIOCL?\b|\bHPCL\b|\bBPCL\b|BHARAT PETRO|SHELL|NAYARA|SERVICE STATION|FILLING/],
+  ['transport', /IRCTC|RAILWAY|\bUBER\b|\bOLA\b|RAPIDO|REDBUS|ABHIBUS|\bTNSTC\b|\bSETC\b|FASTAG|\bTOLL\b|METRO|INDIGO|AIR INDIA|MAKEMYTRIP|GOIBIBO|IXIGO/],
+  ['groceries', /BIGBASKET|BLINKIT|ZEPTO|INSTAMART|D ?MART|AVENUE SUPER|RELIANCE (FRESH|SMART|RETAIL)|JIOMART|MORE RETAIL|SUPERMARKET|KIRANA|PROVISION|MILK|AAVIN|VEGETABLE|FRUITS/],
+  ['food', /SWIGGY|ZOMATO|RESTAURANT|BIRYANI|\bCAFE\b|BAKERY|BAKES|SWEETS|DOMINO|\bKFC\b|MCDONALD|ANNAPOORNA|SARAVANA BHAVAN|ADYAR ANANDA|HOTEL/],
+  ['shopping', /AMAZON|FLIPKART|MYNTRA|MEESHO|\bAJIO\b|NYKAA|CROMA|RELIANCE DIGITAL|POORVIKA|SANGEETHA|CHENNAI SILKS|POTHYS|SARAVANA STORES|TANISHQ|JEWEL|LALITHAA|TEXTILE|SILKS|\bSTORES?\b/],
+  ['health', /PHARMA|MEDICAL|HOSPITAL|CLINIC|APOLLO|DIAGNOSTIC|\bLABS?\b|MEDPLUS|NETMEDS|\b1MG\b|PHARMEASY|DENTAL/],
+  ['education', /SCHOOL|COLLEGE|UNIVERSITY|TUITION|ACADEMY|COACHING|EXAM FEE/],
+  ['rent', /\bRENT\b|HOUSE RENT|LEASE/],
+];
+const DIN = [
+  ['salary', /SALARY|\bSAL\b|PAYROLL/],
+  ['fromuae', /INWARD|REMIT|FOREIGN|SWIFT|FIRC|AL ANSARI|LULU|EXCHANGE|WESTERN UNION|MONEYGRAM|\bWISE\b|REMITLY|INSTAREM|\bAED\b|\bUAE\b|DUBAI|EMIRATES NBD|ENBD|MASHREQ/],
+  ['interest', /\bINT\b|INT\.? ?PD|INTEREST|INT\.? ?CR|INT\.COLL/],
+  ['refund', /REFUND|REVERSAL|\bREV\b|CASHBACK|CASH BACK/],
+  ['fd', /\bFD\b|FIXED DEP|TERM DEP|\bRD\b|MATURITY|CLOSURE PROCEEDS|PREMAT/],
+];
+function dDescribe(desc, amount) {
+  const D = String(desc).toUpperCase().replace(/\s+/g, ' ');
+  let name = '', m;
+  if ((m = D.match(/UPI\/(?:DR|CR|P2A|P2M|REV)\/\d{6,}\/([^/]{2,40})\//))) name = m[1];
+  else if ((m = D.match(/UPI[-\/](?:(?:DR|CR)[-\/])?(?:\d{9,}[-\/])?([A-Z][A-Z0-9 .&']{1,40}?)[-\/@]/))) name = m[1];
+  else if ((m = D.match(/(?:NEFT|IMPS|RTGS)[-\/ ](?:(?:DR|CR)[-\/ ])?(?:[A-Z]{0,6}\d[A-Z0-9]{6,}[-\/ ])?([A-Z][A-Z .&']{2,40}?)(?:[-\/]|$)/))) name = m[1];
+  const clean = D.replace(/\b[A-Z]{0,6}\d[\dA-Z]{5,}\b/g, ' ').replace(/[\/_|:@-]+/g, ' ').replace(/\b(UPI|NEFT|IMPS|RTGS|TO|BY|TRANSFER|TRF|DR|CR|POS|ECOM|PUR|PAYMENT)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const label = (name ? titleCase(name) : titleCase(clean || D)).slice(0, 40);
+  let cat;
+  if (amount > 0) { const k = DIN.find(([, re]) => re.test(D)); cat = k ? k[0] : 'received'; }
+  else { const k = DKW.find(([, re]) => re.test(D)); cat = k ? k[0] : /UPI/.test(D) ? 'upi' : /NEFT|IMPS|RTGS|TRANSFER|TRF/.test(D) ? 'transfer' : 'other'; }
+  return { label, key: label.toUpperCase(), cat };
+}
+
+/* ----- statement parsing (any Indian bank: PDF text, CSV, TSV, HTML-as-XLS) ----- */
+const DMON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+const yy = y => y < 100 ? 2000 + y : y;
+const okDate = (y, mo, d) => (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1990 || y > 2100) ? '' : `${y}-${p2(mo)}-${p2(d)}`;
+function dParseDate(s) {
+  s = String(s ?? '').trim().replace(/,/g, ' ').replace(/\s+/g, ' ');
+  let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\D|$)/))) return okDate(+m[1], +m[2], +m[3]);
+  if ((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:\s|$)/))) return okDate(yy(+m[3]), +m[2], +m[1]);
+  if ((m = s.match(/^(\d{1,2})[\s\-\/]?([A-Za-z]{3,9})[\s\-\/]*(\d{2,4})(?:\s|$)/))) { const mo = DMON[m[2].slice(0, 3).toUpperCase()]; return mo == null ? '' : okDate(yy(+m[3]), mo + 1, +m[1]); }
+  return '';
+}
+const DSTART = /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}|\d{1,2}[\s\-\/]?[A-Za-z]{3,9}[\s\-\/,]*\d{2,4})(?=\s|$)/;
+function dNum(s) {
+  s = String(s ?? '').trim(); if (!s || s === '-') return null;
+  const neg = /^\(.*\)$/.test(s);
+  const m = s.replace(/INR|Rs\.?|[(),₹\s]/gi, '').match(/^([+-]?\d+(?:\.\d+)?)(CR|DR)?$/i);
+  if (!m) return null;
+  let v = parseFloat(m[1]); if (neg) v = -Math.abs(v);
+  return { v, s: m[2] ? m[2].toUpperCase() : '' };
+}
+const signed = n => n ? (n.s === 'DR' ? -Math.abs(n.v) : n.v) : null;
+const AMTT = /^\(?[+-]?(?:\d{1,3}(?:,\d{2,3})+|\d+)\.\d{1,2}\)?(?:CR|DR|Cr|Dr)?$/;
+const SKIPLINE = /page \d|statement|opening bal|closing bal|total|generated|computer|branch|ifsc|customer|narration|withdrawal|deposit amt|this is a|account no|a\/c no|address|email|phone|nominee|currency|period/i;
+function finishRows(rows, opening) {
+  if (rows.length > 1 && rows[0].date > rows[rows.length - 1].date) rows.reverse();
+  let prev = opening, checked = 0, withBal = 0;
+  rows.forEach(r => {
+    if (r.amount == null) {
+      let sign = 0;
+      if (prev != null && r.balance != null) { const d = Math.round((r.balance - prev) * 100) / 100; if (Math.abs(Math.abs(d) - r.amt) < 0.015) sign = d >= 0 ? 1 : -1; }
+      if (!sign) sign = r.sfx === 'CR' ? 1 : r.sfx === 'DR' ? -1 : (/\b(BY|CREDIT|DEPOSIT|SALARY|INTEREST|REFUND|INT\.? ?PD)\b|UPI\/CR|NEFT CR|IMPS CR|\bCR\b/i.test(r.desc) ? 1 : -1);
+      r.amount = sign * r.amt;
+    }
+    r.amount = Math.round(r.amount * 100) / 100;
+    if (prev != null && r.balance != null) { withBal++; if (Math.abs(prev + r.amount - r.balance) < 0.015) checked++; }
+    if (r.balance != null) prev = r.balance;
+    delete r.amt; delete r.sfx;
+    r.desc = r.desc.replace(/\s+/g, ' ').trim();
+  });
+  return { rows, opening, checked, withBal };
+}
+function dParseTextRows(lines) {
+  const rows = []; let opening = null, cur = null, cont = 0;
+  for (const raw of lines) {
+    const t = String(raw).replace(/\s+/g, ' ').trim(); if (!t) continue;
+    const ob = t.match(/(?:OPENING BALANCE|BALANCE B\/F|BROUGHT FORWARD|\bB\/F\b)[^\d]*?([\d,]+\.\d{2})\s*(CR|DR)?/i);
+    if (ob) { if (opening == null) opening = signed(dNum(ob[1] + (ob[2] || ''))); cur = null; continue; }
+    const dm = t.match(DSTART), date = dm ? dParseDate(dm[1]) : '';
+    if (date) {
+      let rest = t.slice(dm[0].length).trim();
+      const d2 = rest.match(DSTART); if (d2 && dParseDate(d2[1])) rest = rest.slice(d2[0].length).trim();
+      const toks = rest.split(' ').filter(Boolean), nums = [];
+      while (toks.length) {
+        const k = toks[toks.length - 1];
+        if (/^(CR|DR)$/i.test(k) && toks.length > 1 && AMTT.test(toks[toks.length - 2])) { nums.unshift(toks[toks.length - 2] + k); toks.splice(-2); }
+        else if (AMTT.test(k)) { nums.unshift(k); toks.pop(); }
+        else if ((k === '-' || k === '0') && nums.length) { nums.unshift('0.00'); toks.pop(); }
+        else if (/[\/.\-]/.test(k) && dParseDate(k)) toks.pop();
+        else break;
+      }
+      if (!nums.length) { cur = null; continue; }
+      const vals = nums.map(dNum);
+      cur = { date, desc: toks.join(' '), balance: vals.length >= 2 ? signed(vals[vals.length - 1]) : null };
+      if (vals.length >= 3) cur.amount = Math.abs(vals[vals.length - 2].v) - Math.abs(vals[vals.length - 3].v);
+      else { cur.amt = Math.abs(vals[0].v); cur.sfx = vals[0].s; }
+      rows.push(cur); cont = 0;
+    } else if (cur && cont < 2 && t.length < 90 && !SKIPLINE.test(t) && !/\d\.\d{2}\s*(CR|DR)?$/i.test(t)) { cur.desc += ' ' + t; cont++; }
+  }
+  return finishRows(rows, opening);
+}
+function parseDelim(text, d) {
+  const out = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(cell.trim()); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell.trim()); out.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell.trim()); out.push(row); }
+  return out;
+}
+function dParseTable(text) {
+  let grid;
+  if (/<t[dr][\s>]/i.test(text) && typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(text, 'text/html');
+    grid = [...doc.querySelectorAll('tr')].map(tr => [...tr.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim()));
+  } else {
+    const head = text.split(/\r?\n/).slice(0, 40).join('\n');
+    const n = ch => head.split(ch).length - 1;
+    grid = parseDelim(text, n('\t') >= 5 ? '\t' : n(';') > n(',') ? ';' : ',');
+  }
+  const hi = grid.findIndex(r => r.some(c => /date/i.test(c)) && r.some(c => /withdraw|debit|\bdr\b|amount|amt/i.test(c)));
+  if (hi < 0) return null;
+  const H = grid[hi].map(c => String(c).toLowerCase());
+  const col = (re, not) => H.findIndex(h => re.test(h) && !(not && not.test(h)));
+  let cDate = col(/(txn|tran|transaction|posting|post)\.?\s*date|^date\b/, /value/); if (cDate < 0) cDate = col(/date/);
+  const cDesc = col(/narration|description|particular|details|remark/);
+  const cType = col(/dr\s*\/\s*cr|cr\s*\/\s*dr|debit\s*\/\s*credit|type|indicator/);
+  const cDr = col(/withdraw|debit|\bdr\b/, /\/|type|indicator/);
+  const cCr = col(/deposit|credit|\bcr\b/, /\/|type|indicator/);
+  const cAmt = col(/amount|amt/, /withdraw|debit|deposit|credit|balance/);
+  const cBal = col(/balance/);
+  const rows = [];
+  for (const r of grid.slice(hi + 1)) {
+    const date = dParseDate(r[cDate]); if (!date) continue;
+    let amount;
+    if (cDr >= 0 || cCr >= 0) {
+      const dr = cDr >= 0 ? dNum(r[cDr]) : null, cr = cCr >= 0 ? dNum(r[cCr]) : null;
+      if (!dr && !cr) continue;
+      amount = (cr ? Math.abs(cr.v) : 0) - (dr ? Math.abs(dr.v) : 0);
+    } else if (cAmt >= 0) {
+      const a = dNum(r[cAmt]); if (!a) continue;
+      const ty = (String(cType >= 0 ? r[cType] ?? '' : '') + ' ' + a.s).toUpperCase().trim();
+      amount = /^(DR|D|DEBIT)\b|\bDR$/.test(ty) ? -Math.abs(a.v) : /^(CR|C|CREDIT)\b|\bCR$/.test(ty) ? Math.abs(a.v) : a.v;
+    } else continue;
+    const desc = cDesc >= 0 ? r[cDesc] : r.filter((c, i) => i !== cDate && i !== cBal && !dNum(c)).join(' ');
+    rows.push({ date, desc: String(desc || ''), amount, balance: cBal >= 0 ? signed(dNum(r[cBal])) : null });
+  }
+  return rows.length ? finishRows(rows, null) : null;
+}
+
+/* ----- deposits & loans maths ----- */
+const addM = (s, k) => { const d0 = pd(s), d = new Date(d0); d.setMonth(d.getMonth() + k); if (d.getDate() !== d0.getDate()) d.setDate(0); return d; };
+const monthsBetween = (a, b) => (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0);
+function depCalc(d, now) {
+  const r = (+d.rate || 0) / 100, start = pd(d.start), n = Math.max(0, +d.months || 0);
+  const end = addM(d.start, n); end.setDate(end.getDate() + (+d.days || 0));
+  const span = Math.max(1, end - start), yrs = span / (365 * 864e5);
+  const t0 = now || today(), el = Math.min(span, Math.max(0, t0 - start)), elY = el / (365 * 864e5);
+  const grow = (p, y) => d.kind === 'Other' ? p * (1 + r) ** y : yrs < 0.5 ? p * (1 + r * y) : p * (1 + r / 4) ** (4 * y);
+  let invested, maturity, payout = 0, valueNow, paidIn;
+  if (d.kind === 'RD') {
+    invested = d.amt * n; maturity = 0;
+    for (let i = 1; i <= n; i++) maturity += d.amt * (1 + r / 4) ** (i / 3);
+    const made = Math.min(n, Math.max(0, monthsBetween(start, t0) + 1));
+    paidIn = d.amt * made; valueNow = 0;
+    for (let i = 0; i < made; i++) valueNow += d.amt * (1 + r / 4) ** (Math.max(0, monthsBetween(addM(d.start, i), t0)) / 3);
+  } else if (d.kind === 'FD' && d.payout && d.payout !== 'cum') {
+    invested = paidIn = valueNow = maturity = d.amt; payout = d.amt * r / (d.payout === 'm' ? 12 : 4);
+  } else { invested = paidIn = d.amt; maturity = grow(d.amt, yrs); valueNow = grow(d.amt, elY); }
+  const totalInt = payout ? payout * Math.round(yrs * (d.payout === 'm' ? 12 : 4)) : maturity - invested;
+  const matured = t0 >= end;
+  if (matured) valueNow = maturity;
+  return { end: iso(end), invested, maturity, totalInt, payout, paidIn, valueNow, yearly: totalInt / Math.max(yrs, 1 / 12), done: el / span, daysLeft: Math.max(0, Math.round((end - t0) / 864e5)), matured };
+}
+function loanCalc(L, now) {
+  const P = +L.amt || 0, r = (+L.rate || 0) / 1200, n = Math.max(1, +L.months || 1), t0 = now || today();
+  const bullet = L.repay === 'bullet';
+  const emiCalc = bullet ? 0 : r ? P * r * (1 + r) ** n / ((1 + r) ** n - 1) : P / n;
+  const emi = bullet ? 0 : (+L.emi || emiCalc);
+  let k = 0; while (k < n && addM(L.first, k) <= t0) k++;
+  if (L.paid !== '' && L.paid != null && !isNaN(+L.paid)) k = Math.min(n, Math.max(0, +L.paid));
+  const bal = j => r ? Math.max(0, P * (1 + r) ** j - emi * ((1 + r) ** j - 1) / r) : Math.max(0, P - emi * j);
+  const end = iso(addM(L.first, n - 1));
+  if (bullet) {
+    const mElapsed = Math.min(n, Math.max(0, monthsBetween(pd(L.first), t0)));
+    const due = iso(addM(L.first, n));
+    return { bullet, emi: 0, k, n, out: P, accrued: P * r * mElapsed, perMonth: P * r, totalInt: P * r * n, due, dueAmt: P + P * r * n, next: '', end, intLeft: P * r * (n - mElapsed), intPaid: 0 };
+  }
+  const out = k >= n ? 0 : bal(k);
+  const totalInt = emi * n - P, intPaid = emi * k - (P - out);
+  return { bullet, emi, emiCalc, k, n, out, totalInt, intPaid, intLeft: Math.max(0, emi * (n - k) - out), next: k < n ? iso(addM(L.first, k)) : '', end, done: k >= n };
+}
+function loanPrepay(L, c, x) {
+  const r = (+L.rate || 0) / 1200, left = c.n - c.k, B = c.out - x;
+  if (!(x > 0) || c.bullet || !left) return null;
+  if (B <= 0) return { cleared: true, monthsSaved: left, interestSaved: c.intLeft };
+  const m = r ? -Math.log(1 - B * r / c.emi) / Math.log(1 + r) : B / c.emi;
+  if (!isFinite(m) || m <= 0) return null;
+  return { monthsSaved: Math.max(0, left - Math.ceil(m - 1e-9)), interestSaved: Math.max(0, c.intLeft - (c.emi * m - B)) };
+}
+
+/* ----- domestic data helpers ----- */
+const BANKS = ['State Bank of India', 'Indian Bank', 'Indian Overseas Bank', 'Canara Bank', 'Bank of Baroda', 'Punjab National Bank', 'Union Bank of India', 'Bank of India', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra Bank', 'IDFC FIRST Bank', 'Federal Bank', 'South Indian Bank', 'Karur Vysya Bank', 'City Union Bank', 'Tamilnad Mercantile Bank', 'IndusInd Bank', 'Yes Bank', 'India Post', 'Co-operative bank'];
+const acctById = id => C.dom.accounts.find(a => a.id === id);
+const acctName = a => a ? `${a.nick || a.bank}${a.last4 ? ' ••' + a.last4 : ''}` : 'Account';
+const dChron = (a, b) => a.date.localeCompare(b.date) || (a.seq || 0) - (b.seq || 0);
+const dMonths = () => [...new Set(C.dtx.map(t => t.date.slice(0, 7)))].sort().reverse();
+const thisMonth = () => iso(today()).slice(0, 7);
+const prevMonth = (m, k = 1) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 - k, 1); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; };
+function dMonthStats(m, acct) {
+  const list = C.dtx.filter(t => t.date.startsWith(m) && (!acct || t.acct === acct));
+  const by = {}; for (const t of list) by[t.cat] = (by[t.cat] || 0) + t.amount;
+  const g = grp => Object.entries(by).filter(([c]) => dcat(c).group === grp).reduce((a, [, v]) => a + v, 0);
+  const income = g('in'), spent = -(g('spend') + g('debt') + g('fees')), saved = -g('save');
+  return { list, by, income, spent, saved, left: income - spent - saved, emi: -(by.emi || 0) };
+}
+function dBalAt(acctId, dateStr) {
+  let b = null;
+  for (const t of C.dtx) if (t.acct === acctId && t.balance != null && t.date <= dateStr && (b == null || dChron(t, b) > 0)) b = t;
+  return b ? b.balance : null;
+}
+function dAMB(acctId, m) {
+  const rows = C.dtx.filter(t => t.acct === acctId && t.balance != null).sort(dChron);
+  if (!rows.length) return null;
+  const inM = rows.filter(t => t.date.startsWith(m)), before = rows.filter(t => t.date < m + '-01');
+  if (!inM.length && !(before.length && rows.some(t => t.date > m + '-31'))) return null;
+  let bal = before.length ? before[before.length - 1].balance : inM[0].balance - inM[0].amount;
+  const [y, mo] = m.split('-').map(Number);
+  const days = m === thisMonth() ? today().getDate() : new Date(y, mo, 0).getDate();
+  let sum = 0, i = 0;
+  for (let d = 1; d <= days; d++) { const ds = `${m}-${p2(d)}`; while (i < inM.length && inM[i].date <= ds) { bal = inM[i].balance; i++; } sum += bal; }
+  return sum / days;
+}
+const depName = d => `${d.kind === 'RD' ? 'RD' : d.kind === 'Other' ? (d.name || 'Savings') : 'FD'}${d.bank ? ' · ' + d.bank : ''}${d.name && d.kind !== 'Other' ? ' · ' + d.name : ''}`;
+const loanName = L => `${L.kind}${L.lender ? ' · ' + L.lender : ''}`;
+function domTotals() {
+  const bal = C.dom.accounts.reduce((a, x) => a + (+x.balance || 0), 0);
+  const dep = C.dom.deposits.filter(d => !d.closed).reduce((a, d) => a + depCalc(d).valueNow, 0);
+  const loans = C.dom.loans.filter(l => !l.closed).reduce((a, l) => a + loanCalc(l).out, 0);
+  const emis = C.dom.loans.filter(l => !l.closed).reduce((a, l) => { const c = loanCalc(l); return a + (c.next ? c.emi : 0); }, 0);
+  return { bal, dep, loans, emis, net: bal + dep - loans };
+}
+function intlTotals() {
+  refreshCards();
+  const last = {};
+  for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { d: t.date, b: t.balance }; else if (L.d === t.date) L.b = t.balance; }
+  const bal = Object.values(last).reduce((a, x) => a + x.b, 0);
+  const cards = C.settings.cards.reduce((a, c) => a + (c.balance || 0) + emiLeft(c), 0);
+  const bnpl = C.settings.plans.filter(p => !p.viaCard && planLeft(p)).reduce((a, p) => a + planLeft(p) * p.amt, 0);
+  return { bal, has: Object.keys(last).length > 0, cards, bnpl, net: bal - cards - bnpl };
+}
+function autoFx() {
+  for (const t of C.tx) { if (t.cat !== 'remit' || t.amount >= 0) continue; const m = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); if (m) { const inr = +m[1].replace(/,/g, ''); if (inr > 0) return { rate: inr / -t.amount, date: t.date }; } }
+  return null;
+}
+const fxRate = () => +C.dom.fx || (autoFx() || {}).rate || 24;
+function dUpcoming(days) {
+  const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days); const out = [];
+  for (const L of C.dom.loans) {
+    if (L.closed) continue; const c = loanCalc(L);
+    if (c.bullet) { const d = pd(c.due); if (d <= end) out.push({ date: c.due, what: `${loanName(L)} – repay principal + interest`, amt: c.dueAmt, late: d < t0 }); }
+    else if (c.next && pd(c.next) <= end) out.push({ date: c.next, what: `${loanName(L)} EMI (${c.k + 1}/${c.n})`, amt: c.emi });
+  }
+  for (const d of C.dom.deposits) { if (d.closed) continue; const c = depCalc(d), e = pd(c.end); if (e <= end && (e >= t0 || !d.closed)) out.push({ date: c.end, what: `${depName(d)} ${e < t0 ? 'matured – renew or close it' : 'matures'}`, amt: c.maturity, income: true }); }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+const dueRow = (x, cur) => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span><span style="flex:1">${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${cur === 'INR' ? fR(x.amt) : 'AED ' + fmt(x.amt)}</span></div>`;
+const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
+
+/* ----- hub ----- */
+function renderHub() {
+  const h = new Date().getHours();
+  $('hubHi').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('hubDate').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const D = domTotals(), I = intlTotals(), fx = fxRate(), fa = autoFx();
+  $('hubDomBal').textContent = fR(D.bal);
+  $('hubDomFacts').innerHTML = tfacts([['Accounts', String(C.dom.accounts.length)], ['Deposits', fRs(D.dep)], ['Loans owed', fRs(D.loans)]]);
+  $('hubIntBal').textContent = I.has ? 'AED ' + fmt(I.bal) : 'AED –';
+  $('hubIntFacts').innerHTML = tfacts([['Cards owed', 'AED ' + fmt0(I.cards)], ['Tabby / Tamara', 'AED ' + fmt0(I.bnpl)], ['Statements', String(C.settings.imports.length)]]);
+  const net = I.net + D.net / fx;
+  $('hubNet').innerHTML = [['Net worth (AED)', (net < 0 ? '−' : '') + 'AED ' + fmt0(Math.abs(net)), net < 0], ['Net worth (₹)', fRs(net * fx), net < 0], ['India side', fRs(D.net), D.net < 0], ['UAE side', (I.net < 0 ? '−' : '') + 'AED ' + fmt0(Math.abs(I.net)), I.net < 0]]
+    .map(([l, v, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${n ? 'neg' : ''}" style="font-size:clamp(19px,5vw,24px)">${esc(v)}</div></div>`).join('');
+  if (document.activeElement !== $('fxRate')) $('fxRate').value = C.dom.fx || '';
+  $('fxRate').placeholder = fx.toFixed(2);
+  $('fxNote').textContent = C.dom.fx ? 'Using your own rate. Clear it to use the rate from your last transfer home.' : fa ? `Rate from your transfer home on ${nice(fa.date)} (fees included). Type your own to override.` : 'No transfer home found yet, so 24.00 is used. Type today\'s rate to override.';
+  const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
+  $('hubDue').innerHTML = due.length ? due.map(x => dueRow(x, x.cur)).join('') : '<p class="empty">Nothing due in the next two weeks.</p>';
+}
+$('fxRate').addEventListener('change', e => { C.dom.fx = e.target.value === '' ? null : parseFloat(e.target.value); dpersist([], true); renderHub(); });
+document.querySelectorAll('.tile').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
+
+/* ----- domestic home ----- */
+let dEditAcct = null;
+function renderDHome() {
+  const D = domTotals(), latest = C.dom.accounts.map(a => a.asOf).filter(Boolean).sort().pop();
+  $('dHero').innerHTML = `<div class="l">Total in your Indian accounts</div><div class="big-bal">${fR2(D.bal)}</div>
+    <div class="sub">${C.dom.accounts.length} account${C.dom.accounts.length === 1 ? '' : 's'}${latest ? ` · balances as of ${nice(latest)}` : ''}</div>
+    <div class="hero-facts">${tfacts([['Deposits', fRs(D.dep)], ['Loans owed', fRs(D.loans)], ['Net worth', fRs(D.net)]])}</div>`;
+  const m = thisMonth();
+  $('dAccts').innerHTML = C.dom.accounts.map(a => {
+    const amb = dAMB(a.id, m), low = amb != null && a.minAmb && amb < a.minAmb;
+    return `<button class="acct" data-acct="${esc(a.id)}" aria-label="Edit ${esc(acctName(a))}">
+      <span class="w-row"><b>${esc(a.bank || 'Bank')}</b><span class="chip">${esc(a.type || 'Savings')}</span></span>
+      <span class="w-bal"><small>${esc(a.nick || 'Balance')}</small>${fR2(a.balance || 0)}</span>
+      <span class="w-row"><span>${a.last4 ? '•••• ' + esc(a.last4) : esc(a.ifsc || '')}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
+      ${amb != null ? `<span class="w-row amb ${low ? 'low' : ''}"><span>Avg balance this month ${fR(amb)}</span>${a.minAmb ? `<span>${low ? 'below' : 'meets'} ${fR(a.minAmb)}</span>` : ''}</span>` : ''}
+    </button>`;
+  }).join('') + `<button class="acct add" data-acct="new"><span style="font-size:34px;line-height:1">+</span><span>Add an Indian bank account</span></button>`;
+  $('daBanks').innerHTML = BANKS.map(b => `<option value="${esc(b)}">`).join('');
+  const ms = dMonths(), cm = ms.includes(m) ? m : ms[0];
+  if (cm) {
+    const s = dMonthStats(cm), cats = Object.entries(s.by).filter(([, v]) => v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]).slice(0, 5), max = cats[0] ? cats[0][1] : 1;
+    $('dMonthSum').innerHTML = `<p class="sub">${monthLabel(cm)}</p><div class="facts">${[['Money in', s.income, 'pos'], ['Spent', s.spent, ''], ['Saved & invested', s.saved, ''], ['Left over', s.left, s.left < 0 ? 'neg' : '']].map(([l, v, c]) => `<div><div class="l">${l}</div><div class="n ${c}">${fR(v)}</div></div>`).join('')}</div>
+      <div class="bars">${cats.map(([c, v]) => `<div class="bar"><span>${esc(dcat(c).name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${dcat(c).color}"></b></span><span class="v">${fR(v)}</span></div>`).join('')}</div>
+      <button class="ghost small" data-go="d-insights" style="margin-top:12px">See all insights</button>`;
+  } else $('dMonthSum').innerHTML = '<p class="empty">Add a statement to see where your rupees go each month.</p><button class="small" data-go="d-import">Add statement</button>';
+  const up = dUpcoming(45);
+  $('dUpcoming').innerHTML = up.length ? up.map(x => dueRow(x, 'INR')).join('') : '<p class="empty">No EMIs or maturities in the next 45 days. Add your loans and deposits to see them here.</p>';
+  // money sent from UAE
+  const fx = fxRate(), rows = [];
+  for (let k = 0; k < 4; k++) {
+    const mm = prevMonth(thisMonth(), k);
+    const aed = -C.tx.filter(t => !t.onCard && t.cat === 'remit' && t.date.startsWith(mm)).reduce((a, t) => a + t.amount, 0);
+    const inr = C.tx.filter(t => !t.onCard && t.cat === 'remit' && t.date.startsWith(mm)).reduce((a, t) => { const x = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); return a + (x ? +x[1].replace(/,/g, '') : -t.amount * fx); }, 0);
+    const got = C.dtx.filter(t => t.cat === 'fromuae' && t.date.startsWith(mm)).reduce((a, t) => a + t.amount, 0);
+    if (aed || got) rows.push(`<tr><td>${monthLabel(mm)}</td><td class="num">${aed ? 'AED ' + fmt0(aed) : '–'}</td><td class="num">${inr ? fR(inr) : '–'}</td><td class="num">${got ? fR(got) : '–'}</td></tr>`);
+  }
+  $('dUae').innerHTML = `<h2>Money home from the UAE</h2>${rows.length ? `<div class="scroll"><table><thead><tr><th>Month</th><th class="num">Sent (ENBD)</th><th class="num">In rupees</th><th class="num">Received in India</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">Transfers home from your Emirates NBD statements and money received in your Indian accounts will line up here.</p>'}`;
+}
+const daFields = ['bank', 'nick', 'type', 'last4', 'ifsc', 'branch', 'balance', 'asOf', 'minAmb'];
+function openAcctForm(id) {
+  const a = id && id !== 'new' ? acctById(id) : null; dEditAcct = a ? a.id : null;
+  for (const f of daFields) { const el = $('da_' + f); el.value = a ? (a[f] ?? '') : f === 'type' ? 'Savings' : f === 'asOf' ? iso(new Date()) : ''; }
+  $('dAcctFormT').textContent = a ? `Edit ${acctName(a)}` : 'Add an Indian bank account';
+  $('daDel').classList.toggle('hide', !a); $('dAcctForm').open = true; $('da_bank').focus();
+}
+$('dAccts').addEventListener('click', e => { const b = e.target.closest('[data-acct]'); if (b) openAcctForm(b.dataset.acct); });
+$('daSave').addEventListener('click', () => {
+  const v = f => $('da_' + f).value.trim();
+  if (!v('bank')) { $('da_bank').focus(); return; }
+  const a = dEditAcct ? acctById(dEditAcct) : { id: 'a' + Date.now().toString(36) };
+  for (const f of daFields) a[f] = ['balance', 'minAmb'].includes(f) ? (v(f) === '' ? null : parseFloat(v(f))) : v(f);
+  a.last4 = (a.last4 || '').replace(/\D/g, '').slice(-4); a.ifsc = (a.ifsc || '').toUpperCase();
+  if (!dEditAcct) C.dom.accounts.push(a);
+  dEditAcct = null; $('dAcctForm').open = false; dpersist([], true); C.renderAll();
+});
+$('daDel').addEventListener('click', () => {
+  if (!dEditAcct) return; const id = dEditAcct, n = C.dtx.filter(t => t.acct === id).length;
+  if ($('daDel').dataset.sure !== id && n) { $('daDel').dataset.sure = id; $('daDel').textContent = `Also deletes ${n} transactions – tap again`; return; }
+  const ms = new Set(C.dtx.filter(t => t.acct === id).map(t => t.date.slice(0, 7)));
+  C.dom.accounts = C.dom.accounts.filter(a => a.id !== id); C.dtx = C.dtx.filter(t => t.acct !== id);
+  $('daDel').textContent = 'Remove account'; delete $('daDel').dataset.sure;
+  dEditAcct = null; $('dAcctForm').open = false; dpersist([...ms], true); C.renderAll();
+});
+$('daCancel').addEventListener('click', () => { dEditAcct = null; $('dAcctForm').open = false; });
+
+/* ----- domestic activity ----- */
+let dtAcct = '', dtMonth = '', dtCat = '', dtQ = '';
+const acctOpts = (sel, all) => (all ? `<option value="">${all}</option>` : '') + C.dom.accounts.map(a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(acctName(a))}</option>`).join('');
+function renderDTx() {
+  const ms = dMonths();
+  if (!ms.includes(dtMonth) && dtMonth !== 'all') dtMonth = ms[0] || 'all';
+  $('dtAcct').innerHTML = acctOpts(dtAcct, 'All accounts');
+  $('dtMonth').innerHTML = `<option value="all">All months</option>` + ms.map(m => `<option value="${m}"${m === dtMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('');
+  $('dtCat').innerHTML = `<option value="">All categories</option>` + dCatOpts(dtCat);
+  $('dmAcct').innerHTML = acctOpts($('dmAcct').value || (C.dom.accounts[0] || {}).id);
+  const q = dtQ.toUpperCase();
+  const list = C.dtx.filter(t => (!dtAcct || t.acct === dtAcct) && (dtMonth === 'all' || t.date.startsWith(dtMonth)) && (!dtCat || t.cat === dtCat) && (!q || (t.desc + ' ' + t.label).toUpperCase().includes(q)));
+  const inn = list.filter(t => t.amount > 0).reduce((a, t) => a + t.amount, 0), out = list.filter(t => t.amount < 0).reduce((a, t) => a - t.amount, 0);
+  $('dtInfo').textContent = `${list.length} transactions · in ${fR2(inn)} · out ${fR2(out)}. Change a category and every transaction with the same name follows. Tap ⇅ if money in/out was read the wrong way round.`;
+  const shown = list.slice(0, 400);
+  $('dtBody').innerHTML = shown.length ? shown.map(t => `<tr>
+    <td style="white-space:nowrap">${nice(t.date)}</td>
+    <td><b>${esc(t.label)}</b> <span class="pill">${esc(acctName(acctById(t.acct)))}</span><span class="raw">${esc(t.desc)}</span></td>
+    <td><select data-did="${esc(t.id)}" aria-label="Category">${dCatOpts(t.cat)}</select></td>
+    <td class="num ${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : ''}${fR2(t.amount)}</td>
+    <td style="white-space:nowrap"><button class="ghost small" data-flip="${esc(t.id)}" aria-label="Swap money in and out">⇅</button>${t.manual ? ` <button class="ghost small" data-ddel="${esc(t.id)}">Delete</button>` : ''}</td></tr>`).join('') + (list.length > 400 ? `<tr><td colspan="5" class="empty">Showing the first 400 – narrow by month or search.</td></tr>` : '')
+    : `<tr><td colspan="5" class="empty">${C.dtx.length ? 'No transactions match.' : 'No transactions yet. Add a statement or an entry by hand.'}</td></tr>`;
+}
+$('dtBody').addEventListener('change', e => {
+  const s = e.target.closest('select[data-did]'); if (!s) return;
+  const t = C.dtx.find(x => x.id === s.dataset.did); if (!t) return;
+  C.dom.rules[t.key] = s.value; const ms = new Set();
+  for (const x of C.dtx) if (x.key === t.key && (x.amount > 0) === (t.amount > 0)) { x.cat = s.value; ms.add(x.date.slice(0, 7)); }
+  dpersist([...ms], true); C.renderAll();
+});
+$('dtBody').addEventListener('click', e => {
+  const f = e.target.closest('[data-flip]'), d = e.target.closest('[data-ddel]');
+  if (f) { const t = C.dtx.find(x => x.id === f.dataset.flip); if (!t) return; t.amount = -t.amount; t.cat = dDescribe(t.desc, t.amount).cat; dpersist([t.date.slice(0, 7)]); C.renderAll(); }
+  if (d) { const t = C.dtx.find(x => x.id === d.dataset.ddel); C.dtx = C.dtx.filter(x => x !== t); if (t) dpersist([t.date.slice(0, 7)]); C.renderAll(); }
+});
+$('dtAcct').addEventListener('change', e => { dtAcct = e.target.value; renderDTx(); });
+$('dtMonth').addEventListener('change', e => { dtMonth = e.target.value; renderDTx(); });
+$('dtCat').addEventListener('change', e => { dtCat = e.target.value; renderDTx(); });
+$('dtQ').addEventListener('input', e => { dtQ = e.target.value; renderDTx(); });
+$('dmCat').innerHTML = dCatOpts('groceries'); $('dmDate').value = iso(new Date());
+$('dmAdd').addEventListener('click', () => {
+  const amt = parseFloat($('dmAmt').value), desc = $('dmDesc').value.trim(), date = $('dmDate').value, acct = $('dmAcct').value;
+  if (!acct) { $('dmNote').textContent = 'Add an account on the Home tab first.'; return; }
+  if (!(amt > 0) || !desc || !date) { $('dmNote').textContent = 'Fill in date, description and amount.'; return; }
+  const amount = $('dmIn').checked ? amt : -amt;
+  C.dtx.push({ id: 'dm' + Date.now().toString(36), acct, date, desc, amount, balance: null, seq: 0, label: desc, key: desc.toUpperCase(), cat: $('dmCat').value, manual: true });
+  C.dtx.sort((a, b) => -dChron(a, b)); $('dmNote').textContent = 'Added.';
+  dpersist([date.slice(0, 7)]); $('dmAmt').value = ''; $('dmDesc').value = ''; C.renderAll();
+});
+
+/* ----- insights ----- */
+let diMonth = '', diAcct = '';
+function chartMonths() { const ms = dMonths(); const endM = ms[0] || thisMonth(); return Array.from({ length: 12 }, (_, i) => prevMonth(endM, 11 - i)); }
+const niceStep = v => { const p = 10 ** Math.floor(Math.log10(v || 1)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+const shortR = v => v >= 1e5 ? (v / 1e5).toFixed(v >= 1e6 ? 0 : 1) + 'L' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v));
+function drawBars() {
+  const s = $('diBars'), W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
+  const data = chartMonths().map(m => { const st = dMonthStats(m, diAcct); return { m, i: st.income, o: st.spent }; });
+  const max = Math.max(1, ...data.flatMap(d => [d.i, d.o])), step = niceStep(max / 4), top = Math.ceil(max / step) * step;
+  const narrow = W < 520, L = narrow ? 34 : 48, B = 22, T = 6, cw = (W - L - 4) / data.length, bw = Math.max(3, Math.min(16, cw / 2 - 3));
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const bar = (x, v, c, lab) => { if (v <= 0) return ''; const h = Math.max(1, y(0) - y(v)), rr = Math.min(4, bw / 2, h); return `<path d="M${x},${y(0)}V${y(0) - h + rr}Q${x},${y(0) - h} ${x + rr},${y(0) - h}H${x + bw - rr}Q${x + bw},${y(0) - h} ${x + bw},${y(0) - h + rr}V${y(0)}Z" fill="${c}"><title>${lab}</title></path>`; };
+  let g = '';
+  for (let v = 0; v <= top + 1e-6; v += step) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v ? .5 : 1}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${shortR(v)}</text>`;
+  data.forEach((d, i) => {
+    const x0 = L + i * cw + cw / 2 - bw - 1, [yr, mo] = d.m.split('-');
+    g += `<rect x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent"><title>${monthLabel(d.m)} – in ${fR(d.i)}, spent ${fR(d.o)}</title></rect>`;
+    g += bar(x0, d.i, 'var(--cIn)', `${monthLabel(d.m)} money in ${fR(d.i)}`) + bar(x0 + bw + 2, d.o, 'var(--cOut)', `${monthLabel(d.m)} spent ${fR(d.o)}`);
+    if (!narrow || i % 2 === 1) g += `<text x="${L + i * cw + cw / 2}" y="${H - 6}" text-anchor="middle" class="ax">${MNAME[+mo - 1]}${mo === '01' || i === 0 ? ' ' + yr.slice(2) : ''}</text>`;
+  });
+  s.innerHTML = g;
+}
+function drawLine() {
+  const s = $('diLine'), W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
+  const accts = diAcct ? [diAcct] : C.dom.accounts.map(a => a.id);
+  const pts = chartMonths().map(m => { const [yr, mo] = m.split('-').map(Number); const endD = m === thisMonth() ? iso(today()) : `${m}-${p2(new Date(yr, mo, 0).getDate())}`; let sum = null; for (const a of accts) { const b = dBalAt(a, endD); if (b != null) sum = (sum || 0) + b; } return { m, v: sum }; });
+  const vals = pts.filter(p => p.v != null).map(p => p.v);
+  if (!vals.length) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="ax">Balances appear once a statement with a running balance is added</text>`; return; }
+  const lo = Math.min(0, ...vals), hi = Math.max(...vals), step = niceStep((hi - lo) / 3 || 1), top = Math.ceil(hi / step) * step || step, bot = Math.floor(lo / step) * step;
+  const narrow = W < 520, L = narrow ? 34 : 48, B = 22, T = 10, cw = (W - L - 10) / pts.length;
+  const x = i => L + i * cw + cw / 2, y = v => T + (H - T - B) * (1 - (v - bot) / (top - bot || 1));
+  let g = '';
+  for (let v = bot; v <= top + 1e-6; v += step) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width=".5"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${shortR(v)}</text>`;
+  let d = '', pen = false;
+  pts.forEach((p, i) => { if (p.v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i)},${y(p.v)}`; pen = true; });
+  g += `<path d="${d}" fill="none" stroke="var(--cIn)" stroke-width="2" stroke-linejoin="round"/>`;
+  pts.forEach((p, i) => { const mo = p.m.slice(5); if (!narrow || i % 2 === 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="ax">${MNAME[+mo - 1]}</text>`; if (p.v != null) g += `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--cIn)" stroke="var(--card)" stroke-width="2"><title>${monthLabel(p.m)}: ${fR(p.v)}</title></circle><rect x="${x(i) - cw / 2}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent"><title>${monthLabel(p.m)} month-end balance ${fR(p.v)}</title></rect>`; });
+  s.innerHTML = g;
+}
+const diRO = new ResizeObserver(() => { if (!$('v-d-insights').hidden) { drawBars(); drawLine(); } });
+diRO.observe($('diBars')); diRO.observe($('diLine'));
+function renderDInsights() {
+  const ms = dMonths();
+  if (!ms.includes(diMonth)) diMonth = ms[0] || '';
+  $('diMonth').innerHTML = ms.map(m => `<option value="${m}"${m === diMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('') || '<option>No data yet</option>';
+  $('diAcct').innerHTML = acctOpts(diAcct, 'All accounts');
+  $('diEmpty').classList.toggle('hide', ms.length > 0); $('diBody').classList.toggle('hide', !ms.length);
+  if (!ms.length) return;
+  const s = dMonthStats(diMonth, diAcct);
+  const avgMs = ms.filter(m => m !== thisMonth()).slice(0, 6), useMs = avgMs.length ? avgMs : ms.slice(0, 1);
+  const st = useMs.map(m => dMonthStats(m, diAcct)), avg = k => st.reduce((a, x) => a + x[k], 0) / st.length;
+  const vs = (v, a) => a ? `${v >= a ? '▲' : '▼'} ${fR(Math.abs(v - a))} vs average` : '';
+  $('diKpis').innerHTML = [['Money in', s.income, 'income'], ['Spent', s.spent, 'spent'], ['Saved & invested', s.saved, 'saved'], ['Left over', s.left, 'left']]
+    .map(([l, v, k]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${k === 'left' && v < 0 ? 'neg' : ''}">${fR(v)}</div><div class="sub" style="font-size:12px">${vs(v, avg(k))}</div></div>`).join('');
+  $('diLeg').innerHTML = `<span><i style="background:var(--cIn)"></i>Money in</span><span><i style="background:var(--cOut)"></i>Spent (incl. EMIs & fees)</span>`;
+  const accts = diAcct ? [diAcct] : C.dom.accounts.map(a => a.id);
+  const ambs = useMs.map(m => accts.reduce((a, id) => { const v = dAMB(id, m); return v == null ? a : (a || 0) + v; }, null)).filter(v => v != null);
+  const rate = avg('income') ? (avg('saved') + Math.max(0, avg('left'))) / avg('income') : null;
+  $('diAvg').innerHTML = `<p class="sub">Over ${useMs.length} month${useMs.length === 1 ? '' : 's'} (${monthLabel(useMs[useMs.length - 1])} – ${monthLabel(useMs[0])})${avgMs.length ? ', not counting this month' : ''}.</p><div class="facts">
+    ${[['Money in', fR(avg('income'))], ['Spent', fR(avg('spent'))], ['Saved & invested', fR(avg('saved'))], ['Left over', fR(avg('left'))], ['EMIs paid', fR(avg('emi'))], ['Average balance', ambs.length ? fR(ambs.reduce((a, v) => a + v, 0) / ambs.length) : '–'], ['Kept or saved', rate == null ? '–' : Math.round(rate * 100) + '% of income']].map(([l, v]) => `<div><div class="l">${l}</div><div class="n">${v}</div></div>`).join('')}</div>`;
+  const cats = Object.entries(s.by).filter(([, v]) => v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]), max = cats[0] ? cats[0][1] : 1;
+  $('diCats').innerHTML = cats.length ? cats.map(([c, v]) => `<div class="bar"><span>${esc(dcat(c).name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${dcat(c).color}"></b></span><span class="v">${fR(v)}</span></div>`).join('') : '<p class="empty">Nothing spent this month.</p>';
+  const ambMs = ms.slice(0, 6).reverse();
+  $('diAmb').innerHTML = `<thead><tr><th>Account</th>${ambMs.map(m => `<th class="num">${MNAME[+m.slice(5) - 1]}</th>`).join('')}<th class="num">Needed</th></tr></thead><tbody>${C.dom.accounts.map(a => `<tr><td>${esc(acctName(a))}</td>${ambMs.map(m => { const v = dAMB(a.id, m); return `<td class="num ${v != null && a.minAmb && v < a.minAmb ? 'neg' : ''}">${v == null ? '–' : fR(v)}</td>`; }).join('')}<td class="num">${a.minAmb ? fR(a.minAmb) : '–'}</td></tr>`).join('')}</tbody>`;
+  requestAnimationFrame(() => { drawBars(); drawLine(); });
+}
+$('diMonth').addEventListener('change', e => { diMonth = e.target.value; renderDInsights(); });
+$('diAcct').addEventListener('change', e => { diAcct = e.target.value; renderDInsights(); });
+
+/* ----- deposits ----- */
+let dEditDep = null;
+function renderDDeps() {
+  const act = C.dom.deposits.filter(d => !d.closed), cs = act.map(d => depCalc(d));
+  const nxt = cs.filter(c => !c.matured).sort((a, b) => a.end.localeCompare(b.end))[0];
+  $('ddKpis').innerHTML = [['Put in so far', fRs(cs.reduce((a, c) => a + c.paidIn, 0))], ['Worth now', fRs(cs.reduce((a, c) => a + c.valueNow, 0))], ['Interest to earn', fRs(cs.reduce((a, c) => a + c.totalInt, 0))], ['Next maturity', nxt ? nice(nxt.end) + ' ' + nxt.end.slice(0, 4) : '–']]
+    .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="n" style="font-size:clamp(19px,5vw,24px)">${esc(v)}</div></div>`).join('');
+  $('ddList').innerHTML = C.dom.deposits.length ? C.dom.deposits.map(d => {
+    const c = depCalc(d);
+    const tax = d.tax === 'NRE' ? 'NRE interest is tax-free in India.' : d.tax === 'NRO' ? 'NRO interest: TDS of about 30% plus surcharge and cess from the first rupee.' : c.yearly > 50000 ? `About ${fR(c.yearly)} interest a year. Banks deduct 10% TDS (with PAN) once your interest at one bank passes ₹50,000 a year (₹1 lakh for seniors).` : `About ${fR(c.yearly)} interest a year – under the ₹50,000 TDS limit if it's your only deposit at this bank.`;
+    return `<div class="card${d.closed ? ' dim' : ''}"><div class="cardhead"><div><span class="pill p">${esc(d.kind === 'Other' ? 'Savings' : d.kind)}</span> <span class="pill">${esc(d.tax || 'Resident')}</span><h3 style="margin-top:6px">${esc(depName(d))}</h3></div><span class="big" style="font-size:20px;white-space:nowrap">${fR(c.maturity)}</span></div>
+      <div class="prog"><b style="width:${(c.done * 100).toFixed(1)}%"></b></div>
+      <p class="sub">${d.closed ? 'Closed' : c.matured ? `<b class="neg">Matured on ${nice(c.end)} ${c.end.slice(0, 4)}</b> – renew it or mark closed` : `Matures ${nice(c.end)} ${c.end.slice(0, 4)} · ${c.daysLeft} days left`}</p>
+      <div class="facts">${[[d.kind === 'RD' ? 'Monthly instalment' : 'Deposit', fR(d.amt)], ['Rate', (+d.rate).toFixed(2) + '% a year'], [d.kind === 'RD' ? 'Paid in so far' : 'Worth now', fR(d.kind === 'RD' ? c.paidIn : c.valueNow)], [c.payout ? `Interest paid ${d.payout === 'm' ? 'monthly' : 'quarterly'}` : 'Interest at maturity', fR(c.payout || c.totalInt)]].map(([l, v]) => `<div><div class="l">${l}</div><div class="n">${v}</div></div>`).join('')}</div>
+      <p class="sub" style="font-size:13px">${esc(tax)}</p>
+      <div class="row"><button class="ghost small" data-dep-edit="${esc(d.id)}">Edit</button><button class="ghost small" data-dep-close="${esc(d.id)}">${d.closed ? 'Reopen' : 'Mark closed'}</button><button class="ghost small" data-dep-del="${esc(d.id)}">Delete</button></div></div>`;
+  }).join('') : '<div class="card"><p class="empty">No deposits yet. Add each FD or RD once – the app works out the maturity value and date.</p></div>';
+  $('ddBanks').innerHTML = BANKS.map(b => `<option value="${esc(b)}">`).join('');
+  depFormKind();
+}
+function depFormKind() { const k = $('dd_kind').value; $('dd_amtL').textContent = k === 'RD' ? 'Monthly instalment (₹)' : 'Amount deposited (₹)'; $('dd_payoutBox').classList.toggle('hide', k !== 'FD'); }
+$('dd_kind').addEventListener('change', depFormKind);
+const ddF = ['kind', 'bank', 'name', 'tax', 'amt', 'rate', 'start', 'months', 'days', 'payout'];
+function resetDepForm() { dEditDep = null; for (const f of ddF) $('dd_' + f).value = { kind: 'FD', tax: 'Resident', start: iso(new Date()), months: 12, days: 0, payout: 'cum' }[f] ?? ''; $('ddFormT').textContent = 'Add a fixed or recurring deposit'; $('ddCancel').classList.add('hide'); depFormKind(); }
+$('ddSave').addEventListener('click', () => {
+  const v = f => $('dd_' + f).value.trim(), amt = parseFloat(v('amt')), rate = parseFloat(v('rate')), months = parseInt(v('months'), 10);
+  if (!(amt > 0) || !(rate >= 0) || !v('start') || !(months >= 0)) { $('ddNote').textContent = 'Fill in amount, rate, start date and tenure.'; return; }
+  const d = { id: dEditDep || 'fd' + Date.now().toString(36), kind: v('kind'), bank: v('bank'), name: v('name'), tax: v('tax'), amt, rate, start: v('start'), months, days: parseInt(v('days'), 10) || 0, payout: v('payout') || 'cum' };
+  const old = C.dom.deposits.find(x => x.id === d.id); if (old) Object.assign(old, d); else C.dom.deposits.push(d);
+  $('ddNote').textContent = ''; $('ddForm').open = false; resetDepForm(); dpersist([], true); C.renderAll();
+});
+$('ddCancel').addEventListener('click', () => { resetDepForm(); $('ddForm').open = false; });
+$('ddList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.depEdit || b.dataset.depClose || b.dataset.depDel, d = C.dom.deposits.find(x => x.id === id); if (!d) return;
+  if (b.dataset.depEdit) { dEditDep = d.id; for (const f of ddF) $('dd_' + f).value = d[f] ?? ''; $('ddFormT').textContent = 'Edit deposit'; $('ddCancel').classList.remove('hide'); depFormKind(); $('ddForm').open = true; $('dd_amt').focus(); return; }
+  if (b.dataset.depClose) d.closed = !d.closed;
+  if (b.dataset.depDel) C.dom.deposits = C.dom.deposits.filter(x => x !== d);
+  dpersist([], true); C.renderAll();
+});
+
+/* ----- loans ----- */
+let dEditLoan = null; const prepayVal = {};
+function renderDLoans() {
+  const act = C.dom.loans.filter(l => !l.closed), cs = act.map(l => loanCalc(l));
+  const last = cs.map(c => c.bullet ? c.due : c.end).sort().pop();
+  $('dlKpis').innerHTML = [['Owed now', fRs(cs.reduce((a, c) => a + c.out, 0))], ['EMIs a month', fR(cs.reduce((a, c) => a + (c.next ? c.emi : 0), 0))], ['Interest still to pay', fRs(cs.reduce((a, c) => a + c.intLeft, 0))], ['Debt-free by', last ? MNAME[+last.slice(5, 7) - 1] + ' ' + last.slice(0, 4) : '–']]
+    .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="n" style="font-size:clamp(19px,5vw,24px)">${esc(v)}</div></div>`).join('');
+  $('dlList').innerHTML = C.dom.loans.length ? C.dom.loans.map(L => {
+    const c = loanCalc(L), late = c.bullet && pd(c.due) < today();
+    const pv = prepayVal[L.id] || '', pp = pv ? loanPrepay(L, c, +pv) : null;
+    const facts = c.bullet
+      ? [['Principal', fR(L.amt)], ['Interest each month', fR2(c.perMonth)], ['Interest so far', fR(c.accrued)], ['Repay by ' + nice(c.due) + ' ' + c.due.slice(0, 4), fR(c.dueAmt)]]
+      : [['EMI', fR2(c.emi)], ['Rate', (+L.rate).toFixed(2) + '% a year'], ['Next EMI', c.next ? nice(c.next) : '–'], ['Last EMI', MNAME[+c.end.slice(5, 7) - 1] + ' ' + c.end.slice(0, 4)], ['Interest paid so far', fR(c.intPaid)], ['Interest still to pay', fR(c.intLeft)]];
+    return `<div class="card${L.closed ? ' dim' : ''}"><div class="cardhead"><div><span class="pill p">${esc(L.kind)}</span><h3 style="margin-top:6px">${esc(loanName(L))}${L.name ? ' · ' + esc(L.name) : ''}</h3></div><span class="big" style="font-size:20px;white-space:nowrap">${fR(c.out)}</span></div>
+      ${c.bullet ? `<p class="sub">${L.closed ? 'Closed' : late ? `<b class="neg">Due date ${nice(c.due)} has passed</b> – renew or repay, then mark closed` : 'Interest-only: principal and interest are repaid at the end.'}</p>` : `<div class="prog"><b style="width:${(c.k / c.n * 100).toFixed(1)}%"></b></div><p class="sub">${L.closed ? 'Closed' : `${c.k} of ${c.n} EMIs paid · ${fR(c.out)} principal left`}</p>`}
+      <div class="facts">${facts.map(([l, v]) => `<div><div class="l">${esc(l)}</div><div class="n">${v}</div></div>`).join('')}</div>
+      ${!c.bullet && !L.closed && c.out > 0 ? `<details class="edit"${pv ? ' open' : ''}><summary>What if I prepay?</summary><div class="form" style="margin:10px 0 6px"><div><label for="pp_${esc(L.id)}">One-time extra payment (₹)</label><input id="pp_${esc(L.id)}" data-pp="${esc(L.id)}" type="number" inputmode="decimal" min="0" step="1000" value="${esc(pv)}" placeholder="e.g. 50000"></div></div>
+        <p class="sub">${pp ? (pp.cleared ? 'That clears the loan.' : `Keeping the same EMI, you finish <b>${pp.monthsSaved} month${pp.monthsSaved === 1 ? '' : 's'} earlier</b> and save about <b class="pos">${fR(pp.interestSaved)}</b> in interest.`) + ' Check prepayment charges with the lender – floating-rate home loans usually have none.' : 'Type an amount to see months and interest saved.'}</p></details>` : ''}
+      <div class="row" style="margin-top:10px"><button class="ghost small" data-ln-edit="${esc(L.id)}">Edit</button><button class="ghost small" data-ln-close="${esc(L.id)}">${L.closed ? 'Reopen' : 'Mark closed'}</button><button class="ghost small" data-ln-del="${esc(L.id)}">Delete</button></div></div>`;
+  }).join('') : '<div class="card"><p class="empty">No loans yet. Add a home, personal, vehicle, gold or education loan to track EMIs and interest.</p></div>';
+  loanFormKind();
+}
+function loanFormKind() { const b = $('dl_repay').value === 'bullet'; $('dl_firstL').textContent = b ? 'Loan date' : 'First EMI date'; $('dl_emiBox').classList.toggle('hide', b); $('dl_paidBox').classList.toggle('hide', b); }
+$('dl_repay').addEventListener('change', loanFormKind);
+$('dl_kind').addEventListener('change', () => { if ($('dl_kind').value === 'Gold loan' && !dEditLoan) { $('dl_repay').value = 'bullet'; $('dl_months').value = 12; loanFormKind(); } });
+const dlF = ['kind', 'lender', 'name', 'amt', 'rate', 'months', 'first', 'repay', 'emi', 'paid'];
+function resetLoanForm() { dEditLoan = null; for (const f of dlF) $('dl_' + f).value = { kind: 'Home loan', repay: 'emi', months: 240, first: iso(new Date()) }[f] ?? ''; $('dlFormT').textContent = 'Add a loan'; $('dlCancel').classList.add('hide'); loanFormKind(); }
+$('dlSave').addEventListener('click', () => {
+  const v = f => $('dl_' + f).value.trim(), amt = parseFloat(v('amt')), rate = parseFloat(v('rate')), months = parseInt(v('months'), 10);
+  if (!(amt > 0) || !(rate >= 0) || !(months > 0) || !v('first')) { $('dlNote').textContent = 'Fill in amount, rate, tenure and date.'; return; }
+  const L = { id: dEditLoan || 'ln' + Date.now().toString(36), kind: v('kind'), lender: v('lender'), name: v('name'), amt, rate, months, first: v('first'), repay: v('repay'), emi: v('emi') === '' ? null : parseFloat(v('emi')), paid: v('paid') };
+  const old = C.dom.loans.find(x => x.id === L.id); if (old) Object.assign(old, L); else C.dom.loans.push(L);
+  $('dlNote').textContent = ''; $('dlForm').open = false; resetLoanForm(); dpersist([], true); C.renderAll();
+});
+$('dlCancel').addEventListener('click', () => { resetLoanForm(); $('dlForm').open = false; });
+$('dlList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.lnEdit || b.dataset.lnClose || b.dataset.lnDel, L = C.dom.loans.find(x => x.id === id); if (!L) return;
+  if (b.dataset.lnEdit) { dEditLoan = L.id; for (const f of dlF) $('dl_' + f).value = L[f] ?? ''; $('dlFormT').textContent = 'Edit loan'; $('dlCancel').classList.remove('hide'); loanFormKind(); $('dlForm').open = true; $('dl_amt').focus(); return; }
+  if (b.dataset.lnClose) L.closed = !L.closed;
+  if (b.dataset.lnDel) C.dom.loans = C.dom.loans.filter(x => x !== L);
+  dpersist([], true); C.renderAll();
+});
+$('dlList').addEventListener('change', e => { const i = e.target.closest('[data-pp]'); if (!i) return; prepayVal[i.dataset.pp] = i.value; renderDLoans(); const el = $('pp_' + i.dataset.pp); if (el) el.focus(); });
+
+/* ----- import ----- */
+let dPending = null;
+async function dImportFile(file, password) {
+  const log = $('dImpLog'), box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
+  const acct = acctById($('dImpAcct').value);
+  if (!acct) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Add the bank account on the Home tab first, then choose it above.`; return; }
+  let parsed = null;
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    if (buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44) {
+      let pages;
+      try { pages = await pdfLines(buf, password); }
+      catch (e) { if (e && e.name === 'PasswordException') { box.remove(); dPending = file; $('dPwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved). Indian banks often use part of your name with your date of birth, or your customer ID.`; $('dPwBox').classList.remove('hide'); $('dPw').value = ''; $('dPw').focus(); return; } throw e; }
+      parsed = dParseTextRows(pages.flat().map(l => l.items.map(i => i.s).join(' ')));
+    } else if ((buf[0] === 0x50 && buf[1] === 0x4b) || (buf[0] === 0xd0 && buf[1] === 0xcf)) {
+      box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This is an Excel workbook. Open it in Excel or Google Sheets, save it as CSV, then add the CSV here.`; return;
+    } else {
+      const text = new TextDecoder().decode(buf);
+      parsed = dParseTable(text); if (!parsed || !parsed.rows.length) parsed = dParseTextRows(text.split(/\r?\n/));
+    }
+  } catch (e) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't open this file. Download the statement again from net banking as PDF or CSV.`; return; }
+  if (!parsed || !parsed.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found. If it's a scanned PDF, download the e-statement from net banking instead, or send it to Claude in chat so the app can learn this layout.`; return; }
+  const have = new Set(C.dtx.map(t => t.id)), seen = {}, ms = new Set(); let added = 0;
+  parsed.rows.forEach((r, i) => {
+    const k = ['D', acct.id, r.date, r.amount, r.balance, r.desc].join('|'); seen[k] = (seen[k] || 0) + 1;
+    const id = hashId(k + '|' + seen[k]); if (have.has(id)) return;
+    const d = dDescribe(r.desc, r.amount);
+    C.dtx.push({ id, acct: acct.id, date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, seq: i, label: d.label, key: d.key, cat: C.dom.rules[d.key] || d.cat });
+    have.add(id); added++; ms.add(r.date.slice(0, 7));
+  });
+  C.dtx.sort((a, b) => -dChron(a, b));
+  const lastB = [...parsed.rows].reverse().find(r => r.balance != null);
+  if (lastB && (!acct.asOf || lastB.date >= acct.asOf)) { acct.balance = lastB.balance; acct.asOf = lastB.date; }
+  const from = parsed.rows[0].date, to = parsed.rows[parsed.rows.length - 1].date;
+  C.dom.imports = C.dom.imports.filter(x => !(x.acct === acct.id && x.from === from && x.to === to));
+  C.dom.imports.unshift({ acct: acct.id, name: file.name, from, to, n: parsed.rows.length, at: iso(new Date()) });
+  dpersist([...ms], true);
+  const ok = parsed.withBal > 0 && parsed.checked === parsed.withBal, bad = parsed.withBal - parsed.checked;
+  box.className = 'alert ' + (ok ? 'ok' : 'warn');
+  box.innerHTML = `<b>${esc(file.name)}</b>${esc(acctName(acct))}, ${nice(from)} – ${nice(to)} ${to.slice(0, 4)}: ${parsed.rows.length} transactions read, ${added} new${added < parsed.rows.length ? ` (${parsed.rows.length - added} already saved)` : ''}.`
+    + (parsed.withBal ? (ok ? '<br>Running balance checks out on every row.' : `<br><span class="neg">${bad} row${bad === 1 ? '' : 's'} didn't match the running balance – check them on the Activity tab (⇅ swaps in/out).</span>`) : '<br>No running balance in this file, so money in vs out was read from the wording – check the Activity tab.');
+  if (ms.size) { const m = [...ms].sort().pop(); diMonth = m; dtMonth = m; }
+  C.renderAll();
+}
+$('dPwGo').addEventListener('click', () => { const f = dPending; dPending = null; $('dPwBox').classList.add('hide'); if (f) dImportFile(f, $('dPw').value); });
+$('dPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('dPwGo').click(); });
+const ddrop = $('dDrop');
+ddrop.addEventListener('click', () => $('dPick').click());
+ddrop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('dPick').click(); } });
+$('dPick').addEventListener('change', async e => { for (const f of [...e.target.files]) await dImportFile(f); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.remove('on'); }));
+ddrop.addEventListener('drop', async e => { for (const f of [...e.dataTransfer.files]) await dImportFile(f); });
+function renderDImports() {
+  const sel = $('dImpAcct').value;
+  $('dImpAcct').innerHTML = C.dom.accounts.length ? acctOpts(sel || C.dom.accounts[0].id) : '<option value="">Add an account on Home first</option>';
+  $('dImports').innerHTML = C.dom.imports.length ? C.dom.imports.map(i => `<div class="item"><span style="flex:1">${esc(acctName(acctById(i.acct)))}<span class="raw">${esc(i.name)} · ${nice(i.from)} – ${nice(i.to)} ${i.to.slice(0, 4)}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
+}
+$('dWipe').addEventListener('click', async () => {
+  const ms = dMonths(); C.dom = dblank(); C.dtx = [];
+  if (C.mode === 'cloud') { const col = C.db.collection('data/users/' + C.uid); try { await Promise.all(ms.map(m => col.doc('dtx-' + m).delete()).concat(col.doc('domestic').delete())); } catch (e) {} setSave('Indian bank data deleted'); }
+  else lsSave();
+  C.renderAll();
+});
+function renderDom() { renderDHome(); renderDTx(); renderDInsights(); renderDDeps(); renderDLoans(); renderDImports(); }
+resetDepForm(); resetLoanForm();
+document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { show('d-activity'); try { history.replaceState(null, '', '#d-activity'); } catch (er) {} $('dManual').open = true; $('dmDesc').focus(); } });
+
+C.renderDom = renderDom; C.renderHub = renderHub;
+show(location.hash.slice(1));
+C.renderAll();
