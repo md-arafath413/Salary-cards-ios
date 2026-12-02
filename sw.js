@@ -1,9 +1,9 @@
 // Offline cache for Salary & Cards. Bump VERSION when files change.
-const VERSION = 'salary-cards-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png'];
+const VERSION = 'salary-cards-v2';
+const FILES = ['./', './index.html', './india.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
