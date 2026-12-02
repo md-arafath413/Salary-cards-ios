@@ -1,5 +1,5 @@
 // Offline cache for Pocket. Bump VERSION when files change.
-const VERSION = 'pocket-v4';
+const VERSION = 'pocket-v5';
 const FILES = ['./', './index.html', './india.js', './auth.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg'];
 
 self.addEventListener('install', e => {
@@ -16,9 +16,13 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   // Our own files, plus the Firebase sign-in library so the app still opens offline.
   if (req.method !== 'GET' || (u.origin !== location.origin && !(u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')))) return;
+  // Network first, so updates show straight away; the saved copy is used when offline.
+  // The big PDF reader files and Firebase library rarely change, so they come from the saved copy first.
+  const cacheFirst = /pdf(\.worker)?\.min\.mjs$/.test(u.pathname) || u.hostname === 'www.gstatic.com';
   e.respondWith(caches.open(VERSION).then(async cache => {
-    const hit = await cache.match(req, { ignoreSearch: true });
-    const net = fetch(req).then(res => { if (res.ok) cache.put(req, res.clone()); return res; }).catch(() => hit);
-    return hit || net;
+    const key = req.mode === 'navigate' ? './index.html' : req;
+    if (cacheFirst) { const hit = await cache.match(req); if (hit) return hit; }
+    try { const res = await fetch(req); if (res.ok) await cache.put(key, res.clone()); return res; }
+    catch (err) { return (await cache.match(key, { ignoreSearch: true })) || Response.error(); }
   }));
 });
