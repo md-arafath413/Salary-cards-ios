@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#05080f" media="(prefers-color-scheme: dark)">
 <title>Salary &amp; Cards</title>
-<script>try{if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
+<script>try{var t=localStorage.getItem("sc.theme");if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
 <style>
 /* VOICE work: a calm iPhone money app, what to pay next, no scolding
    IDEA a UAE banking app: greeting hub, two bank worlds (India, UAE), navy money cards, round quick actions
@@ -255,11 +255,98 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}}
+
+/* ===== Monochrome redesign: grey ground, white sheets, black accents, plain big numbers ===== */
+:root{--bg:light-dark(#ececee,#000);--card:light-dark(#fff,#151517);--ink:light-dark(#0a0a0a,#f5f5f7);--mute:light-dark(rgba(10,10,10,.46),rgba(245,245,247,.5));--line:light-dark(rgba(10,10,10,.09),rgba(255,255,255,.1));--fill:light-dark(rgba(10,10,10,.05),rgba(255,255,255,.08));--tint:light-dark(#0a0a0a,#f5f5f7);--on:light-dark(#fff,#0a0a0a);--pink:light-dark(#d4304b,#ff5c70);--good:light-dark(#1d9a4b,#32d16a);--warn:light-dark(#c46a00,#ffb340);--navy:var(--ink);--cIn:light-dark(#0a0a0a,#e8e8ea);--cOut:light-dark(#d4304b,#ff5c70);--hero:linear-gradient(155deg,#2b2b2e 0%,#0a0a0a 70%);--dhero:linear-gradient(155deg,#2b2b2e 0%,#0a0a0a 70%);--bar:light-dark(rgba(236,236,238,.82),rgba(0,0,0,.78));--glass:light-dark(rgba(255,255,255,.62),rgba(40,40,44,.55))}
+button{background:var(--tint);color:var(--on);border-radius:16px}
+button.ghost{background:var(--fill);color:var(--ink)}
+.pill.p{color:var(--on)}.pf-cam{color:var(--on)}
+.card{border-radius:24px;padding:18px}
+h1{font-weight:700;letter-spacing:-.03em}
+h2{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.kpi .n,.et-n,.w-bal,.tile-bal,.big-bal{font-weight:500;letter-spacing:-.035em}
+a,details>summary,.sec-h button,.cp,button.link{color:var(--ink)}
+details>summary{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.drop{border:1.5px dashed var(--line);border-radius:24px}
+.drop b{font-weight:600}
+input,select,textarea{background-color:var(--fill)}
+.month select{background-color:var(--card)}
+.alert{border-radius:20px}.alert::before{border-radius:50%}
+.etile{box-shadow:none;border-radius:24px}.etile::before{display:none}
+.et-h{letter-spacing:.02em;font-weight:600;color:var(--mute)}
+.et-bar b,.prog b{background:var(--ink)}
+.vb b{background:var(--ink);opacity:.18}.vb b.now{opacity:1}
+.etx .ic{border:0;border-radius:50%;background:var(--fill);color:var(--ink)}
+.sec-h{letter-spacing:0;font-weight:600;font-size:19px}.sec-h button{letter-spacing:0;font-size:14px;font-weight:500;color:var(--mute)}
+.acct{border:0;border-radius:24px}
+.acct.add{border:1.5px dashed var(--line);color:var(--ink)}
+#acctBlock,.dhero,.wallet{border-radius:26px;box-shadow:0 18px 40px -22px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.wallet::after,.dhero::after{background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
+input[type=checkbox]{accent-color:var(--ink)}
+/* hub sheets, as in the reference: full-width white panels with big rounded corners */
+body[data-view=hub] .nav{display:none}
+.sheet{background:var(--card);border-radius:30px;padding:20px;margin:0 calc(-1 * max(16px,env(safe-area-inset-left))) 8px}
+.sheet.top{border-radius:0 0 30px 30px;padding-top:calc(16px + env(safe-area-inset-top))}
+.me{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.me-l{display:flex;align-items:center;gap:12px;background:none;color:var(--ink);padding:0;min-height:0;text-align:left;border-radius:0}
+.me-l .avatar{width:52px;height:52px;min-height:52px;background:var(--fill);color:var(--ink)}
+.me-t{display:grid;line-height:1.25}.me-t b{font-weight:600;font-size:17px}.me-t span{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-r{display:flex;gap:8px}
+.me-r .ib{width:42px;min-width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;color:var(--ink)}
+.me-r .ib svg{width:22px;height:22px}
+.dotb{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 2px var(--card)}
+.port{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:26px 0 18px}
+.port .sub{font-size:14px;margin:0 0 2px}
+.port-n{font:400 clamp(30px,9vw,40px)/1.05 var(--font);letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.port-n small{font-size:.45em;color:var(--mute);letter-spacing:0;vertical-align:.55em;margin-right:2px}
+.port-r{display:grid;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}.port-r b{font-weight:500}.port-r span{color:var(--mute);font-size:14px}
+/* action row: one outlined card, small black circles */
+.qa{display:flex;gap:0;margin:0;padding:14px 0;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.qa button,.qa.sq button{flex:1;display:grid;justify-items:start;align-content:start;gap:10px;padding:0 16px;min-height:0;background:none;color:var(--ink);font:500 15px/1.2 var(--font);text-align:left;border-radius:0;border-left:1px solid var(--line)}
+.qa button:first-child{border-left:0}
+.qa button span,.qa.sq button span{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--on);box-shadow:none;display:grid;place-items:center}
+.qa svg{width:16px;height:16px;stroke-width:2.2}
+#v-d-home .qa,.enbd .qa{margin:16px 0 4px}
+@media(max-width:430px){.qa button,.qa.sq button{padding:0 10px;font-size:13px}}
+/* bank tiles inside a sheet */
+.sheet.tiles{display:grid;gap:10px;padding:10px}
+.tile{margin:0;border-radius:24px;padding:18px;background:var(--fill)!important;color:var(--ink);box-shadow:none}
+.tile::after{display:none}
+.tile .chip{background:var(--card);color:var(--ink)}
+.tile-name{opacity:1;color:var(--mute);margin-top:12px}
+.tile-bal{font-weight:400;margin:0 0 12px}
+.tile-facts{border-top:1px solid var(--line)}
+.dhero .tl,.dhero .l,#acctBlock .tl{color:rgba(255,255,255,.62)}.dhero .tv{color:#fff}
+.tl{opacity:1;color:var(--mute)}.tv{font-weight:500}
+.sh-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}.sh-h h2{margin:0;font-size:22px}
+/* list rows like the market list */
+.mrow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font:600 15px var(--font);color:var(--ink)}
+.mic.late{background:light-dark(#fde8eb,#3a1219);color:var(--pink)}.mic.inc{background:light-dark(#e3f5ea,#0f2e1b);color:var(--good)}
+.mt{display:grid;min-width:0}.mt b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt span{font-size:13px;color:var(--mute)}
+.ma{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+/* tab bar: black square action in the middle, black active icon */
+.tabbar button{color:var(--mute);opacity:1}
+.tabbar button[aria-selected=true]{color:var(--ink)}
+.lens{background:light-dark(rgba(10,10,10,.06),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.95),rgba(255,255,255,.16))}
+.tabbar .fab{flex:0 0 52px;align-self:center;min-height:0;height:48px;margin:0 2px;padding:0;border-radius:16px;background:var(--ink);color:var(--on);opacity:1;display:grid;place-items:center;box-shadow:0 6px 16px -6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)}
+.tabbar .fab svg{width:24px;height:24px;stroke-width:2.2}
+.nav .ib{color:var(--ink)}
+/* settings */
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--fill)}
+.seg button{flex:1;min-height:36px;padding:0;border-radius:11px;background:none;color:var(--ink);font:500 15px var(--font)}
+.seg button[aria-checked=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px var(--line)}
+.menu button .chev{margin-left:auto;width:18px;height:18px;color:var(--mute)}
+.menu button svg{color:var(--ink)}
+.acct-row .avatar{width:48px;height:48px;min-height:48px;background:var(--fill);color:var(--ink)}
+.menu .acct-row{min-height:72px}
+.avatar:has(b){background:var(--ink)}.avatar b{color:var(--on)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
 <div id="auth" class="auth" hidden>
   <div class="auth-in">
     <img class="auth-logo" src="icon-180.png" alt="">
@@ -284,13 +371,12 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
   <span class="nav-t" id="navT">Home</span>
   <span class="nav-r">
     <button class="ib intl-only" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
-    <button class="ib dom-only" data-go="d-import" aria-label="Add Indian bank statements"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
-    <button class="ib intl-only" data-go="import" aria-label="Add statements"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   </span>
 </div></header>
 <nav class="tabbar intl-only" role="tablist" id="tabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="overview"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
   <button role="tab" data-v="transactions"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
+  <button class="fab" data-go="import" aria-label="Add statements"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   <button role="tab" data-v="cards"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Cards</button>
   <button role="tab" data-v="plans"><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg>Instalments</button>
   <button role="tab" data-v="payoff"><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg>Pay-off</button>
@@ -298,6 +384,7 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
 <nav class="tabbar dom-only" role="tablist" id="dtabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="d-home"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
   <button role="tab" data-v="d-activity"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
+  <button class="fab" data-go="d-import" aria-label="Add Indian bank statements"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   <button role="tab" data-v="d-insights"><svg class="i" viewBox="0 0 24 24"><use href="#i-bars"/></svg>Insights</button>
   <button role="tab" data-v="d-deposits"><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg>Deposits</button>
   <button role="tab" data-v="d-loans"><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg>Loans</button>
@@ -451,25 +538,60 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
-    <div class="hello"><div><p class="sub" id="hubDate"></p><h1 id="hubHi">Hello</h1></div><button class="avatar glass" data-go="profile" data-avatar aria-label="Your profile"></button></div>
-    <div class="tile dom" role="button" tabindex="0" data-go="d-home" aria-label="Open domestic banks">
-      <div class="tile-top"><span class="chip">India · ₹</span><svg class="i" width="22" height="22" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
-      <div class="tile-name">Domestic banks</div>
-      <div class="tile-bal" id="hubDomBal">₹0</div>
-      <div class="tile-facts" id="hubDomFacts"></div>
+    <div class="sheet top">
+      <div class="me">
+        <button class="me-l" data-go="profile" aria-label="Your profile"><span class="avatar" data-avatar></span><span class="me-t"><b id="meName">Your profile</b><span id="meMail">Tap to add your name and picture</span></span></button>
+        <span class="me-r">
+          <button class="ib glass" data-go="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
+          <button class="ib glass" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="dotb hide" id="hubBadge"></span></button>
+        </span>
+      </div>
+      <div class="port">
+        <div><p class="sub" id="hubHi">Net worth</p><div class="port-n" id="hubTotal">AED 0</div></div>
+        <div class="port-r"><b id="hubTotalR">₹0</b><span id="hubDate"></span></div>
+      </div>
+      <div class="qa">
+        <button data-go="d-home"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg></span>India</button>
+        <button data-go="overview"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg></span>UAE</button>
+        <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span>Reminders</button>
+      </div>
     </div>
-    <div class="tile intl" role="button" tabindex="0" data-go="overview" aria-label="Open international banks">
-      <div class="tile-top"><span class="chip">UAE · AED</span><svg class="i" width="22" height="22" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
-      <div class="tile-name">International banks</div>
-      <div class="tile-bal" id="hubIntBal">AED –</div>
-      <div class="tile-facts" id="hubIntFacts"></div>
+    <div class="sheet tiles">
+      <div class="tile dom" role="button" tabindex="0" data-go="d-home" aria-label="Open domestic banks">
+        <div class="tile-top"><span class="chip">India · ₹</span><svg class="i" width="20" height="20" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
+        <div class="tile-name">Domestic banks</div>
+        <div class="tile-bal" id="hubDomBal">₹0</div>
+        <div class="tile-facts" id="hubDomFacts"></div>
+      </div>
+      <div class="tile intl" role="button" tabindex="0" data-go="overview" aria-label="Open international banks">
+        <div class="tile-top"><span class="chip">UAE · AED</span><svg class="i" width="20" height="20" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
+        <div class="tile-name">International banks</div>
+        <div class="tile-bal" id="hubIntBal">AED –</div>
+        <div class="tile-facts" id="hubIntFacts"></div>
+      </div>
     </div>
-    <h3 class="gh">Due in the next two weeks</h3>
-    <div class="card list" id="hubDue"></div>
-    <h3 class="gh">Everything together</h3>
-    <div class="card"><div class="kpis" id="hubNet"></div>
+    <div class="sheet">
+      <div class="sh-h"><h2>Coming up</h2><span class="sub">Next two weeks</span></div>
+      <div class="list" id="hubDue"></div>
+    </div>
+    <div class="sheet">
+      <div class="sh-h"><h2>Everything together</h2></div>
+      <div class="kpis" id="hubNet"></div>
       <div class="setrow" style="margin-top:16px"><label for="fxRate">1 AED in rupees</label><input id="fxRate" type="number" step="0.01" min="0" inputmode="decimal"></div>
       <p class="sub" id="fxNote" style="font-size:12px;margin-top:6px"></p>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" role="tabpanel" hidden>
+    <div class="card menu">
+      <button type="button" data-go="profile" class="acct-row"><span class="avatar" data-avatar></span><span class="me-t"><b id="stName">Your profile</b><span id="stMail">Name, picture, sign-in</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <h3 class="gh">Appearance</h3>
+    <div class="card">
+      <div class="seg" role="radiogroup" aria-label="Appearance" id="themeSeg">
+        <button type="button" role="radio" data-theme="">Automatic</button><button type="button" role="radio" data-theme="light">Light</button><button type="button" role="radio" data-theme="dark">Dark</button>
+      </div>
     </div>
     <h3 class="gh">Backup</h3>
     <div class="card">
@@ -481,6 +603,12 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
         <div class="row" style="margin-top:8px"><button id="bkPaste">Restore pasted data</button></div>
       </details>
       <div id="bkLog" style="margin-top:12px"></div>
+    </div>
+    <h3 class="gh">Statements</h3>
+    <div class="card menu">
+      <button type="button" data-go="import"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Emirates NBD statements<svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="d-import"><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg>Indian bank statements<svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg>Payment reminders<svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
   </section>
 
@@ -1593,20 +1721,20 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans', 'd-import'];
-const VIEWS = ['hub', 'profile', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
-const TITLES = { hub: 'Salary & Cards', profile: 'Profile', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const VIEWS = ['hub', 'profile', 'settings', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
+const TITLES = { hub: 'Salary & Cards', profile: 'Profile', settings: 'Settings', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['import', 'reminders', 'd-import'];
-const secOf = v => v === 'hub' || v === 'profile' ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const secOf = v => ['hub', 'profile', 'settings'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 function show(v) {
   if (!VIEWS.includes(v)) v = 'hub';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
-  const sec = secOf(v); document.body.dataset.sec = sec; curView = v;
+  const sec = secOf(v); document.body.dataset.sec = sec; document.body.dataset.view = v; curView = v;
   document.querySelectorAll('#tabs button, #dtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
   $('back').classList.toggle('hide', v === 'hub');
-  $('backT').textContent = v === 'profile' ? 'Home' : sub ? 'Back' : 'Banks';
+  $('backT').textContent = v === 'profile' || v === 'settings' ? 'Home' : sub ? 'Back' : 'Banks';
   requestAnimationFrame(placeLens);
   if (v === 'profile' && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
@@ -1653,7 +1781,7 @@ function renderReminders() {
     : '<h3 class="gh">Upcoming</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
   $('remDays').value = String(remDays());
   const n = dueSoon().length;
-  $('badge').textContent = n; $('badge').classList.toggle('hide', !n);
+  $('badge').textContent = n; $('badge').classList.toggle('hide', !n); $('hubBadge').classList.toggle('hide', !n);
   $('remCal').disabled = !u.some(x => !x.late);
 }
 // shortcut: lines are not folded at 75 bytes as RFC 5545 asks; iOS Calendar accepts them. Fold if another calendar app rejects the file.
@@ -1721,6 +1849,10 @@ function renderBackupInfo() {
   const lb = settings.lastBackup;
   $('backupInfo').textContent = 'Your data (UAE and India) lives only on this iPhone. ' + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup yet – save one to Files so a lost or reset phone doesn’t lose it.');
 }
+/* ---------- appearance ---------- */
+function paintTheme() { const t = (() => { try { return localStorage.getItem('sc.theme') || ''; } catch (e) { return ''; } })(); document.querySelectorAll('#themeSeg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === t))); }
+$('themeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.theme; try { t ? localStorage.setItem('sc.theme', t) : localStorage.removeItem('sc.theme'); } catch (er) {} if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; paintTheme(); });
+paintTheme();
 window.__core = { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };

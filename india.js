@@ -302,20 +302,22 @@ function dUpcoming(days) {
   for (const d of C.dom.deposits) { if (d.closed) continue; const c = depCalc(d), e = pd(c.end); if (e <= end && (e >= t0 || !d.closed)) out.push({ date: c.end, what: `${depName(d)} ${e < t0 ? 'matured – renew or close it' : 'matures'}`, amt: c.maturity, income: true }); }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
-const dueRow = (x, cur) => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span><span style="flex:1">${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${cur === 'INR' ? fR(x.amt) : 'AED ' + fmt(x.amt)}</span></div>`;
+const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)} · ${cur === 'INR' ? 'India' : 'UAE'}</span></span><span class="ma ${x.income ? 'pos' : ''}">${cur === 'INR' ? fR(x.amt) : 'AED ' + fmt(x.amt)}</span></div>`;
 const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
 /* ----- hub ----- */
 function renderHub() {
   const h = new Date().getHours();
-  $('hubHi').textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (window.__auth?.firstName ? ', ' + window.__auth.firstName : '');
-  $('hubDate').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('hubDate').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   const D = domTotals(), I = intlTotals(), fx = fxRate(), fa = autoFx();
   $('hubDomBal').textContent = fR(D.bal);
   $('hubDomFacts').innerHTML = tfacts([['Accounts', String(C.dom.accounts.length)], ['Deposits', fRs(D.dep)], ['Loans owed', fRs(D.loans)]]);
   $('hubIntBal').textContent = I.has ? 'AED ' + fmt(I.bal) : 'AED –';
   $('hubIntFacts').innerHTML = tfacts([['Cards owed', 'AED ' + fmt0(I.cards)], ['Tabby / Tamara', 'AED ' + fmt0(I.bnpl)], ['Statements', String(C.settings.imports.length)]]);
   const net = I.net + D.net / fx;
+  $('hubTotal').innerHTML = `<small>AED</small> ${net < 0 ? '−' : ''}${fmt(Math.abs(net))}`;
+  $('hubTotalR').textContent = fRs(net * fx);
+  $('hubTotalR').className = net < 0 ? 'neg' : net > 0 ? 'pos' : '';
   $('hubNet').innerHTML = [['Net worth (AED)', (net < 0 ? '−' : '') + 'AED ' + fmt0(Math.abs(net)), net < 0], ['Net worth (₹)', fRs(net * fx), net < 0], ['India side', fRs(D.net), D.net < 0], ['UAE side', (I.net < 0 ? '−' : '') + 'AED ' + fmt0(Math.abs(I.net)), I.net < 0]]
     .map(([l, v, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${n ? 'neg' : ''}" style="font-size:clamp(19px,5vw,24px)">${esc(v)}</div></div>`).join('');
   if (document.activeElement !== $('fxRate')) $('fxRate').value = C.dom.fx || '';
