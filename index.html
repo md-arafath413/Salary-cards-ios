@@ -593,11 +593,61 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
 /* alerts */
 .alert{padding:var(--s4) var(--s4) var(--s4) 56px;font-size:15px;line-height:1.45}
 .alert b{font-weight:700}
+/* ===== Dec 2026: converter, Back Tap sheet, Tabby page ===== */
+.hsrow{display:flex;gap:10px;align-items:center;margin-bottom:var(--s5)}
+.hsrow .hsearch{flex:1;margin:0}
+.hadd{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}
+.hadd svg{width:24px;height:24px;stroke-width:2.4}
+.fxc{background:#fff;border-radius:var(--r-group);padding:20px 20px 16px;margin-bottom:var(--s3);display:grid;gap:0}
+.fx-side{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l c" "i c";align-items:end;column-gap:12px}
+.fx-side label{grid-area:l;margin:0;color:var(--mute);font-size:15px;font-weight:500}
+.fx-side input{grid-area:i;background:none!important;border:0;padding:0;min-height:0;height:auto;font:800 34px/1.15 var(--font);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;width:100%}
+.fx-side input:focus{outline:0;box-shadow:none}
+.fx-cur{grid-area:c;align-self:start;display:flex;align-items:center;gap:8px;font:600 17px var(--font);color:var(--ink);padding-top:2px}
+.flag{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:30px;line-height:1;overflow:hidden;background:var(--fill)}
+.fx-mid{position:relative;display:flex;justify-content:center;margin:12px 0}
+.fx-mid::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.fx-rate,.fx-mid input{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;background:var(--fill);color:var(--ink);font:600 15px var(--font);font-variant-numeric:tabular-nums}
+.fx-rate svg{width:14px;height:14px;color:var(--mute)}
+.fx-mid input{width:9em;text-align:center;border:1px solid var(--line)}
+.fx-note{margin:10px 0 0;font-size:13px;color:var(--mute)}.fx-note .link{font-size:13px;min-height:0;padding:0;text-decoration:underline}
+
+.qk-bt{display:flex;align-items:center;gap:8px;justify-content:center;margin:4px auto 0;font-size:14px;color:var(--mute)!important}
+.qk-bt svg{width:18px;height:18px}
+.steps{margin:0 0 6px;padding-left:20px;display:grid;gap:8px;font-size:14px;color:var(--ink)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.row2 label{margin-top:6px}
+.sheet-in .danger{color:var(--pink)}
+.tbt .row{margin-top:2px}.tbt .row button svg{width:18px;height:18px;margin-right:4px}
+.ckf small{font-weight:500;color:var(--mute);font-size:12px}
+.tb-tip{margin:0;padding:10px 12px;border-radius:14px;background:#fff4dd;font-size:13px;line-height:1.4}
+.tbx-d{font:700 15px var(--font);margin:14px 0 2px}.tbx-d:first-of-type{margin-top:4px}
+.tbx{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:8px 0;min-height:0;background:none;color:var(--ink);border-radius:0;text-align:left;font:inherit}
+button.tbx:active{transform:none;opacity:.6}
+.tbx-ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c,#888) 16%,#fff);color:var(--c,#555)}
+.tbx-ic svg{width:21px;height:21px}.tbx-ic.pay{background:var(--fill);color:var(--ink)}
+.tbx-t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tbx-t span{font-size:13px;color:var(--mute)}
+.tbx-a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tcat{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.tcat-b{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}.tcat-b b{display:block;height:100%;border-radius:4px}
+.tcat>span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.tst-h{margin:16px 0 4px;font-size:15px;color:var(--mute);font-weight:600}.tsts .sec-h+.tst-h{margin-top:4px}
+.tst{display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:14px;align-items:center;width:100%;padding:8px 0;min-height:0;background:none;color:var(--ink);border-radius:0;text-align:left;font:inherit}
+button.tst:active{transform:none;opacity:.6}
+.tst svg{width:18px;height:18px;color:var(--ink)}
+.tst-d{display:grid;place-items:center;align-content:center;height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--fill);font:600 11px/1.1 var(--font);color:var(--mute);letter-spacing:.02em}
+.tst-d b{font-size:19px;color:var(--ink);font-weight:600}
+.tst-t>b{display:block;font-weight:500;font-size:17px}
+.tst-t>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tst-a{font-size:16px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tst-t em{display:block;font-style:normal;font-size:12px;color:var(--warn);margin-top:2px}
+.tps{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;padding:3px 9px;border-radius:99px}
+.tps.ok{background:#e3f6e8;color:#2f8a4c}.tps.warn{background:#fdf0d5;color:#c26a12}.tps.bad{background:#fde6e9;color:var(--pink)}
+html.hideamt .tst-a,html.hideamt .tbx-a,html.hideamt .tcat>span:last-child{filter:blur(8px)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.2 7.6C3.9 9.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.3-1"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.2 7.6C3.9 9.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.3-1"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4L9 19H5v-4z"/></symbol><symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3.5v7a2 2 0 0 0 2 2v8M11 3.5v7a2 2 0 0 1-2 2M9 3.5v6M16.5 20.5v-17c-2 1-3 3.5-3 7h3"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol><symbol id="i-media" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 18h3"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5v-4l2-5h10l2 5v4zM5 16.5V19M19 16.5V19"/><circle cx="8.5" cy="13.5" r=".8"/><circle cx="15.5" cy="13.5" r=".8"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
 <div id="lock" class="lockscr" role="dialog" aria-modal="true" aria-labelledby="lkT">
   <div class="lock-in">
     <img class="auth-logo" src="pocket-mark.svg" alt="">
@@ -650,6 +700,45 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
     <label class="qk-in"><input type="checkbox" id="qkIn"> Money in (not spent)</label>
     <p class="amsg" id="qkMsg"></p>
     <div class="row"><button value="save" id="qkSave">Add</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
+    <button type="button" class="link qk-bt" id="qkBackTap"><svg class="i" viewBox="0 0 24 24"><use href="#i-phone"/></svg>Set up Back Tap</button>
+  </form>
+</dialog>
+<dialog id="btDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in">
+    <h2>Back Tap</h2>
+    <p class="sub">Double-tap the back of your iPhone, type the amount and what it was for, and it lands in Pocket – even when the app is closed.</p>
+    <ol class="steps">
+      <li>In <b>Shortcuts</b>, make a shortcut with <b>Ask for Input</b> (amount, then note) and <b>Get Contents of URL</b>: method POST, request body “File”, and the URL and text below. Replace AMOUNT, NOTE and WHERE (uae or india) with the inputs.</li>
+      <li>In <b>Settings › Accessibility › Touch › Back Tap › Double Tap</b>, choose that shortcut.</li>
+    </ol>
+    <div id="scBox"></div>
+    <p class="sub" style="font-size:13px;margin-top:4px">Keep these private – anyone with them can add entries to your Pocket. If you shared them by mistake, make a new key and paste the new text into your shortcut.</p>
+    <div class="row" style="margin-top:6px"><button type="button" class="ghost" id="scNewKey">Make a new key</button><button value="cancel" formnovalidate>Done</button></div>
+  </form>
+</dialog>
+<dialog id="tbTxDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in" id="tbTxForm">
+    <h2 id="tbTxT">Tabby Card purchase</h2>
+    <div class="seg" role="radiogroup" aria-label="Type" id="tbKind"><button type="button" role="radio" data-k="buy">Purchase</button><button type="button" role="radio" data-k="refund">Refund</button></div>
+    <input id="tbAmt" class="qk-amt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" aria-label="Amount in AED">
+    <label for="tbMer">Paid to</label><input id="tbMer" list="tbMers" placeholder="e.g. Keeta, Apple.com/bill, Noon" autocomplete="off"><datalist id="tbMers"></datalist>
+    <div class="row2"><div><label for="tbCat">Category</label><select id="tbCat"></select></div><div><label for="tbDate">Date</label><input id="tbDate" type="date"></div></div>
+    <label class="qk-in"><input type="checkbox" id="tbPartner"> Tabby partner store (split into 4)</label>
+    <p class="amsg" id="tbMsg"></p>
+    <div class="row"><button value="save" id="tbTxSave">Add</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="tbTxDel" formnovalidate>Delete</button></div>
+  </form>
+</dialog>
+<dialog id="tbStDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in" id="tbStForm">
+    <h2 id="tbStT">Statement</h2>
+    <p class="sub" id="tbStSub">Copy the figures from Tabby › Tabby Card › Statements.</p>
+    <div class="row2"><div><label for="tsMonth">Month</label><input id="tsMonth" type="month"></div><div><label for="tsDue">Due on</label><input id="tsDue" type="date"></div></div>
+    <div class="row2"><div><label for="tsAmt">Statement amount</label><input id="tsAmt" type="number" step="0.01" min="0" inputmode="decimal"></div><div><label for="tsMin">Minimum amount</label><input id="tsMin" type="number" step="0.01" min="0" inputmode="decimal" placeholder="optional"></div></div>
+    <label for="tsFee">Fee added if you pay only the minimum</label><input id="tsFee" type="number" step="0.01" min="0" inputmode="decimal" placeholder="optional">
+    <h3 class="gh" style="margin:10px 0 0">Payment</h3>
+    <div class="row2"><div><label for="tsPaidAmt">Paid (AED)</label><input id="tsPaidAmt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="not paid yet"></div><div><label for="tsPaidOn">Paid on</label><input id="tsPaidOn" type="date"></div></div>
+    <p class="sub" id="tsAuto" style="font-size:13px"></p>
+    <div class="row"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="tsDel" formnovalidate>Delete</button></div>
   </form>
 </dialog>
 <dialog id="ccDlg" class="sheet-dlg">
@@ -757,6 +846,11 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
     </div>
   </section>
 
+  <!-- TABBY -->
+  <section id="v-tabby" role="tabpanel" hidden>
+    <div id="tbTop"></div>
+  </section>
+
   <!-- PLANS -->
   <section id="v-plans" role="tabpanel" hidden>
     <div class="tabbyhero card" id="tabbyHero"></div>
@@ -854,10 +948,16 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
         <button data-go="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </span>
     </div>
-    <form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form>
+    <div class="hsrow"><form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form><button class="hadd" id="hubAdd" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button></div>
     <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
     <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
     <div class="hcard"><h2 class="hc-h">Your accounts</h2><div id="hubAccts"></div></div>
+    <div class="fxc" id="hubFx">
+      <div class="fx-side"><label for="fxAed">You send</label><input id="fxAed" type="text" inputmode="decimal" autocomplete="off" value="1,000"><span class="fx-cur"><span class="flag" aria-hidden="true">🇦🇪</span>AED</span></div>
+      <div class="fx-mid"><button type="button" class="fx-rate" id="fxRateBtn" aria-label="Change the exchange rate"><span id="fxRateT">1 AED = ₹ 24.00</span><svg class="i" viewBox="0 0 24 24"><use href="#i-pen"/></svg></button><input id="fxRate" class="hide" type="number" step="0.0001" min="0" inputmode="decimal" aria-label="Rupees for 1 dirham"></div>
+      <div class="fx-side"><label for="fxInr">Family gets</label><input id="fxInr" type="text" inputmode="decimal" autocomplete="off"><span class="fx-cur"><span class="flag" aria-hidden="true">🇮🇳</span>INR</span></div>
+      <p class="fx-note" id="fxNote"></p>
+    </div>
     <div id="hubOwe"></div>
     <span id="hubDate" hidden></span>
   </section>
@@ -869,16 +969,6 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
     </div>
     <h3 class="gh">Security</h3>
     <div class="card" id="secBox"></div>
-    <h3 class="gh">Currency</h3>
-    <div class="card">
-      <div class="setrow"><label for="fxRate">1 AED in rupees</label><input id="fxRate" type="number" step="0.01" min="0" inputmode="decimal"></div>
-      <p class="sub" id="fxNote" style="font-size:12px;margin:6px 0 0"></p>
-    </div>
-    <h3 class="gh">Back Tap shortcut</h3>
-    <div class="card">
-      <p class="sub" style="margin:0 0 10px">Your shortcut sends entries straight to Pocket with these two values. Keep them private – anyone with them can add entries to your Pocket.</p>
-      <div id="scBox"></div>
-    </div>
     <h3 class="gh">Backup</h3>
     <div class="card">
       <p class="sub" id="backupInfo">Your data lives only on this iPhone. Save a backup to Files now and then.</p>
@@ -890,12 +980,6 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
         <div class="row" style="margin-top:8px"><button id="bkPaste">Restore pasted data</button></div>
       </details>
       <div id="bkLog" style="margin-top:12px"></div>
-    </div>
-    <h3 class="gh">Statements</h3>
-    <div class="card menu">
-      <button type="button" data-go="import"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Emirates NBD statements<svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="d-import"><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg>Indian bank statements<svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg>Payment reminders<svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
   </section>
 
@@ -1079,12 +1163,12 @@ const KW = [
   ['cash', /\bATM\b|CASH W/],
   ['education', /DRIVING|ECO DRIVE|BELHASA|GALADARI|SCHOOL|UNIVERSITY|COURSE|UDEMY|COURSERA/],
   ['fuel', /ENOC|ADNOC|EPPCO|EMARAT|PETROL|CAR WASH|AUTOMOBILE|GARAGE|TYRE/],
-  ['food', /TALABAT|DELIVEROO|CAREEM ?FOOD|NOON ?FOOD|ZOMATO|UBER ?EATS|MCDONALD|KFC|BURGER|PIZZA|SUBWAY|STARBUCKS|COSTA|TIM HORTON|CAFE|COFFEE|RESTAURANT|SHAWARMA|BIRYANI|KITCHEN|GRILL|BAKERY|DOMINO|HARDEE|POPEYES|SHAKE SHACK|\bFOOD\b|LUNCH|DINNER|BREAKFAST|CAFETERIA|\bREST\b|RESTAUR|SMILES FOOD|MANDI|KARAK/],
+  ['food', /TALABAT|DELIVEROO|CAREEM ?FOOD|NOON ?FOOD|ZOMATO|UBER ?EATS|MCDONALD|KFC|BURGER|PIZZA|SUBWAY|STARBUCKS|COSTA|TIM HORTON|CAFE|COFFEE|RESTAURANT|SHAWARMA|BIRYANI|KITCHEN|GRILL|BAKERY|DOMINO|HARDEE|POPEYES|SHAKE SHACK|\bFOOD\b|LUNCH|DINNER|BREAKFAST|CAFETERIA|\bREST\b|RESTAUR|SMILES FOOD|MANDI|KARAK|KEETA|NOON ?MINUTES/],
   ['groceries', /CARREFOUR|LULU|SPINNEYS|WAITROSE|UNION CO|CHOITHRAM|GRANDIOSE|\bVIVA\b|NESTO|AL MAYA|KIBSONS|SUPERMARKET|HYPERMARKET|GROCER|BAQALA|WEST ZONE|CO-?OP|INSTASHOP|MINIMA|MINI ?MART|\bMART\b/],
   ['transport', /\bRTA\b|\bNOL\b|SALIK|CAREEM|UBER|TAXI|\bHALA\b|METRO|PARKING|MAWAQIF|YANGO|\bBOLT\b|DIGITAL DUBAI|\bBUS\b/],
   ['bills', /\bDU\b|EMIRATES INTEGRATED|ETISALAT|\bE&|DEWA|SEWA|ADDC|FEWA|EMPOWER|TABREED|EMICOOL|INTERNET|RECHARGE/],
   ['rent', /\bRENT\b|EJARI|PROPERTY|REAL ESTATE|BED ?SPACE/],
-  ['subs', /NETFLIX|SPOTIFY|APPLE\.COM|ITUNES|GOOGLE|YOUTUBE|\bOSN\b|SHAHID|ANGHAMI|PRIME VIDEO|AMAZON PRIME|GOOGLE ONE|DISNEY|OPENAI|CHATGPT|ANTHROPIC|CLAUDE\.AI|ICLOUD|MICROSOFT|ADOBE|PLAYSTATION|XBOX|STEAM/],
+  ['subs', /NETFLIX|SPOTIFY|APPLE\.COM|ITUNES|GOOGLE|YOUTUBE|\bOSN\b|SHAHID|ANGHAMI|PRIME VIDEO|AMAZON ?PRIME|GOOGLE ONE|DISNEY|OPENAI|CHATGPT|ANTHROPIC|CLAUDE\.AI|ICLOUD|MICROSOFT|ADOBE|PLAYSTATION|XBOX|STEAM/],
   ['health', /PHARMACY|ASTER|BOOTS|BIN SINA|CLINIC|HOSPITAL|MEDICAL|DENTAL|\bNMC\b|MEDICLINIC|OPTIC/],
   ['shopping', /AMAZON|\bNOON\b|NAMSHI|SHEIN|TEMU|IKEA|CENTRE ?POINT|CENTER ?POINT|MAX FASHION|SPLASH|H&M|ZARA|DECATHLON|SHARAF DG|EMAX|JUMBO|VIRGIN|\bACE\b|DRAGON MART|\bMALL\b|DAISO|DUTY FREE|ALIEXPRESS|LIFESTYLE|MICROLESS/],
   ['fun', /CINEMA|\bVOX\b|REEL|NOVO|EMIRATES AIRLINE|FLYDUBAI|AIR ARABIA|AIR INDIA|INDIGO|BOOKING\.COM|AGODA|HOTEL|\bGYM\b|FITNESS|TICKET|PLATINUMLIST|GLOBAL VILLAGE/],
@@ -2282,10 +2366,10 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans', 'd-import'];
-const VIEWS = ['hub', 'profile', 'settings', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
-const TITLES = { hub: 'Pocket', profile: 'Profile', settings: 'Settings', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const VIEWS = ['hub', 'profile', 'settings', 'tabby', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
+const TITLES = { hub: 'Pocket', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['import', 'reminders', 'd-import'];
-const secOf = v => ['hub', 'profile', 'settings'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const secOf = v => ['hub', 'profile', 'settings', 'tabby'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 function show(v) {
   if (!VIEWS.includes(v)) v = 'hub';
@@ -2295,7 +2379,7 @@ function show(v) {
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
   $('back').classList.toggle('hide', v === 'hub');
-  $('backT').textContent = v === 'profile' || v === 'settings' ? 'Home' : sub ? 'Back' : 'Banks';
+  $('backT').textContent = v === 'profile' || v === 'settings' || v === 'tabby' ? 'Home' : sub ? 'Back' : 'Banks';
   requestAnimationFrame(placeLens);
   if (v === 'profile' && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
@@ -2332,7 +2416,7 @@ function countUp(root) {
   }
 }
 const remDays = () => settings.remindDays || 3;
-const toPay = () => upcomingList(45).filter(x => !x.paid && !x.info);
+const toPay = () => upcomingList(45).concat(window.__tabbyDue ? window.__tabbyDue(45) : []).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
 const daysTo = x => Math.round((pd(x.date) - today()) / 864e5);
 const dueSoon = () => toPay().filter(x => x.late || daysTo(x) <= remDays());
 function renderReminders() {
@@ -2498,11 +2582,20 @@ function paintShortcut(info) {
   box.innerHTML = row('URL', url) + row('Text', body);
 }
 paintShortcut(null);
-window.__core = { importInbox, paintShortcut, processPending, openQuick, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
+$('hubAdd').addEventListener('click', () => openQuick(null));
+$('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); });
+$('scNewKey').addEventListener('click', async e => {
+  const b = e.currentTarget; if (!confirm('Make a new key? The shortcut on your iPhone stops working until you paste the new text into it.')) return;
+  b.disabled = true; b.textContent = 'Making a new key…';
+  try { await window.__auth.newShortcutKey(); b.textContent = 'New key made – copy the text again'; }
+  catch (er) { b.textContent = 'Couldn’t make a new key – try again'; console.error(er); }
+  setTimeout(() => { b.disabled = false; b.textContent = 'Make a new key'; }, 4000);
+});
+window.__core = { importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
-function renderAll() { if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
+function renderAll() { if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
 resetPlanForm();
 show(location.hash.slice(1));
 renderAll();
@@ -2512,6 +2605,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 }
 </script>
 <script type="module" src="india.js"></script>
+<script type="module" src="tabby.js"></script>
 <script type="module" src="auth.js"></script>
 <script type="module" src="lock.js"></script>
 </body>
