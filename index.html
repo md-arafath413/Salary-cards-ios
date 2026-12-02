@@ -1491,18 +1491,29 @@ function parseAccountExport(rows) {
   }
   return { acct, rows: list, skipped };
 }
+/* The same bank movement can carry a different date in the app export and the PDF statement (posting vs value
+   date), so match on the bank reference, or on amount and running balance within a few days. */
+const txRef = d => ((String(d || '').toUpperCase().replace(/\s+/g, '').match(/(?:RMAREFNO\.?-?|RMAREF:?|BNKREF\.?-?|REF(?:NO)?\.?[-:]?)([A-Z0-9]{8,})/) || [])[1] || '');
+function sameMove(a, b) {
+  if (Math.round(a.amount * 100) !== Math.round(b.amount * 100)) return false;
+  if (Math.abs(pd(a.date) - pd(b.date)) > 4 * 864e5) return false;
+  const ra = txRef(a.desc), rb = txRef(b.desc);
+  if (ra && rb) return ra === rb;
+  return a.balance != null && b.balance != null && Math.round(a.balance * 100) === Math.round(b.balance * 100);
+}
 async function importAccountExport(ex, file, box) {
   const srcs = [...new Set(tx.filter(t => !t.onCard && t.balance != null && t.src !== 'Manual').map(t => t.src))];
   const tail = ex.acct.slice(-2);
   const src = srcs.find(x => tail && x.endsWith(tail)) || (srcs.length === 1 ? srcs[0] : `Emirates NBD Current Account ••${ex.acct.slice(-4) || 'acct'}`);
   const k = (d, a, b) => `${d}|${Math.round(a * 100)}|${b == null ? '' : Math.round(b * 100)}`;
-  const have = new Set(tx.filter(t => t.src === src && !t.fromExport).map(t => k(t.date, t.amount, t.balance)));
+  const stmtRows = tx.filter(t => t.src === src && !t.fromExport && !t.onCard);
+  const have = new Set(stmtRows.map(t => k(t.date, t.amount, t.balance)));
   const months = new Set(tx.filter(t => t.fromExport && t.src === src).map(t => t.date.slice(0, 7)));
   tx = tx.filter(t => !(t.fromExport && t.src === src));
   let added = 0, dup = 0, nofx = 0, sentHome = 0, m2; const seen = {};
   for (const r of ex.rows) {
     if (r.amount == null) { nofx++; continue; }
-    if (have.has(k(r.date, r.amount, r.balance))) { dup++; continue; }
+    if (have.has(k(r.date, r.amount, r.balance)) || stmtRows.some(t => sameMove(t, r))) { dup++; continue; }
     const base = ['A', src, r.date, r.amount, r.balance, r.desc].join('|'); seen[base] = (seen[base] || 0) + 1;
     const d = describe(r.desc, r.amount);
     let label = d.label, note = d.note, cat = settings.rules[d.key] || d.cat;
@@ -1605,6 +1616,7 @@ async function importFile(file, password) {
     const rule = settings.rules[d.key];
     tx.push({ id, date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, src, label: d.label, note: d.note, card: d.card, key: d.key, cat: rule || d.cat });
     have.add(id); added++; months.add(r.date.slice(0, 7));
+    tx = tx.filter(t => !(t.fromExport && !t.onCard && t.src === src && sameMove(t, r) && (months.add(t.date.slice(0, 7)), true)));
     if (d.card && !settings.cards.some(c => c.last4 === d.card)) settings.cards.push({ id: 'c' + d.card, last4: d.card, name: `Emirates NBD card ••${d.card}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false });
   }
   sortTx();
