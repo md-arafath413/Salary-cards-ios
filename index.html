@@ -687,6 +687,38 @@ html[data-theme=dark] .wc.tc,html[data-theme=dark] .wc.tk,html[data-theme=dark] 
 html[data-theme=dark] .wc.tc .wc-acts button,html[data-theme=dark] .wc.tk .wc-acts button,html[data-theme=dark] .wc.in .wc-acts button{background:rgba(255,255,255,.55);color:#111}
 html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239b978f' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
 html[data-theme=dark] .vb b{background:#3a3a40}html[data-theme=dark] .vb b.now{background:var(--ink)}
+/* Home tab bar */
+body:not([data-sec=hub]) .hub-only{display:none!important}
+body[data-sec=hub] .wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+/* Liquid Glass lens: press to lift it, slide to move between tabs */
+.lens{transition:transform .38s cubic-bezier(.3,1.4,.5,1),width .3s,opacity .2s,scale .25s cubic-bezier(.3,1.5,.5,1)}
+.tabbar.pressing .lens{scale:1.12 1.18;background:rgba(255,255,255,.26);-webkit-backdrop-filter:blur(6px) saturate(200%);backdrop-filter:blur(6px) saturate(200%);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),inset 0 -1px 2px rgba(0,0,0,.06),0 8px 24px -8px rgba(0,0,0,.35)}
+html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 8px 24px -8px rgba(0,0,0,.7)}
+.tabbar.dragging .lens{transition:width .3s,opacity .2s,scale .25s}
+.tabbar.dragging button[role=tab]{color:var(--mute)}.tabbar button.over{color:var(--ink)!important;transform:scale(1.06)}
+.tabbar{touch-action:none;-webkit-user-select:none;user-select:none}
+/* Wallet stack */
+.wstack{position:relative;display:block;margin-bottom:var(--s5);overflow:hidden;border-radius:16px 16px 0 0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
+.wstack.noanim,.wstack.noanim .wcard{transition:none!important}
+.wcard{position:absolute;left:0;right:0;top:0;display:block;width:100%;aspect-ratio:1.594;padding:0;min-height:0;border-radius:16px;overflow:hidden;background:#222;transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,.85,.25,1),box-shadow .3s;box-shadow:0 -1px 0 rgba(255,255,255,.12) inset,0 -6px 18px -10px rgba(0,0,0,.45)}
+.wcard:active{transform:none}
+.wcard img,.wcard .gcard{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none}
+.wcard.sel{box-shadow:0 22px 40px -20px rgba(0,0,0,.6)}
+.wtag{position:absolute;right:12px;top:12px;padding:5px 10px;border-radius:999px;font:700 13px var(--font);font-variant-numeric:tabular-nums;color:#fff;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25)}
+.wcard[data-wid=tk] .wtag{color:#111;background:rgba(255,255,255,.55)}
+.wstack.open .wcard.sel .wtag{opacity:0}
+.wdet{position:absolute;left:0;right:0;opacity:0;pointer-events:none;transition:opacity .3s .12s;padding:4px 4px 0}
+.wdet.on{opacity:1;pointer-events:auto}
+.wd-name{font-size:15px;color:var(--mute);font-weight:600}
+.wd-n{font:800 clamp(36px,10.5vw,46px)/1.05 var(--font);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wd-n small{font-size:.4em;font-weight:700;letter-spacing:0;margin-left:5px;color:var(--mute)}.wd-n.setup{font-size:30px}
+.wd-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:2px}.wd-meta{font-size:14px;color:var(--mute)}
+.wd-foot .mc-eye{background:none;color:var(--mute);min-height:32px;padding:0;font:500 14px var(--font);display:inline-flex;align-items:center;gap:6px}.wd-foot .mc-eye svg{width:18px;height:18px}
+.wd-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.wd-acts button{min-height:46px;padding:0 18px;font:600 15px var(--font);display:inline-flex;align-items:center;gap:8px}
+.wd-acts button+button{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.wd-acts svg{width:18px;height:18px;stroke-width:2.2}
+html.hideamt .wtag{filter:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -859,6 +891,13 @@ html[data-theme=dark] .vb b{background:#3a3a40}html[data-theme=dark] .vb b.now{b
   <button role="tab" data-v="cards"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Cards</button>
   <button role="tab" data-v="plans"><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg>Instalments</button>
   <button role="tab" data-v="payoff"><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg>Pay-off</button>
+</nav>
+<nav class="tabbar hub-only" role="tablist" id="htabs"><span class="lens" aria-hidden="true"></span>
+  <button role="tab" data-v="hub"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
+  <button role="tab" data-v="overview"><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg>Banks</button>
+  <button class="fab" id="hubAdd" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
+  <button role="tab" data-v="tabby"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Tabby</button>
+  <button role="tab" data-v="settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg>Settings</button>
 </nav>
 <nav class="tabbar dom-only" role="tablist" id="dtabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="d-home"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
@@ -1037,7 +1076,7 @@ html[data-theme=dark] .vb b{background:#3a3a40}html[data-theme=dark] .vb b.now{b
         <button data-go="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </span>
     </div>
-    <div class="hsrow"><form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form><button class="hadd" id="hubAdd" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button></div>
+    <div class="hsrow"><form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form></div>
     <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
     <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
     <div class="hcard"><h2 class="hc-h">Your accounts</h2><div id="hubAccts"></div></div>
@@ -2583,10 +2622,10 @@ function show(v) {
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   const sec = secOf(v); document.body.dataset.sec = sec; document.body.dataset.view = v; curView = v;
   document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.region === 'india') === (sec === 'dom'))));
-  document.querySelectorAll('#tabs button, #dtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  document.querySelectorAll('#tabs button, #dtabs button, #htabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
-  $('back').classList.toggle('hide', v === 'hub');
+  $('back').classList.toggle('hide', ['hub', 'tabby', 'settings'].includes(v));
   $('backT').textContent = v === 'profile' || v === 'settings' || v === 'tabby' ? 'Home' : sub ? 'Back' : 'Banks';
   requestAnimationFrame(placeLens);
   if (v === 'profile' && window.__auth) window.__auth.paint();
@@ -2602,11 +2641,36 @@ function placeLens() {
   }
 }
 addEventListener('resize', placeLens);
+/* Liquid Glass tab bar: press and slide the lens across the tabs; let go on a tab to open it. */
+for (const nav of document.querySelectorAll('.tabbar')) {
+  const lens = nav.querySelector('.lens'); let start = null, drag = false, over = null;
+  const tabs = () => [...nav.querySelectorAll('button[role=tab]')];
+  const at = x => tabs().reduce((best, b) => { const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2)); return !best || d < best.d ? { b, d } : best; }, null)?.b;
+  nav.addEventListener('pointerdown', e => { if (e.target.closest('.fab') || !lens) return; start = e.clientX; drag = false; nav.classList.add('pressing'); });
+  nav.addEventListener('pointermove', e => {
+    if (start == null) return;
+    if (!drag && Math.abs(e.clientX - start) > 6) { drag = true; try { nav.setPointerCapture(e.pointerId); } catch (er) {} nav.classList.add('dragging'); }
+    if (!drag) return;
+    const nr = nav.getBoundingClientRect(), w = lens.offsetWidth || 60;
+    const x = Math.max(5, Math.min(nr.width - w - 5, e.clientX - nr.left - w / 2));
+    lens.style.opacity = 1; lens.style.transform = `translateX(${x}px)`;
+    const b = at(e.clientX); if (b !== over) { over && over.classList.remove('over'); over = b; b && b.classList.add('over'); if (b && navigator.vibrate) navigator.vibrate(5); }
+  });
+  const end = e => {
+    if (start == null) return; start = null; nav.classList.remove('pressing', 'dragging');
+    if (drag) { drag = false; const b = over || at(e.clientX); over && over.classList.remove('over'); over = null;
+      if (b) b.click();
+    }
+    requestAnimationFrame(placeLens);
+  };
+  nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
+}
 $('back').addEventListener('click', () => { const to = SUBS.includes(curView) ? (secOf(curView) === 'dom' ? lastDTab : lastTab) : 'hub'; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 24), { passive: true });
 $('toast').addEventListener('click', () => $('toast').classList.remove('on'));
 $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.ed) d.open ? openEdit.add(d.dataset.ed) : openEdit.delete(d.dataset.ed); }, true);
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
+$('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v === 'overview' && lastDTab && document.body.dataset.lastsec === 'dom' ? lastDTab : b.dataset.v; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
 $('dtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
 window.addEventListener('hashchange', () => { if (location.hash === '#add') { try { history.replaceState(null, '', '#hub'); } catch (er) {} show('hub'); openQuick(); return; } show(location.hash.slice(1)); });

@@ -431,29 +431,58 @@ function renderHub() {
   // Converter
   paintFx();
 }
-/* ----- wallet ----- */
-let walletCards = [], wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
+/* ----- wallet: Apple Wallet-style stack of the real card pictures ----- */
+let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
+const WART = { ae: 'cards/enbd-debit.webp', cc: 'cards/enbd-credit.webp', tc: 'cards/tabby-card.webp', tk: 'cards/tabby-cash.webp' };
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
-  const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  const amt = (v, cur) => hid ? '••••••' : `${v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
+  const amt = c => c.setup ? 'Set up' : hid ? '••••' : `${c.v < 0 ? '−' : ''}${fmt(Math.abs(c.v))} ${c.cur}`;
   if (!walletCards.some(c => c.id === wSel)) wSel = 'ae';
-  const order = [walletCards.find(c => c.id === wSel), ...walletCards.filter(c => c.id !== wSel)];
-  $('wStack').innerHTML = order.map(c => {
-    const sel = c.id === wSel;
-    const head = `<button class="wc-h" data-wsel="${c.id}" aria-expanded="${sel}" aria-label="${esc(c.name)}${sel ? '' : ', show card'}"><span class="wc-name">${esc(c.name)}</span><span class="wc-amt">${c.setup ? 'Set up' : `${amt(c.v)} ${c.cur}`}</span></button>`;
-    if (!sel) return `<div class="wc ${c.id}" role="listitem" style="view-transition-name:wc-${c.id}">${head}</div>`;
-    const big = c.setup ? `<div class="wc-n setup">Set up</div><div class="wc-meta">${esc(c.setup)}</div>`
-      : `<div class="wc-n">${amt(c.v)}<small>${c.cur}</small></div><div class="wc-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wc-meta">${esc(c.meta)}</span>` : ''}</div>`;
-    const acts = c.acts.map(([go, ic, t]) => go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
-    return `<div class="wc ${c.id} sel" role="listitem" style="view-transition-name:wc-${c.id}">${head}<div class="wc-b">${big}<div class="wc-acts">${acts}</div></div></div>`;
-  }).join('');
+  const inA = acctById(dSel) || C.dom.accounts[0];
+  $('wStack').innerHTML = walletCards.map(c => {
+    const art = c.id === 'in' ? (inA && INCARD[inA.bank]) : WART[c.id];
+    const face = art ? `<img src="${art}" alt="" draggable="false">` : `<span class="gcard" style="--bc:${(inA && INCOL[inA.bank]) || '#1f6f50'}"><b>${esc(inA ? inA.bank : 'Indian bank')}</b><span>Savings account</span><em>${inA && inA.last4 ? '•••• ' + esc(inA.last4) : ''}</em></span>`;
+    return `<button class="wcard" data-wid="${c.id}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${face}<span class="wtag">${esc(amt(c))}</span></button>`;
+  }).join('') + '<div class="wdet" id="wDet" aria-live="polite"></div>';
+  layoutWallet(false);
 }
+function wDetails(c) {
+  const hid = document.documentElement.classList.contains('hideamt');
+  const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const big = c.setup ? `<div class="wd-n setup">Set up</div><div class="wd-meta">${esc(c.setup)}</div>`
+    : `<div class="wd-n">${hid ? '••••••' : `${c.v < 0 ? '−' : ''}${fmt(Math.abs(c.v))}`}<small>${c.cur}</small></div><div class="wd-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
+  const acts = c.acts.map(([go, ic, t]) => go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
+  return `<div class="wd-name">${esc(c.name)}</div>${big}<div class="wd-acts">${acts}</div>`;
+}
+function layoutWallet(animate = true) {
+  const box = $('wStack'), det = $('wDet'); if (!box || !det) return;
+  const W = box.clientWidth || 360, H = W / 1.594, peek = Math.round(Math.min(66, H * 0.3));
+  const cards = [...box.querySelectorAll('.wcard')];
+  box.classList.toggle('noanim', !animate); box.classList.toggle('open', wOpen);
+  if (!wOpen) {
+    det.classList.remove('on');
+    cards.forEach((el, i) => { el.style.transform = `translateY(${i * peek}px)`; el.style.zIndex = i + 1; el.classList.remove('sel', 'pile'); el.setAttribute('aria-expanded', 'false'); });
+    box.style.height = ((cards.length - 1) * peek + H) + 'px';
+  } else {
+    const c = walletCards.find(x => x.id === wSel);
+    det.innerHTML = wDetails(c); det.style.top = (H + 14) + 'px'; det.classList.add('on');
+    const pileTop = H + 14 + det.offsetHeight + 16; let j = 0;
+    cards.forEach(el => {
+      if (el.dataset.wid === wSel) { el.style.transform = 'translateY(0)'; el.style.zIndex = 60; el.classList.add('sel'); el.classList.remove('pile'); el.setAttribute('aria-expanded', 'true'); }
+      else { el.style.transform = `translateY(${pileTop + j * 12}px) scale(.94)`; el.style.zIndex = 10 + j; el.classList.add('pile'); el.classList.remove('sel'); el.setAttribute('aria-expanded', 'false'); j++; }
+    });
+    box.style.height = (pileTop + Math.max(0, j - 1) * 12 + 58) + 'px';
+  }
+  if (!animate) requestAnimationFrame(() => box.classList.remove('noanim'));
+}
+addEventListener('resize', () => layoutWallet(false));
 document.addEventListener('click', e => {
-  const h = e.target.closest('[data-wsel]'); if (!h) return;
-  const id = h.dataset.wsel; if (id === wSel) return;
-  const go = () => { wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} renderWallet(); };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
+  const card = e.target.closest('.wcard'); if (!card) return;
+  const id = card.dataset.wid;
+  if (!wOpen) { wOpen = true; wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} }
+  else wOpen = false; // tapping the open card or the pile puts the cards back in the stack
+  layoutWallet(true);
+  if (wOpen) setTimeout(() => { const r = $('wStack').getBoundingClientRect(); if (r.top < 0) scrollBy({ top: r.top - 12, behavior: 'smooth' }); }, 50);
 });
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-cclimit]')) return;
