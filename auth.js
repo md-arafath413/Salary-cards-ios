@@ -6,7 +6,7 @@ const FB = 'https://www.gstatic.com/firebasejs/11.0.2/';
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let fa = null, auth = null, user = null, signUp = false;
+let fa = null, auth = null, user = null, signUp = false, sync = null;
 
 /* ---------- profile (kept on this iPhone, per account) ---------- */
 const pKey = () => 'sc.profile.' + (user ? user.uid : 'local');
@@ -142,15 +142,32 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
   try { localStorage.setItem('sc.authOn', '1'); } catch (e) {}
   window.__auth.enabled = true;
   try {
-    const [app, A] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js')]);
+    const [app, A, F] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
     fa = A;
-    auth = A.getAuth(app.initializeApp(firebaseConfig));
+    const fbApp = app.initializeApp(firebaseConfig);
+    auth = A.getAuth(fbApp);
+    let fdb; try { fdb = F.initializeFirestore(fbApp, { localCache: F.persistentLocalCache() }); } catch (e) { fdb = F.getFirestore(fbApp); }
+    // Each account's data lives at users/{uid}/data/{part}; Firestore rules only let that account read or write it.
+    const adapter = uid => { const col = F.collection(fdb, 'users', uid, 'data'); return { collection: () => ({
+      get: async () => { const q = await F.getDocs(col); return { docs: q.docs.map(d => ({ id: d.id, data: () => JSON.parse(d.data().j || '{}') })) }; },
+      doc: id => ({ set: b => F.setDoc(F.doc(col, id), { j: JSON.stringify(b), at: Date.now() }), delete: () => F.deleteDoc(F.doc(col, id)) }) }) }; };
+    let unlisten = null;
+    sync = async u => {
+      if (unlisten) { unlisten(); unlisten = null; }
+      if (!u) { window.__core?.detachCloud?.(); return; }
+      for (let i = 0; i < 50 && !window.__core?.attachCloud; i++) await new Promise(r => setTimeout(r, 100));
+      const col = F.collection(fdb, 'users', u.uid, 'data');
+      try {
+        await window.__core.attachCloud(adapter(u.uid), u.uid, cb => { unlisten = F.onSnapshot(col, q => { if (q.metadata.hasPendingWrites || q.metadata.fromCache) return; cb(q.docs.map(d => ({ id: d.id, b: JSON.parse(d.data().j || '{}') }))); }); });
+      } catch (er) { console.error('sync', er); window.__core?.setSave?.('Sync failed – saved on this device'); }
+    };
     A.getRedirectResult(auth).catch(er => { lockScreen(true); say(msgFor(er)); });
     A.onAuthStateChanged(auth, u => {
       user = u;
       try { u ? localStorage.setItem('sc.user', u.uid) : localStorage.removeItem('sc.user'); } catch (e) {}
       lockScreen(!u); paint();
       if (u && window.__core) window.__core.show(location.hash.slice(1) || 'hub');
+      if (sync) sync(u);
     });
   } catch (er) {
     // Offline and Firebase not cached yet: let a previously signed-in user in, otherwise ask to connect.

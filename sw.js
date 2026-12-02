@@ -1,5 +1,5 @@
 // Offline cache for Salary & Cards. Bump VERSION when files change.
-const VERSION = 'salary-cards-v10';
+const VERSION = 'salary-cards-v11';
 const FILES = ['./', './index.html', './india.js', './auth.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
