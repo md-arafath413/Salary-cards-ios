@@ -334,6 +334,25 @@ function renderHub() {
     { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: C.dom.accounts.length ? '' : 'Add your Indian bank', acts: [['d-import', 'plus', 'Add statement'], ['d-home', 'send', 'Open']] },
   ];
   renderWallet();
+  // Bank pages: the real card designs
+  const amtT = (v, cur) => `${v < 0 ? '−' : ''}${fmt(Math.abs(v))}<small>${cur}</small>`;
+  const accSrc = (C.tx.find(t => !t.onCard && t.balance != null) || {}).src || '', accLast = (accSrc.match(/(\d{4})$/) || [])[1];
+  const ccC = walletCards.find(c => c.id === 'cc');
+  $('enbdRail').innerHTML = `
+    <button class="rc" data-go="transactions" role="listitem" aria-label="Debit card, current account">
+      <img src="cards/enbd-debit.webp" alt="Emirates NBD Go4it Visa Gold debit card" loading="lazy" width="880" height="552">
+      <span class="rc-t"><span>Debit card${accLast ? ' ••' + accLast : ''}</span><b>${amtT(I.bal, 'AED')}</b><em>Available in your current account</em></span>
+    </button>
+    <button class="rc" data-go="cards" role="listitem" aria-label="Credit card">
+      <img src="cards/enbd-credit.webp" alt="Emirates NBD credit card" loading="lazy" width="880" height="552">
+      <span class="rc-t"><span>Credit card${C.settings.cards[0] && C.settings.cards[0].last4 ? ' ••' + C.settings.cards[0].last4 : ''}</span>${ccC && !ccC.setup ? `<b>${amtT(ccC.v, 'AED')}</b><em>${ccC.lab === 'Owed' ? 'Owed – add your limit to see what’s available' : esc(ccC.meta || 'Available')}</em>` : '<b>Set up</b><em>Add your card statement</em>'}</span>
+    </button>`;
+  $('tabbyHero').innerHTML = `<img src="cards/tabby.webp" alt="Tabby Card and Tabby Cash" loading="lazy" width="722" height="676">
+    <div class="tb-rows">
+      <div class="tb-row"><span>Tabby Card</span>${tbOk ? `<b>${amtT(W.tbAvail ?? W.tbLimit ?? 0, 'AED')}</b><em>Available${W.tbLimit ? ` of ${fmt0(W.tbLimit)} limit` : ''}</em>` : '<b>Set up</b><em>Add your limit</em>'}</div>
+      <div class="tb-row"><span>Tabby Cash</span>${W.tbCash != null ? `<b>${amtT(W.tbCash, 'AED')}</b><em>Balance</em>` : '<b>Set up</b><em>Add your balance</em>'}</div>
+    </div>
+    <button class="ghost small" data-wallet="card">Update Tabby</button>`;
   // Coming up
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
   $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRow(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
