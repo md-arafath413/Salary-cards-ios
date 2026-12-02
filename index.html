@@ -2034,7 +2034,7 @@ function paintShortcut(info) {
   if (!info) { box.innerHTML = '<p class="sub" style="margin:0">Sign in to get your shortcut details.</p>'; return; }
   const url = `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${info.uid}/inbox?key=AIzaSyCtUHqw-DYwHU9jaCdy_UrJdzX5rQA3jXk`;
   const row = (label, val) => `<div class="sc-row"><span>${label}</span><code>${esc(val)}</code><button type="button" class="small ghost" data-copy="${esc(val)}">Copy</button></div>`;
-  const body = `{"fields":{"k":{"stringValue":"${info.key}"},"amt":{"stringValue":"AMOUNT"},"note":{"stringValue":"NOTE"},"where":{"stringValue":"WHERE"},"when":{"stringValue":"DATE"}}}`;
+  const body = `{"fields":{"k":{"stringValue":"${info.key}"},"amt":{"stringValue":"AMOUNT"},"note":{"stringValue":"NOTE"},"where":{"stringValue":"WHERE"}}}`;
   box.innerHTML = row('URL', url) + row('Text', body);
 }
 paintShortcut(null);
