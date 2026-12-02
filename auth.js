@@ -36,7 +36,9 @@ function paint() {
   $('pfReset').classList.toggle('hide', !user || google);
   $('pfOut').classList.toggle('hide', !user);
   $('pfOff').classList.toggle('hide', !!auth);
-  window.__auth.firstName = (p.name || '').split(' ')[0];
+  const parts = (p.name || '').split(/\s+/).filter(Boolean);
+  const fn = (parts.find(w => !/^(md|mohd|mohamed|mohammed|muhammad|mr|ms|dr)\.?$/i.test(w)) || parts[0] || '');
+  if (fn !== window.__auth.firstName) { window.__auth.firstName = fn; window.__core?.renderHub?.(); }
   const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
   set('stName', p.name || 'Your profile');
   set('stMail', p.email || 'Name, picture, sign-in');

@@ -358,6 +358,34 @@ html.hideamt .money,html.hideamt .kpi .n,html.hideamt .tv,html.hideamt .ma,html.
 .auth-logo{box-shadow:0 14px 34px -10px rgba(238,43,69,.6)}
 .gbtn .g{background:#fff;color:#000}
 .aform input{background:var(--card)}
+
+/* home: greeting + banks */
+.greet{padding:26px 2px 22px}
+.g-date{margin:0 0 6px;font-size:14px;font-weight:500;color:var(--mute);letter-spacing:.01em}
+.g-hi{display:grid;font-size:clamp(32px,9vw,40px);line-height:1.06;letter-spacing:-.04em;font-weight:700}
+.g-name{color:transparent;background:linear-gradient(90deg,#ff6b7d,#ee2b45 60%,#b3142c);-webkit-background-clip:text;background-clip:text}
+.g-note{margin:14px 0 0;font-size:16px;line-height:1.45;color:rgba(255,255,255,.72);max-width:32em}
+.g-note b{color:#fff;font-weight:600}
+.sec-row{display:flex;justify-content:space-between;align-items:baseline;margin:22px 2px 10px}.sec-row h2{margin:0;font-size:20px}
+.region{position:relative;background:var(--card);border-radius:26px;padding:16px 16px 6px;margin-bottom:12px;cursor:pointer;box-shadow:inset 0 0 0 .5px var(--line);transition:transform .2s var(--ease)}
+.region:active{transform:scale(.985)}
+.rg-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rg-cc{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:700 12px var(--font);letter-spacing:.04em;background:linear-gradient(150deg,#7a1526,#3a0a13);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.rg-t{display:grid;line-height:1.2}.rg-t b{font-weight:600;font-size:16px}.rg-t span{font-size:13px;color:var(--mute)}
+.rg-h .i{margin-left:auto;width:18px;height:18px;color:var(--mute)}
+.brow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:.5px solid var(--line)}
+.brow:first-of-type{border-top:0}
+.bi{width:40px;height:40px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font:600 14px var(--font);color:#fff}
+.bi.cc{color:#ff8a9a}
+.bn{display:grid;min-width:0}.bn b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bn span{font-size:13px;color:var(--mute)}
+.bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.bv small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.bempty{padding:10px 0 14px;color:var(--mute);font-size:15px}.bempty b{color:var(--red2);font-weight:500}
+html.hideamt .bv{filter:blur(8px)}
+/* region net worth */
+.rnet{margin-bottom:16px}
+.rnet .l{font-size:14px}
+.rnet .big-bal{margin:2px 0 4px}
+.rnet .sub{margin:0 0 14px!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -410,6 +438,7 @@ html.hideamt .money,html.hideamt .kpi .n,html.hideamt .tv,html.hideamt .ma,html.
 
   <!-- OVERVIEW -->
   <section id="v-overview" role="tabpanel">
+    <div class="dhero rnet hide" id="uaeNet"></div>
     <div id="enbdTop" class="enbd hide"></div>
     <div class="month"><select id="ovMonth" aria-label="Month"></select></div>
     <div id="ovEmpty" class="card hide"><h2>Start with a statement</h2><p>Add your Emirates NBD account statement PDF and the app will sort every transaction for you.</p><button data-go="import">Add statements</button></div>
@@ -556,57 +585,34 @@ html.hideamt .money,html.hideamt .kpi .n,html.hideamt .tv,html.hideamt .ma,html.
   <section id="v-hub" role="tabpanel" hidden>
     <div class="topbar">
       <button class="avatar glass" data-go="profile" data-avatar aria-label="Your profile"></button>
-      <span class="tb-title">Salary &amp; Cards</span>
+      <span></span>
       <span class="pillbtns glass">
-        <button data-go="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
+        <button id="hideAmt" aria-label="Show or hide amounts"><svg class="i" viewBox="0 0 24 24"><use href="#i-eye"/></svg></button>
         <button data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="dotb hide" id="hubBadge"></span></button>
+        <button data-go="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </span>
     </div>
-    <div class="port">
-      <button class="port-l" id="hideAmt" aria-label="Show or hide amounts"><span id="hubHi">Net worth</span><svg class="i" viewBox="0 0 24 24"><use href="#i-eye"/></svg></button>
-      <div class="port-v"><span class="port-n money" id="hubTotal">0<span class="dec">.00</span></span><button class="curbtn" id="hubCur" aria-label="Switch currency">AED<svg class="i" viewBox="0 0 24 24"><use href="#i-down"/></svg></button></div>
-      <div class="port-r"><span class="money" id="hubTotalR">₹0</span> · <span id="hubDate"></span></div>
-    </div>
-    <div class="stack-card">
-      <button class="ctab" data-go="overview"><span>My banks<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></span><span class="sub2">India · UAE</span></button>
-      <div class="qa glass">
-        <button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></span>Add</button>
-        <button data-go="d-home"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg></span>India</button>
-        <button data-go="overview"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg></span>UAE</button>
-        <button data-go="settings"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-grid"/></svg></span>More</button>
-      </div>
-    </div>
-    <button class="promo" id="hubPromo" data-go="reminders"></button>
-    <div class="tiles">
-      <div class="tile dom" role="button" tabindex="0" data-go="d-home" aria-label="Open domestic banks">
-        <div class="tile-top"><span class="chip">India · ₹</span><svg class="i" width="20" height="20" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
-        <div class="tile-name">Domestic banks</div>
-        <div class="tile-bal money" id="hubDomBal">₹0</div>
-        <div class="tile-facts" id="hubDomFacts"></div>
-      </div>
-      <div class="tile intl" role="button" tabindex="0" data-go="overview" aria-label="Open international banks">
-        <div class="tile-top"><span class="chip">UAE · AED</span><svg class="i" width="20" height="20" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
-        <div class="tile-name">International banks</div>
-        <div class="tile-bal money" id="hubIntBal">AED –</div>
-        <div class="tile-facts" id="hubIntFacts"></div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="sh-h"><h2>Coming up</h2><button class="seeall" data-go="reminders">See all</button></div>
-      <div class="list" id="hubDue"></div>
-    </div>
-    <div class="card" style="margin-top:12px">
-      <div class="sh-h"><h2>Everything together</h2></div>
-      <div class="kpis" id="hubNet"></div>
-      <div class="setrow" style="margin-top:16px"><label for="fxRate">1 AED in rupees</label><input id="fxRate" type="number" step="0.01" min="0" inputmode="decimal"></div>
-      <p class="sub" id="fxNote" style="font-size:12px;margin-top:6px"></p>
-    </div>
+    <header class="greet">
+      <p class="g-date" id="hubDate"></p>
+      <h1 class="g-hi"><span id="hubHi">Good afternoon</span><span class="g-name" id="hubName"></span></h1>
+      <p class="g-note" id="hubNote"></p>
+    </header>
+    <div class="sec-row"><h2>My banks</h2><button class="seeall" data-go="settings">Statements</button></div>
+    <div class="region" id="regIn" role="button" tabindex="0" data-go="d-home"></div>
+    <div class="region" id="regAe" role="button" tabindex="0" data-go="overview"></div>
+    <div class="sec-row"><h2>Coming up</h2><button class="seeall" data-go="reminders">See all</button></div>
+    <div class="card list" id="hubDue"></div>
   </section>
 
   <!-- SETTINGS -->
   <section id="v-settings" role="tabpanel" hidden>
     <div class="card menu">
       <button type="button" data-go="profile" class="acct-row"><span class="avatar" data-avatar></span><span class="me-t"><b id="stName">Your profile</b><span id="stMail">Name, picture, sign-in</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <h3 class="gh">Currency</h3>
+    <div class="card">
+      <div class="setrow"><label for="fxRate">1 AED in rupees</label><input id="fxRate" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <p class="sub" id="fxNote" style="font-size:12px;margin:6px 0 0"></p>
     </div>
     <h3 class="gh">Backup</h3>
     <div class="card">
