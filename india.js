@@ -324,7 +324,7 @@ function renderHub() {
   // Emirates NBD credit card(s)
   const cs = C.settings.cards.map(c => { const L = c.live && c.live.outstanding != null ? c.live : null, inf = c.info || {}; const out = L ? L.outstanding : (inf.current ?? c.balance ?? 0); const lim = inf.limit || c.limit || null; const av = L && L.available != null ? L.available : inf.available != null ? inf.available : lim ? lim - out : null; return { out: +out || 0, lim, av }; });
   const ccOut = cs.reduce((a, x) => a + x.out, 0), ccLim = cs.reduce((a, x) => a + (x.lim || 0), 0), ccAv = cs.every(x => x.av != null) ? cs.reduce((a, x) => a + x.av, 0) : null;
-  $('mcCc').innerHTML = !cs.length ? setup('NBD Credit Card', 'Add your card statement') : ccAv != null ? card('NBD Credit Card', ccAv, 'AED', `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` · limit ${hid ? '••••' : fmt0(ccLim)}` : ''}`) : card('NBD Credit Card', ccOut, 'AED', 'Owed on the card');
+  $('mcCc').innerHTML = !cs.length ? setup('NBD Credit Card', 'Add your card statement') : ccAv != null ? card('NBD Credit Card', ccAv, 'AED', `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`) : card('NBD Credit Card', ccOut, 'AED', 'Owed on the card');
   if (cs.length && ccAv == null) $('mcCc').querySelector('.mc-eye').firstChild.textContent = 'Owed ';
   // Tabby (typed in by you)
   const W = C.dom.wallet || {};
