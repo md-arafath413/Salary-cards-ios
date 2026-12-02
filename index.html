@@ -1181,9 +1181,9 @@ html.hideamt .netline b{filter:blur(8px)}
         <div class="card setrow" style="margin-bottom:12px"><label for="dImpAcct">Statement for</label><select id="dImpAcct" style="width:auto;max-width:60%"></select></div>
         <div class="drop" id="dDrop" tabindex="0" role="button" aria-label="Choose statement files">
           <b>Drop statements here</b>
-          <span class="sub">PDF e-statements or CSV downloads from any Indian bank (SBI, Indian Bank, HDFC, ICICI, Axis, Canara…). Files stay in your browser; only the transactions are saved.</span>
+          <span class="sub">PDF e-statements, Excel (.xlsx) or CSV downloads from any Indian bank (SBI, Indian Bank, HDFC, ICICI, Axis, Canara…). Files stay in your browser; only the transactions are saved.</span>
         </div>
-        <input type="file" id="dPick" accept=".pdf,.csv,.txt,.tsv,.xls,application/pdf,text/csv" multiple hidden>
+        <input type="file" id="dPick" accept=".pdf,.csv,.txt,.tsv,.xls,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
         <div id="dPwBox" class="card hide" style="margin-top:12px"><label for="dPw" id="dPwLabel">This PDF has a password</label><div class="row"><input id="dPw" type="password" style="flex:1"><button id="dPwGo">Open</button></div></div>
         <div id="dImpLog" style="margin-top:14px"></div>
       </div>
