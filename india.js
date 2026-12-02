@@ -314,24 +314,26 @@ function renderHub() {
   $('hubName').textContent = first || 'Your profile';
   const D = domTotals(), I = intlTotals(), fx = fxRate(), fa = autoFx();
   const n2 = v => { const [i, d] = fmt(Math.abs(v)).split('.'); return `${v < 0 ? '−' : ''}${i}.${d}`; };
-  // Money cards: hidden by default, eye to show
+  // Wallet cards: amounts hidden by default; the eye shows them
   const hid = document.documentElement.classList.contains('hideamt');
-  const big = (v, cur) => hid ? `<span class="mc-dots">••••••</span><small>${cur}</small>` : `${n2(v)}<small>${cur}</small>`;
-  const eye = `<button class="mc-eye" data-eye aria-label="Show or hide amounts">Available ${I_(hid ? 'eyeoff' : 'eye')}</button>`;
-  const card = (lab, v, cur, meta) => `<div class="mc-lab">${lab}</div><div class="mc-n">${big(v, cur)}</div><div class="mc-foot">${eye}${meta ? `<span class="mc-meta">${meta}</span>` : ''}</div>`;
-  const setup = (lab, msg) => `<div class="mc-lab">${lab}</div><div class="mc-n mc-setup">Set up</div><div class="mc-foot"><span class="mc-meta">${msg}</span></div>`;
-  $('mcAe').innerHTML = card('Current Account', I.bal, 'AED');
-  // Emirates NBD credit card(s)
-  const cs = C.settings.cards.map(c => { const L = c.live && c.live.outstanding != null ? c.live : null, inf = c.info || {}; const out = L ? L.outstanding : (inf.current ?? c.balance ?? 0); const lim = inf.limit || c.limit || null; const av = L && L.available != null ? L.available : inf.available != null ? inf.available : lim ? lim - out : null; return { out: +out || 0, lim, av }; });
-  const ccOut = cs.reduce((a, x) => a + x.out, 0), ccLim = cs.reduce((a, x) => a + (x.lim || 0), 0), ccAv = cs.every(x => x.av != null) ? cs.reduce((a, x) => a + x.av, 0) : null;
-  $('mcCc').innerHTML = !cs.length ? setup('NBD Credit Card', 'Add your card statement') : ccAv != null ? card('NBD Credit Card', ccAv, 'AED', `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`) : card('NBD Credit Card', ccOut, 'AED', 'Owed on the card');
-  if (cs.length && ccAv == null) $('mcCc').querySelector('.mc-eye').firstChild.textContent = 'Owed ';
-  // Tabby (typed in by you)
   const W = C.dom.wallet || {};
-  $('mcTc').innerHTML = W.tbLimit != null || W.tbAvail != null ? card('Tabby Card', W.tbAvail ?? W.tbLimit ?? 0, 'AED', W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '') : setup('Tabby Card', 'Tap to add your limit');
-  $('mcTk').innerHTML = W.tbCash != null ? card('Tabby Cash', W.tbCash, 'AED') : setup('Tabby Cash', 'Tap to add your balance');
-  $('mcIn').innerHTML = `${card('Savings Account', D.bal, 'INR')}
-    <div class="mc-btns"><button data-go="d-import">${I_('plus')}Add statement</button><button data-go="d-home">${I_('send')}Open</button></div>`;
+  const cs = C.settings.cards.map(c => { const L = c.live && c.live.outstanding != null ? c.live : null, inf = c.info || {}; const out = L ? L.outstanding : (inf.current ?? c.balance ?? 0); const lim = inf.limit || c.limit || null; const av = L && L.available != null ? L.available : inf.available != null ? inf.available : lim ? lim - out : null; return { out: +out || 0, lim, av }; });
+  const ccOut = cs.reduce((a, x) => a + x.out, 0);
+  let ccLim = cs.reduce((a, x) => a + (x.lim || 0), 0), ccAv = cs.length && cs.every(x => x.av != null) ? cs.reduce((a, x) => a + x.av, 0) : null;
+  if (ccAv == null && W.ccLimit) { ccLim = W.ccLimit; ccAv = W.ccLimit - ccOut; }
+  const tbOk = W.tbLimit != null || W.tbAvail != null;
+  walletCards = [
+    { id: 'ae', name: 'Current Account', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['overview', 'card', 'Open account']] },
+    !cs.length ? { id: 'cc', name: 'NBD Credit Card', setup: 'Add your card statement', acts: [['import', 'plus', 'Add statement']] }
+      : ccAv != null ? { id: 'cc', name: 'NBD Credit Card', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['cards', 'card', 'Open card'], ['@cc', 'gear', 'Edit limit']] }
+      : { id: 'cc', name: 'NBD Credit Card', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['cards', 'card', 'Open card']] },
+    tbOk ? { id: 'tc', name: 'Tabby Card', v: W.tbAvail ?? W.tbLimit ?? 0, cur: 'AED', lab: 'Available', meta: W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '', acts: [['@card', 'gear', 'Update']] }
+      : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up']] },
+    W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', acts: [['@cash', 'gear', 'Update']] }
+      : { id: 'tk', name: 'Tabby Cash', setup: 'Add your balance from the Tabby app', acts: [['@cash', 'plus', 'Set up']] },
+    { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: C.dom.accounts.length ? '' : 'Add your Indian bank', acts: [['d-import', 'plus', 'Add statement'], ['d-home', 'send', 'Open']] },
+  ];
+  renderWallet();
   // Coming up
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
   $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRow(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
@@ -363,7 +365,39 @@ function renderHub() {
   $('fxRate').placeholder = fx.toFixed(2);
   $('fxNote').textContent = C.dom.fx ? 'Using your own rate. Clear it to use the rate from your last transfer home.' : fa ? `Rate from your transfer home on ${nice(fa.date)} (fees included). Type your own to override.` : 'No transfer home found yet, so 24.00 is used. Type today\'s rate to override.';
 }
-for (const id of ['mcIn', 'mcAe', 'mcCc', 'mcTc', 'mcTk']) $(id).addEventListener('keydown', e => { if (e.target === $(id) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $(id).click(); } });
+/* ----- wallet ----- */
+let walletCards = [], wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
+function renderWallet() {
+  const hid = document.documentElement.classList.contains('hideamt');
+  const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const amt = (v, cur) => hid ? '••••••' : `${v < 0 ? '−' : ''}${fmt(Math.abs(v))}`;
+  if (!walletCards.some(c => c.id === wSel)) wSel = 'ae';
+  const order = [walletCards.find(c => c.id === wSel), ...walletCards.filter(c => c.id !== wSel)];
+  $('wStack').innerHTML = order.map(c => {
+    const sel = c.id === wSel;
+    const head = `<button class="wc-h" data-wsel="${c.id}" aria-expanded="${sel}" aria-label="${esc(c.name)}${sel ? '' : ', show card'}"><span class="wc-name">${esc(c.name)}</span><span class="wc-amt">${c.setup ? 'Set up' : `${amt(c.v)} ${c.cur}`}</span></button>`;
+    if (!sel) return `<div class="wc ${c.id}" role="listitem" style="view-transition-name:wc-${c.id}">${head}</div>`;
+    const big = c.setup ? `<div class="wc-n setup">Set up</div><div class="wc-meta">${esc(c.setup)}</div>`
+      : `<div class="wc-n">${amt(c.v)}<small>${c.cur}</small></div><div class="wc-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wc-meta">${esc(c.meta)}</span>` : ''}</div>`;
+    const acts = c.acts.map(([go, ic, t]) => go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
+    return `<div class="wc ${c.id} sel" role="listitem" style="view-transition-name:wc-${c.id}">${head}<div class="wc-b">${big}<div class="wc-acts">${acts}</div></div></div>`;
+  }).join('');
+}
+document.addEventListener('click', e => {
+  const h = e.target.closest('[data-wsel]'); if (!h) return;
+  const id = h.dataset.wsel; if (id === wSel) return;
+  const go = () => { wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} renderWallet(); };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-cclimit]')) return;
+  $('ccLim').value = (C.dom.wallet || {}).ccLimit ?? ''; $('ccDlg').showModal(); setTimeout(() => $('ccLim').focus(), 50);
+});
+$('ccDlg').addEventListener('close', () => {
+  if ($('ccDlg').returnValue !== 'save') return;
+  const v = $('ccLim').value.trim();
+  C.dom.wallet = { ...(C.dom.wallet || {}), ccLimit: v === '' ? null : Math.max(0, parseFloat(v)) }; dpersist([], true); renderHub();
+});
 $('fxRate').addEventListener('change', e => { C.dom.fx = e.target.value === '' ? null : parseFloat(e.target.value); dpersist([], true); renderHub(); });
 
 /* ----- domestic home ----- */
@@ -742,7 +776,7 @@ document.addEventListener('click', e => {
 $('walletDlg').addEventListener('close', () => {
   if ($('walletDlg').returnValue !== 'save') return;
   const num = id => { const v = $(id).value.trim(); return v === '' ? null : Math.max(0, parseFloat(v)); };
-  const W = { tbLimit: num('tbLimit'), tbAvail: num('tbAvail'), tbCash: num('tbCash') };
+  const W = { ...(C.dom.wallet || {}), tbLimit: num('tbLimit'), tbAvail: num('tbAvail'), tbCash: num('tbCash') };
   if (W.tbLimit != null && W.tbAvail != null && W.tbAvail > W.tbLimit) W.tbAvail = W.tbLimit;
   C.dom.wallet = W; dpersist([], true); renderHub();
 });
