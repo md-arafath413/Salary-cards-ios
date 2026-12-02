@@ -36,9 +36,10 @@ function paint() {
   $('pfReset').classList.toggle('hide', !user || google);
   $('pfOut').classList.toggle('hide', !user);
   $('pfOff').classList.toggle('hide', !!auth);
-  const first = (p.name || '').split(' ')[0];
-  window.__auth.firstName = first;
-  const hi = $('hubHi'); if (hi) hi.textContent = hi.textContent.split(',')[0] + (first ? ', ' + first : '');
+  window.__auth.firstName = (p.name || '').split(' ')[0];
+  $('meName').textContent = $('stName').textContent = p.name || 'Your profile';
+  $('meMail').textContent = p.email || 'Tap to add your name and picture';
+  $('stMail').textContent = p.email || 'Name, picture, sign-in';
 }
 
 /* ---------- photo: shrink to a 320px square before saving ---------- */
