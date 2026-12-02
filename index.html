@@ -91,6 +91,10 @@ html.hideamt .rc-t b,html.hideamt .tb-row b{filter:blur(9px)}
 .et-link .et-h{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;color:var(--ink)}
 .et-card{width:100%;height:auto;aspect-ratio:1.594;border-radius:14px;display:block;box-shadow:0 14px 28px -16px rgba(22,22,26,.55),0 0 0 .5px rgba(22,22,26,.08)}
 .etile .vbars{margin:6px 0 30px}
+.ckf{margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line);gap:14px 16px}
+.ckf .n{font-size:16px;font-weight:700}
+.ckf-foot{font-size:12px}
+.etile.crd>button.ghost{justify-self:start;margin-top:4px}
 </style>
 <script>try{var q=new URLSearchParams(location.search);if(q.has("add")||location.hash==="#add"){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
 <script>try{if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
@@ -1636,6 +1640,24 @@ function acctLatest() {
   for (const t of tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; else if (L.d === t.date) L.b = t.balance; }
   return Object.values(last).sort((x, y) => y.d.localeCompare(x.d));
 }
+// The few card figures that matter between statements, for the Cards tile
+function cardKeyFacts(c) {
+  const I = c && c.info; if (!I) return '';
+  const lc = liveCalc(c), ps = lc.ps, d = I.due ? Math.round((pd(I.due) - today()) / 864e5) : null;
+  const dueTxt = I.due ? (d < 0 ? (lc.minLeft > 0 ? `Was due ${nice(I.due)}` : `${nice(I.due)}, minimum paid`) : d === 0 ? 'Due today' : `${nice(I.due)}, in ${d} day${d === 1 ? '' : 's'}`) : '–';
+  const f = (l, v, cls = '') => `<div><div class="l">${l}</div><div class="n ${cls}">${v}</div></div>`;
+  const rows = [
+    f('Payment due', dueTxt, d != null && d < 0 && lc.minLeft > 0 ? 'neg' : ''),
+    f('Minimum still to pay', lc.minLeft > 0 ? 'AED ' + fmt(lc.minLeft) : 'Covered', lc.minLeft > 0 ? '' : 'pos'),
+    f('Pay to avoid interest', 'AED ' + fmt(lc.toAvoid)),
+    f('Paid since statement', 'AED ' + fmt(ps), 'pos'),
+    lc.newSpend != null ? f('New spending since statement', 'AED ' + fmt(lc.newSpend)) : f('Statement balance', 'AED ' + fmt(I.totalDue || 0)),
+    f('Interest last statement', 'AED ' + fmt(I.charges || 0), (I.charges || 0) > 0 ? 'neg' : ''),
+  ];
+  return `<div class="facts ckf">${rows.join('')}</div>
+    <div class="et-row ckf-foot"><span>Statement ${nice(I.stmtDate)}${c.live && c.live.asOf ? `; app figures from ${nice(c.live.asOf)}` : ''}</span></div>
+    <button class="ghost small" data-go="cards">See full card details</button>`;
+}
 function renderEnbdTop() {
   const box = $('enbdTop'), accts = acctLatest();
   if (!accts.length && !settings.cards.length) { box.classList.add('hide'); return; }
@@ -1669,7 +1691,7 @@ function renderEnbdTop() {
         <img class="et-card" src="cards/enbd-credit.webp" alt="Emirates NBD credit card" width="1760" height="1104">
         ${cs.length ? `<span class="et-row"><span>Credit card${settings.cards[0].last4 ? ' ••' + settings.cards[0].last4 : ''}</span><span>${cLim ? 'Available' : 'Owed'}</span></span>
         <span class="et-n">${moneyH(cLim ? cAv : cOut)}</span>
-        ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(cOut)}</span><span>Limit AED ${fmt0(cLim)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}` : '<span class="et-row"><span>Add a card statement to see your card</span></span>'}
+        ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(cOut)}</span><span>Limit AED ${fmt0(cLim)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}${cardKeyFacts(settings.cards[0])}` : '<span class="et-row"><span>Add a card statement to see your card</span></span>'}
       </div>
     </div>
     <div class="qa sq" style="margin:4px 0 0">
