@@ -1,4 +1,4 @@
-// India (domestic banks) module for Salary & Cards. Shares state with the main page through window.__core.
+// India (domestic banks) module for Pocket. Shares state with the main page through window.__core.
 const C = window.__core;
 const { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank } = C;
 /* ================= DOMESTIC: Indian banks ================= */
