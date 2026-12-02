@@ -20,20 +20,20 @@ const dCatOpts = sel => DCATS.map(([id, name]) => `<option value="${id}"${id ===
 const DKW = [
   ['cash', /^TRAN DATE.*\/SELF|\/SELF-?$/],
   ['charges', /\bCHARGES|CHRG|CHGS|SMS ALERT|\bAMC\b|MIN(IMUM)? BAL|NON[- ]MAINT|DEBIT CARD (FEE|ANNUAL)|ANNUAL FEE|PENALTY|\bGST\b/],
-  ['emi', /\bEMI\b|LOAN|\bNACH\b|\bACH\b|\bECS\b|BAJAJ FIN|MUTHOOT|MANAPPURAM|HOME ?FIN|HDFC LTD|LIC HFL|TATA CAPITAL/],
+  ['emi', /\bEMI\b|LOAN|TVS CREDIT|HDB FINANC|CHOLAMANDALAM|SHRIRAM FIN|\bNACH\b|\bACH\b|\bECS\b|BAJAJ FIN|MUTHOOT|MANAPPURAM|HOME ?FIN|HDFC LTD|LIC HFL|TATA CAPITAL/],
   ['cc', /CREDIT ?CARD|\bCC (PAY|BILL)|CARD ?BILL|\bCRED\b/],
   ['fd', /\bFD\b|FIXED DEP|TERM DEP|\bRD\b|RECURRING|DEPOSIT (BOOK|A\/C)|SWEEP/],
   ['invest', /\bSIP\b|MUTUAL ?FUND|\bMF\b|ZERODHA|GROWW|UPSTOX|ANGEL ?ONE|\bCAMS\b|KFIN|\bNPS\b|\bPPF\b|SUKANYA|\bSGB\b|GOLD BOND/],
   ['insurance', /\bLIC\b|LIFE INS|INSURANCE|POLICY|PREMIUM|STAR HEALTH|HDFC LIFE|ICICI PRU|SBI LIFE|CARE HEALTH|PMJJBY|PMSBY/],
   ['cash', /\bATM\b|CASH ?WDL|CASH WITHDRAWAL|\bATW\b|\bNFS\b|SELF CHQ|CASH PAID/],
-  ['subs', /NETFLIX|GOOGLE PLAY|PLAYSTORE|APPLE MEDIA|APPLE\.COM|ITUNES|SPOTIFY|HOTSTAR|JIOCINEMA|PRIME VIDEO|YOUTUBE|SONYLIV|ZEE5/],
+  ['subs', /NETFLIX|JIOHOTSTAR|GOOGLE PLAY|PLAYSTORE|APPLE MEDIA|APPLE\.COM|ITUNES|SPOTIFY|HOTSTAR|JIOCINEMA|PRIME VIDEO|YOUTUBE|SONYLIV|ZEE5/],
   ['bills', /BHARAT ?CONNECT|BROADB|TNEB|TANGEDCO|TNPDCL|ELECTRICITY|\bEB BILL|BESCOM|KSEB|WATER|INDANE|BHARAT ?GAS|HP ?GAS|\bLPG\b|BROADBAND|\bBSNL\b|ACT FIBER|BILLDESK|\bBBPS\b|PROPERTY TAX|CORPORATION/],
-  ['mobile', /RECHARGE|\bJIO\b|AIRTEL|VODAFONE|\bVI\b|TATA ?PLAY|SUN DIRECT|\bDTH\b|DISH TV/],
+  ['mobile', /RECHARGE|\bJIO\b|MYJIO|JIO PREPAID|AIRTEL|VODAFONE|\bVI\b|TATA ?PLAY|SUN DIRECT|\bDTH\b|DISH TV/],
   ['fuel', /PETROL|FUEL|DIESEL|INDIAN ?OIL|\bIOCL?\b|\bHPCL\b|\bBPCL\b|BHARAT PETRO|SHELL|NAYARA|SERVICE STATION|FILLING/],
   ['transport', /IRCTC|RAILWAY|\bUBER\b|\bOLA\b|RAPIDO|REDBUS|ABHIBUS|\bTNSTC\b|\bSETC\b|FASTAG|\bTOLL\b|METRO|INDIGO|AIR INDIA|MAKEMYTRIP|GOIBIBO|IXIGO/],
   ['groceries', /BIGBASKET|BLINKIT|ZEPTO|INSTAMART|D ?MART|AVENUE SUPER|RELIANCE (FRESH|SMART|RETAIL)|JIOMART|MORE RETAIL|SUPERMARKET|KIRANA|PROVISION|MILK|AAVIN|VEGETABLE|FRUITS/],
-  ['food', /SWIGGY|ZOMATO|RESTAURANT|BIRYANI|\bCAFE\b|BAKERY|BAKES|SWEETS|DOMINO|\bKFC\b|MCDONALD|ANNAPOORNA|SARAVANA BHAVAN|ADYAR ANANDA|HOTEL/],
-  ['shopping', /AMAZON|FLIPKART|MYNTRA|MEESHO|\bAJIO\b|NYKAA|CROMA|RELIANCE DIGITAL|ZUDIO|TRENT|WESTSIDE|PANTALOONS|POORVIKA|SANGEETHA|CHENNAI SILKS|POTHYS|SARAVANA STORES|TANISHQ|JEWEL|LALITHAA|TEXTILE|SILKS|\bSTORES?\b/],
+  ['food', /SWIGGY|ZOMATO|RESTAURANT|RESTAURA|FAST ?FOOD|PURE VEG|SNACKS|\bTEA\b|ROLL|CHOCOLATE|GOURMET|SUVAI|ANJAPPAR|BIRYANI|\bCAFE\b|BAKERY|BAKES|SWEETS|DOMINO|\bKFC\b|MCDONALD|ANNAPOORNA|SARAVANA BHAVAN|ADYAR ANANDA|HOTEL/],
+  ['shopping', /AMAZON|EMMA SLEEP|MALIGAI|FURN|DELHIVERY|ELECTRICAL|NIGHTIES|ANANTHAM|FLIPKART|MYNTRA|MEESHO|\bAJIO\b|NYKAA|CROMA|RELIANCE DIGITAL|ZUDIO|TRENT|WESTSIDE|PANTALOONS|POORVIKA|SANGEETHA|CHENNAI SILKS|POTHYS|SARAVANA STORES|TANISHQ|JEWEL|LALITHAA|TEXTILE|SILKS|\bSTORES?\b/],
   ['health', /PHARMA|MEDICAL|HOSPITAL|CLINIC|APOLLO|DIAGNOSTIC|\bLABS?\b|MEDPLUS|NETMEDS|\b1MG\b|PHARMEASY|DENTAL/],
   ['education', /SCHOOL|COLLEGE|UNIVERSITY|TUITION|ACADEMY|COACHING|EXAM FEE/],
   ['rent', /\bRENT\b|HOUSE RENT|LEASE/],
@@ -46,14 +46,19 @@ const DIN = [
   ['fd', /\bFD\b|FIXED DEP|TERM DEP|\bRD\b|MATURITY|CLOSURE PROCEEDS|PREMAT/],
 ];
 function dDescribe(desc, amount) {
-  const D = String(desc).toUpperCase().replace(/\s+/g, ' ');
-  let name = '', m;
-  if ((m = D.match(/^[A-Z]{4}0[A-Z0-9]{6}(?:UPI)?\/([A-Z][A-Z0-9 .&']{1,40}?)\s*\//))) name = m[1];
+  // Indian Bank adds "/BRANCH : ATM SERVICE BRANCH" to every row; it isn't part of the payment, so drop it before reading.
+  const D = String(desc).toUpperCase().replace(/\s+/g, ' ').replace(/\s*\/\s*BRANCH\s*:[^/]*\/?\s*$/, '').replace(/^BRANCH\s*:\s*[A-Z .]+\//, '').trim();
+  let name = '', m, to = '';
+  if ((m = D.match(/^([A-Z][A-Z .']{2,40}?)\s*\/\s*TRANSFER TO\b/))) { name = m[1]; to = 'To '; }
+  else if ((m = D.match(/MERCHNT:\s*(?:\d+\s*)?(.+?)\s+IN\s+POS\b/))) name = /THANJAV$/.test(m[1]) ? m[1].replace(/\s*THANJAV$/, '') : m[1].replace(/\s+[A-Z]{4,9}$/, '');
+  else if (/^(SMS_CHGS|ATM_AMC|ATM ENQ)|SERVICE CHARGES/.test(D)) name = /SMS/.test(D) ? 'SMS alert charges' : /AMC/.test(D) ? 'Debit card yearly fee' : /ENQ/.test(D) ? 'ATM balance enquiry fee' : 'Bank charges';
+  else if (/^CREDIT INTEREST/.test(D)) name = 'Interest credited';
+  else if ((m = D.match(/^[A-Z]{4}0[A-Z0-9]{6}(?:UPI)?\/([A-Z][A-Z0-9 .&']{1,40}?)\s*\//))) name = m[1];
   else if ((m = D.match(/UPI\/(?:DR|CR|P2A|P2M|REV)\/\d{6,}\/([^/]{2,40})\//))) name = m[1];
   else if ((m = D.match(/UPI[-\/](?:(?:DR|CR)[-\/])?(?:\d{9,}[-\/])?([A-Z][A-Z0-9 .&']{1,40}?)[-\/@]/))) name = m[1];
   else if ((m = D.match(/(?:NEFT|IMPS|RTGS)[-\/ ](?:(?:DR|CR)[-\/ ])?(?:[A-Z]{0,6}\d[A-Z0-9]{6,}[-\/ ])?([A-Z][A-Z .&']{2,40}?)(?:[-\/]|$)/))) name = m[1];
   const clean = D.replace(/\b[A-Z]{0,6}\d[\dA-Z]{5,}\b/g, ' ').replace(/[\/_|:@-]+/g, ' ').replace(/\b(UPI|NEFT|IMPS|RTGS|TO|BY|TRANSFER|TRF|DR|CR|POS|ECOM|PUR|PAYMENT)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  let label = (name ? titleCase(name) : titleCase(clean || D)).slice(0, 40);
+  let label = (name ? to + titleCase(name.replace(/^(MR|MRS|MS|DR)\.?\s+/, '')) : titleCase(clean || D)).slice(0, 40);
   if (/^TRAN DATE.*\/SELF|\/SELF-?$/.test(D)) label = 'ATM cash withdrawal';
   else if (/\/EBIL\//.test(D) && amount > 0) label = 'From Emirates NBD (UAE)';
   let cat;
@@ -69,6 +74,8 @@ const okDate = (y, mo, d) => (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1990 |
 function dParseDate(s) {
   s = String(s ?? '').trim().replace(/,/g, ' ').replace(/\s+/g, ' ');
   let m;
+  // Excel date serial (days since 30 Dec 1899), as .xlsx files store dates
+  if (/^\d{5}(\.0+)?$/.test(s) && +s > 30000 && +s < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(+s) * 864e5); return okDate(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
   if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\D|$)/))) return okDate(+m[1], +m[2], +m[3]);
   if ((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:\s|$)/))) return okDate(yy(+m[3]), +m[2], +m[1]);
   if ((m = s.match(/^(\d{1,2})[\s\-\/]?([A-Za-z]{3,9})[\s\-\/]*(\d{2,4})(?:\s|$)/))) { const mo = DMON[m[2].slice(0, 3).toUpperCase()]; return mo == null ? '' : okDate(yy(+m[3]), mo + 1, +m[1]); }
@@ -148,7 +155,8 @@ function parseDelim(text, d) {
 }
 function dParseTable(text) {
   let grid;
-  if (/<t[dr][\s>]/i.test(text) && typeof DOMParser !== 'undefined') {
+  if (Array.isArray(text)) grid = text;
+  else if (/<t[dr][\s>]/i.test(text) && typeof DOMParser !== 'undefined') {
     const doc = new DOMParser().parseFromString(text, 'text/html');
     grid = [...doc.querySelectorAll('tr')].map(tr => [...tr.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim()));
   } else {
@@ -184,6 +192,41 @@ function dParseTable(text) {
     rows.push({ date, desc: String(desc || ''), amount, balance: cBal >= 0 ? signed(dNum(r[cBal])) : null });
   }
   return rows.length ? finishRows(rows, null) : null;
+}
+
+/* Excel (.xlsx) reader: unzip with the browser's own inflate, then read the first sheet into rows of text. */
+async function xlsxGrid(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), td = new TextDecoder();
+  let e = buf.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip');
+  const files = {}; let p = dv.getUint32(e + 16, true);
+  for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++) {
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    files[td.decode(buf.subarray(p + 46, p + 46 + nl))] = { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + nl + xl + cl;
+  }
+  const get = async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = buf.subarray(start, start + f.size);
+    if (f.method === 0) return td.decode(data);
+    const out = new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+    return td.decode(await out.arrayBuffer());
+  };
+  const P = new DOMParser(), xml = t => P.parseFromString(t, 'application/xml');
+  const ss = await get('xl/sharedStrings.xml');
+  const strs = ss ? [...xml(ss).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const sheet = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0];
+  const grid = [];
+  for (const row of xml(await get(sheet)).getElementsByTagName('row')) {
+    const r = [];
+    for (const c of row.getElementsByTagName('c')) {
+      const col = (c.getAttribute('r') || '').replace(/\d+/g, '').split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = c.getAttribute('t'), v = (c.getElementsByTagName('v')[0] || {}).textContent ?? '';
+      r[col >= 0 ? col : r.length] = t === 's' ? strs[+v] ?? '' : t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(x => x.textContent).join('') : v;
+    }
+    grid.push(Array.from(r, x => String(x ?? '').trim()));
+  }
+  return grid;
 }
 
 /* ----- deposits & loans maths ----- */
@@ -777,10 +820,12 @@ function dHeader(text) {
   const T = String(text || '').replace(/\s+/g, ' ');
   const acno = (T.match(/(?:Account|A\/c)\s*(?:Number|No\.?)\s*:?\s*(\d{9,18})/i) || [])[1] || '';
   const ifsc = ((T.match(/IFSC(?:\s*Code)?\s*:?\s*([A-Z]{4}0[A-Z0-9]{6})/i) || [])[1] || '').toUpperCase();
-  const branch = (T.match(/Branch(?:\s*Name)?\s*:?\s*([A-Z][A-Za-z .]{2,30}?)\s+(?:IFSC|Account|Customer|Ending|Opening|MICR|Total)/) || [])[1] || '';
+  const branch = (T.match(/Branch(?:\s*Name)?\s*:?\s*([A-Z][A-Za-z .]{2,30}?)\s+(?:IFSC|Account|Customer|Ending|Opening|MICR|Total|Address|Post|Product|Email|Branch)/) || [])[1] || '';
   const ty = (T.match(/Account Type\s*:?\s*([A-Za-z]+)/i) || [])[1] || '';
   const type = /\bNRE\b/.test(T) ? 'NRE' : /\bNRO\b/.test(T) ? 'NRO' : /current/i.test(ty) ? 'Current' : 'Savings';
-  return { last4: acno.slice(-4), ifsc, branch: titleCase(branch), type, bank: IFSC_BANK[ifsc.slice(0, 4)] || '' };
+  const holder = ((T.match(/(?:A\/C|Account)\s*Holder\s*Name\s*:?\s*([A-Z][A-Z .]{2,40}?)\s+(?:Bank|Address|IFSC|Branch|Account|Customer)\b/) || [])[1] || '').replace(/\s+/g, ' ').trim();
+  const branchCode = (T.match(/Branch\s*Code\s*:?\s*(\d{3,6})/i) || [])[1] || '';
+  return { last4: acno.slice(-4), acctNo: acno, holder, branchCode, ifsc, branch: titleCase(branch), type, bank: IFSC_BANK[ifsc.slice(0, 4)] || '' };
 }
 let dPending = null;
 async function dImportFile(file, password) {
@@ -795,7 +840,9 @@ async function dImportFile(file, password) {
       const lines = pages.flat().map(l => l.items.map(i => i.s).join(' ')); headText = lines.slice(0, 60).join(' ');
       parsed = dParseTextRows(lines);
     } else if ((buf[0] === 0x50 && buf[1] === 0x4b) || (buf[0] === 0xd0 && buf[1] === 0xcf)) {
-      box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This is an Excel workbook. Open it in Excel or Google Sheets, save it as CSV, then add the CSV here.`; return;
+      if (buf[0] === 0xd0) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This is an old Excel (.xls) file. Download the statement as .xlsx, PDF or CSV instead.`; return; }
+      const grid = await xlsxGrid(buf); headText = grid.slice(0, 25).map(r => r.join(' ')).join(' ');
+      parsed = dParseTable(grid);
     } else {
       const text = new TextDecoder().decode(buf); headText = text.slice(0, 4000);
       parsed = dParseTable(text); if (!parsed || !parsed.rows.length) parsed = dParseTextRows(text.split(/\r?\n/));
@@ -805,9 +852,9 @@ async function dImportFile(file, password) {
   const H = dHeader(headText);
   if (H.last4) {
     const same = C.dom.accounts.find(a => a.last4 === H.last4);
-    if (same) acct = same;
+    if (same) { acct = same; for (const k of ['acctNo', 'holder', 'branchCode', 'branch', 'ifsc']) if (!acct[k] && H[k]) acct[k] = H[k]; }
     else if (acct && !acct.last4) Object.assign(acct, { last4: H.last4, ifsc: acct.ifsc || H.ifsc, branch: acct.branch || H.branch });
-    else { acct = { id: 'a' + Date.now().toString(36), bank: H.bank || 'Bank', nick: '', type: H.type, last4: H.last4, ifsc: H.ifsc, branch: H.branch, balance: null, asOf: '', minAmb: null }; C.dom.accounts.push(acct); created = true; }
+    else { acct = { id: 'a' + Date.now().toString(36), bank: H.bank || 'Bank', nick: '', type: H.type, last4: H.last4, ifsc: H.ifsc, branch: H.branch, acctNo: H.acctNo, holder: H.holder, branchCode: H.branchCode, status: 'Open', balance: null, asOf: '', minAmb: null }; C.dom.accounts.push(acct); created = true; }
   }
   if (!acct) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't tell which account this is. Add the account on the Home tab, choose it above and add the file again.`; return; }
   const have = new Set(C.dtx.map(t => t.id)), seen = {}, ms = new Set(); let added = 0;
