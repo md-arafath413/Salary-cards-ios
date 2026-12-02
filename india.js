@@ -347,6 +347,7 @@ function renderHub() {
       <img src="cards/enbd-credit.webp" alt="Emirates NBD credit card" loading="lazy" width="880" height="552">
       <span class="rc-t"><span>Credit card${C.settings.cards[0] && C.settings.cards[0].last4 ? ' ••' + C.settings.cards[0].last4 : ''}</span>${ccC && !ccC.setup ? `<b>${amtT(ccC.v, 'AED')}</b><em>${ccC.lab === 'Owed' ? 'Owed – add your limit to see what’s available' : esc(ccC.meta || 'Available')}</em>` : '<b>Set up</b><em>Add your card statement</em>'}</span>
     </button>`;
+  $('cardsRail').innerHTML = $('enbdRail').innerHTML.replace('data-go="cards"', 'data-go="transactions"');
   $('tabbyHero').innerHTML = `<img src="cards/tabby.webp" alt="Tabby Card and Tabby Cash" loading="lazy" width="722" height="676">
     <div class="tb-rows">
       <div class="tb-row"><span>Tabby Card</span>${tbOk ? `<b>${amtT(W.tbAvail ?? W.tbLimit ?? 0, 'AED')}</b><em>Available${W.tbLimit ? ` of ${fmt0(W.tbLimit)} limit` : ''}</em>` : '<b>Set up</b><em>Add your limit</em>'}</div>
