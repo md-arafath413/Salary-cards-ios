@@ -14,6 +14,7 @@
 <meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#05080f" media="(prefers-color-scheme: dark)">
 <title>Salary &amp; Cards</title>
+<script>try{if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
 <style>
 /* VOICE work: a calm iPhone money app, what to pay next, no scolding
    IDEA a UAE banking app: greeting hub, two bank worlds (India, UAE), navy money cards, round quick actions
@@ -26,14 +27,14 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 var(--font);letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
-.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1,h2,h3,.big{font-family:var(--font);font-weight:700;letter-spacing:-.02em}
 h1{font-size:34px;line-height:1.1;margin:0}
 h2{font-size:20px;margin:0 0 12px}
 h3{font-size:17px;font-weight:600;margin:0 0 6px}
 p{margin:0 0 10px}
 .sub{color:var(--mute);font-size:15px}
-.i{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.i{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .nav{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top);border-bottom:.5px solid transparent;transition:background .25s,border-color .25s}
 .nav.scrolled{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom-color:var(--line)}
 .nav-in{max-width:760px;margin:0 auto;height:44px;display:flex;align-items:center;justify-content:center;position:relative}
@@ -47,11 +48,59 @@ p{margin:0 0 10px}
 .badge{position:absolute;top:5px;right:3px;background:var(--pink);color:#fff;font:600 11px/18px var(--font);min-width:18px;height:18px;border-radius:9px;padding:0 5px;text-align:center}
 .lt{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:2px 4px 14px}
 .save{font-size:12px;color:var(--mute);padding-bottom:6px;text-align:right}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
-.tabbar button{flex:1;max-width:120px;background:none;border:0;color:var(--mute);display:grid;justify-items:center;gap:3px;font:500 10px/1.1 var(--font);min-height:50px;padding:5px 0 3px;border-radius:12px}
-.tabbar svg{width:25px;height:25px}
-.tabbar button[aria-selected=true]{color:var(--tint)}
-.tabbar button[aria-selected=true] svg{stroke-width:2.3}
+/* Liquid glass: translucent, blurred, bright rim on top, soft shadow */
+:root{--glass:light-dark(rgba(255,255,255,.58),rgba(38,40,48,.52));--glass-rim:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.22));--glass-edge:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.08));--glass-fx:blur(16px) saturate(190%)}
+.glass{background:var(--glass);-webkit-backdrop-filter:var(--glass-fx);backdrop-filter:var(--glass-fx);box-shadow:inset 0 1px 0 var(--glass-rim),inset 0 -1px 1px rgba(255,255,255,.12),0 0 0 .5px var(--glass-edge),0 8px 24px -6px rgba(0,0,0,.16)}
+.tabbar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;width:min(520px,calc(100% - 24px));padding:5px;border-radius:34px;background:var(--glass);-webkit-backdrop-filter:var(--glass-fx);backdrop-filter:var(--glass-fx);box-shadow:inset 0 1px 0 var(--glass-rim),inset 0 -1px 1px rgba(255,255,255,.12),0 0 0 .5px var(--glass-edge),0 12px 34px -8px rgba(0,0,0,.25)}
+.tabbar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 45%);mix-blend-mode:soft-light}
+.tabbar button{position:relative;z-index:1;flex:1;background:none;border:0;color:var(--ink);opacity:.72;display:grid;justify-items:center;align-content:center;gap:2px;font:500 10px/1.1 var(--font);min-height:54px;padding:6px 0 4px;border-radius:28px;transition:color .25s,opacity .25s}
+.tabbar button:active{transform:scale(.92)}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-selected=true]{color:var(--tint);opacity:1;font-weight:600}
+.tabbar button[aria-selected=true] svg{stroke-width:1.9}
+.lens{position:absolute;left:0;top:5px;bottom:5px;width:0;border-radius:28px;background:light-dark(rgba(10,86,201,.1),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.18)),inset 0 0 0 .5px light-dark(rgba(10,86,201,.12),rgba(255,255,255,.1));transition:transform .45s cubic-bezier(.3,1.35,.5,1),width .3s var(--ease),opacity .2s;pointer-events:none}
+.nav .ib{width:44px;min-width:44px;height:44px;padding:0;margin:0 3px;border-radius:50%;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:var(--glass-fx);backdrop-filter:var(--glass-fx);box-shadow:inset 0 1px 0 var(--glass-rim),0 0 0 .5px var(--glass-edge),0 4px 14px -4px rgba(0,0,0,.14)}
+.nav .ib svg{width:22px;height:22px}
+.nav #back{width:auto;padding:0 14px 0 8px;border-radius:22px;font-size:16px;font-weight:500}
+.nav-in{height:52px}.nav-l,.nav-r{top:4px}.nav-l{left:12px}.nav-r{right:12px}
+/* avatar + profile */
+.hello{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.avatar{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:var(--tint);flex:none}
+.avatar img,.avatar.xl img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar b{font:600 16px var(--font);color:#fff;letter-spacing:.02em}
+.avatar:has(b){background:var(--hero)}
+.avatar svg{width:24px;height:24px}
+.avatar.xl{width:104px;height:104px;background:var(--fill)}.avatar.xl:has(b){background:var(--hero)}.avatar.xl b{font-size:38px}.avatar.xl svg{width:48px;height:48px}
+.pf-head{display:grid;justify-items:center;text-align:center;gap:4px;padding:8px 0 10px}
+.pf-head h1{font-size:28px;margin-top:10px}
+.pf-av{position:relative;background:none;padding:0;min-height:0;border-radius:50%;color:var(--tint)}
+.pf-cam{position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:var(--tint);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg)}
+.pf-cam svg{width:18px;height:18px}
+input.inl{background:none;min-height:0;padding:0;text-align:right;font-size:15px;border-radius:0}
+.menu{display:grid;padding:4px 16px}
+.menu button{display:flex;align-items:center;gap:12px;background:none;color:var(--ink);font:400 16px var(--font);min-height:50px;padding:0;border-radius:0;border-top:.5px solid var(--line);text-align:left}.menu button:first-child{border-top:0}
+
+.menu button svg{width:22px;height:22px;color:var(--tint)}
+.menu .danger,.menu .danger svg{color:var(--pink)}
+/* sign-in screen */
+html.authwait body>*:not(#auth){visibility:hidden}
+body.locked{overflow:hidden}
+.auth{position:fixed;inset:0;z-index:100;overflow:auto;background:radial-gradient(120% 70% at 85% -10%,light-dark(#c9dbff,#13306b) 0%,transparent 60%),radial-gradient(90% 60% at -10% 110%,light-dark(#d8f1ea,#0b3b35) 0%,transparent 60%),var(--bg);display:grid;place-items:center;padding:calc(30px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom))}
+.auth[hidden]{display:none}
+.auth-in{width:min(380px,100%);display:grid;gap:12px;text-align:center}
+.auth-logo{width:76px;height:76px;border-radius:20px;justify-self:center;margin-bottom:8px;box-shadow:0 12px 30px -10px rgba(6,23,58,.5)}
+.auth h1{font-size:30px}.auth .sub{margin:0}
+#authS{margin-bottom:14px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink);border-radius:16px;font-weight:600}
+.gbtn .g{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 14px var(--font)}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px;margin:4px 0}
+.or::before,.or::after{content:"";flex:1;height:.5px;background:var(--line)}
+.aform{display:grid;gap:10px}
+.aform input{background:var(--card);min-height:52px;border-radius:14px;padding:0 16px;box-shadow:0 0 0 .5px var(--line)}
+.aform button{margin-top:4px;border-radius:16px}
+button.link{background:none;color:var(--tint);min-height:32px;padding:0 4px;font-weight:500;font-size:15px}
+.amsg{font-size:14px;color:var(--pink);min-height:1em;margin:0}.amsg.ok{color:var(--good)}
+.aswitch{font-size:15px}
 .card{background:var(--card);border-radius:18px;padding:16px}
 .grid{display:grid;gap:14px}
 .g2,.g3{grid-template-columns:minmax(0,1fr)}
@@ -210,29 +259,48 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<button class="toast" id="toast" data-go="reminders" aria-live="polite"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span><span><b id="toastT"></b><span class="sub" id="toastB"></span></span></button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
+<div id="auth" class="auth" hidden>
+  <div class="auth-in">
+    <img class="auth-logo" src="icon-180.png" alt="">
+    <h1 id="authT">Welcome back</h1>
+    <p class="sub" id="authS">Sign in to Salary &amp; Cards</p>
+    <button class="gbtn glass" id="aGoogle" type="button"><span class="g">G</span>Continue with Google</button>
+    <div class="or"><span>or</span></div>
+    <form id="aForm" class="aform">
+      <div id="aNameBox" hidden><input id="aName" placeholder="Your name" autocomplete="name"></div>
+      <input id="aEmail" type="email" placeholder="Gmail address" autocomplete="email" inputmode="email" autocapitalize="off" required>
+      <input id="aPass" type="password" placeholder="Password" autocomplete="current-password" minlength="6" required>
+      <button type="submit" id="aGo">Sign in</button>
+    </form>
+    <button class="link" id="aForgot" type="button">Forgot password?</button>
+    <p class="amsg" id="aMsg" role="alert"></p>
+    <p class="sub aswitch"><span id="aSwitchT">New here?</span> <button class="link" id="aSwitch" type="button">Create an account</button></p>
+  </div>
+</div>
+<button class="toast" id="toast" data-go="reminders" aria-live="polite"><span class="ic"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span><span><b id="toastT"></b><span class="sub" id="toastB"></span></span></button>
 <header class="nav" id="nav"><div class="nav-in">
-  <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="backT">Back</span></button></span>
+  <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg><span id="backT">Back</span></button></span>
   <span class="nav-t" id="navT">Home</span>
   <span class="nav-r">
-    <button class="ib intl-only" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><span class="badge hide" id="badge"></span></button>
-    <button class="ib dom-only" data-go="d-import" aria-label="Add Indian bank statements"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="ib intl-only" data-go="import" aria-label="Add statements"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ib intl-only" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
+    <button class="ib dom-only" data-go="d-import" aria-label="Add Indian bank statements"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
+    <button class="ib intl-only" data-go="import" aria-label="Add statements"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   </span>
 </div></header>
-<nav class="tabbar intl-only" role="tablist" id="tabs">
-  <button role="tab" data-v="overview"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button role="tab" data-v="transactions"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Activity</button>
-  <button role="tab" data-v="cards"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cards</button>
-  <button role="tab" data-v="plans"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>Instalments</button>
-  <button role="tab" data-v="payoff"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Pay-off</button>
+<nav class="tabbar intl-only" role="tablist" id="tabs"><span class="lens" aria-hidden="true"></span>
+  <button role="tab" data-v="overview"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
+  <button role="tab" data-v="transactions"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
+  <button role="tab" data-v="cards"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Cards</button>
+  <button role="tab" data-v="plans"><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg>Instalments</button>
+  <button role="tab" data-v="payoff"><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg>Pay-off</button>
 </nav>
-<nav class="tabbar dom-only" role="tablist" id="dtabs">
-  <button role="tab" data-v="d-home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-  <button role="tab" data-v="d-activity"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Activity</button>
-  <button role="tab" data-v="d-insights"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>Insights</button>
-  <button role="tab" data-v="d-deposits"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18M5 10v10M19 10v10M9 10v10M15 10v10M3 21h18M12 3l9 5H3z"/></svg>Deposits</button>
-  <button role="tab" data-v="d-loans"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/></svg>Loans</button>
+<nav class="tabbar dom-only" role="tablist" id="dtabs"><span class="lens" aria-hidden="true"></span>
+  <button role="tab" data-v="d-home"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
+  <button role="tab" data-v="d-activity"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
+  <button role="tab" data-v="d-insights"><svg class="i" viewBox="0 0 24 24"><use href="#i-bars"/></svg>Insights</button>
+  <button role="tab" data-v="d-deposits"><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg>Deposits</button>
+  <button role="tab" data-v="d-loans"><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg>Loans</button>
 </nav>
 <div class="wrap">
   <div class="lt"><h1 id="title">Home</h1><div class="save" id="saveState">Loading…</div></div>
@@ -357,17 +425,41 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
     <button id="remCal" style="width:100%;margin-top:18px">Add reminders to iPhone Calendar</button>
     <p class="note" id="remNote">Opens a calendar file with every upcoming payment. Each one gets an alert before the due date and an hour before, so your iPhone reminds you even when this app is closed. After a new statement, add them again; delete old events you no longer need.</p>
   </section>
+  <!-- PROFILE -->
+  <section id="v-profile" role="tabpanel" hidden>
+    <div class="pf-head">
+      <button class="pf-av" id="pfPhotoBtn" type="button" aria-label="Change profile picture"><span class="avatar xl" data-avatar></span><span class="pf-cam"><svg class="i" viewBox="0 0 24 24"><use href="#i-camera"/></svg></span></button>
+      <input type="file" id="pfPick" accept="image/*" hidden>
+      <h1 id="pfName">Your profile</h1>
+      <p class="sub" id="pfEmail"></p>
+    </div>
+    <div class="alert warn hide" id="pfOff"><b>Sign-in isn’t switched on yet</b>Your name and picture are saved on this iPhone. Login with Google or email turns on once the Firebase settings are added.</div>
+    <h3 class="gh">Details</h3>
+    <div class="card dl">
+      <div><span>Name</span><span><input id="pfNameIn" class="inl" placeholder="Your name" autocomplete="name"></span></div>
+      <div><span>Email</span><span id="pfMail"></span></div>
+      <div><span>Signed in with</span><span id="pfVia"></span></div>
+    </div>
+    <h3 class="gh">Account</h3>
+    <div class="card menu">
+      <button type="button" id="pfPhoto2"><svg class="i" viewBox="0 0 24 24"><use href="#i-camera"/></svg>Change picture</button>
+      <button type="button" id="pfRemove" class="hide"><svg class="i" viewBox="0 0 24 24"><use href="#i-user"/></svg>Use default picture</button>
+      <button type="button" id="pfReset" class="hide"><svg class="i" viewBox="0 0 24 24"><use href="#i-key"/></svg>Change password</button>
+      <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
+    </div>
+    <p class="note">Your statements and figures stay on this iPhone. Signing in locks the app to your account; save a backup from Home to move data to another phone.</p>
+  </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
-    <div class="hello"><p class="sub" id="hubDate"></p><h1 id="hubHi">Hello</h1></div>
+    <div class="hello"><div><p class="sub" id="hubDate"></p><h1 id="hubHi">Hello</h1></div><button class="avatar glass" data-go="profile" data-avatar aria-label="Your profile"></button></div>
     <div class="tile dom" role="button" tabindex="0" data-go="d-home" aria-label="Open domestic banks">
-      <div class="tile-top"><span class="chip">India · ₹</span><svg class="i" viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7"/></svg></div>
+      <div class="tile-top"><span class="chip">India · ₹</span><svg class="i" width="22" height="22" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
       <div class="tile-name">Domestic banks</div>
       <div class="tile-bal" id="hubDomBal">₹0</div>
       <div class="tile-facts" id="hubDomFacts"></div>
     </div>
     <div class="tile intl" role="button" tabindex="0" data-go="overview" aria-label="Open international banks">
-      <div class="tile-top"><span class="chip">UAE · AED</span><svg class="i" viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7"/></svg></div>
+      <div class="tile-top"><span class="chip">UAE · AED</span><svg class="i" width="22" height="22" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>
       <div class="tile-name">International banks</div>
       <div class="tile-bal" id="hubIntBal">AED –</div>
       <div class="tile-facts" id="hubIntFacts"></div>
@@ -396,10 +488,10 @@ textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);bor
   <section id="v-d-home" role="tabpanel" hidden>
     <div class="dhero" id="dHero"></div>
     <div class="qa">
-      <button data-go="d-import"><span><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></span>Add statement</button>
-      <button data-dq="tx"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Add entry</button>
-      <button data-go="d-deposits"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18M5 10v10M19 10v10M9 10v10M15 10v10M3 21h18M12 3l9 5H3z"/></svg></span>Deposits</button>
-      <button data-go="d-loans"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5"/></svg></span>Loans</button>
+      <button data-go="d-import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-docplus"/></svg></span>Add statement</button>
+      <button data-dq="tx"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></span>Add entry</button>
+      <button data-go="d-deposits"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg></span>Deposits</button>
+      <button data-go="d-loans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg></span>Loans</button>
     </div>
     <h3 class="gh">Your accounts</h3>
     <div class="accts" id="dAccts"></div>
@@ -1109,12 +1201,12 @@ function renderCardPanel() {
 }
 /* ---------- bank-style overview (accounts, cards, chart, recent) ---------- */
 const ICO = {
-  wallet: '<svg class="i" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5.5A2.5 2.5 0 0 1 3 16.5z"/><path d="M3 9h18M16 13.5h2"/></svg>',
-  card: '<svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>',
-  chev: '<svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M6 6l6 6-6 6M12 6l6 6-6 6"/></svg>',
-  copy: '<svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
-  inn: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>',
-  out: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20V8M6 14l6-6 6 6M5 4h14"/></svg>',
+  wallet: '<svg class="i" viewBox="0 0 24 24"><use href="#i-wallet"/></svg>',
+  card: '<svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>',
+  chev: '<svg class="i" style="width:18px;height:18px" viewBox="0 0 24 24"><use href="#i-chev"/></svg>',
+  copy: '<svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg>',
+  inn: '<svg class="i" viewBox="0 0 24 24"><use href="#i-in"/></svg>',
+  out: '<svg class="i" viewBox="0 0 24 24"><use href="#i-out"/></svg>',
 };
 const fmtIban = s => String(s || '').replace(/(.{4})/g, '$1 ').trim();
 const moneyH = v => { const [i, d] = fmt(v).split('.'); return `<span class="cur">AED</span>${i}<span class="dec">.${d}</span>`; };
@@ -1154,10 +1246,10 @@ function renderEnbdTop() {
       <p class="sub" style="font-size:12px;margin:0">Bars show the balance at the end of each month (this month: latest balance).</p>
     </div>` : ''}
     <div class="qa sq" style="margin:4px 0 0">
-      <button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>E-Statement</button>
+      <button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>E-Statement</button>
       <button data-go="cards"><span>${ICO.card}</span>Card payment</button>
-      <button data-go="plans"><span><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></span>Instalments</button>
-      <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span>Reminders</button>
+      <button data-go="plans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg></span>Instalments</button>
+      <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span>Reminders</button>
     </div>
     ${recent.length ? `<div class="card"><div class="sec-h"><span>TRANSACTIONS</span><button data-go="transactions">VIEW ALL »</button></div>
       ${recent.map(t => `<div class="etx"><span class="ic">${t.amount > 0 ? ICO.inn : ICO.out}</span><span><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.label)}</span><span class="d">${nice(t.date)} · ${esc((CAT[t.cat] || CAT.other).name)}</span></span><span class="r"><b class="${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : '−'} AED ${fmt(Math.abs(t.amount))}</b>${t.balance != null ? `<span>Bal ${fmt(t.balance)}</span>` : ''}</span></div>`).join('')}</div>` : ''}
@@ -1501,10 +1593,10 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans', 'd-import'];
-const VIEWS = ['hub', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
-const TITLES = { hub: 'Salary & Cards', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const VIEWS = ['hub', 'profile', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
+const TITLES = { hub: 'Salary & Cards', profile: 'Profile', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['import', 'reminders', 'd-import'];
-const secOf = v => v === 'hub' ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const secOf = v => v === 'hub' || v === 'profile' ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 function show(v) {
   if (!VIEWS.includes(v)) v = 'hub';
@@ -1513,12 +1605,22 @@ function show(v) {
   document.querySelectorAll('#tabs button, #dtabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
-  $('back').classList.toggle('hide', sec === 'hub');
-  $('backT').textContent = sub ? 'Back' : 'Banks';
+  $('back').classList.toggle('hide', v === 'hub');
+  $('backT').textContent = v === 'profile' ? 'Home' : sub ? 'Back' : 'Banks';
+  requestAnimationFrame(placeLens);
+  if (v === 'profile' && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
   if (v === 'hub' && window.__core && window.__core.renderHub) window.__core.renderHub();
   window.scrollTo(0, 0);
 }
+function placeLens() {
+  for (const nav of document.querySelectorAll('.tabbar')) {
+    const b = nav.querySelector('button[aria-selected=true]'), l = nav.querySelector('.lens'); if (!l) continue;
+    if (!b) { l.style.opacity = 0; continue; }
+    l.style.opacity = 1; l.style.width = b.offsetWidth + 'px'; l.style.transform = `translateX(${b.offsetLeft}px)`;
+  }
+}
+addEventListener('resize', placeLens);
 $('back').addEventListener('click', () => { const to = SUBS.includes(curView) ? (secOf(curView) === 'dom' ? lastDTab : lastTab) : 'hub'; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 24), { passive: true });
 $('toast').addEventListener('click', () => $('toast').classList.remove('on'));
@@ -1632,5 +1734,6 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 }
 </script>
 <script type="module" src="india.js"></script>
+<script type="module" src="auth.js"></script>
 </body>
 </html>

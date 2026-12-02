@@ -1,0 +1,158 @@
+// Sign-in (Firebase: Google or email + password) and the Profile page.
+// Your money data still lives only on this iPhone; signing in just locks the app to your account.
+import { firebaseConfig } from './firebase-config.js';
+
+const FB = 'https://www.gstatic.com/firebasejs/11.0.2/';
+const $ = id => document.getElementById(id);
+const root = document.documentElement;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let fa = null, auth = null, user = null, signUp = false;
+
+/* ---------- profile (kept on this iPhone, per account) ---------- */
+const pKey = () => 'sc.profile.' + (user ? user.uid : 'local');
+const readP = () => { try { return JSON.parse(localStorage.getItem(pKey()) || '{}'); } catch (e) { return {}; } };
+const writeP = p => { try { localStorage.setItem(pKey(), JSON.stringify(p)); } catch (e) { alert('That picture is too big to save. Try a smaller one.'); } };
+function profile() {
+  const p = readP();
+  const email = user?.email || '';
+  const name = p.name || user?.displayName || (email ? email.split('@')[0].replace(/[._\d]+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase()) : '');
+  return { name, email, photo: p.photo || user?.photoURL || '', own: !!p.photo };
+}
+function avatarHTML(p) {
+  if (p.photo) return `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`;
+  const ini = (p.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  return ini ? `<b>${esc(ini)}</b>` : '<svg class="i" viewBox="0 0 24 24"><use href="#i-user"/></svg>';
+}
+function paint() {
+  const p = profile();
+  for (const el of document.querySelectorAll('[data-avatar]')) el.innerHTML = avatarHTML(p);
+  $('pfName').textContent = p.name || 'Your profile';
+  $('pfEmail').textContent = p.email || (auth ? '' : 'Not signed in');
+  if (document.activeElement !== $('pfNameIn')) $('pfNameIn').value = p.name;
+  $('pfMail').textContent = p.email || '–';
+  const google = user?.providerData?.some(x => x.providerId === 'google.com');
+  $('pfVia').textContent = !user ? 'This iPhone only' : google ? 'Google' : 'Email and password';
+  $('pfRemove').classList.toggle('hide', !p.own);
+  $('pfReset').classList.toggle('hide', !user || google);
+  $('pfOut').classList.toggle('hide', !user);
+  $('pfOff').classList.toggle('hide', !!auth);
+  const first = (p.name || '').split(' ')[0];
+  window.__auth.firstName = first;
+  const hi = $('hubHi'); if (hi) hi.textContent = hi.textContent.split(',')[0] + (first ? ', ' + first : '');
+}
+
+/* ---------- photo: shrink to a 320px square before saving ---------- */
+async function shrink(file) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) throw new Error('bad');
+  const S = 320, c = document.createElement('canvas'); c.width = c.height = S;
+  const k = Math.min(img.width, img.height), sx = (img.width - k) / 2, sy = (img.height - k) / 2;
+  c.getContext('2d').drawImage(img, sx, sy, k, k, 0, 0, S, S);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+$('pfPhotoBtn').addEventListener('click', () => $('pfPick').click());
+$('pfPhoto2').addEventListener('click', () => $('pfPick').click());
+$('pfPick').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const photo = await shrink(f); writeP({ ...readP(), photo }); paint(); }
+  catch (er) { alert('That file couldn’t be opened as a picture. Try a JPEG or PNG.'); }
+});
+$('pfRemove').addEventListener('click', () => { const p = readP(); delete p.photo; writeP(p); paint(); });
+$('pfNameIn').addEventListener('change', async e => {
+  const name = e.target.value.trim(); writeP({ ...readP(), name }); paint();
+  if (user && fa) { try { await fa.updateProfile(user, { displayName: name }); } catch (er) {} }
+});
+$('pfOut').addEventListener('click', async () => { if (auth && confirm('Sign out of Salary & Cards on this iPhone?')) await fa.signOut(auth); });
+$('pfReset').addEventListener('click', async () => {
+  try { await fa.sendPasswordResetEmail(auth, user.email); alert(`We sent a link to ${user.email} to set a new password.`); }
+  catch (er) { alert(msgFor(er)); }
+});
+
+/* ---------- sign-in screen ---------- */
+const MSG = {
+  'auth/invalid-credential': 'That email and password don’t match. Try again or reset your password.',
+  'auth/wrong-password': 'That password isn’t right.', 'auth/user-not-found': 'No account with that email. Tap “Create an account”.',
+  'auth/invalid-email': 'That doesn’t look like an email address.', 'auth/email-already-in-use': 'There’s already an account with that email. Sign in instead.',
+  'auth/weak-password': 'Use at least 6 characters for the password.', 'auth/missing-password': 'Enter your password.',
+  'auth/network-request-failed': 'No internet connection. Connect and try again.', 'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
+  'auth/unauthorized-domain': 'This website isn’t allowed in Firebase yet: add md-arafath413.github.io under Authentication > Settings > Authorized domains.',
+  'auth/operation-not-allowed': 'This sign-in method is off in Firebase. Turn on Google and Email/Password under Authentication > Sign-in method.',
+};
+const msgFor = e => MSG[e?.code] || 'Something went wrong signing in. Try again.';
+const say = (t, ok) => { $('aMsg').textContent = t || ''; $('aMsg').classList.toggle('ok', !!ok); };
+const busy = b => { for (const id of ['aGo', 'aGoogle']) $(id).disabled = b; };
+function mode(up) {
+  signUp = up; say('');
+  $('authT').textContent = up ? 'Create your account' : 'Welcome back';
+  $('authS').textContent = up ? 'Use your Gmail and a password.' : 'Sign in to Salary & Cards';
+  $('aNameBox').hidden = !up; $('aGo').textContent = up ? 'Create account' : 'Sign in';
+  $('aPass').autocomplete = up ? 'new-password' : 'current-password';
+  $('aSwitchT').textContent = up ? 'Have an account?' : 'New here?';
+  $('aSwitch').textContent = up ? 'Sign in' : 'Create an account';
+  $('aForgot').hidden = up;
+}
+$('aSwitch').addEventListener('click', () => mode(!signUp));
+$('aForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!auth) return;
+  const email = $('aEmail').value.trim(), pass = $('aPass').value;
+  busy(true); say('');
+  try {
+    if (signUp) {
+      const r = await fa.createUserWithEmailAndPassword(auth, email, pass);
+      const name = $('aName').value.trim();
+      if (name) { await fa.updateProfile(r.user, { displayName: name }).catch(() => {}); user = r.user; writeP({ ...readP(), name }); paint(); }
+    } else await fa.signInWithEmailAndPassword(auth, email, pass);
+  } catch (er) { say(msgFor(er)); }
+  busy(false);
+});
+$('aForgot').addEventListener('click', async () => {
+  const email = $('aEmail').value.trim();
+  if (!email) { say('Type your email above first, then tap “Forgot password?”.'); $('aEmail').focus(); return; }
+  try { await fa.sendPasswordResetEmail(auth, email); say(`Check ${email} for a link to set a new password.`, true); } catch (er) { say(msgFor(er)); }
+});
+$('aGoogle').addEventListener('click', async () => {
+  if (!auth) return;
+  const g = new fa.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' });
+  busy(true); say('');
+  try { await fa.signInWithPopup(auth, g); }
+  catch (er) {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(er.code)) {
+      try { await fa.signInWithRedirect(auth, g); return; } catch (e2) { say(msgFor(e2)); }
+    } else if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(er.code)) say(msgFor(er));
+  }
+  busy(false);
+});
+
+function lockScreen(on) {
+  root.classList.remove('authwait');
+  $('auth').hidden = !on;
+  document.body.classList.toggle('locked', on);
+  if (on) { mode(false); window.scrollTo(0, 0); }
+}
+
+/* ---------- start ---------- */
+window.__auth = { enabled: false, firstName: '', paint, profile };
+if (!firebaseConfig || !firebaseConfig.apiKey) {
+  try { localStorage.removeItem('sc.authOn'); } catch (e) {}
+  lockScreen(false); paint();
+} else {
+  try { localStorage.setItem('sc.authOn', '1'); } catch (e) {}
+  window.__auth.enabled = true;
+  try {
+    const [app, A] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js')]);
+    fa = A;
+    auth = A.getAuth(app.initializeApp(firebaseConfig));
+    A.getRedirectResult(auth).catch(er => { lockScreen(true); say(msgFor(er)); });
+    A.onAuthStateChanged(auth, u => {
+      user = u;
+      try { u ? localStorage.setItem('sc.user', u.uid) : localStorage.removeItem('sc.user'); } catch (e) {}
+      lockScreen(!u); paint();
+      if (u && window.__core) window.__core.show(location.hash.slice(1) || 'hub');
+    });
+  } catch (er) {
+    // Offline and Firebase not cached yet: let a previously signed-in user in, otherwise ask to connect.
+    let known = null; try { known = localStorage.getItem('sc.user'); } catch (e) {}
+    if (known) { lockScreen(false); paint(); }
+    else { lockScreen(true); busy(true); say('Connect to the internet to sign in the first time.'); }
+  }
+}

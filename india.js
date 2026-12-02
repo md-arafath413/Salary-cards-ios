@@ -308,7 +308,7 @@ const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><
 /* ----- hub ----- */
 function renderHub() {
   const h = new Date().getHours();
-  $('hubHi').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('hubHi').textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (window.__auth?.firstName ? ', ' + window.__auth.firstName : '');
   $('hubDate').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const D = domTotals(), I = intlTotals(), fx = fxRate(), fa = autoFx();
   $('hubDomBal').textContent = fR(D.bal);
