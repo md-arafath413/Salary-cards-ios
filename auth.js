@@ -37,9 +37,9 @@ function paint() {
   $('pfOut').classList.toggle('hide', !user);
   $('pfOff').classList.toggle('hide', !!auth);
   window.__auth.firstName = (p.name || '').split(' ')[0];
-  $('meName').textContent = $('stName').textContent = p.name || 'Your profile';
-  $('meMail').textContent = p.email || 'Tap to add your name and picture';
-  $('stMail').textContent = p.email || 'Name, picture, sign-in';
+  const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+  set('stName', p.name || 'Your profile');
+  set('stMail', p.email || 'Name, picture, sign-in');
 }
 
 /* ---------- photo: shrink to a 320px square before saving ---------- */
