@@ -721,10 +721,10 @@ function renderDom() { renderDHome(); renderDTx(); renderDInsights(); renderDDep
 resetDepForm(); resetLoanForm();
 document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { show('d-activity'); try { history.replaceState(null, '', '#d-activity'); } catch (er) {} $('dManual').open = true; $('dmDesc').focus(); } });
 
-C.addDom = (amt, note, inc) => {
+C.addDom = (amt, note, inc, opt = {}) => {
   const a = C.dom.accounts[0]; if (!a) return 'Add an Indian bank account first.';
-  const date = iso(new Date()), amount = inc ? amt : -amt, d = dDescribe(note, amount);
-  C.dtx.push({ id: 'dm' + Date.now().toString(36), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true });
+  const date = opt.date || iso(new Date()), amount = inc ? amt : -amt, d = dDescribe(note, amount);
+  C.dtx.push({ id: opt.id || 'dm' + Date.now().toString(36), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true });
   C.dtx.sort((x, y) => -dChron(x, y)); dpersist([date.slice(0, 7)]); C.renderAll(); return '';
 };
 C.renderDom = renderDom; C.renderHub = renderHub;
