@@ -1444,6 +1444,7 @@ function exportDate(v) {
   const s = String(v ?? '').trim(); let m;
   if (/^\d{5}(\.\d+)?$/.test(s)) return new Date(Date.UTC(1899, 11, 30) + parseFloat(s) * 864e5).toISOString().slice(0, 10);
   if ((m = s.match(/^([A-Z][a-z]{2})[a-z]* (\d{1,2}),? (\d{4})$/)) && MON[m[1]] != null) return `${m[3]}-${String(MON[m[1]] + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  if ((m = s.match(/^(\d{1,2})[ -]([A-Z][a-z]{2})[a-z]*[ -](\d{4})$/)) && MON[m[2]] != null) return `${m[3]}-${String(MON[m[2]] + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   if ((m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return `${m[1]}-${m[2]}-${m[3]}`;
   return '';
@@ -1463,6 +1464,75 @@ function parseCardExport(rows) {
     out.push({ date, desc: String(r[cT] ?? '').trim(), amount: /credit/i.test(r[cS]) ? amt : -amt, status: st, cur: String(cC >= 0 ? r[cC] : 'AED') || 'AED' });
   }
   return { last4, rows: out, skipped };
+}
+/* ---------- Emirates NBD app account export (.xlsx): Date, Details, Description, Amount, Currency, Balance, Debit/Credit, Status ---------- */
+function parseAccountExport(rows) {
+  const hi = rows.findIndex(r => r.some(c => /^date$/i.test(String(c).trim())) && r.some(c => /^balance$/i.test(String(c).trim())) && r.some(c => /debit\s*\/\s*credit/i.test(String(c))));
+  if (hi < 0) return null;
+  const H = rows[hi].map(c => String(c).trim().toLowerCase()), ci = re => H.findIndex(h => re.test(h));
+  const cD = ci(/^date$/), cDet = ci(/^details$/), cDesc = ci(/^description$/), cA = ci(/^amount$/), cC = ci(/^currency$/), cB = ci(/^balance$/), cS = ci(/debit\s*\/\s*credit/), cSt = ci(/^status$/);
+  const head = rows.slice(0, hi).flat().join(' ');
+  const acct = ((head.match(/Account (?:No|Number)\.?:?\s*([\dX*•x]{6,})/i) || [])[1] || '').replace(/\D+$/, '');
+  const list = []; let skipped = 0;
+  for (const r of rows.slice(hi + 1)) {
+    const date = exportDate(r[cD]); if (!date) continue;
+    const st = String(cSt >= 0 ? r[cSt] : '').trim().toUpperCase(), amt = parseFloat(String(r[cA] ?? '').replace(/,/g, '')), bal = parseFloat(String(r[cB] ?? '').replace(/,/g, ''));
+    if (/CANCEL|DECLIN|REVERS|FAIL|REJECT/.test(st) || !(amt > 0)) { skipped++; continue; }
+    const desc = [cDesc >= 0 ? r[cDesc] : '', cDet >= 0 ? r[cDet] : ''].map(x => String(x ?? '').trim()).filter(Boolean)[0] || '';
+    list.push({ date, desc, details: String(cDet >= 0 ? r[cDet] : '').trim(), amt, cur: String(cC >= 0 ? r[cC] : 'AED').trim().toUpperCase() || 'AED', credit: /credit/i.test(r[cS]), balance: isNaN(bal) ? null : bal });
+  }
+  // The file lists newest first, and the balance is after each row. Money sent in another currency (INR) shows its
+  // INR amount, so the dirhams that actually left the account come from the balance step.
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i], older = list[i + 1];
+    let aed = r.cur === 'AED' ? r.amt : null;
+    if (aed == null && older && older.balance != null && r.balance != null) aed = Math.round(Math.abs(older.balance - r.balance) * 100) / 100;
+    r.amount = aed == null ? null : (r.credit ? aed : -aed);
+  }
+  return { acct, rows: list, skipped };
+}
+async function importAccountExport(ex, file, box) {
+  const srcs = [...new Set(tx.filter(t => !t.onCard && t.balance != null && t.src !== 'Manual').map(t => t.src))];
+  const tail = ex.acct.slice(-2);
+  const src = srcs.find(x => tail && x.endsWith(tail)) || (srcs.length === 1 ? srcs[0] : `Emirates NBD Current Account ••${ex.acct.slice(-4) || 'acct'}`);
+  const k = (d, a, b) => `${d}|${Math.round(a * 100)}|${b == null ? '' : Math.round(b * 100)}`;
+  const have = new Set(tx.filter(t => t.src === src && !t.fromExport).map(t => k(t.date, t.amount, t.balance)));
+  const months = new Set(tx.filter(t => t.fromExport && t.src === src).map(t => t.date.slice(0, 7)));
+  tx = tx.filter(t => !(t.fromExport && t.src === src));
+  let added = 0, dup = 0, nofx = 0, sentHome = 0, m2; const seen = {};
+  for (const r of ex.rows) {
+    if (r.amount == null) { nofx++; continue; }
+    if (have.has(k(r.date, r.amount, r.balance))) { dup++; continue; }
+    const base = ['A', src, r.date, r.amount, r.balance, r.desc].join('|'); seen[base] = (seen[base] || 0) + 1;
+    const d = describe(r.desc, r.amount);
+    let label = d.label, note = d.note, cat = settings.rules[d.key] || d.cat;
+    if (r.cur === 'INR' && r.amount < 0) { label = 'Sent home (India)'; note = `INR ${r.amt.toLocaleString('en-IN')} at about ${(r.amt / -r.amount).toFixed(2)} per AED`; cat = 'remit'; sentHome++; }
+    else if (/^salary$/i.test(r.details) && r.amount > 0) { label = 'Salary'; cat = 'salary'; }
+    else {
+      const D = r.desc.toUpperCase(), det = r.details.trim(), m = D.match(/CC NO\.?-?\s*\d+\*+(\d{4})/);
+      const generic = /^(salary|fastpay transfer|account credited|account debited|transfer|mohamed arafath a)$/i.test(det);
+      if (m) { label = `Payment to credit card ••${m[1]}`; d.card = m[1]; cat = settings.rules[d.key] || 'ccpay'; }
+      else if (/ACCOUNT CREDITED/i.test(det) && (m2 = D.match(/AED\s+[\d.,]+\s+([A-Z]+(?: [A-Z]+)?)/))) { label = `From ${titleCase(m2[1])}`; note = note || (/FAMILY SUPPORT/.test(D) ? 'Family support' : ''); }
+      else if (det && !generic && label.length > 28) label = r.amount < 0 && cat === 'transfer' ? `To ${titleCase(det)}` : titleCase(det);
+      else if (det && !generic && cat === 'transfer' && r.amount < 0 && /^Bank transfer/.test(label)) label = `To ${titleCase(det)}`;
+    }
+    tx.push({ id: hashId(base + '|' + seen[base]), date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, src, fromExport: true, label, note, card: d.card, key: d.key, cat });
+    added++; months.add(r.date.slice(0, 7));
+  }
+  tx.sort((a, b) => b.date.localeCompare(a.date));
+  const ds = ex.rows.map(r => r.date).sort(), from = ds[0] || '', to = ds[ds.length - 1] || '';
+  settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)'));
+  settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
+  persist([...months], true);
+  box.className = 'alert ok';
+  box.innerHTML = `<b>${esc(file.name)}</b>${esc(src)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added.`
+    + (dup ? `<br>${dup} were already saved from a statement, so they were skipped.` : '')
+    + (sentHome ? `<br>${sentHome} transfer${sentHome === 1 ? '' : 's'} home in rupees counted at the dirhams that left your account.` : '')
+    + (nofx ? `<br>${nofx} in another currency couldn't be converted and were left out.` : '')
+    + (ex.skipped ? `<br>${ex.skipped} cancelled or failed ignored.` : '')
+    + '<br>Adding a newer export replaces this one.';
+  if (months.size) { const m = [...months].sort().pop(); ovMonth = m; txMonth = m; }
+  renderAll();
 }
 async function importCardExport(ex, file, box) {
   const last4 = ex.last4 || (settings.cards.length === 1 ? settings.cards[0].last4 : '');
@@ -1506,10 +1576,13 @@ async function importFile(file, password) {
   let pages;
   const buf0 = new Uint8Array(await file.arrayBuffer());
   if (buf0[0] === 0x50 && buf0[1] === 0x4b) {
-    let ex = null;
-    try { ex = parseCardExport(xlsxRows(await unzipText(buf0, [/^xl\/sharedStrings\.xml$/, /^xl\/worksheets\/sheet\d+\.xml$/]))); }
+    let ex = null, rows = null;
+    try { rows = xlsxRows(await unzipText(buf0, [/^xl\/sharedStrings\.xml$/, /^xl\/worksheets\/sheet\d+\.xml$/])); }
     catch (e) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't read this Excel file. Download it again from the Emirates NBD app.`; return; }
-    if (!ex || !ex.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This Excel file isn't a card transaction export from the Emirates NBD app (it needs Date, Details, Amount and Debit/Credit columns).`; return; }
+    const ax = parseAccountExport(rows);
+    if (ax && ax.rows.length) return importAccountExport(ax, file, box);
+    ex = parseCardExport(rows);
+    if (!ex || !ex.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This Excel file isn't an account or card transactions export from the Emirates NBD app (it needs Date, Amount and Debit/Credit columns).`; return; }
     return importCardExport(ex, file, box);
   }
   try { pages = await pdfLines(buf0, password); }
