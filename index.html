@@ -719,6 +719,11 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 .wd-acts button+button{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .wd-acts svg{width:18px;height:18px;stroke-width:2.2}
 html.hideamt .wtag{filter:none}
+/* Card pictures carry their own real-card corners (3.18 mm on 85.6 mm); match them exactly */
+.wcard,.et-card,.gcard{border-radius:3.715% / 5.92%!important}
+.wcard{background:transparent!important}
+.wcard img,.wcard .gcard{border-radius:inherit!important}
+.wstack{border-radius:0!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
