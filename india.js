@@ -308,50 +308,51 @@ const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><
 /* ----- hub ----- */
 function renderHub() {
   const h = new Date().getHours(), first = window.__auth?.firstName || '';
+  const I_ = n => `<svg class="i" viewBox="0 0 24 24"><use href="#i-${n}"/></svg>`;
   $('hubDate').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('hubHi').textContent = (h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (first ? ',' : '');
-  $('hubName').textContent = first;
+  $('hubHi').textContent = h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('hubName').textContent = first || 'Your profile';
   const D = domTotals(), I = intlTotals(), fx = fxRate(), fa = autoFx();
-  // what needs attention, in one sentence
+  const n2 = v => { const [i, d] = fmt(Math.abs(v)).split('.'); return `${v < 0 ? '−' : ''}${i}.${d}`; };
+  // UAE money card (black)
+  const nA = new Set(C.tx.filter(t => !t.onCard && t.balance != null).map(t => t.src)).size;
+  $('mcAe').innerHTML = `<div class="mc-top"><div><div class="mc-n">${n2(I.bal)}<small>AED</small></div><div class="mc-sub">${I.has ? `In ${nA} Emirates NBD account${nA === 1 ? '' : 's'}${I.cards ? ` · cards owe ${fmt0(I.cards)}` : ''}` : 'Add your Emirates NBD statement'}</div></div><span class="mc-lab">UAE</span></div>`;
+  // India money card (mint)
+  const nI = C.dom.accounts.length;
+  $('mcIn').innerHTML = `<div class="mc-top"><div><div class="mc-n">${n2(D.bal)}<small>INR</small></div><div class="mc-sub">${nI ? `${nI} account${nI === 1 ? '' : 's'}` : 'Add your Indian bank'}</div></div><span class="mc-lab">India</span></div>
+    <div class="mc-btns"><button data-go="d-import">${I_('plus')}Add statement</button><button data-go="d-home">${I_('send')}Open</button></div>`;
+  // Coming up
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
-  const amt = x => x.cur === 'INR' ? fR(x.amt) : 'AED ' + fmt(x.amt);
-  const late = due.filter(x => x.late && !x.income), week = due.filter(x => !x.late && !x.income && daysTo(x) <= 7);
-  const nx = due.find(x => !x.income);
-  let note;
-  if (late.length) note = `<b>${late.length === 1 ? esc(late[0].what) + ' is overdue' : late.length + ' payments are overdue'}</b>. Clearing ${late.length === 1 ? 'it' : 'them'} first avoids late fees.`;
-  else if (week.length) note = `${week.length === 1 ? 'One payment' : week.length + ' payments'} due this week: <b>${esc(week[0].what)}</b>, ${amt(week[0])} on ${nice(week[0].date)}.`;
-  else if (nx) note = `Nothing due this week. Next up is <b>${esc(nx.what)}</b> on ${nice(nx.date)}.`;
-  else if (!C.dom.accounts.length && !I.has) note = 'Add a statement from each bank and I’ll keep track of balances, cards and what’s due.';
-  else note = 'You’re all clear for the next two weeks.';
-  if (!late.length && !C.settings.lastBackup && (C.tx.length || C.dtx.length)) note += ' <b>No backup yet</b> – save one from Settings.';
-  $('hubNote').innerHTML = note;
-  // India
+  $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRow(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
+  // Accounts
   const SHORT = { 'state bank of india': 'SBI', 'indian bank': 'IB', 'indian overseas bank': 'IOB', 'canara bank': 'CB', 'bank of baroda': 'BOB', 'punjab national bank': 'PNB', 'hdfc bank': 'HDFC', 'icici bank': 'ICICI', 'axis bank': 'AXIS', 'kotak mahindra bank': 'KMB', 'city union bank': 'CUB', 'karur vysya bank': 'KVB', 'tamilnad mercantile bank': 'TMB', 'federal bank': 'FED' };
   const ini = n => { const k = String(n || '').trim().toLowerCase(); return esc(SHORT[k] || k.split(/\s+/).filter(w => w && w !== 'bank' && w !== 'of').map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'); };
-  const inRows = C.dom.accounts.map(a => `<div class="brow"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fR(a.balance || 0)}${a.asOf ? `<small>${nice(a.asOf)}</small>` : ''}</span></div>`).join('');
-  const nDep = C.dom.deposits.filter(d => !d.closed).length, nLoan = C.dom.loans.filter(l => !l.closed).length;
-  const inExtra = (nDep ? `<div class="brow"><span class="bi">FD</span><span class="bn"><b>Deposits</b><span>${nDep} active</span></span><span class="bv">${fR(D.dep)}</span></div>` : '') + (nLoan ? `<div class="brow"><span class="bi cc">EMI</span><span class="bn"><b>Loans</b><span>${nLoan} running</span></span><span class="bv neg">−${fR(D.loans)}</span></div>` : '');
-  $('regIn').innerHTML = `<div class="rg-h"><span class="rg-cc">IN</span><span class="rg-t"><b>India</b><span>${C.dom.accounts.length} account${C.dom.accounts.length === 1 ? '' : 's'}</span></span><svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>${inRows + inExtra || '<p class="bempty"><b>Add your Indian bank</b> – SBI, Indian Bank, HDFC and others</p>'}`;
-  // UAE
   const last = {};
   for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; else if (L.d === t.date) L.b = t.balance; }
-  const aeAcc = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••|••)(\d{4})$/); const name = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<div class="brow"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(name))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">AED ${fmt(x.b)}<small>${nice(x.d)}</small></span></div>`; }).join('');
-  const aeCards = C.settings.cards.map(c => { const owe = (c.balance || 0) + emiLeft(c); return `<div class="brow"><span class="bi cc">CC</span><span class="bn"><b>${esc(c.name || 'Credit card')}</b><span>${c.due ? 'Due ' + nice(c.due) : 'Credit card'}</span></span><span class="bv ${owe > 0 ? 'neg' : ''}">${owe > 0 ? '−' : ''}AED ${fmt(owe)}</span></div>`; }).join('');
-  const nB = C.settings.plans.filter(p => !p.viaCard && planLeft(p)).length;
-  const aeBn = nB ? `<div class="brow"><span class="bi cc">BN</span><span class="bn"><b>Tabby &amp; Tamara</b><span>${nB} plan${nB === 1 ? '' : 's'} running</span></span><span class="bv neg">−AED ${fmt(I.bnpl)}</span></div>` : '';
-  const nA = Object.keys(last).length;
-  $('regAe').innerHTML = `<div class="rg-h"><span class="rg-cc">AE</span><span class="rg-t"><b>UAE</b><span>${nA} account${nA === 1 ? '' : 's'} · ${C.settings.cards.length} card${C.settings.cards.length === 1 ? '' : 's'}</span></span><svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></div>${aeAcc + aeCards + aeBn || '<p class="bempty"><b>Add your Emirates NBD statement</b> – account and credit card PDFs</p>'}`;
+  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<div class="brow" data-go="overview"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${fmt(x.b)}<small>AED</small></span></div>`; }).join('');
+  const inRows = C.dom.accounts.map(a => `<div class="brow" data-go="d-home"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fmt(a.balance || 0)}<small>INR</small></span></div>`).join('');
+  $('hubAccts').innerHTML = aeRows + inRows || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
+  // What you owe: cards, pay-later, loans
+  const plans = C.settings.plans.filter(p => !p.viaCard && planLeft(p));
+  const nextPlan = plans.map(p => ({ p, d: toPay().find(x => x.what && x.what.includes(p.name)) })).filter(x => x.d).sort((a, b) => a.d.date.localeCompare(b.d.date))[0];
+  const dots = arr => `<span class="dots">${arr.length > 2 ? `<span>+${arr.length - 2}</span>` : ''}${arr.slice(0, 2).map(x => `<span>${esc(String(x).trim()[0] || '•').toUpperCase()}</span>`).join('')}</span>`;
+  const daysTxt = d => { const n = daysTo(d); return d.late || n < 0 ? 'Overdue' : n === 0 ? 'Due today' : `Due in ${n} day${n === 1 ? '' : 's'}`; };
+  let owe = '';
+  if (C.settings.cards.length) { const nxc = toPay().find(x => /card/i.test(x.what)); owe += `<button class="ucard" data-go="cards"><div class="u-top"><span class="u-lab">Credit cards</span>${dots(C.settings.cards.map(c => c.name || 'C'))}</div><div class="u-n">${n2(I.cards)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nxc ? daysTxt(nxc) : 'Nothing due right now'}</div></button>`; }
+  if (plans.length) owe += `<button class="ucard" data-go="plans"><div class="u-top"><span class="u-lab">Pay later plans</span>${dots(plans.map(p => p.prov))}</div><div class="u-n">${n2(I.bnpl)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nextPlan ? daysTxt(nextPlan.d) : plans.length + ' running'}</div></button>`;
+  const loans = C.dom.loans.filter(l => !l.closed);
+  if (loans.length) owe += `<button class="ucard" data-go="d-loans"><div class="u-top"><span class="u-lab">Loans in India</span>${dots(loans.map(l => l.kind || 'L'))}</div><div class="u-n">${n2(D.loans)} <small style="font-size:.5em;color:var(--mute)">INR</small></div><div class="u-sub">EMIs ${fR(D.emis)} a month</div></button>`;
+  $('hubOwe').innerHTML = owe;
   // UAE net worth, shown on the Emirates NBD page
-  const showAe = I.has || C.settings.cards.length || nB;
+  const showAe = I.has || C.settings.cards.length || plans.length;
   $('uaeNet').classList.toggle('hide', !showAe);
   if (showAe) $('uaeNet').innerHTML = `<div class="l">Net worth in the UAE</div><div class="big-bal money">${I.net < 0 ? '−' : ''}AED ${fmt(Math.abs(I.net))}</div><div class="sub">What your accounts hold minus cards and instalments still owed</div><div class="hero-facts">${tfacts([['In accounts', 'AED ' + fmt0(I.bal)], ['Cards owed', 'AED ' + fmt0(I.cards)], ['Tabby / Tamara', 'AED ' + fmt0(I.bnpl)]])}</div>`;
   // settings: currency
   if (document.activeElement !== $('fxRate')) $('fxRate').value = C.dom.fx || '';
   $('fxRate').placeholder = fx.toFixed(2);
   $('fxNote').textContent = C.dom.fx ? 'Using your own rate. Clear it to use the rate from your last transfer home.' : fa ? `Rate from your transfer home on ${nice(fa.date)} (fees included). Type your own to override.` : 'No transfer home found yet, so 24.00 is used. Type today\'s rate to override.';
-  $('hubDue').innerHTML = due.length ? due.map(x => dueRow(x, x.cur)).join('') : '<p class="empty">Nothing due in the next two weeks.</p>';
 }
-document.querySelectorAll('.region').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
+$('mcIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('mcIn').click(); } });
 $('fxRate').addEventListener('change', e => { C.dom.fx = e.target.value === '' ? null : parseFloat(e.target.value); dpersist([], true); renderHub(); });
 
 /* ----- domestic home ----- */
