@@ -317,7 +317,7 @@ function renderHub() {
   // Wallet cards: amounts hidden by default; the eye shows them
   const hid = document.documentElement.classList.contains('hideamt');
   const W = C.dom.wallet || {};
-  const cs = C.settings.cards.map(c => { const L = c.live && c.live.outstanding != null ? c.live : null, inf = c.info || {}; const out = L ? L.outstanding : (inf.current ?? c.balance ?? 0); const lim = inf.limit || c.limit || null; const av = L && L.available != null ? L.available : inf.available != null ? inf.available : lim ? lim - out : null; return { out: +out || 0, lim, av }; });
+  const cs = C.settings.cards.map(c => { const n = C.cardNow(c); return { out: +n.out || 0, lim: n.limit, av: n.avail }; });
   const ccOut = cs.reduce((a, x) => a + x.out, 0);
   let ccLim = cs.reduce((a, x) => a + (x.lim || 0), 0), ccAv = cs.length && cs.every(x => x.av != null) ? cs.reduce((a, x) => a + x.av, 0) : null;
   if (ccAv == null && W.ccLimit) { ccLim = W.ccLimit; ccAv = W.ccLimit - ccOut; }
