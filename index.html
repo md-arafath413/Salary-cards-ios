@@ -1364,8 +1364,8 @@ async function importCard(st, file, box) {
     c.limit = I.limit; c.stmt = I.totalDue; c.minDue = I.minDue; c.due = I.due; if (I.rate) c.rate = I.rate;
     c.emiMonthly = st.emis.reduce((a, e) => a + e.amt, 0); c.manualBal = false;
   }
-  const months = new Set(tx.filter(t => t.fromExport && t.card === I.last4 && t.date >= I.from && t.date <= I.to).map(t => t.date.slice(0, 7)));
-  tx = tx.filter(t => !(t.fromExport && t.card === I.last4 && t.date >= I.from && t.date <= I.to));
+  const months = new Set(tx.filter(t => t.fromExport && t.onCard && t.card === I.last4 && t.date >= I.from && t.date <= I.to).map(t => t.date.slice(0, 7)));
+  tx = tx.filter(t => !(t.fromExport && t.onCard && t.card === I.last4 && t.date >= I.from && t.date <= I.to));
   const have = new Set(tx.map(t => t.id)); let added = 0; const seen = {};
   for (const r of st.rows) {
     const base = [src, r.date, r.posted, r.amount, r.desc].join('|'); seen[base] = (seen[base] || 0) + 1;
@@ -1541,8 +1541,8 @@ async function importCardExport(ex, file, box) {
   if (!settings.cards.some(x => x.last4 === last4)) settings.cards.push({ id: 'c' + last4, last4, name: `Credit card ••${last4}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.25, shield: false });
   const covered = settings.imports.filter(i => i.src === src && !i.export && i.from && i.to);
   const inStmt = d => covered.some(i => d >= i.from && d <= i.to);
-  const ms = new Set(tx.filter(t => t.fromExport && t.card === last4).map(t => t.date.slice(0, 7)));
-  tx = tx.filter(t => !(t.fromExport && t.card === last4));
+  const ms = new Set(tx.filter(t => t.fromExport && t.onCard && t.card === last4).map(t => t.date.slice(0, 7)));
+  tx = tx.filter(t => !(t.fromExport && t.onCard && t.card === last4));
   let added = 0, onStmt = 0, pend = 0, foreign = 0; const seen = {};
   for (const r of ex.rows) {
     if (inStmt(r.date)) { onStmt++; continue; }
@@ -1555,7 +1555,7 @@ async function importCardExport(ex, file, box) {
   }
   sortTx();
   const ds = ex.rows.map(r => r.date).sort(), from = ds[0] || '', to = ds[ds.length - 1] || '';
-  settings.imports = settings.imports.filter(i => !(i.src === src && i.export));
+  settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)' || (i.src === src && i.export)));
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
   persist([...ms], true);
   box.className = 'alert ok';
@@ -1650,6 +1650,19 @@ function paidSince(c) {
 }
 const liveOk = c => c.live && c.live.outstanding != null && (!c.info || !c.live.asOf || c.live.asOf > c.info.stmtDate);
 const nextStmt = c => { if (!c.info || !c.info.stmtDate) return ''; const d = pd(c.info.stmtDate); d.setMonth(d.getMonth() + 1); return iso(d); };
+/* What the card owes today: the statement balance, less payments made from the account since then, plus card
+   spending since then (from the app export, pending holds included, refunds taken off). A balance typed in by hand
+   after the statement wins. */
+function cardNow(c) {
+  const I = c.info || {}, L = liveOk(c) ? c.live : null, lim = I.limit || c.limit || null;
+  if (L) return { out: L.outstanding, avail: L.available != null ? L.available : lim ? lim - L.outstanding : null, limit: lim, est: false };
+  const base = I.current ?? I.totalDue ?? c.balance ?? 0;
+  if (!I.stmtDate) return { out: base, avail: I.available ?? (lim ? lim - base : null), limit: lim, est: false };
+  const spent = tx.filter(t => t.onCard && t.card === c.last4 && t.date > I.stmtDate).reduce((a, t) => a - t.amount, 0);
+  const out = Math.round((base - paidSince(c) + spent) * 100) / 100;
+  const avail = lim ? Math.round((lim - out) * 100) / 100 : I.available != null ? Math.round((I.available + base - out) * 100) / 100 : null;
+  return { out, avail, limit: lim, est: true, spent, paid: paidSince(c) };
+}
 function liveCalc(c) {
   const I = c.info || {}, ps = paidSince(c), L = c.live;
   const out = { ps, minLeft: Math.max(0, (I.minDue || 0) - ps), toAvoid: Math.max(0, (I.totalDue || 0) - ps) };
@@ -1660,6 +1673,7 @@ function liveCalc(c) {
     out.expectedCharge = (I.charges || 0) || Math.round((out.cardBal * (c.rate || 3.25) / 100));
     if (L.available != null) out.room = L.available - out.expectedCharge;
   }
+  else if (c.info && c.info.stmtDate) { const n = cardNow(c); out.newSpend = Math.round(n.spent * 100) / 100; out.estOut = n.out; }
   return out;
 }
 function refreshCards() {
@@ -1802,7 +1816,7 @@ function renderEnbdTop() {
   box.classList.remove('hide');
   const a = accts[0], info = (a && settings.acctInfo && settings.acctInfo[a.src]) || {};
   const total = accts.reduce((s, x) => s + x.b, 0);
-  const cs = settings.cards.map(c => { const I = c.info || {}, L = liveOk(c) ? c.live : null; return { c, out: L ? L.outstanding : (I.current ?? c.balance ?? 0), avail: L && L.available != null ? L.available : I.available, limit: I.limit || c.limit }; });
+  const cs = settings.cards.map(c => { const n = cardNow(c); return { c, out: n.out, avail: n.avail, limit: n.limit }; });
   const cOut = cs.reduce((s, x) => s + (x.out || 0), 0); let cLim = cs.reduce((s, x) => s + (x.limit || 0), 0), cAv = cs.reduce((s, x) => s + (x.avail || 0), 0);
   if (!cLim && dom.wallet && dom.wallet.ccLimit) { cLim = dom.wallet.ccLimit; cAv = cLim - cOut; }
   const accLast = a ? (a.src.match(/(\d{4})$/) || [])[1] : '';
@@ -2397,7 +2411,7 @@ function paintShortcut(info) {
 }
 paintShortcut(null);
 window.__core = { importInbox, paintShortcut, processPending, openQuick, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
-  get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
+  cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 function renderAll() { refreshCards(); renderOverview(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
 resetPlanForm();
