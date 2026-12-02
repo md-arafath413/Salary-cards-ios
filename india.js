@@ -341,11 +341,11 @@ function renderHub() {
   const ccC = walletCards.find(c => c.id === 'cc');
   const railHTML = `
     <button class="rc" data-go="transactions" role="listitem" aria-label="Debit card, current account">
-      <img src="cards/enbd-debit.webp" alt="Emirates NBD Go4it Visa Gold debit card" loading="lazy" width="880" height="552">
+      <img src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" loading="lazy" width="880" height="552">
       <span class="rc-t"><span>Debit card${accLast ? ' ••' + accLast : ''}</span><b>${amtT(I.bal, 'AED')}</b><em>Available in your current account</em></span>
     </button>
     <button class="rc" data-go="cards" role="listitem" aria-label="Credit card">
-      <img src="cards/enbd-credit.webp" alt="Emirates NBD credit card" loading="lazy" width="880" height="552">
+      <img src="cards/enbd-credit.webp" alt="Emirates NBD U By Emaar Visa credit card" loading="lazy" width="880" height="552">
       <span class="rc-t"><span>Credit card${C.settings.cards[0] && C.settings.cards[0].last4 ? ' ••' + C.settings.cards[0].last4 : ''}</span>${ccC && !ccC.setup ? `<b>${amtT(ccC.v, 'AED')}</b><em>${ccC.lab === 'Owed' ? 'Owed – add your limit to see what’s available' : esc(ccC.meta || 'Available')}</em>` : '<b>Set up</b><em>Add your card statement</em>'}</span>
     </button>`;
   $('cardsRail').innerHTML = railHTML.replace('data-go="cards"', 'data-go="transactions"');
