@@ -283,6 +283,7 @@ function loanPrepay(L, c, x) {
 
 /* ----- domestic data helpers ----- */
 const BANKS = ['State Bank of India', 'Indian Bank', 'Indian Overseas Bank', 'Canara Bank', 'Bank of Baroda', 'Punjab National Bank', 'Union Bank of India', 'Bank of India', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra Bank', 'IDFC FIRST Bank', 'Federal Bank', 'South Indian Bank', 'Karur Vysya Bank', 'City Union Bank', 'Tamilnad Mercantile Bank', 'IndusInd Bank', 'Yes Bank', 'India Post', 'Co-operative bank'];
+const ALLB = () => [...new Set([...BANKS.filter(b => b !== 'Co-operative bank' && b !== 'India Post'), ...((window.POCKET_BANKS || {}).india || [])])];
 const acctById = id => id === 'cash' ? { id: 'cash', bank: 'Cash', nick: 'Cash' } : C.dom.accounts.find(a => a.id === id);
 const acctName = a => a ? `${a.nick || a.bank}${a.last4 ? ' ••' + a.last4 : ''}` : 'Account';
 const dChron = (a, b) => a.date.localeCompare(b.date) || (a.seq || 0) - (b.seq || 0);
@@ -377,7 +378,7 @@ function renderHub() {
       : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up'], ['tabby', 'card', 'Open']] },
     W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['tabby', 'card', 'Open'], ['@cash', 'gear', 'Update']] }
       : { id: 'tk', name: 'Tabby Cash', setup: 'Add your balance from the Tabby app', acts: [['@cash', 'plus', 'Set up']] },
-    { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: C.dom.accounts.length ? '' : 'Add your Indian bank', acts: [['d-import', 'plus', 'Add statement'], ['!dgo', 'send', 'Open']] },
+    { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: C.dom.accounts.length ? '' : 'Add your bank in India', acts: [['d-import', 'plus', 'Add statement'], ['!dgo', 'send', 'Open']] },
   ];
   renderWallet();
   // Bank pages: the real card designs
@@ -446,7 +447,7 @@ function renderWallet() {
   const inA = acctById(dSel) || C.dom.accounts[0];
   const html = walletCards.map(c => {
     const art = c.id === 'in' ? (inA && INCARD[inA.bank]) : WART[c.id];
-    const face = art ? `<img src="${art}" alt="" draggable="false">` : `<span class="gcard" style="--bc:${(inA && INCOL[inA.bank]) || '#1f6f50'}"><b>${esc(inA ? inA.bank : 'Indian bank')}</b><span>Savings account</span><em>${inA && inA.last4 ? '•••• ' + esc(inA.last4) : ''}</em></span>`;
+    const face = art ? `<img src="${art}" alt="" draggable="false">` : `<span class="gcard" style="--bc:${(inA && INCOL[inA.bank]) || '#1f6f50'}"><b>${esc(inA ? inA.bank : 'Bank in India')}</b><span>Savings account</span><em>${inA && inA.last4 ? '•••• ' + esc(inA.last4) : ''}</em></span>`;
     return `<button class="wcard" data-wid="${c.id}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${face}<span class="wtag">${esc(amt(c))}</span></button>`;
   }).join('');
   // Rebuild the pictures only when something on them changed, so the cards never blink when you come back to Home
@@ -564,7 +565,7 @@ function renderDHome() {
   $('dChips').classList.toggle('hide', A.length < 2);
   $('dChips').innerHTML = A.map(x => `<button type="button" role="tab" data-dchip="${esc(x.id)}" aria-selected="${x.id === dSel}"><i style="background:${INCOL[x.bank] || '#3d3a36'}"></i>${esc(x.bank || 'Bank')}${x.last4 ? ' ••' + esc(x.last4) : ''}</button>`).join('') + '<button type="button" data-acct="new" aria-label="Add a bank">+</button>';
   const m = thisMonth();
-  if (!a) { $('dTop').innerHTML = `<div class="card"><h2>Add your Indian bank</h2><p class="sub">Add the account, then its statements, to see balances, graphs and where your rupees go.</p><button data-acct="new">Add account</button></div>`; }
+  if (!a) { $('dTop').innerHTML = `<div class="card"><h2>Add your bank in India</h2><p class="sub">Add the account, then its statements, to see balances, graphs and where your rupees go.</p><button data-acct="new">Add account</button></div>`; }
   else {
     const ms6 = Array.from({ length: 6 }, (_, i) => prevMonth(m, 5 - i));
     const bal = ms6.map((mm, i) => { const end = i === 5 ? iso(today()) : `${mm}-31`; const v = dBalAt(a.id, end); return v == null && i === 5 && a.balance != null ? +a.balance : v; });
@@ -595,7 +596,7 @@ function renderDHome() {
         ${recent.length ? dListHTML(recent) : '<p class="empty">Add a statement from this bank to see its transactions.</p>'}</div>
       `;
   }
-  $('daBanks').innerHTML = BANKS.map(b => `<option value="${esc(b)}">`).join('');
+  $('daBanks').innerHTML = ALLB().map(b => `<option value="${esc(b)}">`).join('');
   const ms = dMonths(), cm = ms.includes(m) ? m : ms[0];
   if (cm) {
     const s = dMonthStats(cm), cats = Object.entries(s.by).filter(([, v]) => v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]).slice(0, 5), max = cats[0] ? cats[0][1] : 1;
@@ -788,7 +789,7 @@ function renderDDeps() {
       <p class="sub" style="font-size:13px">${esc(tax)}</p>
       <div class="row"><button class="ghost small" data-dep-edit="${esc(d.id)}">Edit</button><button class="ghost small" data-dep-close="${esc(d.id)}">${d.closed ? 'Reopen' : 'Mark closed'}</button><button class="ghost small" data-dep-del="${esc(d.id)}">Delete</button></div></div>`;
   }).join('') : '<div class="card"><p class="empty">No deposits yet. Add each FD or RD once – the app works out the maturity value and date.</p></div>';
-  $('ddBanks').innerHTML = BANKS.map(b => `<option value="${esc(b)}">`).join('');
+  $('ddBanks').innerHTML = ALLB().map(b => `<option value="${esc(b)}">`).join('');
   depFormKind();
 }
 function depFormKind() { const k = $('dd_kind').value; $('dd_amtL').textContent = k === 'RD' ? 'Monthly instalment (₹)' : 'Amount deposited (₹)'; $('dd_payoutBox').classList.toggle('hide', k !== 'FD'); }
@@ -977,19 +978,48 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows
   const aeNet = I.bal - I.cards;
   const deps = C.dom.deposits.filter(d => !d.closed);
   const depRow = deps.length ? row('data-go="d-deposits"', icon('bank'), 'Fixed deposits', `${deps.length} running`, inr(D.dep)) : '';
-  const inBody = inRows || row('data-go="d-import"', '₹', 'Indian bank', 'Add your bank statement', '<small>Set up</small>');
+  const inBody = inRows || row('data-go="d-import"', '₹', 'Bank in India', 'Add your bank statement', '<small>Set up</small>');
   const dCash = C.dtx.filter(t => t.acct === 'cash'), dHand = dCash.reduce((a, t) => a + t.amount, 0);
   const dOut = dCash.filter(t => t.date.startsWith(cm) && t.amount < 0).reduce((a, t) => a - t.amount, 0);
   const inCash = row('data-act="cash"', icon('wallet'), 'Cash in hand', dCash.length ? `Spent ${fR(dOut)} this month` : 'Tap + and choose India · Cash', inr(dHand));
-  box.innerHTML = `
-    <button class="hcard st-link" data-go="statements">${icon('doc')}<span><b>Statements</b><span>Upload or download for every account</span></span>${chev}</button>
-    <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">Net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '−' : ''}AED ${fmt0(Math.abs(aeNet))}</b></span></div>
+  const ae = `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">Net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '−' : ''}AED ${fmt0(Math.abs(aeNet))}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${enbd}${ccRow}${obRows}
       <h3 class="acc-sub">Tabby</h3>${tbRow}${tkRow}
-      <h3 class="acc-sub">Cash</h3>${cashRow}</div>
-    <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">Net worth <b class="${D.net < 0 ? 'neg' : ''}">${fRs(D.net)}</b></span></div>
+      <h3 class="acc-sub">Cash</h3>${cashRow}</div>`;
+  const ind = `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">Net worth <b class="${D.net < 0 ? 'neg' : ''}">${fRs(D.net)}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${inBody}${depRow}
       <h3 class="acc-sub">Cash</h3>${inCash}</div>`;
+  box.innerHTML = `<div class="seg acc-reg" role="radiogroup" aria-label="Country"><span class="acc-knob" aria-hidden="true"></span><button type="button" role="radio" data-accreg="uae">🇦🇪 UAE</button><button type="button" role="radio" data-accreg="india">🇮🇳 India</button></div>
+    <div class="acc-track" data-reg="${accReg}"><div class="acc-pane">${ae}</div><div class="acc-pane">${ind}</div></div>`;
+  paintAccReg();
+}
+/* UAE / India switch on Accounts: tap the switch or swipe the page sideways */
+let accReg = (() => { try { return localStorage.getItem('sc.accreg') || 'uae'; } catch (e) { return 'uae'; } })();
+function paintAccReg() {
+  const box = $('accBody'); if (!box) return;
+  box.querySelectorAll('[data-accreg]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.accreg === accReg)));
+  const seg = box.querySelector('.acc-reg'); if (seg) seg.dataset.reg = accReg;
+  const tr = box.querySelector('.acc-track'); if (tr) { tr.dataset.reg = accReg; tr.style.transform = ''; tr.querySelectorAll('.acc-pane').forEach((p, i) => p.toggleAttribute('inert', (i === 1) !== (accReg === 'india'))); }
+}
+function setAccReg(r) { accReg = r; try { localStorage.setItem('sc.accreg', r); } catch (e) {} paintAccReg(); }
+$('accBody').addEventListener('click', e => { const b = e.target.closest('[data-accreg]'); if (b) setAccReg(b.dataset.accreg); });
+{
+  let x0 = null, y0 = 0, dx = 0, lock = '';
+  const tr = () => $('accBody').querySelector('.acc-track');
+  $('accBody').addEventListener('touchstart', e => { if (e.target.closest('.acc-reg')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = ''; }, { passive: true });
+  $('accBody').addEventListener('touchmove', e => {
+    if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+    if (!lock) { if (Math.abs(dx) > 8 || Math.abs(dy) > 8) lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; else return; }
+    if (lock !== 'x') return;
+    const el = tr(), w = $('accBody').clientWidth, base = accReg === 'india' ? -w : 0;
+    let off = base + dx; if (off > 0) off /= 4; if (off < -w) off = -w + (off + w) / 4;
+    el.classList.add('drag'); el.style.transform = `translateX(${off}px)`;
+  }, { passive: true });
+  $('accBody').addEventListener('touchend', () => {
+    const el = tr(); if (x0 == null || !el) return; el.classList.remove('drag');
+    if (lock === 'x' && Math.abs(dx) > 50) setAccReg(dx < 0 ? 'india' : 'uae'); else paintAccReg();
+    x0 = null;
+  });
 }
 
 /* ----- EMIs tab: pay-later plans and card instalments (UAE) and loans (India) ----- */
@@ -1124,8 +1154,10 @@ function renderStatements() {
   $('stAccts').innerHTML = src.length ? src.map(x => `<label class="st-chk"><input type="checkbox" data-st="${esc(x.id)}" ${stOff.has(x.id) ? '' : 'checked'}><span>${esc(x.name)}</span>${x.cur ? `<small>${x.cur}</small>` : ''}</label>`).join('')
     : '<p class="sub">Nothing to download yet. Add a statement below first.</p>';
   $('stDl').disabled = !src.length;
+  const ib = document.querySelector('.st-in .bn b'); if (ib) ib.textContent = stBankName();
 }
 C.renderStatements = renderStatements;
+const stBankName = () => { const n = [...new Set(C.dom.accounts.map(a => a.bank).filter(Boolean))]; return n.length ? n.join(', ') : 'Bank in India'; };
 $('stRange').addEventListener('click', e => { const b = e.target.closest('[data-rng]'); if (!b) return; stRng = b.dataset.rng; if (stRng === 'c' && !$('stFrom').value) { const [f, t] = [iso(new Date()).slice(0, 8) + '01', iso(new Date())]; $('stFrom').value = f; $('stTo').value = t; } renderStatements(); });
 $('stAccts').addEventListener('change', e => { const c = e.target.closest('[data-st]'); if (!c) return; c.checked ? stOff.delete(c.dataset.st) : stOff.add(c.dataset.st); });
 const TXC = [{ h: 'Date', w: 13, t: 'date' }, { h: 'Description', w: 38 }, { h: 'Category', w: 20 }, { h: 'Money out', w: 14, t: 'money', sum: true }, { h: 'Money in', w: 14, t: 'money', sum: true }, { h: 'Balance', w: 14, t: 'money' }, { h: 'Note', w: 26 }];
