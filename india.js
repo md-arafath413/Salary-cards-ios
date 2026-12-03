@@ -953,7 +953,7 @@ C.addDom = (amt, note, inc, opt = {}) => {
   C.dtx.push({ id: opt.id || 'dm' + Date.now().toString(36), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true });
   C.dtx.sort((x, y) => -dChron(x, y)); dpersist([date.slice(0, 7)]); C.renderAll(); return '';
 };
-C.renderDom = renderDom; C.renderHub = renderHub;
+C.renderDom = renderDom; C.renderHub = renderHub; C.dUpcoming = dUpcoming;
 
 /* ----- Accounts tab: every account, card and wallet, grouped by country ----- */
 const aed = v => `${v < 0 ? '−' : ''}${fmt(Math.abs(v))}<small>AED</small>`;
