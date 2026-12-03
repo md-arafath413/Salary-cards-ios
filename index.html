@@ -899,6 +899,10 @@ html[data-theme=dark] .et-card{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px
 [data-hold].held .hold-fill{transform:none;transition:none}
 [data-hold].nudge{animation:upShake .4s}
 @media (prefers-reduced-motion: reduce){.rip,.tabbar .boing svg,.fx-ok,.fx-ok svg{animation:none!important}.fx-ok svg{stroke-dashoffset:0}}
+
+/* No text-selection / Copy bubble when long-pressing things you tap */
+button,[role=button],[role=tab],[role=radio],a,label,summary,.brow,.mrow,.act-row,.wcard,.wstack,.tabbar,.seg,.hpill,.nav,.hhead,.st-src,.bp-row,.fx-cur,.wd-acts,.hcard .hc-h,.tbx,.etile,.acc-h{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
