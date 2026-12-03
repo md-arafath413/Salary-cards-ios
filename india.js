@@ -1263,7 +1263,7 @@ $('stDl').addEventListener('click', async () => {
   const bytes = buildXlsx(sheets), name = `Pocket statement ${from} to ${to}.xlsx`;
   const file = new File([bytes], name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   $('stMsg').textContent = '';
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); window.fxOk && window.fxOk($('stDl'), 'Saved'); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  $('stMsg').textContent = 'Saved ' + name;
+  $('stMsg').textContent = 'Saved ' + name; window.fxOk && window.fxOk($('stDl'), 'Saved');
 });

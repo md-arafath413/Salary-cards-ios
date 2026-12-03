@@ -871,6 +871,34 @@ html[data-theme=dark] .et-card{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px
 @keyframes upShake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .up-bub{position:absolute;bottom:60%;width:var(--s);height:var(--s);border-radius:50%;background:#30d158;opacity:0;pointer-events:none;animation:upBub 1.1s ease-out var(--d) forwards}
 @keyframes upBub{0%{opacity:.9;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--x),-38px) scale(1.1)}}
+
+/* ---- Touch interactions ---- */
+.rip-host{position:relative;overflow:hidden;isolation:isolate}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.14;transform:scale(0);pointer-events:none;z-index:-1;animation:rip .6s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+/* springy tab icons */
+.tabbar .boing svg{animation:boing .55s cubic-bezier(.3,1.8,.5,1)}
+.tabbar .fab.boing{animation:boing .55s cubic-bezier(.3,1.8,.5,1)}
+@keyframes boing{0%{transform:scale(1)}25%{transform:scale(.78)}55%{transform:scale(1.14)}80%{transform:scale(.97)}100%{transform:scale(1)}}
+/* 3D press on main buttons */
+#qkSave,#stDl,.wd-acts button:not(.ghost),.row>button:not(.ghost):not(.link),.st-go{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 14px -8px rgba(0,0,0,.45);transition:transform .14s ease,box-shadow .14s ease,background .25s,color .25s}
+#qkSave:active,#stDl:active,.wd-acts button:not(.ghost):active,.row>button:not(.ghost):not(.link):active,.st-go:active{transform:translateY(2px) scale(.97);box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2)}
+/* arrow pops out of "Open" when pressed */
+.wd-acts button svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.wd-acts button:active svg{transform:translate(2px,-2px) scale(1.12)}
+/* success morph */
+.fx-ok{background:#30d158!important;color:#fff!important;animation:okPop .45s cubic-bezier(.3,1.6,.5,1)}
+.fx-ok svg{width:20px;height:20px;margin-right:6px;vertical-align:-4px;stroke-dasharray:24;stroke-dashoffset:24;animation:okDraw .35s .08s ease-out forwards}
+@keyframes okPop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes okDraw{to{stroke-dashoffset:0}}
+/* hold to confirm: liquid fill */
+[data-hold]{position:relative;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hold-fill{position:absolute;left:0;right:0;bottom:0;height:100%;z-index:-1;background:var(--pink);transform:translateY(101%);border-radius:40% 40% 0 0/14px 14px 0 0;transition:transform .25s ease-out}
+[data-hold].holding .hold-fill{transform:translateY(0);border-radius:0;transition:transform 1.2s cubic-bezier(.4,.1,.6,1),border-radius 1.2s}
+[data-hold].holding,[data-hold].held{color:#fff!important}
+[data-hold].held .hold-fill{transform:none;transition:none}
+[data-hold].nudge{animation:upShake .4s}
+@media (prefers-reduced-motion: reduce){.rip,.tabbar .boing svg,.fx-ok,.fx-ok svg{animation:none!important}.fx-ok svg{stroke-dashoffset:0}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1290,7 +1318,7 @@ html[data-theme=dark] .et-card{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px
     <h3 class="gh">Statements added</h3>
     <div class="card"><h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
       <h3 class="acc-sub">India</h3><div class="list" id="dImports"></div></div>
-    <details class="card st-wipe"><summary>Start over</summary><p class="sub" style="margin-top:8px"><b>UAE</b></p><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost" id="wipe">Delete everything</button><p class="sub" style="margin-top:14px"><b>India</b></p><p class="sub" style="margin-top:8px">Deletes all Indian accounts, transactions, deposits and loans saved in this app. Your UAE data stays.</p><button class="ghost" id="dWipe">Delete Indian bank data</button></details>
+    <details class="card st-wipe"><summary>Start over</summary><p class="sub" style="margin-top:8px"><b>UAE</b></p><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost danger-hold" id="wipe" data-hold="Keep holding to delete">Delete everything</button><p class="sub" style="margin-top:14px"><b>India</b></p><p class="sub" style="margin-top:8px">Deletes all Indian accounts, transactions, deposits and loans saved in this app. Your UAE data stays.</p><button class="ghost danger-hold" data-hold="Keep holding to delete" id="dWipe">Delete Indian bank data</button></details>
   </section>
 
   <!-- SETTINGS -->
@@ -3089,7 +3117,8 @@ function openQuick(p) {
 $('quickForm').addEventListener('submit', e => {
   if (e.submitter && e.submitter.value !== 'save') return;
   const err = quickSave($('qkAmt').value, $('qkNote').value, qkWhere, $('qkIn').checked, { pay: qkPay });
-  if (err) { e.preventDefault(); $('qkMsg').textContent = err; }
+  if (err) { e.preventDefault(); $('qkMsg').textContent = err; return; }
+  if (window.fxOk && !matchMedia('(prefers-reduced-motion: reduce)').matches) { e.preventDefault(); window.fxOk($('qkSave'), 'Added', 700); setTimeout(() => $('quickDlg').close(), 520); }
 });
 // Called by auth.js once the app is unlocked (signed in, or sign-in switched off).
 function processPending() {
@@ -3164,6 +3193,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 </script>
 <script src="banks.js"></script>
 <script src="uppill.js"></script>
+<script src="touchfx.js" defer></script>
 <script type="module" src="india.js"></script>
 <script type="module" src="tabby.js"></script>
 <script type="module" src="auth.js"></script>
