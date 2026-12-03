@@ -337,16 +337,16 @@ function autoFx() {
   for (const t of C.tx) { if (t.cat !== 'remit' || t.amount >= 0) continue; const m = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); if (m) { const inr = +m[1].replace(/,/g, ''); if (inr > 0) return { rate: inr / -t.amount, date: t.date }; } }
   return null;
 }
-/* AED→INR market rate from open.er-api.com (the free feed updates once a day; checked at most every 30 minutes). Emirates NBD publishes no rate feed an app can read. */
-let fxLive = (() => { try { return JSON.parse(localStorage.getItem('sc.fxlive') || 'null'); } catch (e) { return null; } })();
+/* Market rates for every currency from open.er-api.com (AED base; the free feed updates once a day; checked at most every 30 minutes). Emirates NBD publishes no rate feed an app can read. */
+let fxLive = (() => { try { const v = JSON.parse(localStorage.getItem('sc.fxlive') || 'null'); return v && v.rates ? v : null; } catch (e) { return null; } })();
 async function getLiveFx(force) {
   if (!force && fxLive && Date.now() - fxLive.at < 30 * 6e4) return;
   try {
     const r = await fetch('https://open.er-api.com/v6/latest/AED', { cache: 'no-store' }); const j = await r.json();
-    if (j && j.result === 'success' && j.rates && j.rates.INR > 0) { fxLive = { rate: j.rates.INR, at: Date.now(), upd: (j.time_last_update_unix || 0) * 1000 }; try { localStorage.setItem('sc.fxlive', JSON.stringify(fxLive)); } catch (e) {} if ($('fxRateT')) paintFx(); }
+    if (j && j.result === 'success' && j.rates && j.rates.INR > 0) { fxLive = { rates: j.rates, at: Date.now(), upd: (j.time_last_update_unix || 0) * 1000 }; try { localStorage.setItem('sc.fxlive', JSON.stringify(fxLive)); } catch (e) {} if ($('fxRateT')) paintFx(); }
   } catch (e) {}
 }
-const fxRate = () => +C.dom.fx || (fxLive && fxLive.rate) || (autoFx() || {}).rate || 24;
+const fxRate = () => +C.dom.fx || (fxLive && fxLive.rates.INR) || (autoFx() || {}).rate || 24;
 function dUpcoming(days) {
   const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days); const out = [];
   for (const L of C.dom.loans) {
@@ -513,31 +513,89 @@ $('ccDlg').addEventListener('close', () => {
   const v = $('ccLim').value.trim();
   C.dom.wallet = { ...(C.dom.wallet || {}), ccLimit: v === '' ? null : Math.max(0, parseFloat(v)) }; dpersist([], true); renderHub();
 });
-/* ----- AED ⇄ INR converter (home page) ----- */
-let fxFrom = 'aed';
+/* ----- Currency converter (home page): any two currencies, swap, own rate per pair ----- */
+let fxFrom = 'a';
+let [fxA, fxB] = (() => { try { const p = (localStorage.getItem('sc.fxpair') || 'AED>INR').split('>'); return p.length === 2 ? p : ['AED', 'INR']; } catch (e) { return ['AED', 'INR']; } })();
 const fxNum = v => { const n = parseFloat(String(v).replace(/[^\d.]/g, '')); return n > 0 ? n : 0; };
 const fxFmt = n => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
-function paintFx() {
-  const fx = fxRate(), fa = autoFx();
-  $('fxRateT').textContent = `1 AED = ₹ ${fx.toFixed(fx < 100 ? 4 : 2).replace(/0{1,2}$/, '')}`;
-  if (fxFrom === 'aed') { if (document.activeElement !== $('fxInr')) $('fxInr').value = fxFmt(fxNum($('fxAed').value) * fx); }
-  else if (document.activeElement !== $('fxAed')) $('fxAed').value = fxFmt(fxNum($('fxInr').value) / fx);
-  const ENBD = '<a href="https://www.emiratesnbd.com/en/foreign-exchange" target="_blank" rel="noopener">See ENBD’s rate</a>';
-  $('fxNote').innerHTML = C.dom.fx ? `Your own rate. <button type="button" class="link" id="fxAuto">Use the live rate</button>`
-    : fxLive ? `Market rate for ${nice(iso(new Date(fxLive.upd || fxLive.at)))}, updated daily by <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>. Banks pay a little less after their margin. ${ENBD}`
-    : fa ? `Rate from your transfer home on ${nice(fa.date)}, fees included. ${ENBD}` : `Tap the rate to type today’s. ${ENBD}`;
+const FXPOP = ['AED', 'INR', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'OMR', 'KWD', 'BHD', 'PKR', 'LKR', 'BDT', 'NPR', 'PHP', 'EGP', 'SGD', 'MYR', 'CAD', 'AUD', 'CNY', 'JPY', 'CHF', 'TRY'];
+const curName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'currency' }); } catch (e) {} return c => { try { return d ? d.of(c) : c; } catch (e) { return c; } }; })();
+const regName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {} return r => { try { return d ? d.of(r) : r; } catch (e) { return r; } }; })();
+const curFlag = c => { const r = c.slice(0, 2).toUpperCase(); if (c[0] === 'X' || !/^[A-Z]{2}$/.test(r) || regName(r) === r) return '🏳️'; return String.fromCodePoint(...[...r].map(ch => 0x1f1a5 + ch.charCodeAt(0))); };
+const ownKey = (a, b) => a + '>' + b;
+function ownRate(a, b) {
+  if (a === 'AED' && b === 'INR' && +C.dom.fx) return +C.dom.fx;
+  if (a === 'INR' && b === 'AED' && +C.dom.fx) return 1 / +C.dom.fx;
+  const o = C.dom.fxOwn || {}; return +o[ownKey(a, b)] || (+o[ownKey(b, a)] ? 1 / +o[ownKey(b, a)] : 0);
 }
-for (const [id, side] of [['fxAed', 'aed'], ['fxInr', 'inr']]) {
+function marketRate(a, b) {
+  if (a === b) return 1;
+  const R = fxLive && fxLive.rates; if (R && R[a] > 0 && R[b] > 0) return R[b] / R[a];
+  if (a === 'AED' && b === 'INR') return (autoFx() || {}).rate || 24;
+  if (a === 'INR' && b === 'AED') return 1 / ((autoFx() || {}).rate || 24);
+  return 0;
+}
+const pairRate = () => ownRate(fxA, fxB) || marketRate(fxA, fxB);
+const rateTxt = r => r >= 100 ? r.toFixed(2) : r >= 1 ? r.toFixed(4).replace(/0{1,2}$/, '') : r.toPrecision(4);
+function paintFx() {
+  const r = pairRate(), fa = autoFx(), own = ownRate(fxA, fxB);
+  $('fxFlagA').textContent = curFlag(fxA); $('fxCodeA').textContent = fxA; $('fxFlagB').textContent = curFlag(fxB); $('fxCodeB').textContent = fxB;
+  $('fxRateT').textContent = r ? `1 ${fxA} = ${rateTxt(r)} ${fxB}` : 'Rate loading…';
+  if (fxFrom === 'a') { if (document.activeElement !== $('fxInr')) $('fxInr').value = r ? fxFmt(fxNum($('fxAed').value) * r) : ''; }
+  else if (document.activeElement !== $('fxAed')) $('fxAed').value = r ? fxFmt(fxNum($('fxInr').value) / r) : '';
+  const ENBD = '<a href="https://www.emiratesnbd.com/en/foreign-exchange" target="_blank" rel="noopener">See ENBD’s rate</a>';
+  const isAI = (fxA === 'AED' && fxB === 'INR') || (fxA === 'INR' && fxB === 'AED');
+  $('fxNote').innerHTML = own ? `Your own rate for ${fxA} → ${fxB}. <button type="button" class="link" id="fxAuto">Use the market rate</button>`
+    : fxLive && fxLive.rates[fxA] && fxLive.rates[fxB] ? `Market rate for ${nice(iso(new Date(fxLive.upd || fxLive.at)))}, updated daily by <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>. Banks and exchange houses pay a little less after their margin. Tap the rate to type your own. ${ENBD}`
+    : isAI && fa ? `Rate from your transfer home on ${nice(fa.date)}, fees included. ${ENBD}` : `Market rates haven’t loaded yet. Tap the rate to type your own. ${ENBD}`;
+}
+for (const [id, side] of [['fxAed', 'a'], ['fxInr', 'b']]) {
   $(id).addEventListener('input', () => { fxFrom = side; paintFx(); });
   $(id).addEventListener('focus', e => { e.target.value = String(fxNum(e.target.value) || '').replace(/\.00$/, ''); });
   $(id).addEventListener('blur', e => { e.target.value = fxFmt(fxNum(e.target.value)); });
 }
-$('fxRateBtn').addEventListener('click', () => { $('fxRateBtn').classList.add('hide'); $('fxRate').classList.remove('hide'); $('fxRate').value = C.dom.fx || fxRate().toFixed(4); $('fxRate').focus(); $('fxRate').select(); });
-const fxDone = () => { const v = $('fxRate').value.trim(); C.dom.fx = v === '' || !(parseFloat(v) > 0) ? null : parseFloat(v); $('fxRate').classList.add('hide'); $('fxRateBtn').classList.remove('hide'); dpersist([], true); paintFx(); };
+const savePair = () => { try { localStorage.setItem('sc.fxpair', fxA + '>' + fxB); } catch (e) {} };
+$('fxSwap').addEventListener('click', () => {
+  [fxA, fxB] = [fxB, fxA]; const va = $('fxAed').value; $('fxAed').value = $('fxInr').value; $('fxInr').value = va; fxFrom = fxFrom === 'a' ? 'b' : 'a';
+  $('fxSwap').classList.remove('spin'); void $('fxSwap').offsetWidth; $('fxSwap').classList.add('spin');
+  savePair(); paintFx();
+});
+$('fxRateBtn').addEventListener('click', () => { $('fxRateBtn').classList.add('hide'); $('fxRate').classList.remove('hide'); $('fxRate').setAttribute('aria-label', `${fxB} for 1 ${fxA}`); $('fxRate').value = rateTxt(pairRate() || 0); $('fxRate').focus(); $('fxRate').select(); });
+const fxDone = () => {
+  const v = parseFloat($('fxRate').value.trim()), ok = v > 0, mk = marketRate(fxA, fxB);
+  const keep = ok && !(mk && Math.abs(v - mk) / mk < 1e-6); // typing the market rate back means "no own rate"
+  if ((fxA === 'AED' && fxB === 'INR') || (fxA === 'INR' && fxB === 'AED')) C.dom.fx = keep ? (fxA === 'AED' ? v : 1 / v) : null;
+  else { const o = C.dom.fxOwn = { ...(C.dom.fxOwn || {}) }; delete o[ownKey(fxB, fxA)]; if (keep) o[ownKey(fxA, fxB)] = v; else delete o[ownKey(fxA, fxB)]; }
+  $('fxRate').classList.add('hide'); $('fxRateBtn').classList.remove('hide'); dpersist([], true); paintFx();
+};
 $('fxRate').addEventListener('change', fxDone); $('fxRate').addEventListener('blur', () => { if (!$('fxRate').classList.contains('hide')) fxDone(); });
 $('fxRate').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('fxRate').blur(); } });
-document.addEventListener('click', e => { if (e.target.id === 'fxAuto') { C.dom.fx = null; dpersist([], true); paintFx(); getLiveFx(true); } });
+document.addEventListener('click', e => {
+  if (e.target.id !== 'fxAuto') return;
+  if ((fxA === 'AED' && fxB === 'INR') || (fxA === 'INR' && fxB === 'AED')) C.dom.fx = null;
+  else if (C.dom.fxOwn) { delete C.dom.fxOwn[ownKey(fxA, fxB)]; delete C.dom.fxOwn[ownKey(fxB, fxA)]; }
+  dpersist([], true); paintFx(); getLiveFx(true);
+});
 $('fxInfo').addEventListener('click', () => { const on = $('fxNote').classList.toggle('hide'); $('fxInfo').setAttribute('aria-expanded', String(!on)); });
+/* currency picker sheet */
+let fxPickSide = 'a';
+function paintFxPick() {
+  const q = $('fxpQ').value.trim().toLowerCase(), cur = fxPickSide === 'a' ? fxA : fxB;
+  const all = [...new Set([...FXPOP, ...Object.keys((fxLive && fxLive.rates) || {}).sort()])];
+  const hit = q ? all.filter(c => c.toLowerCase().includes(q) || curName(c).toLowerCase().includes(q)) : all;
+  const row = c => `<button type="button" class="bp-row${c === cur ? ' on' : ''}" data-fxp="${c}"><span class="bi fxp-flag">${curFlag(c)}</span><span><b>${c}</b> <span class="fxp-n">${esc(curName(c))}</span></span>${c === cur ? '<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</button>`;
+  $('fxpList').innerHTML = q ? (hit.map(row).join('') || '<p class="empty">No currency matches that.</p>')
+    : `<h3 class="acc-sub">Popular</h3>${FXPOP.map(row).join('')}<h3 class="acc-sub">All currencies</h3>${all.filter(c => !FXPOP.includes(c)).map(row).join('')}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fxside]'); if (b) { fxPickSide = b.dataset.fxside; $('fxpTitle').textContent = fxPickSide === 'a' ? 'You send' : 'They get'; $('fxpQ').value = ''; paintFxPick(); $('fxPickDlg').showModal(); $('fxpList').scrollTop = 0; return; }
+  const c = e.target.closest('[data-fxp]'); if (!c) return;
+  const v = c.dataset.fxp;
+  if (fxPickSide === 'a') { if (v === fxB) fxB = fxA; fxA = v; } else { if (v === fxA) fxA = fxB; fxB = v; }
+  savePair(); $('fxPickDlg').close(); paintFx();
+});
+$('fxpQ').addEventListener('input', paintFxPick);
+$('fxpClose').addEventListener('click', () => $('fxPickDlg').close());
 getLiveFx(); setInterval(() => { if (!document.hidden) getLiveFx(); }, 5 * 6e4);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) getLiveFx(); });
 
