@@ -337,7 +337,16 @@ function autoFx() {
   for (const t of C.tx) { if (t.cat !== 'remit' || t.amount >= 0) continue; const m = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); if (m) { const inr = +m[1].replace(/,/g, ''); if (inr > 0) return { rate: inr / -t.amount, date: t.date }; } }
   return null;
 }
-const fxRate = () => +C.dom.fx || (autoFx() || {}).rate || 24;
+/* AED→INR market rate from open.er-api.com (the free feed updates once a day; checked at most every 30 minutes). Emirates NBD publishes no rate feed an app can read. */
+let fxLive = (() => { try { return JSON.parse(localStorage.getItem('sc.fxlive') || 'null'); } catch (e) { return null; } })();
+async function getLiveFx(force) {
+  if (!force && fxLive && Date.now() - fxLive.at < 30 * 6e4) return;
+  try {
+    const r = await fetch('https://open.er-api.com/v6/latest/AED', { cache: 'no-store' }); const j = await r.json();
+    if (j && j.result === 'success' && j.rates && j.rates.INR > 0) { fxLive = { rate: j.rates.INR, at: Date.now(), upd: (j.time_last_update_unix || 0) * 1000 }; try { localStorage.setItem('sc.fxlive', JSON.stringify(fxLive)); } catch (e) {} if ($('fxRateT')) paintFx(); }
+  } catch (e) {}
+}
+const fxRate = () => +C.dom.fx || (fxLive && fxLive.rate) || (autoFx() || {}).rate || 24;
 function dUpcoming(days) {
   const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days); const out = [];
   for (const L of C.dom.loans) {
@@ -513,8 +522,10 @@ function paintFx() {
   $('fxRateT').textContent = `1 AED = ₹ ${fx.toFixed(fx < 100 ? 4 : 2).replace(/0{1,2}$/, '')}`;
   if (fxFrom === 'aed') { if (document.activeElement !== $('fxInr')) $('fxInr').value = fxFmt(fxNum($('fxAed').value) * fx); }
   else if (document.activeElement !== $('fxAed')) $('fxAed').value = fxFmt(fxNum($('fxInr').value) / fx);
-  $('fxNote').innerHTML = C.dom.fx ? 'Your own rate. <button type="button" class="link" id="fxAuto">Use my last transfer instead</button>'
-    : fa ? `Rate from your transfer home on ${nice(fa.date)}, fees included.` : 'No transfer home found yet – tap the rate to type today’s.';
+  const ENBD = '<a href="https://www.emiratesnbd.com/en/foreign-exchange" target="_blank" rel="noopener">See ENBD’s rate</a>';
+  $('fxNote').innerHTML = C.dom.fx ? `Your own rate. <button type="button" class="link" id="fxAuto">Use the live rate</button>`
+    : fxLive ? `Market rate for ${nice(iso(new Date(fxLive.upd || fxLive.at)))}, updated daily by <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>. Banks pay a little less after their margin. ${ENBD}`
+    : fa ? `Rate from your transfer home on ${nice(fa.date)}, fees included. ${ENBD}` : `Tap the rate to type today’s. ${ENBD}`;
 }
 for (const [id, side] of [['fxAed', 'aed'], ['fxInr', 'inr']]) {
   $(id).addEventListener('input', () => { fxFrom = side; paintFx(); });
@@ -525,7 +536,9 @@ $('fxRateBtn').addEventListener('click', () => { $('fxRateBtn').classList.add('h
 const fxDone = () => { const v = $('fxRate').value.trim(); C.dom.fx = v === '' || !(parseFloat(v) > 0) ? null : parseFloat(v); $('fxRate').classList.add('hide'); $('fxRateBtn').classList.remove('hide'); dpersist([], true); paintFx(); };
 $('fxRate').addEventListener('change', fxDone); $('fxRate').addEventListener('blur', () => { if (!$('fxRate').classList.contains('hide')) fxDone(); });
 $('fxRate').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('fxRate').blur(); } });
-document.addEventListener('click', e => { if (e.target.id === 'fxAuto') { C.dom.fx = null; dpersist([], true); paintFx(); } });
+document.addEventListener('click', e => { if (e.target.id === 'fxAuto') { C.dom.fx = null; dpersist([], true); paintFx(); getLiveFx(true); } });
+getLiveFx(); setInterval(() => { if (!document.hidden) getLiveFx(); }, 5 * 6e4);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) getLiveFx(); });
 
 /* ----- domestic home ----- */
 let dEditAcct = null, dSel = (() => { try { return localStorage.getItem('sc.dacct') || ''; } catch (e) { return ''; } })();

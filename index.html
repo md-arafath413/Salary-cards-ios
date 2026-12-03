@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://finance-tracker-c993d.firebaseapp.com; frame-src https://finance-tracker-c993d.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://open.er-api.com https://*.googleapis.com https://www.gstatic.com https://*.firebaseio.com wss://*.firebaseio.com https://finance-tracker-c993d.firebaseapp.com; frame-src https://finance-tracker-c993d.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -823,6 +823,15 @@ body:not([data-sec=intl]):not([data-sec=dom]) .bell-ib{display:none!important}
 .bp-row svg{width:22px;height:22px}.bp-row.on{font-weight:700}
 .bp-own .bi{font-size:20px}
 input[data-bankpick]{cursor:pointer;caret-color:transparent}
+
+/* Dark mode: iOS-style blacks with more separation, and graphs you can read */
+:root:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--card2:#111113;--fill:#2c2c2e;--fill2:#242426;--raise:#3a3a3c;--mute:#a1a1a6;--line:rgba(255,255,255,.11);--black:#2c2c2e;--hero:#2c2c2e}
+html[data-theme=dark] .vbars{border-bottom-color:rgba(255,255,255,.16)}
+html[data-theme=dark] .vb b{background:linear-gradient(180deg,rgba(235,242,250,.42),rgba(235,242,250,.16));opacity:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+html[data-theme=dark] .vb b.now{background:linear-gradient(180deg,#cfe9ff,#5fa8e6);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 18px -6px rgba(95,168,230,.6)}
+html[data-theme=dark] .vv{color:#c7c7cc}
+html[data-theme=dark] .fx-note a{color:#9fd0ff}
+.fx-note a{color:inherit;text-decoration:underline}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1180,13 +1189,13 @@ input[data-bankpick]{cursor:pointer;caret-color:transparent}
     <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
     <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
     <div class="hcard"><h2 class="hc-h">Your accounts</h2><div id="hubAccts"></div></div>
+    <div id="hubOwe"></div>
     <div class="fxc" id="hubFx">
       <div class="fx-side"><label for="fxAed">You send</label><input id="fxAed" type="text" inputmode="decimal" autocomplete="off" value="1,000"><span class="fx-cur"><span class="flag" aria-hidden="true">🇦🇪</span>AED</span></div>
       <div class="fx-mid"><button type="button" class="fx-rate" id="fxRateBtn" aria-label="Change the exchange rate"><span id="fxRateT">1 AED = ₹ 24.00</span><svg class="i" viewBox="0 0 24 24"><use href="#i-pen"/></svg></button><input id="fxRate" class="hide" type="number" step="0.0001" min="0" inputmode="decimal" aria-label="Rupees for 1 dirham"></div>
       <div class="fx-side"><label for="fxInr">Family gets</label><input id="fxInr" type="text" inputmode="decimal" autocomplete="off"><span class="fx-cur"><span class="flag" aria-hidden="true">🇮🇳</span>INR</span></div>
       <p class="fx-note" id="fxNote"></p>
     </div>
-    <div id="hubOwe"></div>
     <span id="hubDate" hidden></span>
   </section>
 
