@@ -809,6 +809,8 @@ html[data-theme=dark] .ov-seg .tg-knob,html[data-theme=dark] .acc-knob{backgroun
 #enbdTop.ov-swap>*:not(.ov-seg){opacity:0}
 #enbdTop.ov-swap.to-l>*:not(.ov-seg){transform:translateX(-24px)}
 #enbdTop.ov-swap.to-r>*:not(.ov-seg){transform:translateX(24px)}
+
+body:not([data-sec=intl]):not([data-sec=dom]) .bell-ib{display:none!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -975,7 +977,7 @@ html[data-theme=dark] .ov-seg .tg-knob,html[data-theme=dark] .acc-knob{backgroun
     <button class="ib reg-ib dom-only" data-region="uae" aria-label="Showing India. Switch to UAE"><span aria-hidden="true">🇮🇳</span></button>
     <button class="ib intl-only" data-addbank aria-label="Add a UAE bank"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib dom-only" data-acct="new" aria-label="Add an Indian bank account"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
-    <button class="ib intl-only" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
+    <button class="ib bell-ib" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
   </span>
 </div></header>
 <nav class="tabbar intl-only" role="tablist" id="tabs"><span class="lens" aria-hidden="true"></span>
@@ -2755,19 +2757,23 @@ const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', 'ta
 const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
-const secOf = v => [...HUBTABS, 'profile', 'settings', 'tabby', 'statements'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const secOf = v => [...HUBTABS, 'profile', 'settings', 'tabby', 'statements', 'reminders'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
-function show(v) {
+const navStack = [];
+function show(v, back) {
   if (v === 'import' || v === 'd-import') v = 'statements';
   if (!VIEWS.includes(v)) v = 'hub';
+  if (!back && v !== curView && $('v-' + curView) && !$('v-' + curView).hidden) { navStack.push(curView); if (navStack.length > 40) navStack.shift(); }
+  if (v === 'hub') navStack.length = 0;
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   const sec = secOf(v); document.body.dataset.sec = sec; document.body.dataset.view = v; curView = v;
   document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.region === 'india') === (sec === 'dom'))));
   document.querySelectorAll('#tabs button, #dtabs button, #htabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
-  $('back').classList.toggle('hide', HUBTABS.includes(v));
-  $('backT').textContent = v === 'profile' || v === 'settings' ? 'Home' : sub ? 'Back' : 'Accounts';
+  const prev = navStack[navStack.length - 1] || 'hub';
+  $('back').classList.toggle('hide', v === 'hub');
+  $('backT').textContent = prev === 'hub' ? 'Home' : TITLES[prev] || 'Back';
   requestAnimationFrame(placeLens);
   if (v === 'profile' && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
@@ -2807,7 +2813,7 @@ for (const nav of document.querySelectorAll('.tabbar')) {
   };
   nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
 }
-$('back').addEventListener('click', () => { const to = SUBS.includes(curView) ? (secOf(curView) === 'dom' ? lastDTab : lastTab) : ['profile', 'settings'].includes(curView) ? 'hub' : 'accounts'; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
+$('back').addEventListener('click', () => { let to = navStack.pop(); while (to === curView) to = navStack.pop(); to = to || 'hub'; show(to, true); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 24), { passive: true });
 $('toast').addEventListener('click', () => $('toast').classList.remove('on'));
 document.addEventListener('contextmenu', e => { if (e.target.closest('img')) e.preventDefault(); });
@@ -2831,13 +2837,15 @@ function countUp(root) {
   }
 }
 const remDays = () => settings.remindDays || 3;
-const toPay = () => upcomingList(45).concat(window.__tabbyDue ? window.__tabbyDue(45) : [], bankDue(45)).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
+const inDue = d => (window.__core && window.__core.dUpcoming ? window.__core.dUpcoming(d) : []).map(x => ({ ...x, cur: 'INR' }));
+const amtTxt = x => x.cur === 'INR' ? '₹' + Math.round(x.amt).toLocaleString('en-IN') : 'AED ' + fmt(x.amt);
+const toPay = () => upcomingList(45).concat(window.__tabbyDue ? window.__tabbyDue(45) : [], bankDue(45), inDue(45)).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
 const daysTo = x => Math.round((pd(x.date) - today()) / 864e5);
 const dueSoon = () => toPay().filter(x => x.late || daysTo(x) <= remDays());
 function renderReminders() {
   const u = toPay();
   const groups = [['Overdue', x => x.late], ['Next 7 days', x => !x.late && daysTo(x) <= 7], ['Later', x => !x.late && daysTo(x) > 7]];
-  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${esc(x.what)}</span><span class="a">${fmt(x.amt)}</span></div>`).join('')}</div>` : ''; }).join('')
+  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${x.cur === 'INR' ? amtTxt(x) : fmt(x.amt)}</span></div>`).join('')}</div>` : ''; }).join('')
     : '<h3 class="gh">Upcoming</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
   $('remDays').value = String(remDays());
   const n = dueSoon().length;
@@ -2849,7 +2857,7 @@ function icsFile(items, days) {
   const e = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const alarm = (trig, what) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(what)}`, `TRIGGER:${trig}`, 'END:VALARM'];
-  const ev = items.map(x => { const d = x.date.replace(/-/g, ''), what = `Pay AED ${fmt(x.amt)} – ${x.what}`;
+  const ev = items.map(x => { const d = x.date.replace(/-/g, ''), what = x.income ? `${x.what} – ${amtTxt(x)}` : `Pay ${amtTxt(x)} – ${x.what}`;
     return ['BEGIN:VEVENT', `UID:${hashId(x.date + x.what)}@salary-cards`, `DTSTAMP:${stamp}`, `DTSTART:${d}T100000`, `DTEND:${d}T101500`, `SUMMARY:${e(what)}`, ...alarm(`-P${days}D`, what), ...alarm('-PT1H', what), 'END:VEVENT'].join('\r\n'); });
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pocket//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
@@ -2867,7 +2875,8 @@ function openToast() {
   const s = dueSoon(); if (!s.length) return;
   toastShown = true;
   $('toastT').textContent = s.length === 1 ? s[0].what : `${s.length} payments due soon`;
-  $('toastB').textContent = s.length === 1 ? `${s[0].late ? 'Overdue' : 'Due ' + nice(s[0].date)} · AED ${fmt(s[0].amt)}` : `Next ${s[0].late ? 'overdue' : 'on ' + nice(s[0].date)} · AED ${fmt(s.reduce((a, x) => a + x.amt, 0))} in total`;
+  const sa = s.filter(x => x.cur !== 'INR' && !x.income).reduce((a, x) => a + x.amt, 0), si = s.filter(x => x.cur === 'INR' && !x.income).reduce((a, x) => a + x.amt, 0);
+  $('toastB').textContent = s.length === 1 ? `${s[0].late ? 'Overdue' : 'Due ' + nice(s[0].date)} · ${amtTxt(s[0])}` : `Next ${s[0].late ? 'overdue' : 'on ' + nice(s[0].date)} · ${[sa ? 'AED ' + fmt(sa) : '', si ? '₹' + Math.round(si).toLocaleString('en-IN') : ''].filter(Boolean).join(' + ')} in total`;
   setTimeout(() => $('toast').classList.add('on'), 400);
   setTimeout(() => $('toast').classList.remove('on'), 7000);
 }
