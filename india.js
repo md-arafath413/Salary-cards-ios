@@ -442,12 +442,15 @@ function renderWallet() {
   const amt = c => c.setup ? 'Set up' : hid ? '••••' : `${c.v < 0 ? '−' : ''}${fmt(Math.abs(c.v))} ${c.cur}`;
   if (!walletCards.some(c => c.id === wSel)) wSel = 'ae';
   const inA = acctById(dSel) || C.dom.accounts[0];
-  $('wStack').innerHTML = walletCards.map(c => {
+  const html = walletCards.map(c => {
     const art = c.id === 'in' ? (inA && INCARD[inA.bank]) : WART[c.id];
     const face = art ? `<img src="${art}" alt="" draggable="false">` : `<span class="gcard" style="--bc:${(inA && INCOL[inA.bank]) || '#1f6f50'}"><b>${esc(inA ? inA.bank : 'Indian bank')}</b><span>Savings account</span><em>${inA && inA.last4 ? '•••• ' + esc(inA.last4) : ''}</em></span>`;
     return `<button class="wcard" data-wid="${c.id}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${face}<span class="wtag">${esc(amt(c))}</span></button>`;
-  }).join('') + '<div class="wdet" id="wDet" aria-live="polite"></div>';
-  layoutWallet(false);
+  }).join('');
+  // Rebuild the pictures only when something on them changed, so the cards never blink when you come back to Home
+  const box = $('wStack');
+  if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html + '<div class="wdet" id="wDet" aria-live="polite"></div>'; }
+  if (!$('v-hub').hidden) layoutWallet(false);
 }
 function wDetails(c) {
   const hid = document.documentElement.classList.contains('hideamt');
