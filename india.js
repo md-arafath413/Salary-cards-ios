@@ -1,6 +1,6 @@
 // India (domestic banks) module for Pocket. Shares state with the main page through window.__core.
 const C = window.__core;
-const { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank } = C;
+const { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, daysTo, show, lsSave, setSave, dpersist, dblank } = C;
 /* ================= DOMESTIC: Indian banks ================= */
 const fR = n => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(Number(n) || 0)).toLocaleString('en-IN');
 const fR2 = n => (n < 0 ? '−' : '') + '₹' + Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -423,6 +423,9 @@ function renderHub() {
   const loans = C.dom.loans.filter(l => !l.closed);
   if (loans.length) owe += `<button class="ucard" data-go="d-loans"><div class="u-top"><span class="u-lab">Loans in India</span>${dots(loans.map(l => l.kind || 'L'))}</div><div class="u-n">${n2(D.loans)} <small style="font-size:.5em;color:var(--mute)">INR</small></div><div class="u-sub">EMIs ${fR(D.emis)} a month</div></button>`;
   $('hubOwe').innerHTML = owe;
+  renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows });
+  renderEmis(D);
+  renderActivity();
   // UAE net worth, shown on the Emirates NBD page
   const showAe = I.has || C.settings.cards.length || plans.length;
   $('uaeNet').classList.toggle('hide', !showAe);
@@ -945,6 +948,104 @@ C.addDom = (amt, note, inc, opt = {}) => {
   C.dtx.sort((x, y) => -dChron(x, y)); dpersist([date.slice(0, 7)]); C.renderAll(); return '';
 };
 C.renderDom = renderDom; C.renderHub = renderHub;
+
+/* ----- Accounts tab: every account, card and wallet, grouped by country ----- */
+const aed = v => `${v < 0 ? '−' : ''}${fmt(Math.abs(v))}<small>AED</small>`;
+const inr = v => `${v < 0 ? '−' : ''}${Math.abs(Math.round(+v || 0)).toLocaleString('en-IN')}<small>INR</small>`;
+const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
+const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
+const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const thisM = () => iso(new Date()).slice(0, 7);
+const isCash = t => t.src === 'Manual';
+function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows }) {
+  const box = $('accBody'); if (!box) return;
+  const cards = C.settings.cards;
+  const ccRow = cards.length ? row('data-ovgo="crd"', 'EN', 'Emirates NBD', `Credit card${cards[0].last4 ? ' ••' + esc(cards[0].last4) : ''}${ccAv != null ? ' · ' + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
+  const tbRow = tbOk ? row('data-go="tabby"', 'T', 'Tabby Card', TB.owed ? `Owes ${fmt(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(TB.avail ?? 0))
+    : row('data-go="tabby"', 'T', 'Tabby Card', 'Add your limit from the Tabby app', '<small>Set up</small>');
+  const tkRow = W.tbCash != null ? row('data-go="tabby"', 'T', 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
+  const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
+  const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);
+  const cashRow = row('data-act="cash"', icon('wallet'), 'Cash', cash.length ? `Spent this month · ${cash.length} entr${cash.length === 1 ? 'y' : 'ies'}` : 'Tap + to log a cash spend', aed(-cashOut));
+  const enbd = aeRows || row('data-go="import"', 'EN', 'Emirates NBD', 'Add your account statement', '<small>Set up</small>');
+  const aeNet = I.bal - I.cards;
+  const deps = C.dom.deposits.filter(d => !d.closed);
+  const depRow = deps.length ? row('data-go="d-deposits"', icon('bank'), 'Fixed deposits', `${deps.length} running`, inr(D.dep)) : '';
+  const inBody = inRows || row('data-go="d-import"', '₹', 'Indian bank', 'Add your bank statement', '<small>Set up</small>');
+  box.innerHTML = `
+    <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">Net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '−' : ''}AED ${fmt0(Math.abs(aeNet))}</b></span></div>
+      <h3 class="acc-sub">Bank</h3>${enbd}${ccRow}${obRows}
+      <h3 class="acc-sub">Tabby</h3>${tbRow}${tkRow}
+      <h3 class="acc-sub">Cash</h3>${cashRow}</div>
+    <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">Net worth <b class="${D.net < 0 ? 'neg' : ''}">${fRs(D.net)}</b></span></div>
+      ${inBody}${depRow}</div>`;
+}
+
+/* ----- EMIs tab: pay-later plans and card instalments (UAE) and loans (India) ----- */
+function renderEmis(D) {
+  const box = $('emiBody'); if (!box) return;
+  const plans = C.settings.plans.filter(p => planLeft(p));
+  const loans = C.dom.loans.filter(l => !l.closed).map(L => ({ L, c: loanCalc(L) })).filter(x => !x.c.done);
+  const aeMonth = plans.reduce((a, p) => a + planMonthly(p), 0);
+  const nexts = plans.map(p => ({ d: planNext(p), t: `${p.prov} · ${p.name}`, a: 'AED ' + fmt(p.amt) }))
+    .concat(loans.map(({ L, c }) => ({ d: c.bullet ? c.due : c.next, t: loanName(L), a: fR(c.bullet ? c.dueAmt : c.emi) }))).filter(x => x.d).sort((a, b) => a.d.localeCompare(b.d));
+  const nx = nexts[0];
+  const bar = (k, n) => `<span class="emi-bar"><i style="width:${n ? Math.round(k / n * 100) : 0}%"></i></span>`;
+  const pRows = plans.sort((a, b) => (planNext(a) || '9').localeCompare(planNext(b) || '9')).map(p => {
+    const left = p.remaining ?? planLeft(p) * p.amt, d = planNext(p);
+    return `<button class="brow emi" data-go="plans"><span class="bi">${esc((p.prov || '?')[0].toUpperCase())}</span><span class="bn"><b>${esc(p.name || p.prov)}</b><span>${esc(p.prov)} · ${p.paid} of ${p.n} paid${d ? ' · next ' + nice(d) : ''}${p.viaCard ? ' · on card bill' : ''}</span>${bar(p.paid, p.n)}</span><span class="bv">${aed(left)}</span>${chev}</button>`;
+  }).join('');
+  const lRows = loans.map(({ L, c }) => `<button class="brow emi" data-go="d-loans"><span class="bi">${icon('loan')}</span><span class="bn"><b>${esc(loanName(L))}</b><span>${c.bullet ? 'Repay by ' + nice(c.due) : `EMI ${fR(c.emi)} · ${c.k} of ${c.n} paid${c.next ? ' · next ' + nice(c.next) : ''}`}</span>${c.bullet ? '' : bar(c.k, c.n)}</span><span class="bv">${inr(c.out)}</span>${chev}</button>`).join('');
+  const empty = t => `<p class="empty" style="text-align:left;padding:8px 0 2px">${t}</p>`;
+  box.innerHTML = `
+    <div class="hcard emi-top">
+      <div><span class="l">Each month</span><b>AED ${fmt0(aeMonth)}</b><span class="s">${D.emis ? '+ ' + fR(D.emis) + ' in India' : 'UAE plans'}</span></div>
+      <div><span class="l">Next due</span><b>${nx ? nice(nx.d) : '–'}</b><span class="s">${nx ? esc(nx.t) + ' · ' + nx.a : 'Nothing running'}</span></div>
+    </div>
+    <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">${plans.length} running</span></div>
+      ${pRows || empty('No Tabby, Tamara or card instalment plans running.')}
+      <button class="ghost small emi-add" data-go="plans">${icon('plus')}Add a plan</button></div>
+    <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">${loans.length} running</span></div>
+      ${lRows || empty('No loans added.')}
+      <button class="ghost small emi-add" data-go="d-loans">${icon('plus')}Add a loan</button></div>`;
+}
+
+/* ----- Activity tab: every transaction, newest first ----- */
+let actKind = 'all', actLimit = 60;
+function actItems() {
+  const out = [];
+  for (const t of C.tx) out.push({ d: t.date, t: t.label || t.desc, c: (C.CAT[t.cat] || {}).name || 'Other', w: isCash(t) ? 'Cash' : t.onCard ? 'Emirates NBD card' : 'Emirates NBD', a: t.amount, cur: 'AED', k: isCash(t) ? 'cash' : 'uae', go: 'transactions' });
+  for (const t of (C.settings.tabby && C.settings.tabby.tx) || []) out.push({ d: t.date, t: t.mer, c: (C.CAT[t.cat] || {}).name || 'Other', w: 'Tabby Card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby', go: 'tabby' });
+  const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, a.bank || 'Indian bank']));
+  for (const t of C.dtx) out.push({ d: t.date, t: t.label || t.desc, c: (DCAT[t.cat] || {}).name || 'Other', w: t.manual && !bank[t.acct] ? 'Cash' : bank[t.acct] || 'India', a: t.amount, cur: 'INR', k: 'india', go: 'd-activity' });
+  return out;
+}
+function renderActivity() {
+  const box = $('actBody'); if (!box) return;
+  document.querySelectorAll('#actSeg [data-act]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.act === actKind)));
+  const q = ($('actQ').value || '').trim().toLowerCase();
+  const list = actItems().filter(x => actKind === 'all' || x.k === actKind || (actKind === 'uae' && x.cur === 'AED'))
+    .filter(x => !q || (x.t + ' ' + x.c + ' ' + x.w).toLowerCase().includes(q))
+    .sort((a, b) => b.d.localeCompare(a.d));
+  if (!list.length) { box.innerHTML = `<div class="hcard"><p class="empty" style="text-align:left;padding:4px 0">${q ? 'Nothing matches that search.' : actKind === 'cash' ? 'No cash spends yet. Tap + to log one.' : 'No transactions yet.'}</p></div>`; return; }
+  const t0 = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const t1 = iso(y);
+  const dayName = d => d === t0 ? 'Today' : d === t1 ? 'Yesterday' : nice(d) + (d.slice(0, 4) !== t0.slice(0, 4) ? ' ' + d.slice(0, 4) : '');
+  const money = x => x.cur === 'INR' ? `${x.a > 0 ? '+' : '−'}₹${Math.abs(x.a).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${x.a > 0 ? '+' : '−'}AED ${fmt(Math.abs(x.a))}`;
+  let html = '', last = '';
+  for (const x of list.slice(0, actLimit)) {
+    if (x.d !== last) { if (last) html += '</div>'; html += `<h3 class="gh">${esc(dayName(x.d))}</h3><div class="hcard act-day">`; last = x.d; }
+    html += `<div class="mrow act-row" data-go="${x.go}" role="button" tabindex="0"><span class="mic ${x.a > 0 ? 'inc' : ''}">${esc((String(x.t).match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(String(x.t || ''))}</b><span>${esc(x.c)} · ${esc(x.w)}</span></span><span class="ma ${x.a > 0 ? 'pos' : ''}">${money(x)}</span></div>`;
+  }
+  html += '</div>';
+  if (list.length > actLimit) html += `<button class="ghost act-more" id="actMore">Show more (${list.length - actLimit} left)</button>`;
+  box.innerHTML = html;
+}
+document.addEventListener('click', e => {
+  const k = e.target.closest('[data-act]'); if (k) { actKind = k.dataset.act; actLimit = 60; if (C.show && document.body.dataset.view !== 'activity') { show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} } renderActivity(); return; }
+  if (e.target.closest('#actMore')) { actLimit += 100; renderActivity(); }
+});
+$('actQ').addEventListener('input', () => { actLimit = 60; renderActivity(); });
+$('actSearch').addEventListener('submit', e => { e.preventDefault(); $('actQ').blur(); });
 show(location.hash.slice(1));
 C.renderAll();
 
