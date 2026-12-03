@@ -1,8 +1,12 @@
 // App lock for this device: Face ID / Touch ID (a passkey on this device) with a PIN as backup.
-// Locks when Pocket opens and after 2 minutes in the background. Nothing leaves the device.
+// Locks only after Pocket has been away longer than the chosen time (default 5 minutes), even if iPhone closed the app meanwhile. Nothing leaves the device.
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
-const KEY = 'sc.lock', AFTER = 2 * 60 * 1000;
+const KEY = 'sc.lock', SEEN = 'sc.lockseen', AFTERK = 'sc.lockafter';
+const AFTERS = [[0, 'Immediately'], [60e3, 'After 1 minute'], [5 * 60e3, 'After 5 minutes'], [15 * 60e3, 'After 15 minutes'], [60 * 60e3, 'After 1 hour'], [4 * 60 * 60e3, 'After 4 hours']];
+const after = () => { const v = parseInt(localStorage.getItem(AFTERK), 10); return isNaN(v) ? 5 * 60e3 : v; };
+const markSeen = () => { try { if (!root.classList.contains('applock')) localStorage.setItem(SEEN, String(Date.now())); } catch (e) {} };
+const needLock = () => { if (!read()) return false; const seen = +localStorage.getItem(SEEN) || 0; return Date.now() - seen > after(); };
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
@@ -15,23 +19,24 @@ const faceAvailable = async () => { try { return !!(window.PublicKeyCredential &
 const isMac = /Macintosh/.test(navigator.userAgent) && !('ontouchend' in document);
 const faceWord = isMac ? 'Touch ID' : 'Face ID';
 
-let fails = 0, waitUntil = 0, hiddenAt = 0;
+let fails = 0, waitUntil = 0;
 const say = t => { $('lkMsg').textContent = t || ''; };
 function showLock() {
   const L = read(); if (!L) return;
   root.classList.add('applock'); say(''); $('lkPin').value = '';
   $('lkFace').hidden = !L.cred; $('lkFace').lastChild.textContent = `Unlock with ${faceWord}`;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (L.cred) setTimeout(() => useFace(true), 350); // ask for Face ID straight away; the PIN stays as backup
 }
-function unlock() { root.classList.remove('applock'); setTimeout(() => window.__core?.processPending?.(), 200); }
-async function useFace() {
+function unlock() { root.classList.remove('applock'); markSeen(); setTimeout(() => window.__core?.processPending?.(), 200); }
+async function useFace(auto) {
   const L = read(); if (!L?.cred) return;
   try {
     await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: unb64(L.cred) }], userVerification: 'required', timeout: 60000, rpId: location.hostname } });
     unlock();
-  } catch (e) { say(`${faceWord} didn’t unlock Pocket. Enter your PIN instead.`); $('lkPin').focus(); }
+  } catch (e) { if (auto === true) return; say(`${faceWord} didn’t unlock Pocket. Enter your PIN instead.`); $('lkPin').focus(); }
 }
-$('lkFace').addEventListener('click', useFace);
+$('lkFace').addEventListener('click', () => useFace());
 $('lkForm').addEventListener('submit', async e => {
   e.preventDefault();
   const L = read(); if (!L) return unlock();
@@ -41,16 +46,20 @@ $('lkForm').addEventListener('submit', async e => {
   if (fails >= 5) { fails = 0; waitUntil = Date.now() + 30000; say('Too many tries. Wait 30 seconds.'); } else say(`Wrong PIN. ${5 - fails} ${5 - fails === 1 ? 'try' : 'tries'} left before a 30-second wait.`);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (read() && hiddenAt && Date.now() - hiddenAt > AFTER) showLock();
+  if (document.hidden) markSeen();
+  else if (!root.classList.contains('applock') && needLock()) showLock(); else markSeen();
 });
+addEventListener('pagehide', markSeen);
+setInterval(() => { if (!document.hidden) markSeen(); }, 15000);
 
 /* ----- Settings: turn the lock on or off ----- */
 async function paint() {
   const L = read(), box = $('secBox'); if (!box) return;
   const face = await faceAvailable();
   box.innerHTML = L
-    ? `<div class="sec-on"><b>Pocket is locked with ${L.cred ? faceWord + ' and a PIN' : 'a PIN'}</b><span class="sub">It locks when you open it and after 2 minutes in the background.</span></div><button type="button" class="ghost small" id="secOff">Turn off lock</button>`
+    ? `<div class="sec-on"><b>Pocket is locked with ${L.cred ? faceWord + ' and a PIN' : 'a PIN'}</b><span class="sub">Asks again only when Pocket has been away for the time below.</span></div>
+      <label for="secAfter" style="margin-top:12px">Lock</label><select id="secAfter">${AFTERS.map(([v, t]) => `<option value="${v}" ${v === after() ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <button type="button" class="ghost small" id="secOff" style="margin-top:12px">Turn off lock</button>`
     : `<p class="sub" style="margin:0 0 12px">${face ? `Ask for ${faceWord} every time Pocket opens, with a PIN as backup.` : 'Ask for a PIN every time Pocket opens.'}</p><button type="button" id="secOn">${face ? `Turn on ${faceWord} lock` : 'Turn on PIN lock'}</button>`;
 }
 document.addEventListener('click', async e => {
@@ -86,6 +95,7 @@ $('lsForm').addEventListener('submit', async e => {
   write(L); $('lsPin').value = $('lsPin2').value = '';
   setTimeout(() => $('lockDlg').close(), L.cred ? 0 : 1400); paint();
 });
+document.addEventListener('change', e => { if (e.target.id === 'secAfter') { try { localStorage.setItem(AFTERK, e.target.value); } catch (er) {} markSeen(); } });
 paint();
 window.__lock = { showLock, paint };
-if (read()) showLock();
+if (needLock()) showLock(); else { root.classList.remove('applock'); markSeen(); }
