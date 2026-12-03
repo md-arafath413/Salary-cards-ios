@@ -537,6 +537,7 @@ const fxDone = () => { const v = $('fxRate').value.trim(); C.dom.fx = v === '' |
 $('fxRate').addEventListener('change', fxDone); $('fxRate').addEventListener('blur', () => { if (!$('fxRate').classList.contains('hide')) fxDone(); });
 $('fxRate').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('fxRate').blur(); } });
 document.addEventListener('click', e => { if (e.target.id === 'fxAuto') { C.dom.fx = null; dpersist([], true); paintFx(); getLiveFx(true); } });
+$('fxInfo').addEventListener('click', () => { const on = $('fxNote').classList.toggle('hide'); $('fxInfo').setAttribute('aria-expanded', String(!on)); });
 getLiveFx(); setInterval(() => { if (!document.hidden) getLiveFx(); }, 5 * 6e4);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) getLiveFx(); });
 
