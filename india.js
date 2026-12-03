@@ -966,7 +966,8 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows
   const tkRow = W.tbCash != null ? row('data-go="tabby"', 'T', 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
   const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
   const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);
-  const cashRow = row('data-act="cash"', icon('wallet'), 'Cash', cash.length ? `Spent this month · ${cash.length} entr${cash.length === 1 ? 'y' : 'ies'}` : 'Tap + to log a cash spend', aed(-cashOut));
+  const inHand = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);
+  const cashRow = row('data-act="cash"', icon('wallet'), 'Cash in hand', C.tx.some(isCash) ? `Spent ${fmt(cashOut)} this month` : 'Tap + to add cash in or out', aed(inHand));
   const enbd = aeRows || row('data-go="import"', 'EN', 'Emirates NBD', 'Add your account statement', '<small>Set up</small>');
   const aeNet = I.bal - I.cards;
   const deps = C.dom.deposits.filter(d => !d.closed);
