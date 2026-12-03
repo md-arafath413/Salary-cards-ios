@@ -370,15 +370,17 @@ function renderHub() {
   const tbOk = W.tbLimit != null || W.tbAvail != null;
   const TB = (C.tabbyNow && C.tabbyNow()) || { avail: W.tbAvail ?? W.tbLimit };
   walletCards = [
-    { id: 'ae', name: 'Current Account', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['!ovacc', 'card', 'Open account']] },
-    !cs.length ? { id: 'cc', name: 'NBD Credit Card', setup: 'Add your card statement', acts: [['import', 'plus', 'Add statement']] }
-      : ccAv != null ? { id: 'cc', name: 'NBD Credit Card', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['!ovcrd', 'card', 'Open card'], ['@cc', 'gear', 'Edit limit']] }
-      : { id: 'cc', name: 'NBD Credit Card', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'card', 'Open card']] },
-    tbOk ? { id: 'tc', name: 'Tabby Card', v: TB.avail ?? 0, cur: 'AED', lab: 'Available', meta: TB.owed ? `Owes ${hid ? '••••' : fmt(TB.owed)}${TB.next ? ` · due ${nice(TB.next.date)}` : ''}` : W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '', acts: [['tabby', 'card', 'Open'], ['!tbadd', 'plus', 'Add purchase']] }
-      : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up'], ['tabby', 'card', 'Open']] },
-    W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['tabby', 'card', 'Open'], ['@cash', 'gear', 'Update']] }
+    // Every card: one way to record money on it, one way to open it
+    { id: 'ae', name: 'Current Account', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['!q:uae:acct', 'plus', 'Add spend'], ['!ovacc', 'send', 'Open']] },
+    !cs.length ? { id: 'cc', name: 'NBD Credit Card', setup: 'Add your card statement', acts: [['statements', 'doc', 'Add statement']] }
+      : ccAv != null ? { id: 'cc', name: 'NBD Credit Card', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['!q:uae:card', 'plus', 'Add spend'], ['!ovcrd', 'send', 'Open']] }
+      : { id: 'cc', name: 'NBD Credit Card', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'send', 'Open']] },
+    tbOk ? { id: 'tc', name: 'Tabby Card', v: TB.avail ?? 0, cur: 'AED', lab: 'Available', meta: TB.owed ? `Owes ${hid ? '••••' : fmt(TB.owed)}${TB.next ? ` · due ${nice(TB.next.date)}` : ''}` : W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '', acts: [['!tbadd', 'plus', 'Add purchase'], ['!tb:card', 'send', 'Open']] }
+      : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up']] },
+    W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['@cash', 'pen', 'Update balance'], ['!tb:cash', 'send', 'Open']] }
       : { id: 'tk', name: 'Tabby Cash', setup: 'Add your balance from the Tabby app', acts: [['@cash', 'plus', 'Set up']] },
-    { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: C.dom.accounts.length ? '' : 'Add your bank in India', acts: [['d-import', 'plus', 'Add statement'], ['!dgo', 'send', 'Open']] },
+    C.dom.accounts.length ? { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: '', acts: [['!q:india:' + ((acctById(dSel) || C.dom.accounts[0]).id), 'plus', 'Add spend'], ['!dgo', 'send', 'Open']] }
+      : { id: 'in', name: 'Savings Account', setup: 'Add your bank in India', acts: [['statements', 'doc', 'Add statement']] },
   ];
   renderWallet();
   // Bank pages: the real card designs
@@ -460,7 +462,7 @@ function wDetails(c) {
   const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const big = c.setup ? `<div class="wd-n setup">Set up</div><div class="wd-meta">${esc(c.setup)}</div>`
     : `<div class="wd-n">${hid ? '••••••' : `${c.v < 0 ? '−' : ''}${fmt(Math.abs(c.v))}`}<small>${c.cur}</small></div><div class="wd-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
-  const acts = c.acts.map(([go, ic, t]) => go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
+  const acts = c.acts.map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
   return `<div class="wd-name">${esc(c.name)}</div>${big}<div class="wd-acts">${acts}</div>`;
 }
 function layoutWallet(animate = true) {

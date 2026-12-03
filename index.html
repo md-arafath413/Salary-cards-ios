@@ -3026,7 +3026,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
   return '';
 }
 function openQuick(p) {
-  qkWhere = p && p.where === 'india' ? 'india' : 'uae'; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); paintWhere();
+  qkWhere = p && p.where === 'india' ? 'india' : 'uae'; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); paintWhere(); if (p && p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) { qkPay = p.pay; paintPay(); }
   $('qkAmt').value = p && p.amt || ''; $('qkNote').value = p && p.note || ''; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); $('qkMsg').textContent = '';
   $('quickDlg').showModal(); setTimeout(() => ($('qkAmt').value ? $('qkNote') : $('qkAmt')).focus(), 60);
 }
@@ -3073,7 +3073,7 @@ function paintShortcut(info) {
 }
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
-document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick, pay: b.dataset.quickpay }); });
 $('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); });
 $('scNewKey').addEventListener('click', async e => {
   const b = e.currentTarget; if (!confirm('Make a new key? The shortcut on your iPhone stops working until you paste the new text into it.')) return;
