@@ -282,7 +282,7 @@ function loanPrepay(L, c, x) {
 
 /* ----- domestic data helpers ----- */
 const BANKS = ['State Bank of India', 'Indian Bank', 'Indian Overseas Bank', 'Canara Bank', 'Bank of Baroda', 'Punjab National Bank', 'Union Bank of India', 'Bank of India', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra Bank', 'IDFC FIRST Bank', 'Federal Bank', 'South Indian Bank', 'Karur Vysya Bank', 'City Union Bank', 'Tamilnad Mercantile Bank', 'IndusInd Bank', 'Yes Bank', 'India Post', 'Co-operative bank'];
-const acctById = id => C.dom.accounts.find(a => a.id === id);
+const acctById = id => id === 'cash' ? { id: 'cash', bank: 'Cash', nick: 'Cash' } : C.dom.accounts.find(a => a.id === id);
 const acctName = a => a ? `${a.nick || a.bank}${a.last4 ? ' ••' + a.last4 : ''}` : 'Account';
 const dChron = (a, b) => a.date.localeCompare(b.date) || (a.seq || 0) - (b.seq || 0);
 const dMonths = () => [...new Set(C.dtx.map(t => t.date.slice(0, 7)))].sort().reverse();
@@ -942,7 +942,7 @@ resetDepForm(); resetLoanForm();
 document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { show('d-activity'); try { history.replaceState(null, '', '#d-activity'); } catch (er) {} $('dManual').open = true; $('dmDesc').focus(); } });
 
 C.addDom = (amt, note, inc, opt = {}) => {
-  const a = C.dom.accounts[0]; if (!a) return 'Add an Indian bank account first.';
+  const a = opt.acct === 'cash' ? { id: 'cash' } : acctById(opt.acct) || C.dom.accounts[0]; if (!a) return 'Add an Indian bank account first, or choose Cash.';
   const date = opt.date || iso(new Date()), amount = inc ? amt : -amt, d = dDescribe(note, amount);
   C.dtx.push({ id: opt.id || 'dm' + Date.now().toString(36), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true });
   C.dtx.sort((x, y) => -dChron(x, y)); dpersist([date.slice(0, 7)]); C.renderAll(); return '';
@@ -956,7 +956,7 @@ const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href
 const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const thisM = () => iso(new Date()).slice(0, 7);
-const isCash = t => t.src === 'Manual';
+const isCash = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
 function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows }) {
   const box = $('accBody'); if (!box) return;
   const cards = C.settings.cards;
@@ -973,13 +973,17 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows
   const deps = C.dom.deposits.filter(d => !d.closed);
   const depRow = deps.length ? row('data-go="d-deposits"', icon('bank'), 'Fixed deposits', `${deps.length} running`, inr(D.dep)) : '';
   const inBody = inRows || row('data-go="d-import"', '₹', 'Indian bank', 'Add your bank statement', '<small>Set up</small>');
+  const dCash = C.dtx.filter(t => t.acct === 'cash'), dHand = dCash.reduce((a, t) => a + t.amount, 0);
+  const dOut = dCash.filter(t => t.date.startsWith(cm) && t.amount < 0).reduce((a, t) => a - t.amount, 0);
+  const inCash = row('data-act="cash"', icon('wallet'), 'Cash in hand', dCash.length ? `Spent ${fR(dOut)} this month` : 'Tap + and choose India · Cash', inr(dHand));
   box.innerHTML = `
     <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">Net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '−' : ''}AED ${fmt0(Math.abs(aeNet))}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${enbd}${ccRow}${obRows}
       <h3 class="acc-sub">Tabby</h3>${tbRow}${tkRow}
       <h3 class="acc-sub">Cash</h3>${cashRow}</div>
     <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">Net worth <b class="${D.net < 0 ? 'neg' : ''}">${fRs(D.net)}</b></span></div>
-      ${inBody}${depRow}</div>`;
+      <h3 class="acc-sub">Bank</h3>${inBody}${depRow}
+      <h3 class="acc-sub">Cash</h3>${inCash}</div>`;
 }
 
 /* ----- EMIs tab: pay-later plans and card instalments (UAE) and loans (India) ----- */
@@ -1015,17 +1019,17 @@ function renderEmis(D) {
 let actKind = 'all', actLimit = 60;
 function actItems() {
   const out = [];
-  for (const t of C.tx) out.push({ d: t.date, t: t.label || t.desc, c: (C.CAT[t.cat] || {}).name || 'Other', w: isCash(t) ? 'Cash' : t.onCard ? 'Emirates NBD card' : 'Emirates NBD', a: t.amount, cur: 'AED', k: isCash(t) ? 'cash' : 'uae', go: 'transactions' });
+  for (const t of C.tx) out.push({ d: t.date, t: t.label || t.desc, c: (C.CAT[t.cat] || {}).name || 'Other', w: isCash(t) ? 'Cash' : t.paid === 'card' ? 'Emirates NBD card · pending' : t.paid === 'acct' ? 'Emirates NBD · pending' : t.onCard ? 'Emirates NBD card' : 'Emirates NBD', a: t.amount, cur: 'AED', k: isCash(t) ? 'cash' : 'uae', go: 'transactions' });
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || []) out.push({ d: t.date, t: t.mer, c: (C.CAT[t.cat] || {}).name || 'Other', w: 'Tabby Card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby', go: 'tabby' });
   const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, a.bank || 'Indian bank']));
-  for (const t of C.dtx) out.push({ d: t.date, t: t.label || t.desc, c: (DCAT[t.cat] || {}).name || 'Other', w: t.manual && !bank[t.acct] ? 'Cash' : bank[t.acct] || 'India', a: t.amount, cur: 'INR', k: 'india', go: 'd-activity' });
+  for (const t of C.dtx) out.push({ d: t.date, t: t.label || t.desc, c: (DCAT[t.cat] || {}).name || 'Other', w: t.acct === 'cash' ? 'Cash' : bank[t.acct] || 'India', a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india', go: 'd-activity' });
   return out;
 }
 function renderActivity() {
   const box = $('actBody'); if (!box) return;
   document.querySelectorAll('#actSeg [data-act]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.act === actKind)));
   const q = ($('actQ').value || '').trim().toLowerCase();
-  const list = actItems().filter(x => actKind === 'all' || x.k === actKind || (actKind === 'uae' && x.cur === 'AED'))
+  const list = actItems().filter(x => actKind === 'all' || x.k === actKind || (actKind === 'uae' && x.cur === 'AED') || (actKind === 'india' && x.cur === 'INR'))
     .filter(x => !q || (x.t + ' ' + x.c + ' ' + x.w).toLowerCase().includes(q))
     .sort((a, b) => b.d.localeCompare(a.d));
   if (!list.length) { box.innerHTML = `<div class="hcard"><p class="empty" style="text-align:left;padding:4px 0">${q ? 'Nothing matches that search.' : actKind === 'cash' ? 'No cash spends yet. Tap + to log one.' : 'No transactions yet.'}</p></div>`; return; }
