@@ -811,6 +811,18 @@ html[data-theme=dark] .ov-seg .tg-knob,html[data-theme=dark] .acc-knob{backgroun
 #enbdTop.ov-swap.to-r>*:not(.ov-seg){transform:translateX(24px)}
 
 body:not([data-sec=intl]):not([data-sec=dom]) .bell-ib{display:none!important}
+
+/* Bank picker sheet */
+.bp-dlg .sheet-in{display:flex;flex-direction:column;max-height:82vh}
+.bp-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.bp-top h2{margin:0}
+.bp-search{margin:12px 0 6px}
+.bp-list{overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px 10px;flex:1}
+.bp-row{display:grid;grid-template-columns:40px 1fr 22px;align-items:center;gap:12px;width:100%;padding:10px 0;min-height:0;background:none!important;color:var(--ink)!important;text-align:left;font:500 16px var(--font);border-radius:0;box-shadow:none!important}
+.bp-row+.bp-row{border-top:1px solid var(--line)}
+.bp-row .bi{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font:700 12px var(--font)}
+.bp-row svg{width:22px;height:22px}.bp-row.on{font-weight:700}
+.bp-own .bi{font-size:20px}
+input[data-bankpick]{cursor:pointer;caret-color:transparent}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -925,7 +937,7 @@ body:not([data-sec=intl]):not([data-sec=dom]) .bell-ib{display:none!important}
   <form method="dialog" class="sheet-in" id="bankForm">
     <h2 id="bkT">Add a UAE bank</h2>
     <p class="sub">Type the figures from the bank’s app. Pocket reads Emirates NBD statements today; other banks start with what you type here.</p>
-    <label for="bnBank">Bank</label><input id="bnBank" list="bnBanks" placeholder="e.g. Mashreq, HSBC" autocomplete="off"><datalist id="bnBanks"></datalist>
+    <label for="bnBank">Bank</label><input id="bnBank" data-bankpick="uae" readonly list="bnBanks" placeholder="e.g. Mashreq, HSBC" autocomplete="off"><datalist id="bnBanks"></datalist>
     <div class="row2"><div><label for="bnType">Type</label><select id="bnType"><option value="current">Current account</option><option value="savings">Savings account</option><option value="card">Credit card</option></select></div><div><label for="bnLast4">Last 4 digits</label><input id="bnLast4" inputmode="numeric" maxlength="4" placeholder="1234"></div></div>
     <div class="row2"><div><label for="bnBal" id="bnBalL">Balance (AED)</label><input id="bnBal" type="number" step="0.01" inputmode="decimal"></div><div class="bn-card"><label for="bnLimit">Credit limit (AED)</label><input id="bnLimit" type="number" step="1" min="0" inputmode="decimal"></div></div>
     <div class="row2 bn-card"><div><label for="bnDue">Payment due</label><input id="bnDue" type="date"></div><div><label for="bnMin">Minimum to pay</label><input id="bnMin" type="number" step="0.01" min="0" inputmode="decimal" placeholder="optional"></div></div>
@@ -967,6 +979,13 @@ body:not([data-sec=intl]):not([data-sec=dom]) .bell-ib{display:none!important}
     <label for="tbCash">Tabby Cash – balance (AED)</label><input id="tbCash" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 120">
     <div class="row" style="margin-top:6px"><button value="save" id="tbSave">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
   </form>
+</dialog>
+<dialog id="bankPickDlg" class="sheet-dlg bp-dlg">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="bpTitle">Choose bank</h2><button type="button" class="ghost small" id="bpClose">Cancel</button></div>
+    <div class="hsearch bp-search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="bpQ" type="search" placeholder="Search banks" autocomplete="off" enterkeyhint="done"></div>
+    <div class="bp-list" id="bpList"></div>
+  </div>
 </dialog>
 <button class="toast" id="toast" data-go="reminders" aria-live="polite"><span class="ic"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span><span><b id="toastT"></b><span class="sub" id="toastB"></span></span></button>
 <header class="nav" id="nav"><div class="nav-in">
@@ -1254,7 +1273,7 @@ body:not([data-sec=intl]):not([data-sec=dom]) .bell-ib{display:none!important}
     <div id="dTop" class="enbd"></div>
     <details class="card" id="dAcctForm" style="margin-top:12px" hidden><summary id="dAcctFormT">Add an Indian bank account</summary>
       <div class="form" style="margin-top:12px">
-        <div><label for="da_bank">Bank</label><input id="da_bank" list="daBanks" placeholder="e.g. State Bank of India"><datalist id="daBanks"></datalist></div>
+        <div><label for="da_bank">Bank</label><input id="da_bank" data-bankpick="india" readonly list="daBanks" placeholder="e.g. State Bank of India"><datalist id="daBanks"></datalist></div>
         <div><label for="da_nick">Nickname</label><input id="da_nick" placeholder="e.g. Salary account"></div>
         <div><label for="da_type">Account type</label><select id="da_type"><option>Savings</option><option>NRE</option><option>NRO</option><option>Current</option><option>Salary</option><option>Joint</option></select></div>
         <div><label for="da_last4">Last 4 digits of account</label><input id="da_last4" inputmode="numeric" maxlength="4" placeholder="1234"></div>
@@ -1330,7 +1349,7 @@ body:not([data-sec=intl]):not([data-sec=dom]) .bell-ib{display:none!important}
     <details class="card" style="margin-top:16px" id="ddForm"><summary id="ddFormT">Add a fixed or recurring deposit</summary>
       <div class="form" style="margin-top:12px">
         <div><label for="dd_kind">Type</label><select id="dd_kind"><option value="FD">Fixed deposit</option><option value="RD">Recurring deposit</option><option value="Other">Other (PPF, NSC, post office)</option></select></div>
-        <div><label for="dd_bank">Bank</label><input id="dd_bank" list="ddBanks"><datalist id="ddBanks"></datalist></div>
+        <div><label for="dd_bank">Bank</label><input id="dd_bank" data-bankpick="india" readonly list="ddBanks" placeholder="Choose bank"><datalist id="ddBanks"></datalist></div>
         <div><label for="dd_name">Name or number</label><input id="dd_name" placeholder="e.g. Tax-saver FD"></div>
         <div><label for="dd_tax">Held as</label><select id="dd_tax"><option>Resident</option><option>NRE</option><option>NRO</option></select></div>
         <div><label for="dd_amt" id="dd_amtL">Amount deposited (₹)</label><input id="dd_amt" type="number" step="1" min="0" inputmode="decimal"></div>
@@ -1353,7 +1372,7 @@ body:not([data-sec=intl]):not([data-sec=dom]) .bell-ib{display:none!important}
     <details class="card" style="margin-top:16px" id="dlForm"><summary id="dlFormT">Add a loan</summary>
       <div class="form" style="margin-top:12px">
         <div><label for="dl_kind">Type</label><select id="dl_kind"><option>Home loan</option><option>Personal loan</option><option>Vehicle loan</option><option>Gold loan</option><option>Education loan</option><option>Other loan</option></select></div>
-        <div><label for="dl_lender">Lender</label><input id="dl_lender" list="ddBanks" placeholder="e.g. Indian Bank"></div>
+        <div><label for="dl_lender">Lender</label><input id="dl_lender" data-bankpick="india" readonly list="ddBanks" placeholder="e.g. Indian Bank"></div>
         <div><label for="dl_name">What it's for</label><input id="dl_name" placeholder="e.g. House in Ammapet"></div>
         <div><label for="dl_amt">Loan amount (₹)</label><input id="dl_amt" type="number" step="1" min="0" inputmode="decimal"></div>
         <div><label for="dl_rate">Interest % a year</label><input id="dl_rate" type="number" step="0.01" min="0" inputmode="decimal"></div>
@@ -2826,6 +2845,34 @@ window.addEventListener('hashchange', () => { if (location.hash === '#add') { tr
 $('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderOverview(); });
 $('ovMonth').addEventListener('change', e => { ovMonth = e.target.value; renderOverview(); });
 
+
+/* ---------- bank picker: a searchable list sheet (iPhone doesn't show datalist lists) ---------- */
+{
+  let target = null, region = 'uae';
+  const POP = { uae: ['Mashreq', 'First Abu Dhabi Bank', 'Abu Dhabi Commercial Bank', 'Dubai Islamic Bank', 'Emirates Islamic', 'RAKBANK', 'Wio Bank', 'HSBC', 'Citibank', 'Standard Chartered'],
+    india: ['State Bank of India', 'Indian Bank', 'Indian Overseas Bank', 'Canara Bank', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra Bank', 'Bank of Baroda', 'Punjab National Bank', 'Union Bank of India', 'City Union Bank', 'Karur Vysya Bank', 'Tamilnad Mercantile Bank'] };
+  const all = () => { const B = window.POCKET_BANKS || {}; return [...new Set([...(POP[region] || []), ...(B[region] || []), ...(region === 'uae' ? Object.keys(BANKS).filter(n => !['ADCB', 'Wio'].includes(n)) : [])])]; };
+  function paint() {
+    const q = $('bpQ').value.trim(), ql = q.toLowerCase(), cur = target ? target.value : '';
+    const L = all(), hit = q ? L.filter(n => n.toLowerCase().includes(ql)) : L;
+    const pop = q ? [] : POP[region].filter(n => L.includes(n));
+    const row = n => `<button type="button" class="bp-row${n === cur ? ' on' : ''}" data-bp="${esc(n)}"><span class="bi">${esc(n.replace(/[^A-Za-z ]/g, '').split(/\s+/).filter(w => w && !/^(of|and|the|bank)$/i.test(w)).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '•')}</span><span>${esc(n)}</span>${n === cur ? '<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : ''}</button>`;
+    const rest = q ? hit : hit.filter(n => !pop.includes(n)).sort((a, b) => a.localeCompare(b));
+    $('bpList').innerHTML = (pop.length ? `<h3 class="acc-sub">Popular</h3>${pop.map(row).join('')}<h3 class="acc-sub">All banks</h3>` : '') + rest.map(row).join('')
+      + (q && !L.some(n => n.toLowerCase() === ql) ? `<button type="button" class="bp-row bp-own" data-bp="${esc(q)}"><span class="bi">+</span><span>Use “${esc(q)}”</span></button>` : '')
+      + (!q || hit.length ? '' : '');
+  }
+  function open(inp) {
+    target = inp; region = inp.dataset.bankpick === 'india' ? 'india' : 'uae';
+    $('bpTitle').textContent = region === 'india' ? 'Bank in India' : 'Bank in the UAE';
+    $('bpQ').value = ''; paint(); $('bankPickDlg').showModal(); $('bpList').scrollTop = 0;
+  }
+  document.addEventListener('click', e => { const i = e.target.closest('input[data-bankpick]'); if (i) { e.preventDefault(); open(i); } });
+  document.addEventListener('focusin', e => { const i = e.target.closest('input[data-bankpick]'); if (i && !$('bankPickDlg').open) { i.blur(); open(i); } });
+  $('bpQ').addEventListener('input', paint);
+  $('bpClose').addEventListener('click', () => $('bankPickDlg').close());
+  $('bpList').addEventListener('click', e => { const b = e.target.closest('[data-bp]'); if (!b || !target) return; target.value = b.dataset.bp; target.dispatchEvent(new Event('input', { bubbles: true })); target.dispatchEvent(new Event('change', { bubbles: true })); $('bankPickDlg').close(); });
+}
 /* ---------- reminders ---------- */
 let lastAnim = '', dl = null, toastShown = false;
 function countUp(root) {
