@@ -1,4 +1,5 @@
 // India (domestic banks) module for Pocket. Shares state with the main page through window.__core.
+import { buildXlsx } from './xlsx.js';
 const C = window.__core;
 const { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, daysTo, show, lsSave, setSave, dpersist, dblank } = C;
 /* ================= DOMESTIC: Indian banks ================= */
@@ -426,6 +427,7 @@ function renderHub() {
   renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows });
   renderEmis(D);
   renderActivity();
+  renderStatements();
   // UAE net worth, shown on the Emirates NBD page
   const showAe = I.has || C.settings.cards.length || plans.length;
   $('uaeNet').classList.toggle('hide', !showAe);
@@ -980,6 +982,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows
   const dOut = dCash.filter(t => t.date.startsWith(cm) && t.amount < 0).reduce((a, t) => a - t.amount, 0);
   const inCash = row('data-act="cash"', icon('wallet'), 'Cash in hand', dCash.length ? `Spent ${fR(dOut)} this month` : 'Tap + and choose India · Cash', inr(dHand));
   box.innerHTML = `
+    <button class="hcard st-link" data-go="statements">${icon('doc')}<span><b>Statements</b><span>Upload or download for every account</span></span>${chev}</button>
     <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">Net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '−' : ''}AED ${fmt0(Math.abs(aeNet))}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${enbd}${ccRow}${obRows}
       <h3 class="acc-sub">Tabby</h3>${tbRow}${tkRow}
@@ -1090,3 +1093,71 @@ function importClaude(text) {
   return `${isNew ? 'Added' : 'Updated'} ${a.bank}${a.last4 ? ' ••' + a.last4 : ''}.`;
 }
 $('clGo').addEventListener('click', () => { $('clMsg').textContent = importClaude($('clPaste').value); if (/^(Added|Updated)/.test($('clMsg').textContent)) $('clPaste').value = ''; });
+
+
+/* ----- Statements page: download every account and card as one Excel file ----- */
+let stRng = 'm';
+function stSources() {
+  const out = [];
+  const cards = C.settings.cards || [];
+  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd', name: 'ENBD account', cur: 'AED' });
+  for (const c of cards.length ? cards : C.tx.some(t => t.onCard) ? [{ last4: '' }] : []) out.push({ id: 'cc:' + (c.last4 || ''), name: 'ENBD credit card' + (c.last4 ? ' ' + c.last4 : ''), cur: 'AED' });
+  if ((C.settings.tabby && C.settings.tabby.tx || []).length) out.push({ id: 'tabby', name: 'Tabby Card', cur: 'AED' });
+  if (C.tx.some(isCash)) out.push({ id: 'cash', name: 'Cash (UAE)', cur: 'AED' });
+  if (C.settings.plans.length || C.dom.loans.length) out.push({ id: 'emis', name: 'EMIs & plans', cur: '' });
+  for (const a of C.dom.accounts) out.push({ id: 'in:' + a.id, name: acctName(a), cur: 'INR' });
+  if (C.dtx.some(t => t.acct === 'cash')) out.push({ id: 'in:cash', name: 'Cash (India)', cur: 'INR' });
+  return out;
+}
+let stOff = new Set();
+function stPeriod() {
+  const t = new Date(), to = iso(t);
+  if (stRng === 'c') return [$('stFrom').value || to.slice(0, 8) + '01', $('stTo').value || to];
+  if (stRng === 'm') return [to.slice(0, 8) + '01', to];
+  const f = new Date(t.getFullYear(), t.getMonth() - (+stRng - 1), 1); return [iso(f), to];
+}
+function renderStatements() {
+  if (!$('stAccts')) return;
+  document.querySelectorAll('#stRange [data-rng]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.rng === stRng)));
+  $('stDates').classList.toggle('hide', stRng !== 'c');
+  const src = stSources();
+  $('stAccts').innerHTML = src.length ? src.map(x => `<label class="st-chk"><input type="checkbox" data-st="${esc(x.id)}" ${stOff.has(x.id) ? '' : 'checked'}><span>${esc(x.name)}</span>${x.cur ? `<small>${x.cur}</small>` : ''}</label>`).join('')
+    : '<p class="sub">Nothing to download yet. Add a statement below first.</p>';
+  $('stDl').disabled = !src.length;
+}
+C.renderStatements = renderStatements;
+$('stRange').addEventListener('click', e => { const b = e.target.closest('[data-rng]'); if (!b) return; stRng = b.dataset.rng; if (stRng === 'c' && !$('stFrom').value) { const [f, t] = [iso(new Date()).slice(0, 8) + '01', iso(new Date())]; $('stFrom').value = f; $('stTo').value = t; } renderStatements(); });
+$('stAccts').addEventListener('change', e => { const c = e.target.closest('[data-st]'); if (!c) return; c.checked ? stOff.delete(c.dataset.st) : stOff.add(c.dataset.st); });
+const TXC = [{ h: 'Date', w: 13, t: 'date' }, { h: 'Description', w: 38 }, { h: 'Category', w: 20 }, { h: 'Money out', w: 14, t: 'money', sum: true }, { h: 'Money in', w: 14, t: 'money', sum: true }, { h: 'Balance', w: 14, t: 'money' }, { h: 'Note', w: 26 }];
+const txRow = (date, desc, cat, amt, bal, note) => [date, desc, cat, amt < 0 ? -amt : null, amt > 0 ? amt : null, bal ?? null, note || ''];
+$('stDl').addEventListener('click', async () => {
+  const [from, to] = stPeriod(); if (from > to) { $('stMsg').textContent = 'The start date is after the end date.'; return; }
+  const inR = d => d >= from && d <= to, src = stSources().filter(x => !stOff.has(x.id));
+  if (!src.length) { $('stMsg').textContent = 'Tick at least one account.'; return; }
+  const cn = id => (C.CAT[id] || {}).name || 'Other', sheets = [], sum = [];
+  const asc = (a, b) => a.date.localeCompare(b.date);
+  for (const x of src) {
+    let rows = [];
+    if (x.id === 'enbd') rows = C.tx.filter(t => !t.onCard && t.src !== 'Manual' && inR(t.date)).sort(asc).map(t => txRow(t.date, t.label || t.desc, cn(t.cat), t.amount, t.balance, t.note));
+    else if (x.id.startsWith('cc:')) { const l4 = x.id.slice(3); rows = C.tx.filter(t => t.onCard && (!l4 || !t.card || t.card === l4) && inR(t.date)).sort(asc).map(t => txRow(t.date, t.label || t.desc, cn(t.cat), t.amount, null, t.note)); }
+    else if (x.id === 'tabby') rows = C.settings.tabby.tx.filter(t => inR(t.date)).sort(asc).map(t => txRow(t.date, t.mer, cn(t.cat), t.refund ? t.amt : -t.amt, null, t.refund ? 'Refund' : ''));
+    else if (x.id === 'cash') rows = C.tx.filter(t => isCash(t) && inR(t.date)).sort(asc).map(t => txRow(t.date, t.label || t.desc, cn(t.cat), t.amount, null, t.note));
+    else if (x.id.startsWith('in:')) { const id = x.id.slice(3); rows = C.dtx.filter(t => t.acct === id && inR(t.date)).sort((a, b) => dChron(a, b)).map(t => txRow(t.date, t.label || t.desc, dcat(t.cat).name, t.amount, t.balance, t.note)); }
+    if (x.id === 'emis') {
+      const pr = C.settings.plans.map(p => [p.prov, p.name, 'AED', p.amt, p.paid, p.n, p.remaining ?? planLeft(p) * p.amt, planNext(p) || '', p.viaCard ? 'On card bill' : '']);
+      const lr = C.dom.loans.filter(l => !l.closed).map(L => { const c = loanCalc(L); return [L.lender || 'Loan', loanName(L), 'INR', c.bullet ? c.dueAmt : c.emi, c.bullet ? null : c.k, c.bullet ? null : c.n, c.out, (c.bullet ? c.due : c.next) || '', c.done ? 'Finished' : '']; });
+      sheets.push({ name: 'EMIs & plans', cols: [{ h: 'Provider', w: 16 }, { h: 'Plan', w: 28 }, { h: 'Currency', w: 10 }, { h: 'Instalment', w: 14, t: 'money' }, { h: 'Paid', w: 8, t: 'int' }, { h: 'Of', w: 8, t: 'int' }, { h: 'Left to pay', w: 14, t: 'money' }, { h: 'Next due', w: 13, t: 'date' }, { h: 'Note', w: 16 }], rows: pr.concat(lr) });
+      continue;
+    }
+    const out = rows.reduce((a, r) => a + (r[3] || 0), 0), inn = rows.reduce((a, r) => a + (r[4] || 0), 0);
+    sum.push([x.name, x.cur, rows.length, out, inn, inn - out]);
+    sheets.push({ name: x.name, cols: x.id.startsWith('in:') || x.id === 'enbd' ? TXC : TXC.filter(c => c.h !== 'Balance'), rows: x.id.startsWith('in:') || x.id === 'enbd' ? rows : rows.map(r => r.filter((_, i) => i !== 5)), total: true });
+  }
+  sheets.unshift({ name: 'Summary', cols: [{ h: 'Account', w: 30 }, { h: 'Currency', w: 10 }, { h: 'Transactions', w: 13, t: 'int' }, { h: 'Money out', w: 15, t: 'money' }, { h: 'Money in', w: 15, t: 'money' }, { h: 'Net', w: 15, t: 'money' }], rows: sum.concat([[], [`Period: ${nice(from)} ${from.slice(0, 4)} – ${nice(to)} ${to.slice(0, 4)}`], ['Made with Pocket on ' + nice(iso(new Date())) + ' ' + iso(new Date()).slice(0, 4)]]) });
+  const bytes = buildXlsx(sheets), name = `Pocket statement ${from} to ${to}.xlsx`;
+  const file = new File([bytes], name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  $('stMsg').textContent = '';
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  $('stMsg').textContent = 'Saved ' + name;
+});
