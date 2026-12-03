@@ -903,6 +903,27 @@ html[data-theme=dark] .et-card{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px
 /* No text-selection / Copy bubble when long-pressing things you tap */
 button,[role=button],[role=tab],[role=radio],a,label,summary,.brow,.mrow,.act-row,.wcard,.wstack,.tabbar,.seg,.hpill,.nav,.hhead,.st-src,.bp-row,.fx-cur,.wd-acts,.hcard .hc-h,.tbx,.etile,.acc-h{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+/* Settings */
+.set-menu .set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:0;background:none!important;color:var(--ink)!important;text-align:left;border-radius:0;border-top:.5px solid var(--line);box-shadow:none!important;font:400 16px var(--font);text-decoration:none}
+.set-menu .set-row:first-child{border-top:0}
+.set-ic{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;background:var(--fill)}
+.set-ic svg{width:19px;height:19px;color:var(--ink)}
+.set-row .me-t{display:grid;gap:1px;min-width:0;flex:1}.set-row .me-t b{font-weight:600;font-size:16px}.set-row .me-t span{font-size:13px;color:var(--mute)}
+.set-v{color:var(--mute);font-size:15px;margin-left:auto}
+.set-row .chev{width:18px;height:18px;color:var(--mute);margin-left:4px}
+.set-tick{width:22px;height:22px;margin-left:auto;color:var(--good)}
+.set-ver{text-align:center;margin-top:18px}
+.sw-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;cursor:pointer}
+.sw-row>span{display:grid;gap:3px}.sw-row b{font-weight:600;font-size:16px;color:var(--ink)}.sw-row small{font-size:13px;color:var(--mute);font-weight:400}
+.sw{-webkit-appearance:none;appearance:none;flex:0 0 51px;width:51px!important;height:31px!important;min-height:0!important;padding:0!important;margin:0;border:0!important;border-radius:999px;background:var(--fill)!important;position:relative;cursor:pointer;transition:background .25s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18),0 1px 1px rgba(0,0,0,.1);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.sw:checked{background:#34c759!important}.sw:checked::after{transform:translateX(20px)}
+.help details{border-top:.5px solid var(--line);padding:14px 0}.help details:first-child{border-top:0;padding-top:2px}
+.help summary{font-weight:600;font-size:16px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.help summary::after{content:"+";color:var(--mute);font-weight:400;font-size:20px;line-height:1;transition:transform .25s}
+.help details[open] summary::after{transform:rotate(45deg)}
+.help p{margin:8px 0 0;font-size:14px;color:var(--mute);line-height:1.45}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1327,15 +1348,36 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 
   <!-- SETTINGS -->
   <section id="v-settings" role="tabpanel" hidden>
-    <div class="card menu">
+    <h3 class="gh">Account</h3>
+    <div class="card menu set-menu">
       <button type="button" data-go="profile" class="acct-row"><span class="avatar" data-avatar></span><span class="me-t"><b id="stName">Your profile</b><span id="stMail">Name, picture, sign-in</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <div class="card menu"><button type="button" data-go="statements" class="acct-row"><span class="avatar st-av"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Statements</b><span>Upload and download for every account</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
-    <h3 class="gh">Appearance</h3>
-    <div class="card"><div class="seg" id="appearSeg" role="radiogroup" aria-label="Appearance"><button type="button" role="radio" data-appear="light">Light</button><button type="button" role="radio" data-appear="dark">Dark</button><button type="button" role="radio" data-appear="auto">Automatic</button></div>
-      <p class="sub" style="font-size:13px;margin:8px 0 0">Automatic follows your iPhone’s light or dark setting.</p></div>
-    <h3 class="gh">Security</h3>
-    <div class="card" id="secBox"></div>
+    <h3 class="gh">Preferences</h3>
+    <div class="card menu set-menu">
+      <button type="button" data-go="set-app" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="me-t"><b>App settings</b><span>Statements, backup and data</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-look" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></span><span class="me-t"><b>Appearance</b></span><span class=set-v id=setLookV>Light</span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-notify" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b><span>Due dates and reminders</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <h3 class="gh">Language</h3>
+    <div class="card menu set-menu">
+      <button type="button" data-go="set-lang" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="me-t"><b>Language</b></span><span class=set-v id=setLangV>English</span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <h3 class="gh">Privacy</h3>
+    <div class="card menu set-menu">
+      <button type="button" data-go="set-privacy" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>Privacy settings</b><span>App lock, hidden amounts, your data</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <h3 class="gh">Support</h3>
+    <div class="card menu set-menu">
+      <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <p class="note set-ver">Pocket</p>
+  </section>
+
+  <!-- SETTINGS › App settings -->
+  <section id="v-set-app" role="tabpanel" hidden>
+    <h3 class="gh">Statements</h3>
+    <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Statements</b><span>Upload and download for every account</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <h3 class="gh">Backup</h3>
     <div class="card">
       <p class="sub" id="backupInfo">Your data lives only on this iPhone. Save a backup to Files now and then.</p>
@@ -1348,10 +1390,65 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
       </details>
       <div id="bkLog" style="margin-top:12px"></div>
     </div>
+    <h3 class="gh">From Claude</h3>
     <details class="card"><summary>Add details Claude gave you</summary>
       <textarea id="clPaste" placeholder="Paste the text or link from Claude"></textarea>
       <div class="row" style="margin-top:8px"><button id="clGo">Add to Pocket</button></div><p class="sub" id="clMsg" style="margin-top:8px"></p>
     </details>
+  </section>
+
+  <!-- SETTINGS › Appearance -->
+  <section id="v-set-look" role="tabpanel" hidden>
+    <h3 class="gh">Theme</h3>
+    <div class="card"><div class="seg" id="appearSeg" role="radiogroup" aria-label="Appearance"><button type="button" role="radio" data-appear="light">Light</button><button type="button" role="radio" data-appear="dark">Dark</button><button type="button" role="radio" data-appear="auto">Automatic</button></div>
+      <p class="sub" style="font-size:13px;margin:8px 0 0">Automatic follows your iPhone’s light or dark setting.</p></div>
+  </section>
+
+  <!-- SETTINGS › Notifications -->
+  <section id="v-set-notify" role="tabpanel" hidden>
+    <h3 class="gh">In the app</h3>
+    <div class="card"><label class="sw-row"><span><b>Due-date pop-up</b><small>When you open Pocket, show payments due in the next few days</small></span><input type="checkbox" class="sw" id="nfToast" role="switch"></label></div>
+    <h3 class="gh">On your iPhone</h3>
+    <div class="card menu set-menu"><button type="button" data-go="reminders" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="me-t"><b>Reminders and Calendar</b><span>Choose how early, and add alerts to iPhone Calendar</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <p class="note">Pocket is a home-screen web app, so iPhone alerts come from Calendar. Add your reminders there after each new statement.</p>
+  </section>
+
+  <!-- SETTINGS › Language -->
+  <section id="v-set-lang" role="tabpanel" hidden>
+    <div class="card menu set-menu"><button type="button" class="set-row on" aria-pressed="true"><span class="me-t"><b>English</b></span><svg class="i set-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
+    <p class="note">Pocket is in English for now. Amounts and dates follow UAE and Indian formats.</p>
+  </section>
+
+  <!-- SETTINGS › Privacy -->
+  <section id="v-set-privacy" role="tabpanel" hidden>
+    <h3 class="gh">App lock</h3>
+    <div class="card" id="secBox"></div>
+    <h3 class="gh">On screen</h3>
+    <div class="card"><label class="sw-row"><span><b>Hide amounts</b><small>Show •••• instead of balances. The eye on Home does the same.</small></span><input type="checkbox" class="sw" id="pvHide" role="switch"></label></div>
+    <h3 class="gh">Your data</h3>
+    <div class="card"><p class="sub" id="pvData" style="margin:0 0 10px"></p><p class="sub" style="margin:0">Statement files are read on your iPhone and never uploaded. Only the transactions they contain are saved.</p></div>
+    <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Delete data</b><span>Statements › Start over</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+  </section>
+
+  <!-- SETTINGS › Help center -->
+  <section id="v-set-help" role="tabpanel" hidden>
+    <div class="card help">
+      <details><summary>How do I add a bank statement?</summary><p>Settings › App settings › Statements, or Statements on any bank page. Tap Upload next to Emirates NBD or your bank in India and pick the PDF or Excel file from Files.</p></details>
+      <details><summary>How do I log a cash or card spend?</summary><p>Tap + on Home, type the amount and a note, and choose what you paid with. Tabby Card spends go onto your Tabby bill; Emirates NBD card or account spends wait for the statement, so nothing is counted twice.</p></details>
+      <details><summary>Why does Pocket ask for my PIN or Face ID?</summary><p>App lock is on. It asks again only after Pocket has been away for the time you choose in Privacy settings › App lock.</p></details>
+      <details><summary>Where do exchange rates come from?</summary><p>A daily market rate from ExchangeRate-API. Banks pay a little less after their margin. Tap the rate in the converter to type the rate your bank gave you.</p></details>
+      <details><summary>Is my data synced?</summary><p>When you sign in, your transactions, accounts and plans sync to your account and appear on every device where you sign in. Statement files themselves are never uploaded.</p></details>
+      <details><summary>How do I get reminders?</summary><p>Notifications › Reminders and Calendar › Add reminders to iPhone Calendar. Each payment gets an alert before it’s due.</p></details>
+      <details><summary>How do I download my statements?</summary><p>Statements › Download. Choose the period and accounts and tap Download Excel. You get one tab per account and a summary.</p></details>
+    </div>
+  </section>
+
+  <!-- SETTINGS › Contact us -->
+  <section id="v-set-contact" role="tabpanel" hidden>
+    <div class="card menu set-menu">
+      <a class="set-row" href="https://github.com/md-arafath413/Salary-cards-ios/issues/new?labels=bug&title=Problem:%20" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.1M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><span class="me-t"><b>Report a problem</b><span>Opens a new issue on GitHub</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
+      <a class="set-row" href="https://github.com/md-arafath413/Salary-cards-ios/issues/new?labels=idea&title=Idea:%20" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></span><span class="me-t"><b>Suggest an idea</b><span>Something Pocket should do</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
+    </div>
   </section>
 
   <!-- DOMESTIC HOME -->
@@ -2860,11 +2957,12 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans'];
-const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', 'tabby', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'statements', 'reminders', ...DVIEWS];
-const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const SETV = ['set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
+const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'statements', 'reminders', ...DVIEWS];
+const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-app': 'App settings', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
-const secOf = v => [...HUBTABS, 'profile', 'settings', 'tabby', 'statements', 'reminders'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const secOf = v => [...HUBTABS, 'profile', 'settings', ...SETV, 'tabby', 'statements', 'reminders'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 const navStack = [];
 function show(v, back) {
@@ -3007,6 +3105,7 @@ $('remCal').addEventListener('click', async () => {
 });
 function openToast() {
   if (toastShown) return;
+  try { if (localStorage.getItem('sc.duetoast') === '0') return; } catch (e) {}
   const s = dueSoon(); if (!s.length) return;
   toastShown = true;
   $('toastT').textContent = s.length === 1 ? s[0].what : `${s.length} payments due soon`;
@@ -3063,11 +3162,15 @@ $('bkPick').addEventListener('change', async e => { const f = e.target.files[0];
 $('bkPaste').addEventListener('click', () => restore($('bkText').value));
 function renderBackupInfo() {
   const lb = settings.lastBackup;
+  if ($('pvData')) $('pvData').textContent = mode === 'cloud' ? 'You’re signed in, so your Pocket data syncs to your account and appears on every device where you sign in.' : 'Your Pocket data is saved only on this device.';
   $('backupInfo').textContent = (mode === 'cloud' ? 'Your data syncs to your account. A backup file is an extra copy you control. ' : 'Your data is saved on this device. ') + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup file yet.');
 }
-function paintHide() { const on = document.documentElement.classList.contains('hideamt'); for (const u of document.querySelectorAll('#hideAmt use, [data-eye] use')) u.setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
+function paintHide() { const on = document.documentElement.classList.contains('hideamt'); if ($('pvHide')) $('pvHide').checked = on; for (const u of document.querySelectorAll('#hideAmt use, [data-eye] use')) u.setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
 function toggleHide() { const on = document.documentElement.classList.toggle('hideamt'); try { localStorage.setItem('sc.hide', on ? '1' : '0'); } catch (e) {} if (window.__core.renderHub) window.__core.renderHub(); paintHide(); }
 $('hideAmt').addEventListener('click', toggleHide);
+$('pvHide').addEventListener('change', () => { if ($('pvHide').checked !== document.documentElement.classList.contains('hideamt')) toggleHide(); });
+$('nfToast').checked = (() => { try { return localStorage.getItem('sc.duetoast') !== '0'; } catch (e) { return true; } })();
+$('nfToast').addEventListener('change', () => { try { localStorage.setItem('sc.duetoast', $('nfToast').checked ? '1' : '0'); } catch (e) {} });
 document.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleHide(); }, true);
 window.__paintHide = paintHide;
 paintHide();
@@ -3178,6 +3281,7 @@ function applyAppearance() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0f0f11' : '#f3f1ed';
   document.querySelectorAll('[data-appear]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.appear === t)));
+  if ($('setLookV')) $('setLookV').textContent = { light: 'Light', dark: 'Dark', auto: 'Automatic' }[t] || 'Light';
 }
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
