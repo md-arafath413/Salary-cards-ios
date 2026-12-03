@@ -1002,10 +1002,10 @@ $('dPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('dPwGo').cl
 const ddrop = $('dDrop');
 ddrop.addEventListener('click', () => $('dPick').click());
 ddrop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('dPick').click(); } });
-$('dPick').addEventListener('change', async e => { for (const f of [...e.target.files]) await dImportFile(f); e.target.value = ''; });
+$('dPick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await window.upPill.run($('dDrop'), fs, f => dImportFile(f), 'dImpLog'); });
 ['dragenter', 'dragover'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.remove('on'); }));
-ddrop.addEventListener('drop', async e => { for (const f of [...e.dataTransfer.files]) await dImportFile(f); });
+ddrop.addEventListener('drop', async e => { await window.upPill.run($('dDrop'), [...e.dataTransfer.files], f => dImportFile(f), 'dImpLog'); });
 function renderDImports() {
   const sel = $('dImpAcct').value;
   $('dImpAcct').innerHTML = C.dom.accounts.length ? acctOpts(sel || C.dom.accounts[0].id) : '<option value="">New account (read from the statement)</option>';
