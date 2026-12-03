@@ -792,6 +792,21 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
 .acc-track.drag{transition:none}
 .acc-track[data-reg=india]{transform:translateX(-100%)}
 .acc-pane{flex:0 0 100%;min-width:0}
+
+/* Country switch is now a round flag button in the top bar */
+.reg-seg{display:none!important}
+.reg-ib span{font-size:21px;line-height:1}
+/* Account / Card switch: same glass toggle as Accounts */
+.ov-seg{position:relative;display:grid!important;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--lg-bg)!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge)}
+.ov-seg button{position:relative;z-index:1;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:600 15px var(--font);min-height:40px;border-radius:999px;opacity:.6;transition:opacity .25s}
+.ov-seg button[aria-selected=true]{opacity:1}
+.ov-seg .tg-knob{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--card);box-shadow:0 2px 8px -2px rgba(17,17,17,.18),inset 0 1px 0 var(--lg-rim);transition:transform .4s cubic-bezier(.2,.85,.25,1)}
+html[data-theme=dark] .ov-seg .tg-knob,html[data-theme=dark] .acc-knob{background:rgba(255,255,255,.16)}
+.ov-seg[data-on=crd] .tg-knob{transform:translateX(100%)}
+#enbdTop>*:not(.ov-seg){transition:opacity .22s,transform .22s}
+#enbdTop.ov-swap>*:not(.ov-seg){opacity:0}
+#enbdTop.ov-swap.to-l>*:not(.ov-seg){transform:translateX(-24px)}
+#enbdTop.ov-swap.to-r>*:not(.ov-seg){transform:translateX(24px)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -954,6 +969,8 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
   <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg><span id="backT">Back</span></button></span>
   <span class="nav-t" id="navT">Home</span>
   <span class="nav-r">
+    <button class="ib reg-ib intl-only" data-region="india" aria-label="Showing UAE. Switch to India"><span aria-hidden="true">🇦🇪</span></button>
+    <button class="ib reg-ib dom-only" data-region="uae" aria-label="Showing India. Switch to UAE"><span aria-hidden="true">🇮🇳</span></button>
     <button class="ib intl-only" data-addbank aria-label="Add a UAE bank"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib dom-only" data-acct="new" aria-label="Add an Indian bank account"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib intl-only" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
@@ -2230,7 +2247,7 @@ function renderEnbdTop() {
   const card = settings.cards[0], cLast = card && card.last4 ? ' ••' + card.last4 : '';
   const acc = ovMode === 'acc';
   document.getElementById('v-overview').dataset.ov = ovMode;
-  const seg = `<div class="seg ov-seg" role="tablist" aria-label="Show"><button type="button" role="tab" data-ovmode="acc" aria-selected="${acc}">Account</button><button type="button" role="tab" data-ovmode="crd" aria-selected="${!acc}">Card${cLast}</button></div>`;
+  const seg = `<div class="seg ov-seg" data-on="${ovMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-ovmode="acc" aria-selected="${acc}">Account</button><button type="button" role="tab" data-ovmode="crd" aria-selected="${!acc}">Card${cLast}</button></div>`;
   const accTile = `<div class="etile acc">
         <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" width="880" height="552">
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
@@ -2352,9 +2369,26 @@ document.addEventListener('click', e => {
   $('acctInfoDlg').showModal();
 });
 let ovMode = (() => { try { return localStorage.getItem('sc.ovmode') === 'crd' ? 'crd' : 'acc'; } catch (e) { return 'acc'; } })();
+// Account / Card switch: slide the knob first, then swap the page under it
+function setOvMode(to) {
+  if (to === ovMode) return;
+  ovMode = to; try { localStorage.setItem('sc.ovmode', ovMode); } catch (er) {}
+  const seg = document.querySelector('#enbdTop .ov-seg');
+  if (seg) { seg.dataset.on = to; seg.querySelectorAll('[data-ovmode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ovmode === to))); }
+  $('enbdTop').classList.add('ov-swap', to === 'crd' ? 'to-l' : 'to-r');
+  setTimeout(() => { renderEnbdTop(); $('enbdTop').classList.remove('ov-swap', 'to-l', 'to-r'); }, 230);
+}
+{
+  let x0 = null, y0 = 0;
+  $('enbdTop').addEventListener('touchstart', e => { if (e.target.closest('.ov-seg')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $('enbdTop').addEventListener('touchend', e => {
+    if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && document.querySelector('#enbdTop [data-ovmode="crd"]')) setOvMode(dx < 0 ? 'crd' : 'acc');
+  });
+}
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-ovmode]');
-  if (m) { ovMode = m.dataset.ovmode; try { localStorage.setItem('sc.ovmode', ovMode); } catch (er) {} renderEnbdTop(); return; }
+  if (m) { setOvMode(m.dataset.ovmode); return; }
   const see = e.target.closest('[data-ovsee]');
   if (see) { txSide = see.dataset.ovsee; show('transactions'); try { history.replaceState(null, '', '#transactions'); } catch (er) {} renderTx(); }
 });
