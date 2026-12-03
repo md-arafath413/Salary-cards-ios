@@ -724,6 +724,34 @@ html.hideamt .wtag{filter:none}
 .wcard{background:transparent!important}
 .wcard img,.wcard .gcard{border-radius:inherit!important}
 .wstack{border-radius:0!important}
+
+/* ===== Liquid Glass navigation (tab bar, + button, top-bar buttons) ===== */
+:root{--lg-bg:rgba(255,255,255,.34);--lg-rim:rgba(255,255,255,.95);--lg-edge:rgba(17,17,17,.10);--lg-fx:blur(22px) saturate(185%) brightness(1.04);--lg-lens:rgba(255,255,255,.55);--lg-shadow:0 18px 40px -16px rgba(17,17,17,.30),0 2px 6px -2px rgba(17,17,17,.10)}
+html[data-theme=dark]{--lg-bg:rgba(40,40,46,.38);--lg-rim:rgba(255,255,255,.22);--lg-edge:rgba(255,255,255,.10);--lg-fx:blur(22px) saturate(170%) brightness(.95);--lg-lens:rgba(255,255,255,.14);--lg-shadow:0 18px 40px -16px rgba(0,0,0,.75)}
+.tabbar{background:var(--lg-bg)!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);border-radius:36px;box-shadow:inset 0 1px 0 var(--lg-rim),inset 0 -1px 1px rgba(255,255,255,.18),0 0 0 .5px var(--lg-edge),var(--lg-shadow)!important}
+.tabbar::before{display:block!important;content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 48%);mix-blend-mode:soft-light}
+.tabbar button[role=tab]{color:var(--ink);opacity:.62}
+.tabbar button[role=tab][aria-selected=true]{opacity:1}
+.tabbar .lens{background:var(--lg-lens)!important;-webkit-backdrop-filter:blur(8px) saturate(200%);backdrop-filter:blur(8px) saturate(200%);box-shadow:inset 0 1px 1px var(--lg-rim),inset 0 -1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--lg-edge)!important}
+.tabbar .fab{background:var(--lg-lens)!important;color:var(--ink)!important;-webkit-backdrop-filter:blur(10px) saturate(200%);backdrop-filter:blur(10px) saturate(200%);box-shadow:inset 0 1px 1px var(--lg-rim),inset 0 -2px 4px rgba(0,0,0,.06),0 0 0 .5px var(--lg-edge),0 8px 18px -8px rgba(17,17,17,.45)!important;transform:translateY(-1px)}
+.tabbar .fab:active{transform:scale(.9)}
+.nav .ib,.hpill{background:var(--lg-bg)!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge),0 6px 16px -8px rgba(17,17,17,.25)!important}
+.hpill button{background:none}
+/* ===== Accounts / EMIs / Activity tabs ===== */
+.acc-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:700 19px var(--font);letter-spacing:-.02em;margin-bottom:2px}
+.acc-net{font:500 14px var(--font);color:var(--mute);letter-spacing:0}.acc-net b{color:var(--ink);font-weight:600}.acc-net b.neg{color:var(--pink)}
+.acc-sub{font:600 12px var(--font);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:14px 0 0}
+#accBody .brow,#emiBody .brow{grid-template-columns:48px minmax(0,1fr) auto 18px;width:100%;background:none;border-radius:0;min-height:0;text-align:left;color:var(--ink)}
+.bi svg{width:22px;height:22px}
+.bv small:only-child{font-size:15px;color:var(--mute)}
+.emi-bar{display:block;height:5px;border-radius:9px;background:var(--fill);margin-top:7px;overflow:hidden}.emi-bar i{display:block;height:100%;border-radius:inherit;background:var(--ink)}
+.emi-top{display:grid;grid-template-columns:1fr 1fr;gap:14px}.emi-top>div{display:grid;gap:2px;min-width:0}
+.emi-top .l{font-size:14px;color:var(--mute)}.emi-top b{font:700 24px var(--font);letter-spacing:-.02em}.emi-top .s{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emi-add{display:inline-flex;align-items:center;gap:6px;margin-top:8px}.emi-add svg{width:18px;height:18px}
+.act-seg{margin-bottom:6px}
+.act-day{padding:4px 20px}.act-row{cursor:pointer}.act-row+.act-row{border-top:1px solid var(--line)}
+.ma.pos{color:var(--good)}
+.act-more{width:100%;margin:6px 0 16px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -899,10 +927,10 @@ html.hideamt .wtag{filter:none}
 </nav>
 <nav class="tabbar hub-only" role="tablist" id="htabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="hub"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
-  <button role="tab" data-v="overview"><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg>Banks</button>
+  <button role="tab" data-v="accounts"><svg class="i" viewBox="0 0 24 24"><use href="#i-wallet"/></svg>Accounts</button>
   <button class="fab" id="hubAdd" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
-  <button role="tab" data-v="tabby"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Tabby</button>
-  <button role="tab" data-v="settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg>Settings</button>
+  <button role="tab" data-v="emis"><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg>EMIs</button>
+  <button role="tab" data-v="activity"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
 </nav>
 <nav class="tabbar dom-only" role="tablist" id="dtabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="d-home"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
@@ -1093,6 +1121,23 @@ html.hideamt .wtag{filter:none}
     </div>
     <div id="hubOwe"></div>
     <span id="hubDate" hidden></span>
+  </section>
+
+  <!-- ACCOUNTS (hub tab): every account, card and wallet, by country -->
+  <section id="v-accounts" role="tabpanel" hidden>
+    <div id="accBody"></div>
+  </section>
+
+  <!-- EMIS (hub tab): pay-later plans, card instalments and Indian loans -->
+  <section id="v-emis" role="tabpanel" hidden>
+    <div id="emiBody"></div>
+  </section>
+
+  <!-- ACTIVITY (hub tab): every transaction from every account -->
+  <section id="v-activity" role="tabpanel" hidden>
+    <form class="hsearch" id="actSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="actQ" type="search" placeholder="Search transactions" enterkeyhint="search" autocomplete="off"></form>
+    <div class="seg act-seg" id="actSeg" role="radiogroup" aria-label="Show"><button type="button" role="radio" data-act="all">All</button><button type="button" role="radio" data-act="uae">UAE</button><button type="button" role="radio" data-act="india">India</button><button type="button" role="radio" data-act="tabby">Tabby</button><button type="button" role="radio" data-act="cash">Cash</button></div>
+    <div id="actBody"></div>
   </section>
 
   <!-- SETTINGS -->
@@ -2617,10 +2662,11 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans', 'd-import'];
-const VIEWS = ['hub', 'profile', 'settings', 'tabby', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
-const TITLES = { hub: 'Pocket', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', 'tabby', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
+const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['import', 'reminders', 'd-import'];
-const secOf = v => ['hub', 'profile', 'settings', 'tabby'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
+const secOf = v => [...HUBTABS, 'profile', 'settings', 'tabby'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 function show(v) {
   if (!VIEWS.includes(v)) v = 'hub';
@@ -2630,12 +2676,12 @@ function show(v) {
   document.querySelectorAll('#tabs button, #dtabs button, #htabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
-  $('back').classList.toggle('hide', ['hub', 'tabby', 'settings'].includes(v));
-  $('backT').textContent = v === 'profile' || v === 'settings' || v === 'tabby' ? 'Home' : sub ? 'Back' : 'Banks';
+  $('back').classList.toggle('hide', HUBTABS.includes(v));
+  $('backT').textContent = v === 'profile' || v === 'settings' ? 'Home' : sub ? 'Back' : 'Accounts';
   requestAnimationFrame(placeLens);
   if (v === 'profile' && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
-  if (v === 'hub' && window.__core && window.__core.renderHub) window.__core.renderHub();
+  if (HUBTABS.includes(v) && window.__core && window.__core.renderHub) window.__core.renderHub();
   window.scrollTo(0, 0);
 }
 function placeLens() {
@@ -2670,12 +2716,12 @@ for (const nav of document.querySelectorAll('.tabbar')) {
   };
   nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
 }
-$('back').addEventListener('click', () => { const to = SUBS.includes(curView) ? (secOf(curView) === 'dom' ? lastDTab : lastTab) : 'hub'; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
+$('back').addEventListener('click', () => { const to = SUBS.includes(curView) ? (secOf(curView) === 'dom' ? lastDTab : lastTab) : ['profile', 'settings'].includes(curView) ? 'hub' : 'accounts'; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 24), { passive: true });
 $('toast').addEventListener('click', () => $('toast').classList.remove('on'));
 $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.ed) d.open ? openEdit.add(d.dataset.ed) : openEdit.delete(d.dataset.ed); }, true);
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
-$('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v === 'overview' && lastDTab && document.body.dataset.lastsec === 'dom' ? lastDTab : b.dataset.v; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
+$('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
 $('dtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
 window.addEventListener('hashchange', () => { if (location.hash === '#add') { try { history.replaceState(null, '', '#hub'); } catch (er) {} show('hub'); openQuick(); return; } show(location.hash.slice(1)); });
@@ -2789,7 +2835,7 @@ $('hideAmt').addEventListener('click', toggleHide);
 document.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleHide(); }, true);
 window.__paintHide = paintHide;
 paintHide();
-$('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $('hubQ').value.trim(); $('txSearch').value = q; txQ = q; show('transactions'); try { history.replaceState(null, '', '#transactions'); } catch (er) {} renderTx(); $('hubQ').blur(); });
+$('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $('hubQ').value.trim(); $('actQ').value = q; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} $('hubQ').blur(); });
 /* ---------- quick add (Back Tap shortcut opens …/?add=1&amt=25&note=Lunch&where=uae) ---------- */
 let qkWhere = 'uae';
 function paintWhere() { document.querySelectorAll('.qk-where button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.where === qkWhere))); }
@@ -2807,7 +2853,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
   }
   $('toastT').textContent = `${opt.via ? 'From your shortcut: ' : 'Added '}${where === 'india' ? '₹' : 'AED '}${fmt(amt)}`;
   $('toastB').textContent = `${note} · ${inc ? 'money in' : 'spent'} ${date === iso(new Date()) ? 'today' : nice(date)}`;
-  $('toast').dataset.go = where === 'india' ? 'd-activity' : 'transactions';
+  $('toast').dataset.go = 'activity';
   $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); $('toast').dataset.go = 'reminders'; }, 4000);
   return '';
 }
@@ -2878,7 +2924,7 @@ function applyAppearance() {
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
