@@ -851,6 +851,26 @@ html[data-theme=dark] .et-card{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px
 @keyframes fxspin{from{transform:rotate(0)}to{transform:rotate(180deg)}}
 .fx-foot{display:flex;justify-content:flex-end;margin:6px -6px -8px 0}
 .fxp-flag{font-size:24px;background:none!important}.fxp-n{color:var(--mute);font-weight:400}
+
+/* Upload pill (Statements) */
+[data-uppill]{position:relative;overflow:visible;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:104px;height:38px;padding:0 16px;isolation:isolate;--up:0;transition:transform .35s cubic-bezier(.3,1.6,.5,1),min-width .45s cubic-bezier(.2,.85,.25,1),background .3s}
+[data-uppill] .up-fill{position:absolute;inset:0;border-radius:inherit;z-index:-1;background:linear-gradient(90deg,#34c759,#30d158);transform-origin:left;transform:scaleX(var(--up));opacity:0;transition:transform .25s linear,opacity .2s}
+[data-uppill] .up-ico{display:grid;place-items:center;transition:transform .3s}[data-uppill] .up-ico svg{width:17px;height:17px}
+[data-uppill] .up-doc{position:absolute;left:calc(var(--up) * 100% - 9px);top:-26px;width:18px;height:22px;color:var(--ink);opacity:0;transform:translateY(8px) scale(.6);transition:left .25s linear,opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+[data-uppill] .up-doc svg{width:100%;height:100%}
+[data-uppill].reach{transform:translateY(-4px) scale(1.06)}
+[data-uppill].reach .up-ico{transform:translateY(-3px)}
+[data-uppill].busy{min-width:170px;background:var(--fill)!important;color:var(--ink)!important}
+[data-uppill].busy .up-fill{opacity:1}
+[data-uppill].busy .up-doc{opacity:1;transform:none}
+[data-uppill].busy .up-ico{display:none}
+[data-uppill].done{background:#30d158!important;color:#fff!important;min-width:120px;animation:upPop .5s cubic-bezier(.3,1.6,.5,1)}
+[data-uppill].done .up-fill{opacity:0}
+[data-uppill].err{background:var(--pink)!important;color:#fff!important;animation:upShake .4s}
+@keyframes upPop{0%{transform:scale(1.08)}60%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes upShake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.up-bub{position:absolute;bottom:60%;width:var(--s);height:var(--s);border-radius:50%;background:#30d158;opacity:0;pointer-events:none;animation:upBub 1.1s ease-out var(--d) forwards}
+@keyframes upBub{0%{opacity:.9;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--x),-38px) scale(1.1)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1256,11 +1276,11 @@ html[data-theme=dark] .et-card{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px
     </div>
     <h3 class="gh">Add a statement</h3>
     <div class="card st-up">
-      <div class="drop st-src" id="drop" tabindex="0" role="button" aria-label="Upload Emirates NBD statements"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>Account or credit card PDF, or the card Excel from the ENBD app</span></span><span class="st-btn">Upload</span></div>
+      <div class="drop st-src" id="drop" tabindex="0" role="button" aria-label="Upload Emirates NBD statements"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>Account or credit card PDF, or the card Excel from the ENBD app</span></span><span class="st-btn" data-uppill id="enbdPill">Upload</span></div>
       <input type="file" id="pick" accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
       <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
       <div id="importLog"></div>
-      <div class="st-src st-in"><span class="bi">₹</span><span class="bn"><b>Bank in India</b><span>PDF, Excel or CSV statement</span><select id="dImpAcct" aria-label="Statement for"></select></span><span class="st-btn" id="dDrop" tabindex="0" role="button" aria-label="Upload Indian bank statements">Upload</span></div>
+      <div class="st-src st-in"><span class="bi">₹</span><span class="bn"><b>Bank in India</b><span>PDF, Excel or CSV statement</span><select id="dImpAcct" aria-label="Statement for"></select></span><span class="st-btn" id="dDrop" data-uppill tabindex="0" role="button" aria-label="Upload bank statements">Upload</span></div>
       <input type="file" id="dPick" accept=".pdf,.csv,.txt,.tsv,.xls,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
       <div id="dPwBox" class="card hide" style="margin-top:12px"><label for="dPw" id="dPwLabel">This PDF has a password</label><div class="row"><input id="dPw" type="password" style="flex:1"><button id="dPwGo">Open</button></div></div>
       <div id="dImpLog"></div>
@@ -2091,10 +2111,10 @@ $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwGo').clic
 const drop = $('drop');
 drop.addEventListener('click', () => $('pick').click());
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pick').click(); } });
-$('pick').addEventListener('change', async e => { for (const f of [...e.target.files]) await importFile(f); e.target.value = ''; });
+$('pick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await window.upPill.run($('enbdPill'), fs, f => importFile(f), 'importLog'); });
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
-drop.addEventListener('drop', async e => { for (const f of [...e.dataTransfer.files].filter(f => /\.(pdf|xlsx)$/i.test(f.name))) await importFile(f); });
+drop.addEventListener('drop', async e => { await window.upPill.run($('enbdPill'), [...e.dataTransfer.files].filter(f => /\.(pdf|xlsx)$/i.test(f.name)), f => importFile(f), 'importLog'); });
 
 /* ---------- helpers ---------- */
 const months = () => [...new Set(tx.map(t => t.date.slice(0, 7)))].sort().reverse();
@@ -3143,6 +3163,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 }
 </script>
 <script src="banks.js"></script>
+<script src="uppill.js"></script>
 <script type="module" src="india.js"></script>
 <script type="module" src="tabby.js"></script>
 <script type="module" src="auth.js"></script>
