@@ -967,9 +967,9 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows
   const box = $('accBody'); if (!box) return;
   const cards = C.settings.cards;
   const ccRow = cards.length ? row('data-ovgo="crd"', 'EN', 'Emirates NBD', `Credit card${cards[0].last4 ? ' ••' + esc(cards[0].last4) : ''}${ccAv != null ? ' · ' + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
-  const tbRow = tbOk ? row('data-go="tabby"', 'T', 'Tabby Card', TB.owed ? `Owes ${fmt(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(TB.avail ?? 0))
-    : row('data-go="tabby"', 'T', 'Tabby Card', 'Add your limit from the Tabby app', '<small>Set up</small>');
-  const tkRow = W.tbCash != null ? row('data-go="tabby"', 'T', 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
+  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', 'T', 'Tabby Card', TB.owed ? `Owes ${fmt(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(TB.avail ?? 0))
+    : row('data-go="tabby" data-tbmode="card"', 'T', 'Tabby Card', 'Add your limit from the Tabby app', '<small>Set up</small>');
+  const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', 'T', 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
   const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
   const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);
   const inHand = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);

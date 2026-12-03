@@ -802,7 +802,9 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
 .ov-seg button[aria-selected=true]{opacity:1}
 .ov-seg .tg-knob{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--card);box-shadow:0 2px 8px -2px rgba(17,17,17,.18),inset 0 1px 0 var(--lg-rim);transition:transform .4s cubic-bezier(.2,.85,.25,1)}
 html[data-theme=dark] .ov-seg .tg-knob,html[data-theme=dark] .acc-knob{background:rgba(255,255,255,.16)}
-.ov-seg[data-on=crd] .tg-knob{transform:translateX(100%)}
+.ov-seg[data-on=crd] .tg-knob,.ov-seg[data-on=cash] .tg-knob{transform:translateX(100%)}
+#tbTop>*:not(.ov-seg){transition:opacity .22s,transform .22s}#tbTop.ov-swap>*:not(.ov-seg){opacity:0}#tbTop.ov-swap.to-l>*:not(.ov-seg){transform:translateX(-24px)}#tbTop.ov-swap.to-r>*:not(.ov-seg){transform:translateX(24px)}
+#tbTop .tiles2.one{grid-template-columns:1fr}
 #enbdTop>*:not(.ov-seg){transition:opacity .22s,transform .22s}
 #enbdTop.ov-swap>*:not(.ov-seg){opacity:0}
 #enbdTop.ov-swap.to-l>*:not(.ov-seg){transform:translateX(-24px)}
@@ -2247,7 +2249,7 @@ function renderEnbdTop() {
   const card = settings.cards[0], cLast = card && card.last4 ? ' ••' + card.last4 : '';
   const acc = ovMode === 'acc';
   document.getElementById('v-overview').dataset.ov = ovMode;
-  const seg = `<div class="seg ov-seg" data-on="${ovMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-ovmode="acc" aria-selected="${acc}">Account</button><button type="button" role="tab" data-ovmode="crd" aria-selected="${!acc}">Card${cLast}</button></div>`;
+  const seg = `<div class="seg ov-seg" data-on="${ovMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-ovmode="acc" aria-selected="${acc}">Current Account</button><button type="button" role="tab" data-ovmode="crd" aria-selected="${!acc}">Credit Card</button></div>`;
   const accTile = `<div class="etile acc">
         <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" width="880" height="552">
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
@@ -2369,6 +2371,17 @@ document.addEventListener('click', e => {
   $('acctInfoDlg').showModal();
 });
 let ovMode = (() => { try { return localStorage.getItem('sc.ovmode') === 'crd' ? 'crd' : 'acc'; } catch (e) { return 'acc'; } })();
+// Country flag button: swipe it sideways (or tap) to switch UAE / India
+document.querySelectorAll('.reg-ib').forEach(b => {
+  let x0 = null, dx = 0; const f = b.querySelector('span');
+  b.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; dx = 0; f.style.transition = 'none'; }, { passive: true });
+  b.addEventListener('touchmove', e => { if (x0 == null) return; dx = e.touches[0].clientX - x0; f.style.transform = `translateX(${Math.max(-14, Math.min(14, dx / 2))}px)`; }, { passive: true });
+  b.addEventListener('touchend', () => {
+    if (x0 == null) return; x0 = null; f.style.transition = 'transform .25s, opacity .2s';
+    if (Math.abs(dx) > 18) { f.style.transform = `translateX(${dx > 0 ? 22 : -22}px)`; f.style.opacity = '0'; setTimeout(() => { b.click(); f.style.transition = 'none'; f.style.transform = ''; f.style.opacity = ''; }, 160); }
+    else f.style.transform = '';
+  });
+});
 // Account / Card switch: slide the knob first, then swap the page under it
 function setOvMode(to) {
   if (to === ovMode) return;
