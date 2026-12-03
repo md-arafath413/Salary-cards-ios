@@ -103,6 +103,24 @@ if (location.hash.startsWith('#tabby=')) {
 
 /* ---------- page ---------- */
 let showAllTx = false, showAllSt = false;
+let tbMode = (() => { try { return localStorage.getItem('sc.tbmode') === 'cash' ? 'cash' : 'card'; } catch (e) { return 'card'; } })();
+function setTbMode(to) {
+  if (to === tbMode) return;
+  tbMode = to; try { localStorage.setItem('sc.tbmode', to); } catch (e) {}
+  const seg = document.querySelector('#tbTop .ov-seg');
+  if (seg) { seg.dataset.on = to; seg.querySelectorAll('[data-tbmode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tbmode === to))); }
+  $('tbTop').classList.add('ov-swap', to === 'cash' ? 'to-l' : 'to-r');
+  setTimeout(() => { renderTabby(); $('tbTop').classList.remove('ov-swap', 'to-l', 'to-r'); }, 230);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-tbmode]'); if (b) setTbMode(b.dataset.tbmode); });
+{
+  let x0 = null, y0 = 0;
+  $('tbTop').addEventListener('touchstart', e => { if (e.target.closest('.ov-seg')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $('tbTop').addEventListener('touchend', e => {
+    if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) setTbMode(dx < 0 ? 'cash' : 'card');
+  });
+}
 function renderTabby() {
   pendingImport();
   const box = $('tbTop'); if (!box) return;
@@ -143,8 +161,18 @@ function renderTabby() {
   const mm = T.tx.filter(t => mOf(t.date) === cm), by = {};
   for (const t of mm) by[t.cat] = (by[t.cat] || 0) + signed(t);
   const cats = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), ctot = cats.reduce((a, [, v]) => a + v, 0);
-  box.innerHTML = `
-    <div class="tiles2">
+  const seg = `<div class="seg ov-seg" data-on="${tbMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-tbmode="card" aria-selected="${tbMode === 'card'}">Tabby Card</button><button type="button" role="tab" data-tbmode="cash" aria-selected="${tbMode === 'cash'}">Tabby Cash</button></div>`;
+  const cashTile = `<div class="etile crd tbt">
+        <span class="et-h">${I_('wallet')} Tabby Cash</span>
+        <img class="et-card" src="cards/tabby-cash.webp" alt="Tabby Cash card" width="880" height="552">
+        ${W.tbCash != null ? `<span class="et-row"><span>Balance</span><span>${W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : ''}</span></span><span class="et-n">${money(W.tbCash)}</span>
+        <p class="sub" style="font-size:13px;margin:0">Cashback and money you add in the Tabby app. Spending from it isn’t a debt, so it doesn’t count towards what you owe.</p>`
+        : '<span class="et-row"><span>Add your balance from the Tabby app</span></span>'}
+        <div class="row"><button class="ghost small" data-wallet="cash">${I_('gear')}Update balance</button></div>
+      </div>`;
+  if (tbMode === 'cash') { box.innerHTML = `${seg}<div class="tiles2 one">${cashTile}</div>`; return; }
+  box.innerHTML = `${seg}
+    <div class="tiles2 one">
       <div class="etile crd tbt">
         <span class="et-h">${I_('card')} Tabby Card</span>
         <img class="et-card" src="cards/tabby-card.webp" alt="Tabby Card" width="880" height="552">
@@ -154,14 +182,6 @@ function renderTabby() {
         : `<span class="et-row"><span>Owes</span><span></span></span><span class="et-n">${money(N.owed)}</span><span class="et-row"><span>Add your limit to see what’s available</span></span>`}
         <div class="facts ckf">${facts}</div>${payTip}
         <div class="row"><button class="small" data-tbadd>${I_('plus')}Add purchase</button><button class="ghost small" data-wallet="card">Update limit</button></div>
-      </div>
-      <div class="etile crd tbt">
-        <span class="et-h">${I_('wallet')} Tabby Cash</span>
-        <img class="et-card" src="cards/tabby-cash.webp" alt="Tabby Cash card" width="880" height="552">
-        ${W.tbCash != null ? `<span class="et-row"><span>Balance</span><span>${W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : ''}</span></span><span class="et-n">${money(W.tbCash)}</span>
-        <p class="sub" style="font-size:13px;margin:0">Cashback and money you add in the Tabby app. Spending from it isn’t a debt, so it doesn’t count towards what you owe.</p>`
-        : '<span class="et-row"><span>Add your balance from the Tabby app</span></span>'}
-        <div class="row"><button class="ghost small" data-wallet="cash">${I_('gear')}Update balance</button></div>
       </div>
     </div>
     <div class="qa sq" style="margin:4px 0 0">
