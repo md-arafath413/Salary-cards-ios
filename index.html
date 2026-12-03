@@ -763,6 +763,23 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 .tabbar::after,.tabbar .fab::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.15) 35%,rgba(255,255,255,0) 55%,rgba(255,255,255,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{opacity:.45}
 .tabbar .fab{position:relative}
+
+/* Statements page */
+.st-src{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-radius:0;background:none;text-align:left;color:var(--ink);min-height:0;cursor:pointer}
+.st-src+.st-src,#importLog+.st-src,#dImpLog+.st-src{border-top:1px solid var(--line)}
+.st-src .bn{display:grid;gap:2px;min-width:0}.st-src .bn b{font-size:16px}.st-src .bn>span{font-size:13px;color:var(--mute)}
+.st-src select{margin-top:6px;width:auto;max-width:100%;min-height:34px;font-size:14px;padding:4px 10px}
+.st-btn{padding:8px 14px;border-radius:999px;background:var(--ink);color:var(--on);font:600 14px var(--font);cursor:pointer}
+.st-btn.ghost{background:var(--fill);color:var(--ink)}
+.drop.st-src{border:0;border-radius:0;background:none;padding:12px 0}
+.drop.st-src.on{background:var(--fill)}
+.st-dates{gap:10px;margin-top:10px}.st-dates label{flex:1;display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.st-accts{display:grid;gap:2px;margin:12px 0}
+.st-chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}.st-chk input{width:20px;height:20px;margin:0;accent-color:var(--ink)}.st-chk small{margin-left:auto;color:var(--mute)}
+.st-go{width:100%;display:inline-flex;justify-content:center;align-items:center;gap:8px}.st-go svg{width:20px;height:20px}
+.st-av{display:grid;place-items:center;background:var(--fill)}.st-av svg{width:22px;height:22px}
+.st-link{display:grid;grid-template-columns:28px 1fr 18px;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);min-height:0}
+.st-link>span{display:grid;gap:2px}.st-link>span span{font-size:13px;color:var(--mute)}.st-link>svg:first-child{width:24px;height:24px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -933,7 +950,7 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
 <nav class="tabbar intl-only" role="tablist" id="tabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="overview"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
   <button role="tab" data-v="transactions"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
-  <button class="fab" data-go="import" aria-label="Add statements"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
+  <button class="fab" data-quick="uae" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   <button role="tab" data-v="cards"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Cards</button>
   <button role="tab" data-v="plans"><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg>Instalments</button>
   <button role="tab" data-v="payoff"><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg>Pay-off</button>
@@ -948,7 +965,7 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
 <nav class="tabbar dom-only" role="tablist" id="dtabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="d-home"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
   <button role="tab" data-v="d-activity"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
-  <button class="fab" data-go="d-import" aria-label="Add Indian bank statements"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
+  <button class="fab" data-quick="india" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   <button role="tab" data-v="d-insights"><svg class="i" viewBox="0 0 24 24"><use href="#i-bars"/></svg>Insights</button>
   <button role="tab" data-v="d-deposits"><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg>Deposits</button>
   <button role="tab" data-v="d-loans"><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg>Loans</button>
@@ -1065,22 +1082,7 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
   </section>
 
   <!-- IMPORT -->
-  <section id="v-import" role="tabpanel" hidden>
-    <div class="grid g2">
-      <div>
-        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose statement PDFs">
-          <b>Drop statements here</b>
-          <span class="sub">or click to choose. Emirates NBD account and credit card statement PDFs, and the card transactions Excel export from the Emirates NBD app, are read. Files stay in your browser; only the transactions are saved.</span>
-        </div>
-        <input type="file" id="pick" accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
-        <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
-        <div id="importLog" style="margin-top:14px"></div>
-      </div>
-      <div class="card"><h2>Statements added</h2><div class="list" id="imports"></div>
-        <details style="margin-top:14px"><summary>Start over</summary><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost" id="wipe">Delete everything</button></details>
-      </div>
-    </div>
-  </section>
+  
   <!-- REMINDERS -->
   <section id="v-reminders" role="tabpanel" hidden>
     <div class="card setrow"><label for="remDays">Remind me before a due date</label><select id="remDays"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="5">5 days</option><option value="7">1 week</option></select></div>
@@ -1153,11 +1155,42 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
     <div id="actBody"></div>
   </section>
 
+  <!-- STATEMENTS: every upload and download in one place -->
+  <section id="v-statements" role="tabpanel" hidden>
+    <h3 class="gh">Download</h3>
+    <div class="card st-dl">
+      <p class="sub" style="margin:0 0 12px">An Excel file with one tab for each account and card, and a summary tab.</p>
+      <div class="seg" id="stRange" role="radiogroup" aria-label="Period"><button type="button" role="radio" data-rng="m">This month</button><button type="button" role="radio" data-rng="3">3 months</button><button type="button" role="radio" data-rng="12">12 months</button><button type="button" role="radio" data-rng="c">Custom</button></div>
+      <div class="row st-dates hide" id="stDates"><label>From<input type="date" id="stFrom"></label><label>To<input type="date" id="stTo"></label></div>
+      <div class="st-accts" id="stAccts"></div>
+      <button id="stDl" class="st-go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg>Download Excel</button>
+      <p class="sub" id="stMsg" style="margin:8px 0 0"></p>
+    </div>
+    <h3 class="gh">Add a statement</h3>
+    <div class="card st-up">
+      <div class="drop st-src" id="drop" tabindex="0" role="button" aria-label="Upload Emirates NBD statements"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>Account or credit card PDF, or the card Excel from the ENBD app</span></span><span class="st-btn">Upload</span></div>
+      <input type="file" id="pick" accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+      <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
+      <div id="importLog"></div>
+      <div class="st-src st-in"><span class="bi">₹</span><span class="bn"><b>Indian bank</b><span>PDF, Excel or CSV from any Indian bank</span><select id="dImpAcct" aria-label="Statement for"></select></span><span class="st-btn" id="dDrop" tabindex="0" role="button" aria-label="Upload Indian bank statements">Upload</span></div>
+      <input type="file" id="dPick" accept=".pdf,.csv,.txt,.tsv,.xls,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+      <div id="dPwBox" class="card hide" style="margin-top:12px"><label for="dPw" id="dPwLabel">This PDF has a password</label><div class="row"><input id="dPw" type="password" style="flex:1"><button id="dPwGo">Open</button></div></div>
+      <div id="dImpLog"></div>
+      <button class="st-src" data-go="tabby"><span class="bi">T</span><span class="bn"><b>Tabby</b><span>Tabby doesn’t send statements, so add each month’s bill by hand</span></span><span class="st-btn ghost">Open</span></button>
+      <button class="st-src" data-go="plans"><span class="bi">T</span><span class="bn"><b>Tamara</b><span>No statements, so add plans by hand</span></span><span class="st-btn ghost">Open</span></button>
+    </div>
+    <h3 class="gh">Statements added</h3>
+    <div class="card"><h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
+      <h3 class="acc-sub">India</h3><div class="list" id="dImports"></div></div>
+    <details class="card st-wipe"><summary>Start over</summary><p class="sub" style="margin-top:8px"><b>UAE</b></p><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost" id="wipe">Delete everything</button><p class="sub" style="margin-top:14px"><b>India</b></p><p class="sub" style="margin-top:8px">Deletes all Indian accounts, transactions, deposits and loans saved in this app. Your UAE data stays.</p><button class="ghost" id="dWipe">Delete Indian bank data</button></details>
+  </section>
+
   <!-- SETTINGS -->
   <section id="v-settings" role="tabpanel" hidden>
     <div class="card menu">
       <button type="button" data-go="profile" class="acct-row"><span class="avatar" data-avatar></span><span class="me-t"><b id="stName">Your profile</b><span id="stMail">Name, picture, sign-in</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
+    <div class="card menu"><button type="button" data-go="statements" class="acct-row"><span class="avatar st-av"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Statements</b><span>Upload and download for every account</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <h3 class="gh">Appearance</h3>
     <div class="card"><div class="seg" id="appearSeg" role="radiogroup" aria-label="Appearance"><button type="button" role="radio" data-appear="light">Light</button><button type="button" role="radio" data-appear="dark">Dark</button><button type="button" role="radio" data-appear="auto">Automatic</button></div>
       <p class="sub" style="font-size:13px;margin:8px 0 0">Automatic follows your iPhone’s light or dark setting.</p></div>
@@ -1304,23 +1337,7 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
   </section>
 
   <!-- DOMESTIC IMPORT -->
-  <section id="v-d-import" role="tabpanel" hidden>
-    <div class="grid g2">
-      <div>
-        <div class="card setrow" style="margin-bottom:12px"><label for="dImpAcct">Statement for</label><select id="dImpAcct" style="width:auto;max-width:60%"></select></div>
-        <div class="drop" id="dDrop" tabindex="0" role="button" aria-label="Choose statement files">
-          <b>Drop statements here</b>
-          <span class="sub">PDF e-statements, Excel (.xlsx) or CSV downloads from any Indian bank (SBI, Indian Bank, HDFC, ICICI, Axis, Canara…). Files stay in your browser; only the transactions are saved.</span>
-        </div>
-        <input type="file" id="dPick" accept=".pdf,.csv,.txt,.tsv,.xls,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
-        <div id="dPwBox" class="card hide" style="margin-top:12px"><label for="dPw" id="dPwLabel">This PDF has a password</label><div class="row"><input id="dPw" type="password" style="flex:1"><button id="dPwGo">Open</button></div></div>
-        <div id="dImpLog" style="margin-top:14px"></div>
-      </div>
-      <div class="card"><h2>Statements added</h2><div class="list" id="dImports"></div>
-        <details style="margin-top:14px"><summary>Start over (Indian banks only)</summary><p class="sub" style="margin-top:8px">Deletes all Indian accounts, transactions, deposits and loans saved in this app. Your UAE data stays.</p><button class="ghost" id="dWipe">Delete Indian bank data</button></details>
-      </div>
-    </div>
-  </section>
+  
   <p class="note">This app gives information to help you plan, not financial advice. Check amounts against your bank's own statements.</p>
 </div>
 
@@ -2216,11 +2233,11 @@ function renderEnbdTop() {
         <span class="et-n">${moneyH(cLim ? cAv : cOut)}</span>
         ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(cOut)}</span><span>Limit AED ${fmt0(cLim)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}${cardKeyFacts(card)}` : '<span class="et-row"><span>Add a card statement to see your card</span></span>'}
       </div>`;
-  const qa = acc ? `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>E-Statement</button>
+  const qa = acc ? `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Statements</button>
       <button data-ovsee="acc"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
       <button data-go="payoff"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg></span>Pay-off</button>
       <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span>Reminders</button>`
-    : `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>E-Statement</button>
+    : `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Statements</button>
       <button data-go="cards"><span>${ICO.card}</span>Card details</button>
       <button data-go="plans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg></span>Instalments</button>
       <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span>Reminders</button>`;
@@ -2674,14 +2691,15 @@ $('wipe').addEventListener('click', async () => {
 });
 
 /* ---------- tabs ---------- */
-const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans', 'd-import'];
-const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', 'tabby', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'import', 'reminders', ...DVIEWS];
-const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', import: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
-const SUBS = ['import', 'reminders', 'd-import'];
+const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans'];
+const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', 'tabby', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'statements', 'reminders', ...DVIEWS];
+const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'Indian banks', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
-const secOf = v => [...HUBTABS, 'profile', 'settings', 'tabby'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const secOf = v => [...HUBTABS, 'profile', 'settings', 'tabby', 'statements'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 function show(v) {
+  if (v === 'import' || v === 'd-import') v = 'statements';
   if (!VIEWS.includes(v)) v = 'hub';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   const sec = secOf(v); document.body.dataset.sec = sec; document.body.dataset.view = v; curView = v;
@@ -2695,6 +2713,7 @@ function show(v) {
   if (v === 'profile' && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
   if (HUBTABS.includes(v) && window.__core && window.__core.renderHub) window.__core.renderHub();
+  if (v === 'statements' && window.__core && window.__core.renderStatements) window.__core.renderStatements();
   window.scrollTo(0, 0);
 }
 function placeLens() {
@@ -2939,6 +2958,7 @@ function paintShortcut(info) {
 }
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
+document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick }); });
 $('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); });
 $('scNewKey').addEventListener('click', async e => {
   const b = e.currentTarget; if (!confirm('Make a new key? The shortcut on your iPhone stops working until you paste the new text into it.')) return;
