@@ -961,6 +961,42 @@ html[data-theme=dark] .cc2-bar b{background:linear-gradient(90deg,#cfe9ff,#5fa8e
 .cc2-split{flex-wrap:wrap}
 .cc2-bill{margin:4px 0 0;font-size:16px}.cc2-bill b.pos{color:var(--good)}.cc2-bill b.neg{color:var(--pink)}
 .cc2-more{margin-top:16px;border-top:.5px solid var(--line);padding-top:12px}.cc2-more>summary{font-weight:600;cursor:pointer}
+/* Slide to pay */
+.sl2p{position:relative;height:52px;border-radius:999px;margin:10px 0 4px;background:var(--fill);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.12),inset 0 0 0 .5px var(--lg-edge);--x:0px}
+.sl2p-fill{position:absolute;top:0;bottom:0;left:0;width:calc(var(--x) + 52px);border-radius:inherit;background:linear-gradient(90deg,rgba(52,199,89,.25),rgba(52,199,89,.55))}
+.sl2p-lab{position:absolute;inset:0;display:grid;place-items:center;padding-left:40px;font:600 15px var(--font);color:var(--mute);background:linear-gradient(100deg,var(--mute) 40%,var(--ink) 50%,var(--mute) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:slShine 2.6s linear infinite}
+@keyframes slShine{from{background-position:120% 0}to{background-position:-120% 0}}
+.sl2p-knob{position:absolute;top:4px;left:4px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transform:translateX(var(--x));background:var(--card);color:var(--ink);box-shadow:inset 0 1px 0 var(--lg-rim),0 4px 12px -4px rgba(0,0,0,.4);cursor:grab}
+.sl2p-knob svg{width:22px;height:22px}
+.sl2p.back .sl2p-knob,.sl2p.back .sl2p-fill{transition:transform .4s cubic-bezier(.3,1.5,.5,1),width .4s cubic-bezier(.3,1.5,.5,1)}
+.sl2p.done{background:#30d158;animation:okPop .45s cubic-bezier(.3,1.6,.5,1)}.sl2p.done .sl2p-knob,.sl2p.done .sl2p-fill{opacity:0}
+.sl2p.done .sl2p-lab{padding:0;-webkit-text-fill-color:#fff;color:#fff;animation:none;background:none}
+/* Liquid copy chip */
+.lq-chip{position:fixed;z-index:9999;pointer-events:none;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font:600 13px var(--font);color:#fff;background:linear-gradient(90deg,#5b5bf7,#8a5cf6);box-shadow:0 10px 24px -10px rgba(91,91,247,.8),inset 0 1px 0 rgba(255,255,255,.35);transform:translate(-50%,0);animation:lqIn .5s cubic-bezier(.3,1.7,.5,1) forwards,lqOut .35s ease-in 1.3s forwards}
+.lq-chip svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.2}
+@keyframes lqIn{0%{opacity:0;transform:translate(-50%,6px) scale(.3,.6)}60%{opacity:1;transform:translate(-50%,-4px) scale(1.06,.96)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes lqOut{to{opacity:0;transform:translate(-50%,-8px) scale(.9)}}
+/* Theme switch */
+.thsw-card{container-type:inline-size}
+.thsw{position:relative;width:100%;height:76px;border-radius:999px;padding:0;display:flex;align-items:center;justify-content:flex-end;background:linear-gradient(90deg,#fff3d6,#ffd88a)!important;color:#7a4b00!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 6px rgba(0,0,0,.08),0 10px 24px -14px rgba(0,0,0,.5)!important}
+.thsw .thsw-lab{font:700 20px var(--font);margin-right:28px}
+.thsw-orb{position:absolute;left:8px;top:8px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fffbe8,#ffd25e 60%,#f3a712);box-shadow:0 0 24px rgba(255,190,60,.7),inset 0 1px 1px #fff;transition:transform .6s cubic-bezier(.3,1.3,.5,1),background .5s,box-shadow .5s}
+.thsw-orb svg{position:absolute;width:30px;height:30px;fill:none;stroke:#b26a00;stroke-width:1.8;stroke-linecap:round;transition:opacity .4s,transform .6s}
+.thsw-orb .moon{opacity:0;fill:#5a68b8;stroke:none;transform:rotate(-60deg) scale(.6)}
+.thsw.dark{justify-content:flex-start;background:linear-gradient(90deg,#1b2140,#2c3566)!important;color:#dfe6ff!important}
+.thsw.dark .thsw-lab{margin:0 0 0 28px}
+.thsw.dark .thsw-orb{transform:translateX(calc(100cqw - 116px));background:radial-gradient(circle at 35% 30%,#f4f6ff,#b7c3f5 60%,#7f8fd6);box-shadow:0 0 24px rgba(160,180,255,.55),inset 0 1px 1px #fff}
+.thsw.dark .thsw-orb .sun{opacity:0;transform:rotate(90deg) scale(.6)}.thsw.dark .thsw-orb .moon{opacity:1;transform:none}
+/* Voice */
+.qk-noterow{position:relative}.qk-noterow input{padding-right:54px;width:100%}
+.qk-mic{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important}
+.qk-mic svg{width:20px;height:20px}.qk-wave{display:none}
+.qk-mic.on{background:#ff375f!important;color:#fff!important;animation:micPulse 1.2s ease-in-out infinite}
+.qk-mic.on svg{display:none}.qk-mic.on .qk-wave{display:flex;gap:2px;align-items:center;height:18px}
+.qk-wave i{width:3px;border-radius:2px;background:#fff;animation:wv .9s ease-in-out infinite}.qk-wave i:nth-child(2){animation-delay:.15s}.qk-wave i:nth-child(3){animation-delay:.3s}.qk-wave i:nth-child(4){animation-delay:.45s}.qk-wave i:nth-child(5){animation-delay:.6s}
+@keyframes wv{0%,100%{height:4px}50%{height:16px}}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,55,95,.5)}50%{box-shadow:0 0 0 10px rgba(255,55,95,0)}}
+.qk-heard{margin:4px 2px 0;font-size:13px}.qk-heard:empty{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="i18n.js"></script>
@@ -1017,7 +1053,8 @@ html[data-theme=dark] .cc2-bar b{background:linear-gradient(90deg,#cfe9ff,#5fa8e
     <div class="qk-pay-l" id="qkPayL">Paid with</div>
     <div class="qk-pay" id="qkPay" role="radiogroup" aria-label="Paid with"></div>
     <input id="qkAmt" class="qk-amt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" aria-label="Amount">
-    <input id="qkNote" placeholder="What was it for? e.g. Talabat dinner" autocomplete="off" aria-label="What for">
+    <div class="qk-noterow"><input id="qkNote" placeholder="What was it for? e.g. Talabat dinner" autocomplete="off" aria-label="What for"><button type="button" class="qk-mic" id="qkMic" aria-label="Say it instead"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="qk-wave"><i></i><i></i><i></i><i></i><i></i></span></button></div>
+    <p class="sub qk-heard" id="qkHeard"></p>
     <label class="qk-in"><input type="checkbox" id="qkIn"> Money in (not spent)</label>
     <p class="amsg" id="qkMsg"></p>
     <div class="row"><button value="save" id="qkSave">Add</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
@@ -1447,7 +1484,7 @@ html[data-theme=dark] .cc2-bar b{background:linear-gradient(90deg,#cfe9ff,#5fa8e
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 78</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 79</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1478,7 +1515,11 @@ html[data-theme=dark] .cc2-bar b{background:linear-gradient(90deg,#cfe9ff,#5fa8e
   <!-- SETTINGS › Appearance -->
   <section id="v-set-look" role="tabpanel" hidden>
     <h3 class="gh">Theme</h3>
-    <div class="card"><div class="seg" id="appearSeg" role="radiogroup" aria-label="Appearance"><button type="button" role="radio" data-appear="light">Light</button><button type="button" role="radio" data-appear="dark">Dark</button><button type="button" role="radio" data-appear="auto">Automatic</button></div>
+    <div class="card thsw-card">
+      <button type="button" class="thsw" id="themeSw" aria-label="Switch between light and dark"><span class="thsw-orb"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="thsw-lab" id="themeSwLab">Light</span></button>
+      <label class="sw-row" style="margin-top:16px"><span><b>Match iPhone</b><small>Light by day, dark at night, following your iPhone</small></span><input type="checkbox" class="sw" id="themeAuto" role="switch"></label>
+    </div>
+    <div class="card hide"><div class="seg" id="appearSeg" role="radiogroup" aria-label="Appearance"><button type="button" role="radio" data-appear="light">Light</button><button type="button" role="radio" data-appear="dark">Dark</button><button type="button" role="radio" data-appear="auto">Automatic</button></div>
       <p class="sub" style="font-size:13px;margin:8px 0 0">Automatic follows your iPhone’s light or dark setting.</p></div>
   </section>
 
@@ -2718,7 +2759,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-copy]'); if (!b) return; e.preventDefault(); e.stopPropagation();
-  try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1500); } catch (er) {}
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1500); window.liquidCopy && window.liquidCopy(b, b.dataset.copy); } catch (er) {}
 }, true);
 function renderAlerts() {
   const out = [], m = ovMonth, s = m ? monthStats(m) : null, t0 = today();
@@ -2967,7 +3008,8 @@ function renderPlans() {
       <div class="prog"><b style="width:${(p.paid / p.n * 100).toFixed(1)}%"></b></div>
       <p class="sub">${p.paid} of ${p.n} ${p.viaCard ? 'billed' : 'paid'} · AED ${fmt(left * p.amt)} still to pay${p.remaining ? ` (principal left AED ${fmt(p.remaining)})` : ''}${p.fee ? ` · includes AED ${fmt(p.fee)} fee each` : ''}${p.viaCard ? ' · added to your card bill each month' : ''}</p>
       <p>${left ? `Next: <b class="${late ? 'neg' : ''}">${late ? 'overdue since ' : ''}${nice(nx)}</b> · ends ${nice(planDates(p)[p.n - 1])}` : '<b class="pos">Fully paid</b>'}</p>
-      <div class="row">${left && !p.viaCard ? `<button class="small" data-pay="${esc(p.id)}">Mark next paid</button>` : ''}<button class="ghost small" data-unpay="${esc(p.id)}"${p.paid ? '' : ' disabled'}>Undo</button><button class="ghost small" data-edit="${esc(p.id)}">Edit</button><button class="ghost small" data-delp="${esc(p.id)}">Delete</button></div></div>`;
+      ${left && !p.viaCard ? `<div class="sl2p" data-sl2p role="slider" aria-label="Slide to mark the next instalment paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="sl2p-fill"></span><span class="sl2p-lab">Slide to mark paid · AED ${fmt(p.amt)}</span><span class="sl2p-knob"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><button type="button" hidden data-pay="${esc(p.id)}"></button></div>` : ''}
+      <div class="row"><button class="ghost small" data-unpay="${esc(p.id)}"${p.paid ? '' : ' disabled'}>Undo</button><button class="ghost small" data-edit="${esc(p.id)}">Edit</button><button class="ghost small" data-delp="${esc(p.id)}">Delete</button></div></div>`;
   }).join('') : '<div class="card"><p class="empty">No plans yet. Add each Tabby, Tamara or card instalment plan once below; the app tracks what\'s left and when it\'s due.</p></div>';
 }
 $('planList').addEventListener('click', e => {
@@ -3365,6 +3407,40 @@ function processPending() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(processPending, 200); });
 addEventListener('pageshow', () => setTimeout(processPending, 300));
+/* ---------- Voice: "40 dirhams taxi, card" fills the + sheet ---------- */
+function parseSpoken(t) {
+  const s = ' ' + t.toLowerCase().replace(/,/g, ' ') + ' ';
+  const num = s.match(/(\d+(?:[.,]\d{1,2})?)/); const amt = num ? parseFloat(num[1].replace(',', '.')) : null;
+  const india = /\b(rupees?|rs|inr|india)\b/.test(s);
+  const inc = /\b(received|got paid|salary|income|refund|money in)\b/.test(s);
+  const pay = /\btabby\b/.test(s) ? 'tabby' : /\b(credit card|card)\b/.test(s) ? 'card' : /\b(account|debit)\b/.test(s) ? 'acct' : /\bcash\b/.test(s) ? 'cash' : null;
+  const note = t.replace(/(\d+(?:[.,]\d{1,2})?)/, ' ').replace(/\b(aed|dirhams?|dhs?|rupees?|rs|inr|on|with|by|using|paid|spent|for|from|my|the|tabby card|tabby|credit card|debit card|card|cash|account|in india|india|received|money in)\b/gi, ' ').replace(/[,.;:!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return { amt, india, inc, pay, note: note ? note[0].toUpperCase() + note.slice(1) : '' };
+}
+let rec = null;
+$('qkMic').addEventListener('click', () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (rec) { rec.stop(); return; }
+  if (!SR) { $('qkNote').focus(); $('qkHeard').textContent = 'Tap the microphone on your keyboard and say it, e.g. “40 dirhams taxi, card”.'; return; }
+  rec = new SR(); rec.lang = 'en-AE'; rec.interimResults = true; rec.maxAlternatives = 1;
+  $('qkMic').classList.add('on'); $('qkHeard').textContent = 'Listening… say e.g. “40 dirhams taxi, card”';
+  let last = '';
+  rec.onresult = ev => { last = [...ev.results].map(r => r[0].transcript).join(' '); $('qkHeard').textContent = '“' + last + '”'; };
+  rec.onerror = ev => { $('qkHeard').textContent = ev.error === 'not-allowed' ? 'Allow the microphone for Pocket in iPhone Settings, or use the keyboard mic.' : 'Didn’t catch that – try again.'; };
+  rec.onend = () => {
+    $('qkMic').classList.remove('on'); rec = null; if (!last) return;
+    const p = parseSpoken(last);
+    if (p.amt) $('qkAmt').value = p.amt;
+    if (p.note) $('qkNote').value = p.note;
+    if (p.india !== (qkWhere === 'india')) { qkWhere = p.india ? 'india' : 'uae'; paintWhere(); }
+    $('qkIn').checked = p.inc;
+    if (p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) qkPay = p.pay;
+    paintPay();
+    $('qkHeard').innerHTML = `Heard “${esc(last)}”. Check and tap <b>Add</b>.`;
+  };
+  try { rec.start(); } catch (e) { $('qkMic').classList.remove('on'); rec = null; }
+});
+$('quickDlg').addEventListener('close', () => { $('qkHeard').textContent = ''; if (rec) { try { rec.abort(); } catch (e) {} } });
 /* ---------- bank SMS → transactions ---------- */
 // Reads a bank text message (Emirates NBD, Indian Bank and most others). Returns null for OTPs, declines, offers and balance-only messages.
 function parseSms(raw) {
@@ -3634,7 +3710,10 @@ function applyAppearance() {
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0f0f11' : '#f3f1ed';
   document.querySelectorAll('[data-appear]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.appear === t)));
   if ($('setLookV')) $('setLookV').textContent = { light: 'Light', dark: 'Dark', auto: 'Automatic' }[t] || 'Light';
+  if ($('themeSw')) { const dark = document.documentElement.dataset.theme === 'dark'; $('themeSw').classList.toggle('dark', dark); $('themeSwLab').textContent = dark ? 'Dark' : 'Light'; $('themeAuto').checked = t === 'auto'; }
 }
+$('themeSw').addEventListener('click', () => { const dark = document.documentElement.dataset.theme === 'dark'; document.querySelector(`[data-appear="${dark ? 'light' : 'dark'}"]`).click(); });
+$('themeAuto').addEventListener('change', () => { const dark = document.documentElement.dataset.theme === 'dark'; document.querySelector(`[data-appear="${$('themeAuto').checked ? 'auto' : dark ? 'dark' : 'light'}"]`).click(); });
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
