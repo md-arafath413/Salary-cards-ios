@@ -1416,7 +1416,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 70</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 71</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3306,8 +3306,8 @@ function parseSms(raw) {
   if (io < 0 && ii < 0) return null; // balance updates, offers and so on
   const inc = ii >= 0 && (io < 0 || ii < io);
   const l4 = (t.match(/(?:ending(?: with)?|ending in|a\/c(?: no\.?)?|acct|account|card)\s*(?:no\.?\s*)?[x*X•.]*\s*(\d{3,4})\b/i) || t.match(/[xX*•]{2,}(\d{3,4})\b/) || [])[1] || '';
-  const card = /credit card/i.test(t) ? 'credit' : /debit card|\bcard\b/i.test(t) ? 'debit' : '';
-  let who = (t.match(/\b(?:at|to|towards|from|by)\s+(?:VPA\s+)?([A-Za-z0-9@&.'\- ]{2,40}?)(?=\s+(?:on|at|for|via|using|ref|txn|upi|avl|available|is|was|with|\d{1,2}[-/]|\.)|[.,;]|$)/i) || [])[1] || '';
+  const card = /credit card|cr\.? limit|available limit|avl\.? limit/i.test(t) ? 'credit' : /debit card|\bcard\b/i.test(t) ? 'debit' : '';
+  let who = (t.match(/\b(?:at|to|towards|from|by)\s+(?:VPA\s+)?([A-Za-z0-9@&.'\- ]{2,40}?)(?=\s+(?:on|at|for|via|using|ref|txn|upi|avl|available|is|was|has|have|been|with|\d{1,2}[-/]|\.)|[.,;]|$)/i) || [])[1] || '';
   who = who.replace(/\s+from\s+(a\/c|acc|account|your).*$/i, '').replace(/^(NEFT|IMPS|RTGS|UPI)\s+from\s+/i, '').replace(/\s+(DUBAI|ABU DHABI|SHARJAH|AE|ARE|UAE|IN|IND)$/i, '').trim();
   if (/^(your|a\/c|account|card)\b/i.test(who)) who = '';
   const dm = t.match(/\b(\d{1,2})[-/ ](\d{1,2}|[A-Za-z]{3})[-/ ](\d{2,4})\b/); let date = '';
@@ -3318,6 +3318,7 @@ function parseSms(raw) {
   // "Avl Bal Rs.448.00" / "Available balance AED 4,787.42" – the account balance right after this payment (not a card's available limit)
   const bm = t.match(/\b(?:avl\.?|available|avail\.?|a\/c)\s*(?:bal(?:ance)?|bal\.)\s*(?:is|:)?\s*(?:Rs\.?|INR|AED|₹)\s?(-?[\d,]+(?:\.\d{1,2})?)/i);
   const bal = bm ? parseFloat(bm[1].replace(/,/g, '')) : null;
+  if (!who && /\bsalary\b/i.test(t)) who = 'Salary';
   return { amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: l4, card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null };
 }
 window.__parseSms = parseSms;
