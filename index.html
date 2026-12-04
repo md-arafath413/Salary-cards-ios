@@ -1028,6 +1028,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
     <h3 class="acc-sub">Try a message</h3>
     <textarea id="smsTry" placeholder="Paste a bank SMS here to see what Pocket reads"></textarea>
     <p class="sub" id="smsOut" style="margin:6px 0 0"></p>
+    <button type="button" class="hide" id="smsAdd" style="width:100%;margin-top:8px">Add to Pocket</button>
     <div class="row" style="margin-top:10px"><button value="cancel" formnovalidate>Done</button></div>
   </form>
 </dialog>
@@ -1416,7 +1417,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 72</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 73</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3449,8 +3450,8 @@ $('smsFile').addEventListener('click', async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
 $('smsTry').addEventListener('input', () => {
-  const v = $('smsTry').value.trim(); if (!v) { $('smsOut').textContent = ''; return; }
-  const p = parseSms(v);
+  const v = $('smsTry').value.trim(); if (!v) { $('smsOut').textContent = ''; $('smsAdd').classList.add('hide'); return; }
+  const p = parseSms(v); $('smsAdd').classList.toggle('hide', !p);
   $('smsOut').innerHTML = !p ? 'Pocket would <b>skip</b> this one (not a spend or money in, or a one-time password).'
     : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmt(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}${p.bal != null ? `<br>Balance after: <b>${p.cur} ${fmt(p.bal)}</b>${p.where === 'india' ? ' – your account balance will be updated' : ' – shown for checking; the ENBD balance still comes from your statement'}` : ''}${p.avail != null ? `<br>Card available after: <b>${p.cur} ${fmt(p.avail)}</b> – your card’s available amount will be updated` : ''}`;
 });
@@ -3459,6 +3460,16 @@ $('hubAdd').addEventListener('click', () => openQuick(null));
 document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick, pay: b.dataset.quickpay }); });
 $('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); if (window.__auth && window.__auth.getShortcut) window.__auth.getShortcut().then(paintShortcut); });
 const loadSc = async () => { if (!window.__auth || !window.__auth.getShortcut) return; $('smsBox').innerHTML = $('scBox').innerHTML = '<p class="sub" style="margin:0">Loading your details…</p>'; paintShortcut(await window.__auth.getShortcut()); };
+// Add a pasted SMS by hand (e.g. one the shortcut missed). The same SMS can't be added twice.
+$('smsAdd').addEventListener('click', () => {
+  const v = $('smsTry').value.trim(); if (!v) return;
+  const id = 'sp' + Array.from(v.replace(/\s+/g, ' ')).reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7).toString(36);
+  if (tx.some(t => t.id === id) || dtx.some(t => t.id === id)) { $('smsOut').innerHTML = 'This SMS is already in Pocket.'; return; }
+  const r = smsToEntry(v, { id, date: iso(new Date()) });
+  if (r) { $('smsOut').textContent = r === 'skip' ? 'Pocket skips this kind of message.' : r; return; }
+  try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: v.slice(0, 160), r: 'added' }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (er) {}
+  paintSmsLog(); window.fxOk && window.fxOk($('smsAdd'), 'Added'); $('smsTry').value = ''; setTimeout(() => { $('smsAdd').classList.add('hide'); $('smsOut').textContent = 'Added. Check Activity and your card.'; }, 1200);
+});
 $('openSms').addEventListener('click', () => { $('smsDlg').showModal(); loadSc(); paintSmsLog(); });
 $('openBt').addEventListener('click', () => { $('btDlg').showModal(); loadSc(); });
 $('scNewKey').addEventListener('click', async e => {
