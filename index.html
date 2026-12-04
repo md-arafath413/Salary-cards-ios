@@ -1005,6 +1005,23 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
     <button type="button" class="link qk-bt" id="qkBackTap"><svg class="i" viewBox="0 0 24 24"><use href="#i-phone"/></svg>Set up Back Tap</button>
   </form>
 </dialog>
+<dialog id="smsDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in">
+    <h2>Bank SMS to Pocket</h2>
+    <p class="sub">Every time Emirates NBD or Indian Bank texts you about a spend or money in, iPhone sends it to Pocket. It lands as a pending entry and merges with your statement later, so nothing counts twice.</p>
+    <ol class="steps">
+      <li>In <b>Shortcuts › Automation</b>, tap <b>+</b> › <b>Message</b>. Set <b>Message Contains</b> to <b>AED</b> (make a second automation with <b>Rs</b> or <b>INR</b> for Indian Bank), choose <b>Run Immediately</b>, then <b>New Blank Automation</b>.</li>
+      <li>Add <b>Replace Text</b>: find <b>"</b> in <b>Shortcut Input › Content</b> and replace it with <b>'</b>. Add a second <b>Replace Text</b> on the result: find a new line (turn on Regular Expression and type <b>\n</b>) and replace it with a space.</li>
+      <li>Add <b>Get Contents of URL</b>: method <b>POST</b>, request body <b>File</b>, the URL below, and the text below with <b>SMS</b> replaced by the Updated Text.</li>
+    </ol>
+    <div id="smsBox"></div>
+    <p class="sub" style="font-size:13px;margin-top:4px">One-time passwords, declined payments and offers are ignored. If your Jio SIM was offline, late messages still use the date in the SMS.</p>
+    <h3 class="acc-sub">Try a message</h3>
+    <textarea id="smsTry" placeholder="Paste a bank SMS here to see what Pocket reads"></textarea>
+    <p class="sub" id="smsOut" style="margin:6px 0 0"></p>
+    <div class="row" style="margin-top:10px"><button value="cancel" formnovalidate>Done</button></div>
+  </form>
+</dialog>
 <dialog id="btDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>Back Tap</h2>
@@ -1397,6 +1414,8 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
   <section id="v-set-app" role="tabpanel" hidden>
     <h3 class="gh">Statements</h3>
     <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Statements</b><span>Upload and download for every account</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <h3 class="gh">Automatic entries</h3>
+    <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span>Spends from ENBD and Indian Bank texts, added by themselves</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span>Double-tap your iPhone to add a spend</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <h3 class="gh">Backup</h3>
     <div class="card">
       <p class="sub" id="backupInfo">Your data lives only on this iPhone. Save a backup to Files now and then.</p>
@@ -3220,7 +3239,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
   if (!note) return 'Say what it was for.';
   const date = opt.date || iso(new Date()), id = opt.id;
   const pay = opt.pay || 'cash';
-  if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay }); if (r) return r; }
+  if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay, sms: opt.sms }); if (r) return r; }
   else if (pay === 'tabby') {
     // Tabby Card: straight onto the Tabby bill (a refund if it's money in)
     const d = describe(note.toUpperCase(), -amt);
@@ -3230,7 +3249,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
   } else {
     // Cash, or an Emirates NBD card/account entry held until the statement shows it
     const amount = inc ? amt : -amt, d = describe(note.toUpperCase(), amount);
-    tx.push({ id: id || 'm' + Date.now().toString(36), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, label: note, note: '', card: '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+    tx.push({ id: id || 'm' + Date.now().toString(36), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), label: note, note: '', card: '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (e) {} }
@@ -3262,11 +3281,47 @@ function processPending() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(processPending, 200); });
 addEventListener('pageshow', () => setTimeout(processPending, 300));
+/* ---------- bank SMS → transactions ---------- */
+// Reads a bank text message (Emirates NBD, Indian Bank and most others). Returns null for OTPs, declines, offers and balance-only messages.
+function parseSms(raw) {
+  const t = String(raw || '').replace(/\s+/g, ' ').trim(); if (!t) return null;
+  if (/\b(OTP|one[- ]time password|verification code|do not share|never share|declined|unsuccessful|failed|not processed|reversed? request)\b/i.test(t)) return null;
+  if (/\b(T&C|T&Cs|offer|apply now|click|https?:\/\/|win|enjoy|limited time|pre-?approved|eligible for)\b/i.test(t)) return null; // promotions
+  const AMT = /(AED|INR|USD|EUR|GBP|SAR|Rs\.?|₹)\s?([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s?(AED|INR)\b/i;
+  const m = t.match(AMT); if (!m) return null;
+  let cur = (m[1] || m[4] || '').toUpperCase().replace(/^RS\.?$|^₹$/, 'INR'); const amt = parseFloat((m[2] || m[3]).replace(/,/g, ''));
+  if (!(amt > 0)) return null;
+  const OUT = /\b(debited|spent|purchase|used|withdrawn|withdrawal|paid|payment of|sent|transferred to|debit(?:ed)? (?:for|of)|transfer of|charged|deducted|POS)\b/i;
+  const IN = /\b(credited|received|deposited|refund(?:ed)?|reversal|cashback|salary|credit of)\b/i;
+  const io = t.search(OUT), ii = t.search(IN);
+  if (io < 0 && ii < 0) return null; // balance updates, offers and so on
+  const inc = ii >= 0 && (io < 0 || ii < io);
+  const l4 = (t.match(/(?:ending(?: with)?|ending in|a\/c(?: no\.?)?|acct|account|card)\s*(?:no\.?\s*)?[x*X•.]*\s*(\d{3,4})\b/i) || t.match(/[xX*•]{2,}(\d{3,4})\b/) || [])[1] || '';
+  const card = /credit card/i.test(t) ? 'credit' : /debit card|\bcard\b/i.test(t) ? 'debit' : '';
+  let who = (t.match(/\b(?:at|to|towards|from|by)\s+(?:VPA\s+)?([A-Za-z0-9@&.'\- ]{2,40}?)(?=\s+(?:on|at|for|via|using|ref|txn|upi|avl|available|is|was|with|\d{1,2}[-/]|\.)|[.,;]|$)/i) || [])[1] || '';
+  who = who.replace(/\s+from\s+(a\/c|acc|account|your).*$/i, '').replace(/^(NEFT|IMPS|RTGS|UPI)\s+from\s+/i, '').replace(/\s+(DUBAI|ABU DHABI|SHARJAH|AE|ARE|UAE|IN|IND)$/i, '').trim();
+  if (/^(your|a\/c|account|card)\b/i.test(who)) who = '';
+  const dm = t.match(/\b(\d{1,2})[-/ ](\d{1,2}|[A-Za-z]{3})[-/ ](\d{2,4})\b/); let date = '';
+  if (dm) { const mon = isNaN(dm[2]) ? 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(dm[2].toLowerCase()) / 3 + 1 : +dm[2]; let y = +dm[3]; if (y < 100) y += 2000; const d = new Date(y, mon - 1, +dm[1]); if (mon >= 1 && mon <= 12 && !isNaN(d) && Math.abs(d - new Date()) < 400 * 864e5) date = iso(d); }
+  const india = cur === 'INR' || /indian bank|\bUPI\b|\bIMPS\b|\bNEFT\b|\bVPA\b/i.test(t);
+  if (!cur) cur = india ? 'INR' : 'AED';
+  if (cur !== 'AED' && cur !== 'INR') return null; // foreign-currency card spends show up on the statement in AED
+  return { amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: l4, card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date };
+}
+window.__parseSms = parseSms;
+function smsToEntry(sms, opt) {
+  const p = parseSms(sms); if (!p) return 'skip';
+  let pay = 'cash';
+  if (p.where === 'india') { const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0]; pay = a ? a.id : 'cash'; }
+  else pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
+  return quickSave(String(p.amt), p.who, p.where, p.inc, { ...opt, pay, date: p.date || opt.date, sms: true });
+}
 function importInbox(e) {
   const id = 'sc' + e.id;
   if (tx.some(t => t.id === id) || dtx.some(t => t.id === id)) return true;
   let date = iso(new Date()); const w = e.when ? new Date(String(e.when)) : null; if (w && !isNaN(w)) date = iso(w);
   // Simple shortcuts: "india" / "inr" / "rs" / "₹" in the note means India; an amount typed in the note is used if none was sent.
+  if (String(e.where || '').toLowerCase() === 'sms') { const r = smsToEntry(e.note, { id, date, via: true }); if (r && r !== 'skip') console.warn('SMS skipped:', r); return true; }
   let note = String(e.note || '').trim(), amt = String(e.amt || '');
   const indiaRe = /(^|\s)(india|inr|rs\.?|rupees?)(?=\s|$)|₹/i;
   let where = String(e.where || '').toLowerCase();
@@ -3281,16 +3336,25 @@ function importInbox(e) {
 }
 function paintShortcut(info) {
   const box = $('scBox'); if (!box) return;
-  if (!info) { box.innerHTML = '<p class="sub" style="margin:0">Sign in to get your shortcut details.</p>'; return; }
+  if (!info) { box.innerHTML = '<p class="sub" style="margin:0">Sign in to get your shortcut details.</p>'; if ($('smsBox')) $('smsBox').innerHTML = box.innerHTML; return; }
   const url = `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${info.uid}/inbox`;
   const row = (label, val) => `<div class="sc-row"><span>${label}</span><code>${esc(val)}</code><button type="button" class="small ghost" data-copy="${esc(val)}">Copy</button></div>`;
   const body = `{"fields":{"k":{"stringValue":"${info.key}"},"amt":{"stringValue":"AMOUNT"},"note":{"stringValue":"NOTE"},"where":{"stringValue":"WHERE"}}}`;
   box.innerHTML = row('URL', url) + row('Text', body);
+  const sb = $('smsBox'); if (sb) sb.innerHTML = row('URL', url) + row('Text', `{"fields":{"k":{"stringValue":"${info.key}"},"note":{"stringValue":"SMS"},"where":{"stringValue":"sms"}}}`);
 }
+$('smsTry').addEventListener('input', () => {
+  const v = $('smsTry').value.trim(); if (!v) { $('smsOut').textContent = ''; return; }
+  const p = parseSms(v);
+  $('smsOut').innerHTML = !p ? 'Pocket would <b>skip</b> this one (not a spend or money in, or a one-time password).'
+    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmt(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}`;
+});
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
 document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick, pay: b.dataset.quickpay }); });
 $('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); });
+$('openSms').addEventListener('click', () => $('smsDlg').showModal());
+$('openBt').addEventListener('click', () => $('btDlg').showModal());
 $('scNewKey').addEventListener('click', async e => {
   const b = e.currentTarget; if (!confirm('Make a new key? The shortcut on your iPhone stops working until you paste the new text into it.')) return;
   b.disabled = true; b.textContent = 'Making a new key…';

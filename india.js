@@ -989,6 +989,14 @@ async function dImportFile(file, password) {
   const from = parsed.rows[0].date, to = parsed.rows[parsed.rows.length - 1].date;
   C.dom.imports = C.dom.imports.filter(x => !(x.acct === acct.id && x.from === from && x.to === to));
   C.dom.imports.unshift({ acct: acct.id, name: file.name, from, to, n: parsed.rows.length, at: iso(new Date()) });
+  { // a hand-added or SMS entry on this account is dropped once the statement shows the same amount within 3 days
+    const used = new Set(), gone = new Set(), dd = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
+    for (const m of C.dtx.filter(t => t.manual && t.acct === acct.id)) {
+      const b = C.dtx.find(t => !t.manual && t.acct === acct.id && !used.has(t.id) && Math.abs(t.amount - m.amount) < 0.005 && dd(t.date, m.date) <= 3);
+      if (b) { used.add(b.id); gone.add(m.id); if (m.sms && !b.note) b.note = 'Matched your SMS'; ms.add(m.date.slice(0, 7)); }
+    }
+    if (gone.size) C.dtx = C.dtx.filter(t => !gone.has(t.id));
+  }
   dpersist([...ms], true);
   const ok = parsed.withBal > 0 && parsed.checked === parsed.withBal, bad = parsed.withBal - parsed.checked;
   box.className = 'alert ' + (ok ? 'ok' : 'warn');
@@ -1024,7 +1032,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { s
 C.addDom = (amt, note, inc, opt = {}) => {
   const a = opt.acct === 'cash' ? { id: 'cash' } : acctById(opt.acct) || C.dom.accounts[0]; if (!a) return 'Add an Indian bank account first, or choose Cash.';
   const date = opt.date || iso(new Date()), amount = inc ? amt : -amt, d = dDescribe(note, amount);
-  C.dtx.push({ id: opt.id || 'dm' + Date.now().toString(36), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true });
+  C.dtx.push({ id: opt.id || 'dm' + Date.now().toString(36), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true, ...(opt.sms ? { sms: true } : {}) });
   C.dtx.sort((x, y) => -dChron(x, y)); dpersist([date.slice(0, 7)]); C.renderAll(); return '';
 };
 C.renderDom = renderDom; C.renderHub = renderHub; C.dUpcoming = dUpcoming;
