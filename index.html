@@ -1015,6 +1015,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <li>Add <b>Get Contents of URL</b>: method <b>POST</b>, request body <b>File</b>, the URL below, and the text below with <b>SMS</b> replaced by the Updated Text.</li>
     </ol>
     <div id="smsBox"></div>
+    <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:6px">Download the ready-made shortcut (for your Mac)</button>
     <p class="sub" style="font-size:13px;margin-top:4px">One-time passwords, declined payments and offers are ignored. If your Jio SIM was offline, late messages still use the date in the SMS.</p>
     <h3 class="acc-sub">Try a message</h3>
     <textarea id="smsTry" placeholder="Paste a bank SMS here to see what Pocket reads"></textarea>
@@ -1407,7 +1408,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 66</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 67</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3349,6 +3350,50 @@ function paintShortcut(info) {
   box.innerHTML = row('URL', url) + row('Text', body);
   const sb = $('smsBox'); if (sb) sb.innerHTML = row('URL', url) + row('Text', `{"fields":{"k":{"stringValue":"${info.key}"},"note":{"stringValue":"SMS"},"where":{"stringValue":"sms"}}}`);
 }
+
+/* Ready-made "Pocket SMS" shortcut file (unsigned; sign it on a Mac with: shortcuts sign -m anyone -i in -o out) */
+function smsShortcutXml(info) {
+  const url = `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${info.uid}/inbox`;
+  const U = () => crypto.randomUUID().toUpperCase();
+  const u1 = U(), u2 = U(), u3 = U(), u4 = U();
+  const x = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const str = v => `<string>${x(v)}</string>`;
+  const tok = (text, atts) => `<dict><key>Value</key><dict><key>string</key>${str(text)}<key>attachmentsByRange</key><dict>${atts}</dict></dict><key>WFSerializationType</key><string>WFTextTokenString</string></dict>`;
+  const out = (uuid, name) => `<dict><key>OutputName</key>${str(name)}<key>OutputUUID</key>${str(uuid)}<key>Type</key><string>ActionOutput</string></dict>`;
+  const OBJ = '\uFFFC';
+  const pre = `{"fields":{"k":{"stringValue":"${info.key}"},"note":{"stringValue":"`, post = `"},"where":{"stringValue":"sms"}}}`;
+  const act = (id, params) => `<dict><key>WFWorkflowActionIdentifier</key><string>${id}</string><key>WFWorkflowActionParameters</key><dict>${params}</dict></dict>`;
+  const actions = [
+    act('is.workflow.actions.text.replace', `<key>UUID</key>${str(u1)}<key>WFInput</key>${tok(OBJ, `<key>{0, 1}</key><dict><key>Type</key><string>ExtensionInput</string></dict>`)}<key>WFReplaceTextFind</key>${str('"')}<key>WFReplaceTextReplace</key>${str("'")}`),
+    act('is.workflow.actions.text.replace', `<key>UUID</key>${str(u2)}<key>WFInput</key>${tok(OBJ, `<key>{0, 1}</key>${out(u1, 'Updated Text')}`)}<key>WFReplaceTextFind</key>${str('\\s+')}<key>WFReplaceTextReplace</key>${str(' ')}<key>WFReplaceTextRegularExpression</key><true/>`),
+    act('is.workflow.actions.gettext', `<key>UUID</key>${str(u3)}<key>WFTextActionText</key>${tok(pre + OBJ + post, `<key>{${pre.length}, 1}</key>${out(u2, 'Updated Text')}`)}`),
+    act('is.workflow.actions.downloadurl', `<key>UUID</key>${str(u4)}<key>WFURL</key>${str(url)}<key>WFHTTPMethod</key><string>POST</string><key>WFHTTPBodyType</key><string>File</string>`
+      + `<key>WFRequestVariable</key><dict><key>Value</key>${out(u3, 'Text')}<key>WFSerializationType</key><string>WFTextTokenAttachment</string></dict>`
+      + `<key>WFHTTPHeaders</key><dict><key>Value</key><dict><key>WFDictionaryFieldValueItems</key><array><dict><key>WFItemType</key><integer>0</integer><key>WFKey</key>${tok('Content-Type', '')}<key>WFValue</key>${tok('application/json', '')}</dict></array></dict><key>WFSerializationType</key><string>WFDictionaryFieldValue</string></dict>`)
+  ].join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>WFWorkflowActions</key><array>${actions}</array>
+<key>WFWorkflowClientVersion</key><string>2605.0.5</string>
+<key>WFWorkflowMinimumClientVersion</key><integer>900</integer>
+<key>WFWorkflowMinimumClientVersionString</key><string>900</string>
+<key>WFWorkflowHasShortcutInputVariables</key><true/>
+<key>WFWorkflowIcon</key><dict><key>WFWorkflowIconGlyphNumber</key><integer>59511</integer><key>WFWorkflowIconStartColor</key><integer>463140863</integer></dict>
+<key>WFWorkflowImportQuestions</key><array/>
+<key>WFWorkflowInputContentItemClasses</key><array><string>WFStringContentItem</string><string>WFGenericFileContentItem</string></array>
+<key>WFWorkflowOutputContentItemClasses</key><array/>
+<key>WFWorkflowTypes</key><array/>
+<key>WFQuickActionSurfaces</key><array/>
+</dict></plist>`;
+}
+$('smsFile').addEventListener('click', async () => {
+  const info = window.__auth && window.__auth.getShortcut ? await window.__auth.getShortcut() : null;
+  if (!info || info.error) { $('smsOut').textContent = 'Sign in first, then try again.'; return; }
+  const file = new File([smsShortcutXml(info)], 'Pocket SMS.shortcut', { type: 'application/octet-stream' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Pocket SMS shortcut' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+});
 $('smsTry').addEventListener('input', () => {
   const v = $('smsTry').value.trim(); if (!v) { $('smsOut').textContent = ''; return; }
   const p = parseSms(v);
