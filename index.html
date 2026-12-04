@@ -949,6 +949,18 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
 
 .alert.up-failed{border:1.5px solid var(--pink);animation:okPop .45s}
 .alert.up-failed b{display:block;margin-bottom:4px}
+
+/* Credit card page: one clear picture */
+.cc2-top{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}.cc2-top span:last-child{color:var(--mute);font-weight:500}
+.cc2-l{margin-top:16px;color:var(--mute);font-size:14px}
+.cc2-n{font:700 34px var(--font);letter-spacing:-.02em;margin:2px 0 10px}
+.cc2-bar{height:8px;border-radius:9px;background:var(--fill);overflow:hidden}.cc2-bar b{display:block;height:100%;border-radius:inherit;background:var(--ink)}
+html[data-theme=dark] .cc2-bar b{background:linear-gradient(90deg,#cfe9ff,#5fa8e6)}
+.cc2-row,.cc2-split,.cc2-src{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--mute)}.cc2-row b,.cc2-split b{color:var(--ink)}
+.cc2-src{margin-top:14px;padding-top:12px;border-top:.5px solid var(--line)}
+.cc2-split{flex-wrap:wrap}
+.cc2-bill{margin:4px 0 0;font-size:16px}.cc2-bill b.pos{color:var(--good)}.cc2-bill b.neg{color:var(--pink)}
+.cc2-more{margin-top:16px;border-top:.5px solid var(--line);padding-top:12px}.cc2-more>summary{font-weight:600;cursor:pointer}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="i18n.js"></script>
@@ -1435,7 +1447,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 76</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 77</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2367,6 +2379,12 @@ function cardNow(c) {
   const avail = lim ? Math.round((lim - out) * 100) / 100 : I.available != null ? Math.round((I.available + base - out) * 100) / 100 : null;
   return { out, avail, limit: lim, est: true, spent, paid: paidSince(c) };
 }
+// What the card owes in total, as the ENBD app shows it: card spending plus instalment plans still to come
+function cardTotal(c) {
+  const n = cardNow(c), lim = n.limit || c.limit || (c.info && c.info.limit) || null;
+  const out = Math.round(((n.out || 0) + (liveOk(c) ? 0 : emiLeft(c))) * 100) / 100;
+  return { out, limit: lim, avail: lim ? Math.round((lim - out) * 100) / 100 : n.avail };
+}
 function liveCalc(c) {
   const I = c.info || {}, ps = paidSince(c), L = c.live;
   const out = { ps, minLeft: Math.max(0, (I.minDue || 0) - ps), toAvoid: Math.max(0, (I.totalDue || 0) - ps) };
@@ -2520,7 +2538,7 @@ function renderEnbdTop() {
   box.classList.remove('hide');
   const a = accts[0], info = (a && settings.acctInfo && settings.acctInfo[a.src]) || {};
   const total = accts.reduce((s, x) => s + x.b, 0);
-  const cs = settings.cards.map(c => { const n = cardNow(c); return { c, out: n.out, avail: n.avail, limit: n.limit }; });
+  const cs = settings.cards.map(c => { const n = cardTotal(c); return { c, out: n.out, avail: n.avail, limit: n.limit }; });
   const cOut = cs.reduce((s, x) => s + (x.out || 0), 0); let cLim = cs.reduce((s, x) => s + (x.limit || 0), 0), cAv = cs.reduce((s, x) => s + (x.avail || 0), 0);
   if (!cLim && dom.wallet && dom.wallet.ccLimit) { cLim = dom.wallet.ccLimit; cAv = cLim - cOut; }
   const accLast = a ? (a.src.match(/(\d{4})$/) || [])[1] : '';
@@ -2800,7 +2818,7 @@ const openEdit = new Set();
 function liveHtml(c) {
   const k = liveCalc(c), L = liveOk(c) ? c.live : {};
   return `<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px">
-    <h3>Right now (from your Emirates NBD app)</h3>
+    <h3>Right now</h3>
     <div class="form" style="margin-bottom:8px">
       <div><label>Outstanding balance</label><input data-live="outstanding" type="number" step="0.01" value="${L.outstanding ?? ''}" placeholder="e.g. 14882.99"></div>
       <div><label>Available limit</label><input data-live="available" type="number" step="0.01" value="${L.available ?? ''}" placeholder="e.g. 117.01"></div>
@@ -2845,9 +2863,26 @@ function renderCards() {
   const ms = new Set();
   $('cardList').innerHTML = settings.cards.length ? settings.cards.map(c => {
     const k = cardCalc(c), paidThis = tx.filter(t => !t.onCard && t.card === c.last4 && t.cat === 'ccpay').reduce((a, t) => a - t.amount, 0);
-    return `<div class="card" data-card="${esc(c.id)}">
-      <div class="wallet"><div class="w-row"><b>Emirates NBD</b><span>${k.util == null ? '' : Math.round(k.util * 100) + '% of limit used'}</span></div><div class="w-bal"><small>Balance</small>AED ${fmt(c.balance || 0)}</div><div><div class="w-use"><b style="width:${Math.min(100, Math.round((k.util || 0) * 100))}%"></b></div><div class="w-row" style="margin-top:8px"><span>${esc(c.name)}</span>${c.limit ? `<span>Limit ${fmt0(c.limit)}</span>` : ''}</div></div></div>
-      <p class="sub">Paid from your account so far: AED ${fmt(paidThis)}</p>
+    // One clear picture, the same as the ENBD app: total outstanding (card spending + instalment plans) and what's available
+    const now = cardNow(c), live = liveOk(c), emi = emiLeft(c), I = c.info || {}, lc = liveCalc(c);
+    const T = cardTotal(c), total = T.out, lim = T.limit;
+    const avail = T.avail, pct = lim ? Math.min(100, Math.max(0, total / lim * 100)) : 0;
+    const dueD = I.due || c.due || '', dl = dueD ? Math.round((pd(dueD) - today()) / 864e5) : null;
+    const minLeft = lc.minLeft, toAvoid = lc.toAvoid;
+    const billTxt = !I.stmtDate ? 'Add a card statement to see your bill'
+      : minLeft <= 0 ? `<b class="pos">✓ Minimum paid</b> · AED ${fmt(lc.ps)} paid since the ${nice(I.stmtDate)} statement`
+      : `<b class="${dl != null && dl < 0 ? 'neg' : ''}">Pay at least AED ${fmt(minLeft)}</b> ${dl == null ? '' : dl < 0 ? `· overdue since ${nice(dueD)}` : dl === 0 ? '· due today' : `· due ${nice(dueD)} (${dl} day${dl === 1 ? '' : 's'})`}`;
+    return `<div class="card cc2" data-card="${esc(c.id)}">
+      <div class="cc2-top"><span>${esc(c.name || 'Credit card')}${c.last4 && !String(c.name || '').includes(c.last4) ? ' ••' + esc(c.last4) : ''}</span>${lim ? `<span>${Math.round(pct)}% used</span>` : ''}</div>
+      <div class="cc2-l">Outstanding</div>
+      <div class="cc2-n">AED ${fmt(total)}</div>
+      ${lim ? `<div class="cc2-bar"><b style="width:${pct.toFixed(1)}%"></b></div><div class="cc2-row"><span>Available <b>AED ${fmt(avail)}</b></span><span>of ${fmt0(lim)}</span></div>` : ''}
+      <div class="cc2-src"><span>${live ? `Matched to the ENBD app on ${nice(c.live.asOf)}` : I.stmtDate ? `Estimated from the ${nice(I.stmtDate)} statement and spends since` : 'Not matched yet'}</span><button type="button" class="ghost small" data-cclive="${esc(c.last4 || '')}">Match ENBD app</button></div>
+      ${emi ? `<div class="cc2-split"><span>Card spending <b>AED ${fmt(Math.round((total - emi) * 100) / 100)}</b></span><span>Instalment plans <b>AED ${fmt(emi)}</b></span></div>` : ''}
+      <h3 class="acc-sub">This month’s bill</h3>
+      <p class="cc2-bill">${billTxt}</p>
+      ${I.stmtDate && toAvoid > 0 ? `<p class="sub" style="margin:4px 0 0">To pay no interest, clear AED ${fmt(toAvoid)} by ${dueD ? nice(dueD) : 'the due date'}.</p>` : ''}
+      <details class="cc2-more"><summary>More details</summary>
       ${c.info ? cardInfoHtml(c) : ''}
       <details class="edit" data-ed="${esc(c.id)}"${openEdit.has(c.id) ? ' open' : ''}><summary>Edit card details</summary><div class="form">
         <div><label>Card name</label><input data-f="name" value="${esc(c.name)}"></div>
@@ -2865,7 +2900,8 @@ function renderCards() {
         <div><div class="l">Limit used${emiLeft(c) ? ' (incl. EMI)' : ''}</div><div class="n ${k.util > 0.3 ? 'neg' : ''}">${k.util == null ? '–' : Math.round(k.util * 100) + '%'}</div></div>
         <div><div class="l">Minimum payments only</div><div class="n">${k.minOnlyMonths >= 600 ? '50+ years' : Math.floor(k.minOnlyMonths / 12) + 'y ' + (k.minOnlyMonths % 12) + 'm'}</div></div>
         <div><div class="l">Interest that way</div><div class="n neg">${fmt0(k.minOnlyInterest)}</div></div>
-      </div>${k.util > 0.3 ? '<p class="sub">Using more than 30% of your limit can lower your Al Etihad Credit Bureau score.</p>' : ''}` : '<p class="sub" style="margin-top:10px">Fill in the balance from your latest card statement or the ENBD app to see interest, payoff time and due-date reminders.</p>'}
+      </div>${k.util > 0.3 ? '<p class="sub">Using more than 30% of your limit can lower your Al Etihad Credit Bureau score.</p>' : ''}` : ''}
+      </details>
     </div>`;
   }).join('') : '<div class="card"><p class="empty">No cards yet. Cards you pay from your account appear here automatically, or add one.</p></div>';
   refreshCards();
@@ -3589,7 +3625,7 @@ function applyAppearance() {
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
