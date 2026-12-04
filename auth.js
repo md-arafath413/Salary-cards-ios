@@ -145,6 +145,19 @@ function lockScreen(on) {
 
 /* ---------- start ---------- */
 window.__auth = { enabled: false, firstName: '', paint, profile };
+// Shortcut details (Back Tap / Bank SMS): load or make the private key when a sheet opens, in case sign-in finished before the page was ready.
+window.__auth.getShortcut = async () => {
+  if (shortcutInfo) return shortcutInfo;
+  const u = auth && auth.currentUser;
+  if (!u) return { error: 'signin' };
+  if (!Fmod || !fdbRef) return { error: 'Pocket is still connecting. Close this and try again in a few seconds.' };
+  try {
+    const ref = Fmod.doc(fdbRef, 'users', u.uid, 'meta', 'shortcut');
+    let k = (await Fmod.getDoc(ref)).data()?.k;
+    if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join(''); await Fmod.setDoc(ref, { k }); }
+    shortcutInfo = { uid: u.uid, key: k }; return shortcutInfo;
+  } catch (er) { return { error: (er && (er.code || er.message)) || 'unknown' }; }
+};
 // Back Tap: replace the shortcut's secret key, so an old copy of the shortcut text stops working.
 window.__auth.newShortcutKey = async () => {
   if (!Fmod || !fdbRef || !shortcutInfo) throw new Error('Sign in first.');

@@ -3336,6 +3336,12 @@ function importInbox(e) {
 }
 function paintShortcut(info) {
   const box = $('scBox'); if (!box) return;
+  if (info && info.error) {
+    const msg = info.error === 'signin' ? 'Sign in to Pocket first (Settings › Profile). These details belong to your account.'
+      : /permission/i.test(info.error) ? 'Your Pocket account online isn’t allowing the shortcut key to be read (permission denied). Send me a screenshot of this and I’ll guide you through the fix in Firebase.'
+      : 'Couldn’t load your shortcut details: ' + esc(info.error);
+    box.innerHTML = `<p class="sub" style="margin:0">${msg}</p>`; if ($('smsBox')) $('smsBox').innerHTML = box.innerHTML; return;
+  }
   if (!info) { box.innerHTML = '<p class="sub" style="margin:0">Sign in to get your shortcut details.</p>'; if ($('smsBox')) $('smsBox').innerHTML = box.innerHTML; return; }
   const url = `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${info.uid}/inbox`;
   const row = (label, val) => `<div class="sc-row"><span>${label}</span><code>${esc(val)}</code><button type="button" class="small ghost" data-copy="${esc(val)}">Copy</button></div>`;
@@ -3352,9 +3358,10 @@ $('smsTry').addEventListener('input', () => {
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
 document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick, pay: b.dataset.quickpay }); });
-$('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); });
-$('openSms').addEventListener('click', () => $('smsDlg').showModal());
-$('openBt').addEventListener('click', () => $('btDlg').showModal());
+$('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); if (window.__auth && window.__auth.getShortcut) window.__auth.getShortcut().then(paintShortcut); });
+const loadSc = async () => { if (!window.__auth || !window.__auth.getShortcut) return; $('smsBox').innerHTML = $('scBox').innerHTML = '<p class="sub" style="margin:0">Loading your details…</p>'; paintShortcut(await window.__auth.getShortcut()); };
+$('openSms').addEventListener('click', () => { $('smsDlg').showModal(); loadSc(); });
+$('openBt').addEventListener('click', () => { $('btDlg').showModal(); loadSc(); });
 $('scNewKey').addEventListener('click', async e => {
   const b = e.currentTarget; if (!confirm('Make a new key? The shortcut on your iPhone stops working until you paste the new text into it.')) return;
   b.disabled = true; b.textContent = 'Making a new key…';
