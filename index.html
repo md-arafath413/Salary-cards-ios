@@ -1005,11 +1005,18 @@ html[data-theme=dark] .cc2-bar b{background:linear-gradient(90deg,#cfe9ff,#5fa8e
 .thsw2-knob{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--card);box-shadow:0 2px 6px -2px rgba(0,0,0,.25),inset 0 1px 0 var(--lg-rim);transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
 .thsw2.dark .thsw2-knob{transform:translateX(100%)}
 html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
-/* Home: eye / bell / settings float as Liquid Glass while you scroll */
-.hpill-slot{display:inline-block;margin-left:auto}
-.hpill.float{position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 8px);background:var(--lg-bg)!important;-webkit-backdrop-filter:blur(14px) saturate(200%) brightness(1.05);backdrop-filter:blur(14px) saturate(200%) brightness(1.05);box-shadow:inset 0 1px 0 var(--lg-rim),inset 0 -1px 1px rgba(255,255,255,.15),0 0 0 .5px var(--lg-edge),0 12px 28px -12px rgba(0,0,0,.45)!important;animation:hpIn .45s cubic-bezier(.3,1.5,.5,1)}
-.hpill.float::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,.1) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.5));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-@keyframes hpIn{0%{transform:scale(.9) translateY(-6px);opacity:.6}100%{transform:none;opacity:1}}
+
+/* Home: eye / bell / settings as a small Liquid Glass bar with a bubble you can slide between options */
+.hpill{position:relative;gap:2px;padding:4px!important;touch-action:none;-webkit-user-select:none;user-select:none}
+.hpill button{position:relative;z-index:1;transition:transform .25s cubic-bezier(.3,1.5,.5,1),color .2s}
+.hpill .hp-lens{position:absolute;top:4px;bottom:4px;left:0;width:44px;border-radius:999px;pointer-events:none;opacity:0;
+  background:var(--lg-lens);-webkit-backdrop-filter:blur(6px) saturate(220%);backdrop-filter:blur(6px) saturate(220%);
+  box-shadow:inset 0 1px 1px var(--lg-rim),inset 0 -1px 2px rgba(0,0,0,.06),0 0 0 .5px var(--lg-edge),0 6px 14px -6px rgba(0,0,0,.35);
+  transform:translateX(var(--lx,0px)) scale(var(--ls,1));transition:transform .45s cubic-bezier(.3,1.4,.5,1),opacity .25s,width .3s}
+.hpill.press .hp-lens{opacity:1;--ls:1.12}
+.hpill.drag .hp-lens{transition:transform .08s linear,opacity .2s;--ls:1.18}
+.hpill.rest .hp-lens{opacity:1}
+.hpill button.hp-on{transform:scale(1.08)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="i18n.js"></script>
@@ -1404,11 +1411,11 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
   <section id="v-hub" role="tabpanel" hidden>
     <div class="hhead">
       <button class="hme" data-go="profile" aria-label="Your profile"><span class="avatar" data-avatar></span><span class="hme-t"><small id="hubHi">Good afternoon</small><b><span id="hubName">Your profile</span><svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></b></span></button>
-      <span class="hpill-slot"><span class="hpill">
+      <span class="hpill" id="hpill"><span class="hp-lens" aria-hidden="true"></span>
         <button id="hideAmt" aria-label="Show or hide amounts"><svg class="i" viewBox="0 0 24 24"><use href="#i-eye"/></svg></button>
         <button data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="dotb hide" id="hubBadge"></span></button>
         <button data-go="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
-      </span></span>
+      </span>
     </div>
     <div class="hsrow"><form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form></div>
     <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
@@ -1497,7 +1504,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 80</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 81</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3161,7 +3168,6 @@ function show(v, back) {
   if (v === 'profile' && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
   if (HUBTABS.includes(v) && window.__core && window.__core.renderHub) window.__core.renderHub();
-  if (window.__hpTick) requestAnimationFrame(window.__hpTick);
   if (v === 'statements' && window.__core && window.__core.renderStatements) window.__core.renderStatements();
   window.scrollTo(0, 0);
 }
@@ -3727,16 +3733,36 @@ function applyAppearance() {
   if ($('themeSw')) { const dark = document.documentElement.dataset.theme === 'dark'; $('themeSw').classList.toggle('dark', dark); $('themeSw').querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-checked', String((b.dataset.th === 'dark') === dark))); $('themeAuto').checked = t === 'auto'; }
 }
 $('themeSw').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b) document.querySelector(`[data-appear="${b.dataset.th}"]`).click(); });
-{ // float the Home buttons as glass once the header scrolls away
-  const pill = document.querySelector('.hpill'), slot = document.querySelector('.hpill-slot');
-  let on = false;
-  const tick = () => {
-    if (document.body.dataset.view !== 'hub') { if (on) { pill.classList.remove('float'); pill.style.right = ''; on = false; } return; }
-    const want = window.scrollY > 40;
-    if (want && !on) { const r = slot.getBoundingClientRect(); slot.style.width = r.width + 'px'; slot.style.height = r.height + 'px'; pill.style.right = (innerWidth - r.right) + 'px'; pill.classList.add('float'); on = true; }
-    else if (!want && on) { pill.classList.remove('float'); pill.style.right = ''; on = false; }
+
+/* Home buttons: press shows a glass bubble under your finger; slide to another option and let go to choose it */
+{
+  const bar = $('hpill'), lens = bar.querySelector('.hp-lens');
+  const btns = () => [...bar.querySelectorAll('button')];
+  let drag = null;
+  const at = x => { const r = bar.getBoundingClientRect(); return btns().reduce((best, b) => { const c = b.getBoundingClientRect(), d = Math.abs(c.left + c.width / 2 - x); return !best || d < best.d ? { b, d } : best; }, null).b; };
+  const place = (b, x) => {
+    const r = bar.getBoundingClientRect(), c = b.getBoundingClientRect();
+    lens.style.width = c.width + 'px';
+    const left = x == null ? c.left - r.left : Math.max(4, Math.min(r.width - c.width - 4, x - r.left - c.width / 2));
+    bar.style.setProperty('--lx', left + 'px'); btns().forEach(o => o.classList.toggle('hp-on', o === b));
   };
-  window.__hpTick = tick; addEventListener('scroll', tick, { passive: true }); addEventListener('resize', () => { if (on) { pill.classList.remove('float'); on = false; tick(); } });
+  bar.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    drag = { x0: e.clientX, moved: false, b }; place(b); bar.classList.add('press'); bar.classList.remove('rest');
+  });
+  let hush = false; // after a slide, the finger's own click is ignored; Pocket clicks the option you let go on
+  bar.addEventListener('click', e => { if (hush && e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('pointermove', e => {
+    if (!drag) return; if (Math.abs(e.clientX - drag.x0) > 6) { drag.moved = true; bar.classList.add('drag'); }
+    if (drag.moved) { drag.b = at(e.clientX); place(drag.b, e.clientX); }
+  });
+  const end = e => {
+    if (!drag) return; const { b, moved } = drag; drag = null;
+    bar.classList.remove('drag'); place(b); // snap into the chosen option
+    if (moved && e.type === 'pointerup') { hush = true; setTimeout(() => { hush = false; }, 450); b.click(); } // a tap clicks by itself; a slide clicks the option you let go on
+    setTimeout(() => { bar.classList.remove('press'); btns().forEach(o => o.classList.remove('hp-on')); }, 420);
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
 }
 $('themeAuto').addEventListener('change', () => { const dark = document.documentElement.dataset.theme === 'dark'; document.querySelector(`[data-appear="${$('themeAuto').checked ? 'auto' : dark ? 'dark' : 'light'}"]`).click(); });
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
