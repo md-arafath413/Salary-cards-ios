@@ -112,6 +112,41 @@ html.applock body{overflow:hidden}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sec-on{display:grid;gap:4px;margin-bottom:12px}.sec-on b{font-weight:700}
 #lsCur{margin-bottom:4px}
+
+/* Glass bubble switch: tap an option, or press and slide the bubble */
+.gsw{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:4px;border-radius:999px;background:var(--lg-bg,var(--fill));-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim,rgba(255,255,255,.2)),0 0 0 1px var(--line);touch-action:pan-y;width:100%}
+.gsw-b{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n));transform:translateX(calc(var(--i)*100%));border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.18));box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 2px rgba(0,0,0,.08),0 4px 14px -6px rgba(0,0,0,.35);transition:transform .42s cubic-bezier(.2,1.25,.3,1),scale .2s}
+html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px -6px rgba(0,0,0,.6)}
+.gsw.press .gsw-b{scale:1.06 1.12}.gsw.drag .gsw-b{transition:scale .2s}
+.gsw button{position:relative;z-index:1;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:600 14px var(--font);min-height:38px;padding:0 6px;border-radius:999px;opacity:.6;transition:opacity .25s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gsw button[aria-checked=true]{opacity:1}
+@media (prefers-reduced-motion:reduce){.gsw-b{transition:none}}
+.reg-gsw{display:none;width:84px;padding:3px}.reg-gsw .gsw-b{top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2)}.reg-gsw button{min-height:34px;font-size:18px;padding:0;opacity:.45}
+body[data-sec=intl] .reg-gsw,body[data-sec=dom] .reg-gsw{display:grid}body[data-sec=dom] .reg-gsw{--i:1!important}
+body[data-sec=intl] .reg-gsw [data-region=uae],body[data-sec=dom] .reg-gsw [data-region=india]{opacity:1}
+body.no-india .reg-gsw{display:none!important}
+.acc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.acc-top .gsw{flex:1}
+.acc-one{flex:1;font:700 17px var(--font)}
+.acc-plus{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
+.acc-track[style*="--n"]{transform:translateX(calc(var(--i)*-100%))}
+.acc-add{display:inline-flex;align-items:center;gap:6px}.acc-add svg,.acc-acts svg{width:18px;height:18px}.acc-plus svg{width:22px;height:22px}
+.acc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acc-acts .ghost{margin:0}
+.acc-closed{margin-top:10px;font-size:14px;color:var(--mute)}.acc-closed summary{cursor:pointer;padding:6px 2px}
+.qk-where{margin-bottom:12px}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
+.act-gsw{margin-bottom:12px}.act-gsw .gsw button{font-size:13px}
+.st-intro{margin:0 0 6px}.st-src .bn .st-span{font-size:12px;color:var(--mute);opacity:.85}
+.st-row2{cursor:default;grid-template-columns:44px minmax(0,1fr)}.st-acts{grid-column:2;display:flex;gap:8px;margin-top:-2px}.st-acts .st-btn{border:0;min-height:0;font-size:13px;padding:7px 12px}
+.wd-range{margin:12px 0}.wd-range .gsw button{font-size:12.5px}
+.wd-count{font:600 15px var(--font);margin:6px 0 12px}
+.ghost-link{display:flex;margin-top:8px;padding:12px;border-radius:999px;background:var(--fill);color:var(--ink);text-decoration:none;font:600 15px var(--font)}
+.w-add .set-menu{padding:0}
+/* Opening screen */
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);transition:opacity .35s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp-logo{width:96px;height:96px;border-radius:24px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45);animation:spIn .7s cubic-bezier(.2,1.2,.3,1) both}
+#splash .sp-name{margin-top:14px;font:700 22px var(--font);color:var(--ink);text-align:center;animation:spIn .7s .08s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes spIn{from{opacity:0;transform:scale(.86) translateY(6px)}}
+@media (prefers-reduced-motion:reduce){#splash .sp-logo,#splash .sp-name{animation:none}#splash{transition:none}}
 </style>
 <script>try{var q=new URLSearchParams(location.search);if(q.has("add")||location.hash==="#add"){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
 <script>try{if(localStorage.getItem("sc.lock")){var la=parseInt(localStorage.getItem("sc.lockafter"),10);if(isNaN(la))la=3e5;if(Date.now()-(+localStorage.getItem("sc.lockseen")||0)>la)document.documentElement.classList.add("applock");}if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
@@ -1027,6 +1062,18 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 <script src="i18n.js"></script>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div><img class="sp-logo" src="icon-180.png" alt=""><div class="sp-name">Pocket</div></div></div>
+<script>
+// Opening screen: on a fresh start only, shown for at least 0.5 s and never more than 2.5 s, then it fades to the lock or Home
+(() => { const el = document.getElementById('splash'), t0 = performance.now();
+  let seen = false; try { seen = sessionStorage.getItem('sc.splash') === '1'; sessionStorage.setItem('sc.splash', '1'); } catch (e) {}
+  if (seen) { el.remove(); return; }
+  let done = false; const go = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 400); };
+  const ready = () => setTimeout(go, Math.max(0, 500 - (performance.now() - t0)));
+  if (document.readyState === 'complete') ready(); else addEventListener('load', ready);
+  setTimeout(go, 2500);
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.2 7.6C3.9 9.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.3-1"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4L9 19H5v-4z"/></symbol><symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3.5v7a2 2 0 0 0 2 2v8M11 3.5v7a2 2 0 0 1-2 2M9 3.5v6M16.5 20.5v-17c-2 1-3 3.5-3 7h3"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol><symbol id="i-media" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 18h3"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5v-4l2-5h10l2 5v4zM5 16.5V19M19 16.5V19"/><circle cx="8.5" cy="13.5" r=".8"/><circle cx="15.5" cy="13.5" r=".8"/></symbol><symbol id="i-bankplus" viewBox="0 0 24 24"><path d="M3.5 9.5 11 5.3l7.5 4.2M5.5 11v5.5M9.5 11v5.5M13.5 11v3M3.5 19.5h10"/><path d="M18.5 14v6M15.5 17h6"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
 <div id="lock" class="lockscr" role="dialog" aria-modal="true" aria-labelledby="lkT">
   <div class="lock-in">
@@ -1074,7 +1121,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 <dialog id="quickDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in" id="quickForm">
     <h2>Add a transaction</h2>
-    <div class="seg qk-where" role="radiogroup" aria-label="Where"><button type="button" role="radio" data-where="uae">UAE · AED</button><button type="button" role="radio" data-where="india">India · ₹</button></div>
+    <div class="qk-where" id="qkWhereBox" aria-label="Where"></div>
     <div class="qk-pay-l" id="qkPayL">Paid with</div>
     <div class="qk-pay" id="qkPay" role="radiogroup" aria-label="Paid with"></div>
     <input id="qkAmt" class="qk-amt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" aria-label="Amount">
@@ -1184,6 +1231,29 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
     <div class="row"><button value="save" id="bnSave">Add bank</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="bnDel" formnovalidate>Remove</button></div>
   </form>
 </dialog>
+<dialog id="wAddDlg" class="sheet-dlg bp-dlg">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="wAddT">Add</h2><button type="button" class="ghost small" id="wAddClose">Close</button></div>
+    <div id="wAddBody" class="w-add"></div>
+  </div>
+</dialog>
+<dialog id="wBankDlg" class="sheet-dlg">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="wBankT">Account</h2><button type="button" class="ghost small" id="wBankX">Close</button></div>
+    <div id="wBankBody"></div>
+  </div>
+</dialog>
+<dialog id="wDlDlg" class="sheet-dlg">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="wdT">Download</h2><button type="button" class="ghost small" id="wdX">Close</button></div>
+    <div id="wdRange" class="wd-range"></div>
+    <div class="row st-dates hide" id="wdDates"><label>From<input type="date" id="wdFrom"></label><label>To<input type="date" id="wdTo"></label></div>
+    <p class="wd-count" id="wdCount"></p>
+    <button type="button" id="wdGo" class="st-go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg>Download Excel</button>
+    <a id="wdOpen" class="st-go ghost-link hide" target="_blank" rel="noopener">Open file</a>
+    <p class="sub" id="wdMsg" style="margin:8px 0 0"></p>
+  </div>
+</dialog>
 <dialog id="dtxDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2 id="dtdT">Transaction</h2>
@@ -1238,8 +1308,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
   <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg><span id="backT">Back</span></button></span>
   <span class="nav-t" id="navT">Home</span>
   <span class="nav-r">
-    <button class="ib reg-ib intl-only" data-region="india" aria-label="Showing UAE. Switch to India"><span aria-hidden="true">🇦🇪</span></button>
-    <button class="ib reg-ib dom-only" data-region="uae" aria-label="Showing India. Switch to UAE"><span aria-hidden="true">🇮🇳</span></button>
+    <span class="gsw reg-gsw" style="--n:2;--i:0" role="radiogroup" aria-label="Country"><span class="gsw-b" aria-hidden="true"></span><button type="button" role="radio" data-region="uae" aria-label="UAE">🇦🇪</button><button type="button" role="radio" data-region="india" aria-label="India">🇮🇳</button></span>
     <button class="ib intl-only" data-addbank aria-label="Add a UAE bank"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib dom-only" data-acct="new" aria-label="Add an Indian bank account"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib bell-ib" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
@@ -1456,6 +1525,13 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 
   <!-- STATEMENTS: every upload and download in one place -->
   <section id="v-statements" role="tabpanel" hidden>
+    <p class="sub st-intro">Every account you’ve added, by country. Upload a statement, or download any account to Excel for the period you choose.</p>
+    <div id="stWorld"></div>
+    <div id="importLog"></div><div id="dImpLog"></div>
+    <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
+    <div id="dPwBox" class="card hide" style="margin-top:12px"><label for="dPw" id="dPwLabel">This PDF has a password</label><div class="row"><input id="dPw" type="password" style="flex:1"><button id="dPwGo">Open</button></div></div>
+    <input type="file" id="wPick" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    <div hidden aria-hidden="true" class="st-legacy">
     <h3 class="gh">Download</h3>
     <div class="card st-dl">
       <p class="sub" style="margin:0 0 12px">An Excel file with one tab for each account and card, and a summary tab.</p>
@@ -1465,18 +1541,14 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button id="stDl" class="st-go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg>Download Excel</button>
       <p class="sub" id="stMsg" style="margin:8px 0 0"></p>
     </div>
-    <h3 class="gh">Add a statement</h3>
     <div class="card st-up">
       <div class="drop st-src" id="drop" tabindex="0" role="button" aria-label="Upload Emirates NBD statements"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>Account or credit card PDF, or the card Excel from the ENBD app</span></span><span class="st-btn" data-uppill id="enbdPill">Upload</span></div>
       <input type="file" id="pick" accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
-      <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
-      <div id="importLog"></div>
       <div class="st-src st-in"><span class="bi">₹</span><span class="bn"><b>Bank in India</b><span>PDF, Excel or CSV statement</span><select id="dImpAcct" aria-label="Statement for"></select></span><span class="st-btn" id="dDrop" data-uppill tabindex="0" role="button" aria-label="Upload bank statements">Upload</span></div>
       <input type="file" id="dPick" accept=".pdf,.csv,.txt,.tsv,.xls,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
-      <div id="dPwBox" class="card hide" style="margin-top:12px"><label for="dPw" id="dPwLabel">This PDF has a password</label><div class="row"><input id="dPw" type="password" style="flex:1"><button id="dPwGo">Open</button></div></div>
-      <div id="dImpLog"></div>
       <button class="st-src" data-go="tabby"><span class="bi">T</span><span class="bn"><b>Tabby</b><span>Tabby doesn’t send statements, so add each month’s bill by hand</span></span><span class="st-btn ghost">Open</span></button>
       <button class="st-src" data-go="plans"><span class="bi">T</span><span class="bn"><b>Tamara</b><span>No statements, so add plans by hand</span></span><span class="st-btn ghost">Open</span></button>
+    </div>
     </div>
     <h3 class="gh">Statements added</h3>
     <div class="card"><h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
@@ -1509,7 +1581,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 82</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 83</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2389,7 +2461,7 @@ $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwGo').clic
 const drop = $('drop');
 drop.addEventListener('click', () => $('pick').click());
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pick').click(); } });
-$('pick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await window.upPill.run($('enbdPill'), fs, f => importFile(f), 'importLog'); });
+$('pick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('enbdPill'); window.__upTarget = null; await window.upPill.run(tgt, fs, f => importFile(f), 'importLog'); });
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
 drop.addEventListener('drop', async e => { await window.upPill.run($('enbdPill'), [...e.dataTransfer.files].filter(f => /\.(pdf|xlsx)$/i.test(f.name)), f => importFile(f), 'importLog'); });
@@ -3372,7 +3444,13 @@ $('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $
 /* ---------- quick add (Back Tap shortcut opens …/?add=1&amt=25&note=Lunch&where=uae) ---------- */
 let qkWhere = 'uae';
 let qkPay = 'cash';
-const payOpts = w => w === 'india' ? dom.accounts.map(a => [a.id, a.nick || a.bank || 'Bank']).concat([['cash', 'Cash']]) : [['cash', 'Cash'], ['card', 'ENBD card'], ['tabby', 'Tabby Card'], ['acct', 'ENBD account']];
+// Only accounts you've added and kept open
+const wOpen = id => { const w = settings.world; return !(w && w.closed && w.closed[id]); };
+const payOpts = w => w === 'india' ? dom.accounts.filter(a => wOpen('in:' + a.id)).map(a => [a.id, a.nick || a.bank || 'Bank']).concat(wOpen('cash:IN') ? [['cash', 'Cash']] : [])
+  : w !== 'uae' && window.__core.worldPayOpts ? window.__core.worldPayOpts(w)
+  : [['cash', 'Cash']].filter(() => wOpen('cash:AE')).concat(settings.cards.length && wOpen('card:' + (settings.cards[0].last4 || '')) ? [['card', 'ENBD card']] : [], wOpen('bnpl:AE:Tabby') && ((settings.tabby && (settings.tabby.tx || []).length) || (dom.wallet || {}).tbLimit != null || (dom.wallet || {}).tbAvail != null) ? [['tabby', 'Tabby Card']] : [], tx.some(t => !t.onCard && t.src !== 'Manual') && wOpen('enbd-acct') ? [['acct', 'ENBD account']] : []);
+const whereList = () => { const C2 = window.__core, L = C2.worldCountries ? C2.worldCountries() : ['AE', 'IN']; return (L.length ? L : ['AE']).map(c => c === 'AE' ? 'uae' : c === 'IN' ? 'india' : c); };
+const whereLabel = w => { const C2 = window.__core, c = w === 'uae' ? 'AE' : w === 'india' ? 'IN' : w; return `${C2.worldFlag ? C2.worldFlag(c) : ''} ${c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : c}`; };
 const payKey = w => 'sc.qkpay.' + w;
 function paintPay() {
   const o = payOpts(qkWhere);
@@ -3380,8 +3458,15 @@ function paintPay() {
   $('qkPay').innerHTML = o.map(([id, n]) => `<button type="button" role="radio" data-pay="${esc(id)}" aria-checked="${id === qkPay}">${esc(n)}</button>`).join('');
   $('qkPayL').textContent = $('qkIn').checked ? 'Money went into' : 'Paid with';
 }
-function paintWhere() { document.querySelectorAll('.qk-where button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.where === qkWhere))); qkPay = ''; paintPay(); }
-document.querySelector('.qk-where').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { qkWhere = b.dataset.where; paintWhere(); } });
+function paintWhere() {
+  const L = whereList(); if (!L.includes(qkWhere)) qkWhere = L[0];
+  const box = $('qkWhereBox'), sig = L.join('|');
+  if (L.length < 2) { box.innerHTML = `<span class="acc-one">${whereLabel(L[0])}</span>`; box.dataset.sig = sig; }
+  else if (box.dataset.sig !== sig || !box.querySelector('.gsw')) { box.dataset.sig = sig; box.innerHTML = window.__core.gsw ? window.__core.gsw(L.map(w => ({ v: w, label: whereLabel(w) })), qkWhere, 'data-where') : L.map(w => `<button type="button" data-where="${w}">${whereLabel(w)}</button>`).join(''); }
+  else { const bs = [...box.querySelectorAll('[data-where]')], i = bs.findIndex(b => b.dataset.where === qkWhere); box.querySelector('.gsw').style.setProperty('--i', i); bs.forEach((b, k) => b.setAttribute('aria-checked', String(k === i))); }
+  qkPay = ''; paintPay();
+}
+$('qkWhereBox').addEventListener('click', e => { const b = e.target.closest('[data-where]'); if (b) { qkWhere = b.dataset.where; paintWhere(); } });
 $('qkPay').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) { qkPay = b.dataset.pay; paintPay(); } });
 $('qkIn').addEventListener('change', paintPay);
 function quickSave(amt, note, where, inc, opt = {}) {
@@ -3390,7 +3475,8 @@ function quickSave(amt, note, where, inc, opt = {}) {
   if (!note) return 'Say what it was for.';
   const date = opt.date || iso(new Date()), id = opt.id;
   const pay = opt.pay || 'cash';
-  if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay, sms: opt.sms }); if (r) return r; }
+  if (where !== 'india' && where !== 'uae') { const r = window.__core.worldAdd ? window.__core.worldAdd(amt, note, where, inc, pay === 'cash' ? 'cash:' + where : pay, { id, date }) : 'Not ready yet.'; if (r) return r; }
+  else if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay, sms: opt.sms }); if (r) return r; }
   else if (pay === 'tabby') {
     // Tabby Card: straight onto the Tabby bill (a refund if it's money in)
     const d = describe(note.toUpperCase(), -amt);
@@ -3404,14 +3490,14 @@ function quickSave(amt, note, where, inc, opt = {}) {
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (e) {} }
-  $('toastT').textContent = `${opt.via ? 'From your shortcut: ' : 'Added '}${where === 'india' ? '₹' : 'AED '}${fmt(amt)}`;
+  $('toastT').textContent = `${opt.via ? 'From your shortcut: ' : 'Added '}${where === 'india' ? '₹' : where === 'uae' ? 'AED ' : ((window.__core.worldCurOf && window.__core.worldCurOf(where)) || '') + ' '}${fmt(amt)}`;
   $('toastB').textContent = `${note} · ${inc ? 'money in' : 'spent'} ${date === iso(new Date()) ? 'today' : nice(date)}`;
   $('toast').dataset.go = 'activity';
   $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); $('toast').dataset.go = 'reminders'; }, 4000);
   return '';
 }
 function openQuick(p) {
-  qkWhere = p && p.where === 'india' ? 'india' : 'uae'; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); paintWhere(); if (p && p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) { qkPay = p.pay; paintPay(); }
+  qkWhere = p && p.where === 'india' ? 'india' : p && p.where && /^[A-Z]{2}$/.test(p.where) ? p.where : 'uae'; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); paintWhere(); if (p && p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) { qkPay = p.pay; paintPay(); }
   $('qkAmt').value = p && p.amt || ''; $('qkNote').value = p && p.note || ''; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); $('qkMsg').textContent = '';
   $('quickDlg').showModal(); setTimeout(() => ($('qkAmt').value ? $('qkNote') : $('qkAmt')).focus(), 60);
 }
@@ -3773,12 +3859,12 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
 function fixSmsLive() { try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
-function renderAll() { fixSmsLive(); if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
+function renderAll() { fixSmsLive(); if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } if (window.__core.renderWorld) window.__core.renderWorld(); }
 resetPlanForm();
 show(location.hash.slice(1));
 renderAll();
@@ -3800,6 +3886,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script src="uppill.js"></script>
 <script src="touchfx.js" defer></script>
 <script type="module" src="india.js"></script>
+<script type="module" src="world.js"></script>
 <script type="module" src="tabby.js"></script>
 <script type="module" src="auth.js"></script>
 <script type="module" src="lock.js"></script>
