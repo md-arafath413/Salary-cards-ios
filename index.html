@@ -1017,6 +1017,11 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .hpill.drag .hp-lens{transition:transform .08s linear,opacity .2s;--ls:1.18}
 .hpill.rest .hp-lens{opacity:1}
 .hpill button.hp-on{transform:scale(1.08)}
+
+/* Slide to pay and Copied use the ice blue of the graphs */
+.sl2p-fill{background:linear-gradient(90deg,rgba(95,168,230,.22),rgba(95,168,230,.55))!important}
+.sl2p.done{background:linear-gradient(90deg,#8fc8f5,#5fa8e6)!important}
+.lq-chip{background:linear-gradient(90deg,#8fc8f5,#5fa8e6)!important;box-shadow:0 10px 24px -10px rgba(95,168,230,.85),inset 0 1px 0 rgba(255,255,255,.45)!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="i18n.js"></script>
@@ -1504,7 +1509,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 81</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 82</p>
   </section>
 
   <!-- SETTINGS › App settings -->
