@@ -3332,7 +3332,7 @@ function smsToEntry(sms, opt) {
   if (p.where === 'india') {
     const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0]; pay = a ? a.id : 'cash';
     const d = p.date || opt.date || iso(new Date());
-    if (a && p.bal != null && (!a.asOf || d >= a.asOf)) { a.balance = p.bal; a.asOf = d; } // saved with the entry below
+    if (a && p.bal != null && (!a.asOf || d >= a.asOf)) { a.balance = p.bal; a.asOf = d; dpersist([], true); }
   }
   else pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
   return quickSave(String(p.amt), p.who, p.where, p.inc, { ...opt, pay, date: p.date || opt.date, sms: true });
