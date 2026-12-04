@@ -1,0 +1,466 @@
+// Pocket worldwide: every account lives in a country, as a bank, a pay-later (BNPL) app or cash.
+// Only what you've added and kept active shows up anywhere. Emirates NBD and Indian Bank keep their own readers;
+// any other bank works by hand, by SMS or from a CSV/Excel statement.
+import { buildXlsx } from './xlsx.js';
+const C = window.__core;
+const { $, esc, fmt, fmt0, iso, pd, nice, today } = C;
+
+/* ---------------- countries, currencies, pay-later apps ---------------- */
+const ISO = 'AE IN SA QA KW BH OM EG JO LB PK BD LK NP PH ID MY SG TH VN CN HK TW JP KR AU NZ US CA MX BR AR CL CO PE GB IE FR DE NL BE LU ES PT IT CH AT SE NO DK FI PL CZ HU RO GR TR RU UA IL ZA NG KE GH MA TN DZ ET TZ UG ZM ZW AF AL AM AZ BY BA BG HR CY EE GE IS IQ IR KZ KG LV LT MT MD ME MK RS SK SI TJ TM UZ YE SY PS SD LY MU MV BT MM KH LA MN BN FJ PG CR PA DO JM TT GT HN SV NI EC BO PY UY VE CU HT BS BB BZ GY SR AO BW CM CI CD SN ML NE BF MG MZ NA RW SO SS ER DJ GM GN GW LR SL TG BJ MR GA GQ CG CF TD BI MW LS SZ KM SC CV ST'.split(' ');
+const CUR = { AE: 'AED', IN: 'INR', SA: 'SAR', QA: 'QAR', KW: 'KWD', BH: 'BHD', OM: 'OMR', EG: 'EGP', JO: 'JOD', LB: 'LBP', PK: 'PKR', BD: 'BDT', LK: 'LKR', NP: 'NPR', PH: 'PHP', ID: 'IDR', MY: 'MYR', SG: 'SGD', TH: 'THB', VN: 'VND', CN: 'CNY', HK: 'HKD', TW: 'TWD', JP: 'JPY', KR: 'KRW', AU: 'AUD', NZ: 'NZD', US: 'USD', CA: 'CAD', MX: 'MXN', BR: 'BRL', AR: 'ARS', CL: 'CLP', CO: 'COP', PE: 'PEN', GB: 'GBP', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', TR: 'TRY', RU: 'RUB', UA: 'UAH', IL: 'ILS', ZA: 'ZAR', NG: 'NGN', KE: 'KES', GH: 'GHS', MA: 'MAD', TN: 'TND', DZ: 'DZD', ET: 'ETB', TZ: 'TZS', UG: 'UGX', IQ: 'IQD', IR: 'IRR', KZ: 'KZT', GE: 'GEL', AM: 'AMD', AZ: 'AZN', UZ: 'UZS', MV: 'MVR', MM: 'MMK', KH: 'KHR', MN: 'MNT', BN: 'BND', FJ: 'FJD', IS: 'ISK', RS: 'RSD', BG: 'BGN', BA: 'BAM', MK: 'MKD', AL: 'ALL', BY: 'BYN', MD: 'MDL', YE: 'YER', SD: 'SDG', LY: 'LYD', MU: 'MUR', JM: 'JMD', TT: 'TTD', DO: 'DOP', CR: 'CRC', GT: 'GTQ', UY: 'UYU', PY: 'PYG', BO: 'BOB', VE: 'VES', ZM: 'ZMW', BW: 'BWP', NA: 'NAD', RW: 'RWF', MZ: 'MZN', AO: 'AOA', SN: 'XOF', CI: 'XOF', CM: 'XAF' };
+const EURO = 'IE FR DE NL BE LU ES PT IT AT FI GR SK SI EE LV LT MT CY HR'.split(' ');
+const curOf = c => CUR[c] || (EURO.includes(c) ? 'EUR' : 'USD');
+const BNPL = {
+  AE: ['Tabby', 'Tamara', 'Postpay', 'Cashew', 'Spotii (Zip)', 'Bank instalment plan'],
+  IN: ['LazyPay', 'Amazon Pay Later', 'Flipkart Pay Later', 'ICICI PayLater', 'Paytm Postpaid', 'Kissht', 'Snapmint', 'Bank EMI'],
+  SA: ['Tabby', 'Tamara', 'MISpay', 'Madfu', 'Emkan'], KW: ['Tabby', 'Taly', 'Deema'], QA: ['Tabby', 'Tamara'], BH: ['Tabby', 'Tamara'], OM: ['Tabby'],
+  EG: ['valU', 'Sympl', 'Souhoola', 'Contact', 'Tabby'], JO: ['Tabby'],
+  US: ['Affirm', 'Afterpay', 'Klarna', 'PayPal Pay Later', 'Sezzle', 'Zip'], CA: ['Affirm', 'Klarna', 'Sezzle', 'PayPal Pay Later'],
+  GB: ['Klarna', 'Clearpay', 'PayPal Pay in 3', 'Zilch'], AU: ['Afterpay', 'Zip', 'Klarna', 'Humm', 'PayPal Pay in 4'], NZ: ['Afterpay', 'Zip', 'Klarna'],
+  SG: ['Atome', 'Grab PayLater', 'ShopBack PayLater'], MY: ['Atome', 'Grab PayLater', 'ShopBack PayLater', 'SPayLater'], ID: ['Kredivo', 'Akulaku', 'GoPayLater', 'SPayLater'],
+  PH: ['BillEase', 'Atome', 'SPayLater', 'GGives'], PK: ['QisstPay'], BR: ['Koin', 'PicPay'], MX: ['Aplazo', 'Kueski Pay', 'Klarna'],
+  DE: ['Klarna', 'PayPal Pay Later', 'Riverty'], NL: ['Klarna', 'Riverty', 'in3'], SE: ['Klarna', 'Qliro', 'Walley'], FR: ['Alma', 'Klarna', 'Scalapay', 'Oney'], IT: ['Scalapay', 'Klarna', 'PayPal Pay in 3'], ES: ['Klarna', 'Aplazame', 'Sequra'],
+  TR: ['Papara', 'Hepsipay'], ZA: ['PayJustNow', 'Payflex', 'HappyPay']
+};
+const bnplOf = c => BNPL[c] || ['Klarna', 'PayPal Pay Later', 'Afterpay'];
+const regName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {} return c => { try { return d ? d.of(c) : c; } catch (e) { return c; } }; })();
+const flag = c => String.fromCodePoint(...[...c].map(ch => 0x1f1a5 + ch.charCodeAt(0)));
+const CN = c => c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : regName(c);
+const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
+
+/* ---------------- the registry ---------------- */
+const W = () => { const s = C.settings; s.world ||= { closed: {}, bnpl: [], cash: [] }; s.world.closed ||= {}; s.world.bnpl ||= []; s.world.cash ||= []; s.wtx ||= []; return s.world; };
+const isCashAE = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
+const curOfItem = it => it.cur || curOf(it.country);
+// Everything you've added, with where it lives. Closed items are kept (history) but marked.
+function items() {
+  const s = C.settings, w = W(), out = [], dom = C.dom || { accounts: [] };
+  // UAE: Emirates NBD current account and cards
+  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd-acct', country: 'AE', kind: 'bank', name: 'Emirates NBD', sub: 'Current account', up: 'enbd', open: 'acc' });
+  for (const c of s.cards || []) out.push({ id: 'card:' + c.last4, country: 'AE', kind: 'bank', card: true, name: 'Emirates NBD', sub: 'Credit card' + (c.last4 ? ' ••' + c.last4 : ''), up: 'enbd', open: 'crd', ref: c });
+  // other banks (any country)
+  for (const b of s.banks || []) out.push({ id: 'bank:' + b.id, country: b.country || 'AE', kind: 'bank', card: b.type === 'card', name: b.bank, sub: (b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings account' : 'Current account') + (b.last4 ? ' ••' + b.last4 : ''), up: 'csv', cur: b.cur, ref: b });
+  // India
+  for (const a of dom.accounts || []) out.push({ id: 'in:' + a.id, country: 'IN', kind: 'bank', name: a.bank || 'Bank', sub: (a.type || 'Savings') + ' account' + (a.last4 ? ' ••' + a.last4 : ''), up: 'india', ref: a });
+  // pay later: Tabby (card), providers with plans, and providers you added
+  const tb = s.tabby || {}, wl = dom.wallet || {};
+  if ((tb.tx || []).length || wl.tbLimit || wl.tbCash != null) out.push({ id: 'bnpl:AE:Tabby', country: 'AE', kind: 'bnpl', name: 'Tabby', sub: 'Tabby Card' + (wl.tbCash != null ? ' · Tabby Cash' : ''), open: 'tabby' });
+  const provs = new Map();
+  for (const p of s.plans || []) { const c = p.country || 'AE', k = `bnpl:${c}:${p.prov}`; if (!provs.has(k)) provs.set(k, { c, prov: p.prov }); }
+  for (const b of w.bnpl) { const k = `bnpl:${b.country}:${b.prov}`; if (!provs.has(k)) provs.set(k, { c: b.country, prov: b.prov }); }
+  for (const [k, { c, prov }] of provs) if (!out.some(x => x.id === k)) out.push({ id: k, country: c, kind: 'bnpl', name: prov, sub: planCount(c, prov), open: 'plans' });
+  // cash
+  if (C.tx.some(isCashAE) || w.cash.includes('AE')) out.push({ id: 'cash:AE', country: 'AE', kind: 'cash', name: 'Cash', sub: 'AED' });
+  if (C.dtx.some(t => t.acct === 'cash') || w.cash.includes('IN')) out.push({ id: 'cash:IN', country: 'IN', kind: 'cash', name: 'Cash', sub: 'INR' });
+  for (const c of w.cash) if (c !== 'AE' && c !== 'IN') out.push({ id: 'cash:' + c, country: c, kind: 'cash', name: 'Cash', sub: curOf(c) });
+  for (const it of out) it.active = !w.closed[it.id];
+  return out;
+}
+function planCount(c, prov) { const n = (C.settings.plans || []).filter(p => (p.country || 'AE') === c && p.prov === prov && C.planLeft(p)).length; return n ? `${n} plan${n > 1 ? 's' : ''} running` : 'No plans running'; }
+const active = () => items().filter(i => i.active);
+const countries = () => { const set = new Set(active().map(i => i.country)); const L = [...set]; return L.sort((a, b) => (a === 'AE' ? -2 : a === 'IN' ? -1 : 0) - (b === 'AE' ? -2 : b === 'IN' ? -1 : 0) || CN(a).localeCompare(CN(b))); };
+C.worldItems = items; C.worldCountries = countries; C.worldCurOf = curOf;
+
+/* ---------------- balances for items outside the two built-in countries ---------------- */
+// A bank you added by hand: its typed (or statement) balance plus entries made after that figure
+function bankBal(b) { const p = C.settings.wtx.filter(t => t.item === 'bank:' + b.id && (b.balAt && t.at ? t.at > b.balAt : t.date > (b.asOf || ''))).reduce((a, t) => a + t.amount, 0); return Math.round(((+b.bal || 0) + (b.type === 'card' ? -p : p)) * 100) / 100; }
+const cashBal = c => Math.round(C.settings.wtx.filter(t => t.item === 'cash:' + c).reduce((a, t) => a + t.amount, 0) * 100) / 100;
+C.worldBankBal = bankBal;
+
+/* ---------------- glass bubble switch (tap, or press and slide) ---------------- */
+function gsw(opts, cur, attr) {
+  const i = Math.max(0, opts.findIndex(o => o.v === cur));
+  return `<div class="gsw" style="--n:${opts.length};--i:${i}" role="radiogroup"><span class="gsw-b" aria-hidden="true"></span>${opts.map(o => `<button type="button" role="radio" ${attr}="${esc(o.v)}" aria-checked="${o.v === cur}">${o.label}</button>`).join('')}</div>`;
+}
+{ // slide support for every .gsw
+  let g = null;
+  const idx = (el, x) => { const r = el.getBoundingClientRect(), n = +getComputedStyle(el).getPropertyValue('--n') || 1; return Math.max(0, Math.min(n - 1, Math.floor((x - r.left) / (r.width / n)))); };
+  document.addEventListener('pointerdown', e => { const el = e.target.closest('.gsw'); if (!el) return; g = { el, x0: e.clientX, moved: false }; el.classList.add('press'); });
+  document.addEventListener('pointermove', e => { if (!g) return; if (Math.abs(e.clientX - g.x0) > 6) { g.moved = true; g.el.classList.add('drag'); } if (g.moved) g.el.style.setProperty('--i', idx(g.el, e.clientX)); });
+  const end = e => { if (!g) return; const { el, moved } = g; g = null; el.classList.remove('press', 'drag'); if (moved && e.type === 'pointerup') { const b = el.querySelectorAll('button')[idx(el, e.clientX)]; if (b) { el.dataset.hush = '1'; setTimeout(() => delete el.dataset.hush, 400); b.click(); } } };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('click', e => { const el = e.target.closest('.gsw'); if (el && el.dataset.hush && e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+C.gsw = gsw;
+const paintGsw = (el, cur, attr) => { if (!el) return; const bs = [...el.querySelectorAll(`[${attr}]`)]; const i = Math.max(0, bs.findIndex(b => b.getAttribute(attr) === cur)); el.style.setProperty('--i', i); bs.forEach((b, k) => b.setAttribute('aria-checked', String(k === i))); };
+
+/* ---------------- Accounts: one pane per active country ---------------- */
+let accC = (() => { try { return localStorage.getItem('sc.accc') || 'AE'; } catch (e) { return 'AE'; } })();
+const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
+const money = (v, cur) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString(cur === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<small>${cur}</small>`;
+// ae / ind: the UAE and India panes India's module already builds (their banks, Tabby, cash)
+C.worldAccounts = ({ ae, ind, aeNet, inNet }) => {
+  const box = $('accBody'); if (!box) return;
+  const L = countries(); if (!L.length) L.push('AE');
+  if (!L.includes(accC)) accC = L[0];
+  const it = active();
+  const extraBnpl = c => it.filter(x => x.country === c && x.kind === 'bnpl' && x.id !== 'bnpl:AE:Tabby').map(x => row(`data-go="${x.open || 'plans'}"`, esc(x.name[0]), x.name, esc(x.sub), '<small>Plans</small>')).join('');
+  const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add a bank, pay-later app or cash</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button></div>`;
+  const pane = c => {
+    if (c === 'AE') return ae.replace('<h3 class="acc-sub">Tabby</h3>', '<h3 class="acc-sub">Pay later</h3>').replace('<h3 class="acc-sub">Bank</h3>', '<h3 class="acc-sub">Banks</h3>').replace('<h3 class="acc-sub">Cash</h3>', (extraBnpl('AE') ? (ae.includes('data-go="tabby"') ? '' : '<h3 class="acc-sub">Pay later</h3>') + extraBnpl('AE') : '') + '<h3 class="acc-sub">Cash</h3>').replace(/<\/div>$/, addBtn('AE') + '</div>');
+    if (c === 'IN') return ind.replace(/<\/div>$/, (extraBnpl('IN') ? '<h3 class="acc-sub">Pay later</h3>' + extraBnpl('IN') : '') + addBtn('IN') + '</div>');
+    const cur = curOf(c), banks = it.filter(x => x.country === c && x.kind === 'bank'), cash = it.find(x => x.id === 'cash:' + c);
+    const bRows = banks.map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, esc((x.name || '?')[0]), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); }).join('');
+    const net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
+    return `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">${flag(c)}</span> ${esc(CN(c))}</span><span class="acc-net">Net worth <b class="${net < 0 ? 'neg' : ''}">${net < 0 ? '−' : ''}${cur} ${fmt0(Math.abs(net))}</b></span></div>
+      ${bRows ? '<h3 class="acc-sub">Banks</h3>' + bRows : ''}${extraBnpl(c) ? '<h3 class="acc-sub">Pay later</h3>' + extraBnpl(c) : ''}
+      ${cash ? '<h3 class="acc-sub">Cash</h3>' + row(`data-act="all"`, ico('wallet'), 'Cash in hand', 'Tap + to add cash in or out', money(cashBal(c), cur)) : ''}
+      ${addBtn(c)}</div>`;
+  };
+  // closed accounts are kept but not shown; they can be reopened from here
+  const closedOf = c => items().filter(x => !x.active && x.country === c);
+  const reopen = c => closedOf(c).length ? `<details class="acc-closed"><summary>Closed (${closedOf(c).length})</summary>${closedOf(c).map(x => `<div class="mrow"><span class="mt"><b>${esc(x.name)}</b><span>${esc(x.sub)} · history kept</span></span><button type="button" class="ghost small" data-wopen="${esc(x.id)}">Reopen</button></div>`).join('')}</details>` : '';
+  const opts = L.map(c => ({ v: c, label: `${flag(c)} ${esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c).length > 9 ? c : CN(c))}` }));
+  box.innerHTML = `<div class="acc-top">${L.length > 1 ? gsw(opts, accC, 'data-accc') : `<span class="acc-one">${flag(L[0])} ${esc(CN(L[0]))}</span>`}<button type="button" class="ib acc-plus" data-wadd="" aria-label="Add a country">${ico('plus')}</button></div>
+    <div class="acc-track" style="--n:${L.length};--i:${L.indexOf(accC)}">${L.map(c => `<div class="acc-pane" data-c="${c}"${c === accC ? '' : ' inert'}>${pane(c)}${reopen(c)}</div>`).join('')}</div>`;
+
+  afterAcc();};
+function afterAcc() {
+  const w = W();
+  if (!items().some(x => x.id === 'bnpl:AE:Tabby')) $('accBody').querySelectorAll('[data-go="tabby"]').forEach(el => el.remove());
+  $('accBody').querySelectorAll('.acc-pane').forEach(p => { C.worldHide(p); const c = p.dataset.c; if (w.closed['cash:' + c]) p.querySelectorAll('[data-act="cash"],[data-act="all"]').forEach(el => el.remove()); C.worldHide(p); });
+}
+function setAccC(c) { accC = c; try { localStorage.setItem('sc.accc', c); } catch (e) {} const L = countries(), tr = $('accBody').querySelector('.acc-track'); if (tr) { tr.style.setProperty('--i', L.indexOf(c)); tr.style.transform = ''; [...tr.children].forEach((p, i) => p.toggleAttribute('inert', L[i] !== c)); } paintGsw($('accBody').querySelector('.gsw'), c, 'data-accc'); }
+$('accBody').addEventListener('click', e => { const b = e.target.closest('[data-accc]'); if (b) setAccC(b.dataset.accc); });
+{ // swipe between countries
+  let x0 = null, y0 = 0, dx = 0, lock = '';
+  $('accBody').addEventListener('touchstart', e => { if (e.target.closest('.gsw,.acc-top')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = ''; }, { passive: true });
+  $('accBody').addEventListener('touchmove', e => {
+    if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+    if (!lock) { if (Math.abs(dx) > 8 || Math.abs(dy) > 8) lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; else return; }
+    if (lock !== 'x') return; const tr = $('accBody').querySelector('.acc-track'); if (!tr) return;
+    const L = countries(), w = $('accBody').clientWidth, i = L.indexOf(accC); let off = -i * w + dx; const min = -(L.length - 1) * w;
+    if (off > 0) off /= 4; if (off < min) off = min + (off - min) / 4; tr.classList.add('drag'); tr.style.transform = `translateX(${off}px)`;
+    const g = $('accBody').querySelector('.gsw'); if (g) g.style.setProperty('--i', Math.max(0, Math.min(L.length - 1, i - dx / w)));
+  }, { passive: true });
+  $('accBody').addEventListener('touchend', () => {
+    const tr = $('accBody').querySelector('.acc-track'); if (x0 == null || !tr) return; tr.classList.remove('drag'); x0 = null;
+    const L = countries(), i = L.indexOf(accC);
+    if (lock === 'x' && Math.abs(dx) > 50) setAccC(L[Math.max(0, Math.min(L.length - 1, i + (dx < 0 ? 1 : -1)))]); else setAccC(accC);
+  });
+}
+
+/* ---------------- + Add: country → kind → provider → details ---------------- */
+let addSt = {};
+function openAdd(country) {
+  addSt = { country: country || '', step: country ? 'kind' : 'country' };
+  paintAdd(); $('wAddDlg').showModal();
+}
+function paintCountries() {
+  const have = countries(), q = ($('wAddQ').value || '').trim().toLowerCase();
+  const L = ISO.filter(x => !q || CN(x).toLowerCase().includes(q) || x.toLowerCase() === q || curOf(x).toLowerCase() === q).sort((a, b) => (have.includes(b) - have.includes(a)) || CN(a).localeCompare(CN(b)));
+  $('wAddL').innerHTML = L.map(x => `<button type="button" class="bp-row${have.includes(x) ? ' on' : ''}" data-wc="${x}"><span class="bi fxp-flag">${flag(x)}</span><span><b>${esc(CN(x))}</b> <span class="fxp-n">${curOf(x)}</span></span>${have.includes(x) ? '<span class="fxp-n">Added</span>' : ''}</button>`).join('') || '<p class="sub">No country matches that.</p>';
+}
+function paintAdd() {
+  const b = $('wAddBody'), s = addSt, c = s.country;
+  if (s.step === 'country') {
+    $('wAddT').textContent = 'Add a country';
+    if (!b.querySelector('#wAddQ')) {
+      b.innerHTML = `<div class="hsearch bp-search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="wAddQ" type="search" placeholder="Search countries" autocomplete="off" enterkeyhint="done"></div><div class="bp-list" id="wAddL"></div>`;
+      $('wAddQ').addEventListener('input', paintCountries);
+    }
+    paintCountries(); return;
+  }
+  $('wAddT').textContent = `${flag(c)} ${CN(c)}`;
+  if (s.step === 'manage') {
+    const xs = items().filter(x => x.country === c);
+    b.innerHTML = `<p class="sub">Closing hides an account everywhere in Pocket (pickers, Statements, downloads, Home). Its history is kept and you can reopen it any time.</p>
+      <div class="card" style="margin:0">${xs.map(x => `<div class="mrow"><span class="mt"><b>${esc(x.name)}</b><span>${esc(x.sub)}${x.active ? '' : ' · closed'}</span></span><button type="button" class="${x.active ? 'ghost ' : ''}small" data-wtog="${esc(x.id)}">${x.active ? 'Close' : 'Reopen'}</button></div>`).join('') || '<p class="sub">Nothing added here yet.</p>'}</div>
+      <div class="row" style="margin-top:10px"><button type="button" class="ghost" data-wadd="${c}">Add more</button></div>`;
+    return;
+  }
+  if (s.step === 'kind') {
+    b.innerHTML = `<p class="sub">What would you like to add in ${esc(CN(c))}?</p>
+      <div class="card menu set-menu" style="margin:0">
+        <button type="button" class="set-row" data-wk="bank"><span class="set-ic">${ico('bank')}</span><span class="me-t"><b>Bank account or card</b><span>Current, savings or credit card</span></span>${chev}</button>
+        <button type="button" class="set-row" data-wk="bnpl"><span class="set-ic">${ico('card')}</span><span class="me-t"><b>Pay later (BNPL)</b><span>${esc(bnplOf(c).slice(0, 3).join(', '))}…</span></span>${chev}</button>
+        <button type="button" class="set-row" data-wk="cash"><span class="set-ic">${ico('wallet')}</span><span class="me-t"><b>Cash wallet</b><span>Cash in hand in ${curOf(c)}</span></span>${chev}</button>
+      </div>${items().some(x => x.country === c) ? `<button type="button" class="ghost small" data-wmanage="${c}" style="margin-top:10px">Manage or reopen accounts in ${esc(CN(c))}</button>` : ''}`;
+    return;
+  }
+  if (s.step === 'bank' && (c === 'AE')) { $('wAddDlg').close(); document.querySelector('[data-addbank]') ? document.querySelector('[data-addbank]').click() : null; return; }
+  if (s.step === 'bank' && c === 'IN') { $('wAddDlg').close(); const a = document.querySelector('[data-acct="new"]'); if (a) a.click(); else C.show('d-home'); return; }
+  if (s.step === 'bank') {
+    b.innerHTML = `<label for="waBank">Bank</label><input id="waBank" placeholder="e.g. Chase, Barclays, HSBC" autocomplete="off">
+      <div class="row2"><div><label for="waType">Type</label><select id="waType"><option value="current">Current account</option><option value="savings">Savings account</option><option value="card">Credit card</option></select></div><div><label for="waL4">Last 4 digits</label><input id="waL4" inputmode="numeric" maxlength="4" placeholder="1234"></div></div>
+      <div class="row2"><div><label for="waBal" id="waBalL">Balance now</label><input id="waBal" type="text" inputmode="decimal" placeholder="0.00"></div><div><label for="waCur">Currency</label><input id="waCur" value="${curOf(c)}" maxlength="3" autocapitalize="characters"></div></div>
+      <p class="sub" style="font-size:13px">Pocket starts this account from the balance you type. Add spends with +, by SMS, or upload a CSV or Excel statement later.</p>
+      <p class="amsg" id="waMsg"></p>
+      <div class="row"><button type="button" id="waSave">Add account</button><button type="button" class="ghost" data-wback>Back</button></div>`;
+    $('waType').addEventListener('change', () => { $('waBalL').textContent = $('waType').value === 'card' ? 'Owed on the card now' : 'Balance now'; });
+    $('waSave').addEventListener('click', () => {
+      const bank = $('waBank').value.trim(); if (!bank) { $('waMsg').textContent = 'Type the bank’s name.'; return; }
+      const n = parseFloat(String($('waBal').value).replace(/[^\d.-]/g, '')) || 0;
+      const B = { id: 'b' + Date.now().toString(36), country: c, bank, type: $('waType').value, last4: $('waL4').value.replace(/\D/g, '').slice(-4), bal: n, asOf: iso(new Date()), balAt: Date.now(), cur: ($('waCur').value || curOf(c)).toUpperCase().slice(0, 3) };
+      (C.settings.banks ||= []).push(B); done(`${bank} added in ${CN(c)}`);
+    });
+    return;
+  }
+  if (s.step === 'bnpl') {
+    const have = active().filter(x => x.country === c && x.kind === 'bnpl').map(x => x.name);
+    b.innerHTML = `<p class="sub">Pay-later apps in ${esc(CN(c))}</p><div class="bp-list">${bnplOf(c).map(p => `<button type="button" class="bp-row${have.includes(p) ? ' on' : ''}" data-wp="${esc(p)}"><span class="bi">${esc(p[0])}</span><span><b>${esc(p)}</b></span>${have.includes(p) ? '<span class="fxp-n">Added</span>' : ''}</button>`).join('')}</div>
+      <label for="waOwn" style="margin-top:10px">Not listed?</label><div class="row2"><div><input id="waOwn" placeholder="App name"></div><div><button type="button" id="waOwnGo">Add</button></div></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="ghost" data-wback>Back</button></div>`;
+    $('waOwnGo').addEventListener('click', () => { const v = $('waOwn').value.trim(); if (v) addBnpl(v); });
+  }
+}
+function addBnpl(prov) {
+  const w = W(), c = addSt.country, id = `bnpl:${c}:${prov}`;
+  delete w.closed[id];
+  if (!w.bnpl.some(b => b.country === c && b.prov === prov)) w.bnpl.push({ country: c, prov, added: iso(new Date()) });
+  done(`${prov} added in ${CN(c)}. Add its plans from EMIs.`);
+}
+function done(msg) {
+  C.persist([], true); accC = addSt.country || accC; try { localStorage.setItem('sc.accc', accC); } catch (e) {}
+  $('wAddDlg').close(); C.renderAll(); const t = $('toast'); if (t) { $('toastT').textContent = msg; $('toastB').textContent = ''; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 3000); }
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-wadd]'); if (a) { openAdd(a.dataset.wadd); return; }
+  const mg = e.target.closest('[data-wmanage]'); if (mg) { addSt = { country: mg.dataset.wmanage, step: 'manage' }; paintAdd(); $('wAddDlg').showModal(); return; }
+  const tg = e.target.closest('[data-wtog]'); if (tg) { const w = W(), id = tg.dataset.wtog; if (w.closed[id]) delete w.closed[id]; else w.closed[id] = iso(new Date()); C.persist([], true); C.renderAll(); paintAdd(); return; }
+  const ro = e.target.closest('[data-wopen]'); if (ro) { delete W().closed[ro.dataset.wopen]; C.persist([], true); C.renderAll(); return; }
+  const c = e.target.closest('[data-wc]'); if (c) { addSt.country = c.dataset.wc; addSt.step = 'kind'; paintAdd(); return; }
+  const k = e.target.closest('[data-wk]'); if (k) { if (k.dataset.wk === 'cash') { const w = W(); if (!w.cash.includes(addSt.country)) w.cash.push(addSt.country); delete w.closed['cash:' + addSt.country]; done(`Cash wallet added in ${CN(addSt.country)}`); } else { addSt.step = k.dataset.wk; paintAdd(); } return; }
+  const p = e.target.closest('[data-wp]'); if (p) { addBnpl(p.dataset.wp); return; }
+  if (e.target.closest('[data-wback]')) { addSt.step = 'kind'; paintAdd(); return; }
+  const wb = e.target.closest('[data-wbank]'); if (wb) { openBank(wb.dataset.wbank); }
+});
+$('wAddClose').addEventListener('click', () => $('wAddDlg').close());
+
+/* ---------------- a bank you added (outside the built-in readers): view, update, close ---------------- */
+let curWB = null;
+function openBank(id) {
+  const B = (C.settings.banks || []).find(b => b.id === id); if (!B) return; curWB = B;
+  const cur = B.cur || curOf(B.country || 'AE'), v = bankBal(B), list = C.settings.wtx.filter(t => t.item === 'bank:' + B.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+  $('wBankT').textContent = `${B.bank}${B.last4 ? ' ••' + B.last4 : ''}`;
+  $('wBankBody').innerHTML = `<div class="cc2-l">${B.type === 'card' ? 'Outstanding' : 'Balance'}</div><div class="cc2-n">${cur} ${fmt(v)}</div>
+    <p class="sub" style="margin:0 0 10px">${B.asOf ? `From the figure you gave on ${nice(B.asOf)}, plus entries since` : ''}</p>
+    <label for="wbBal">${B.type === 'card' ? 'Owed now (from the bank’s app)' : 'Balance now (from the bank’s app)'}</label><div class="row2"><div><input id="wbBal" type="text" inputmode="decimal" placeholder="${fmt(v)}"></div><div><button type="button" id="wbSet">Update</button></div></div>
+    <h3 class="acc-sub">Recent</h3>${list.length ? list.map(t => `<div class="mrow"><span class="mt"><b>${esc(t.desc)}</b><span>${nice(t.date)}</span></span><span class="ma ${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : '−'}${cur} ${fmt(Math.abs(t.amount))}</span></div>`).join('') : '<p class="sub">Nothing yet. Tap + on Home to add a spend.</p>'}
+    <div class="row" style="margin-top:12px"><button type="button" class="ghost small" id="wbClose">${W().closed['bank:' + B.id] ? 'Reopen account' : 'Close account'}</button></div>`;
+  $('wBankDlg').showModal();
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'wbSet' && curWB) { const n = parseFloat(String($('wbBal').value).replace(/[^\d.-]/g, '')); if (!isFinite(n)) return; curWB.bal = n; curWB.asOf = iso(new Date()); curWB.balAt = Date.now(); C.persist([], true); $('wBankDlg').close(); C.renderAll(); }
+  if (e.target.id === 'wbClose' && curWB) { const w = W(), k = 'bank:' + curWB.id; if (w.closed[k]) delete w.closed[k]; else w.closed[k] = iso(new Date()); C.persist([], true); $('wBankDlg').close(); C.renderAll(); }
+});
+$('wBankX').addEventListener('click', () => $('wBankDlg').close());
+
+/* ---------------- + sheet: entries for countries outside UAE / India ---------------- */
+C.worldPayOpts = c => active().filter(x => x.country === c && (x.kind === 'bank' || x.kind === 'cash')).map(x => [x.kind === 'cash' ? 'cash:' + c : x.id, x.kind === 'cash' ? 'Cash' : x.name + (x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : '')]);
+C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
+  const n = parseFloat(amt); if (!(n > 0)) return 'Type an amount.';
+  if (!pay) return `Add a bank or cash wallet in ${CN(c)} first (Accounts › +).`;
+  const it = items().find(x => x.id === pay || (pay === 'cash:' + c && x.id === pay));
+  const amount = inc ? n : -n, d = C.describe(String(note || '').toUpperCase(), amount);
+  if (pay.startsWith('cash:')) { const w = W(); if (!w.cash.includes(c)) w.cash.push(c); }
+  C.settings.wtx.push({ id: opt.id || 'w' + Date.now().toString(36), at: Date.now(), item: pay, country: c, date: opt.date || iso(new Date()), desc: note || (inc ? 'Money in' : 'Spend'), amount, cat: d.cat === 'transfer' ? 'other' : d.cat, cur: (it && it.ref && it.ref.cur) || curOf(c) });
+  C.persist([], true); C.renderAll(); return '';
+};
+C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
+C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
+
+/* ---------------- Statements: every active account, grouped by country, upload + download ---------------- */
+C.renderWorldStatements = () => {
+  const box = $('stWorld'); if (!box) return;
+  const it = active(), L = countries();
+  const upBtn = x => x.up === 'enbd' ? `<button type="button" class="st-btn" data-uppill data-wup="enbd">Upload</button>`
+    : x.up === 'india' ? `<button type="button" class="st-btn" data-uppill data-wup="india" data-acct="${esc(x.ref.id)}">Upload</button>`
+    : x.up === 'csv' ? `<button type="button" class="st-btn" data-uppill data-wup="csv" data-item="${esc(x.id)}">Upload</button>` : '';
+  const dlBtn = x => `<button type="button" class="st-btn ghost" data-wdl="${esc(x.id)}">Download</button>`;
+  const span = x => { const r = rowsFor(x, () => true); if (!r || !r.length) return x.kind === 'bnpl' ? 'No statements, added by hand' : 'Nothing yet'; const d = r.map(y => y[0]).sort(); const m = v => `${C.MNAME ? C.MNAME[+v.slice(5, 7) - 1] : v.slice(5, 7)} ${v.slice(0, 4)}`; return `${r.length} transaction${r.length === 1 ? '' : 's'} · ${m(d[0])}${m(d[0]) === m(d[d.length - 1]) ? '' : ' – ' + m(d[d.length - 1])}`; };
+  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${x.kind === 'cash' ? ico('wallet') : esc((x.name || '?')[0])}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span></span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
+  box.innerHTML = L.map(c => {
+    const xs = it.filter(x => x.country === c); if (!xs.length) return '';
+    const grp = (k, t) => { const g = xs.filter(x => x.kind === k); return g.length ? `<h3 class="acc-sub">${t}</h3>${g.map(rowOf).join('')}` : ''; };
+    return `<h3 class="gh">${flag(c)} ${esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c))}</h3><div class="card">${grp('bank', 'Banks')}${grp('bnpl', 'Pay later')}${grp('cash', 'Cash')}</div>`;
+  }).join('') + `<button type="button" class="st-go" data-wdl="*">${ico('doc')}Download everything</button>
+    <button type="button" class="ghost small acc-add" data-wadd="" style="margin-top:10px">${ico('plus')}Add a country</button>`;
+};
+document.addEventListener('click', e => {
+  const u = e.target.closest('[data-wup]'); if (!u) return;
+  window.__upTarget = u;
+  if (u.dataset.wup === 'enbd') $('pick').click();
+  else if (u.dataset.wup === 'india') { $('dImpAcct').value = u.dataset.acct; $('dPick').click(); }
+  else { csvItem = u.dataset.item; $('wPick').click(); }
+});
+
+/* ---------------- CSV / Excel statements for any other bank ---------------- */
+let csvItem = null;
+const splitCsv = line => { const out = []; let cur = '', q = false; for (let i = 0; i < line.length; i++) { const ch = line[i]; if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; } else if (ch === '"') q = true; else if (ch === ',' || ch === ';' || ch === '\t') { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(s => s.trim()); };
+const toDate = v => { const s = String(v).trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/))) { let y = +m[3]; if (y < 100) y += 2000; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  if ((m = s.match(/^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -](\d{2,4})/))) { const mo = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase()) / 3 + 1; let y = +m[3]; if (y < 100) y += 2000; if (mo > 0) return `${y}-${String(mo).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  if (/^\d{5}$/.test(s)) { const d = new Date(Date.UTC(1899, 11, 30) + +s * 864e5); return d.toISOString().slice(0, 10); }
+  return null; };
+const toNum = v => { if (v == null || v === '') return null; const s = String(v).replace(/[^\d.,()-]/g, ''); if (!s) return null; let n = parseFloat(s.replace(/,(?=\d{3}\b)/g, '').replace(',', '.')); if (/^\(.*\)$/.test(String(v).trim())) n = -n; return isFinite(n) ? n : null; };
+function readTable(rows) {
+  // find the header row: needs a date column and either an amount or debit/credit columns
+  for (let h = 0; h < Math.min(rows.length, 30); h++) {
+    const H = rows[h].map(x => String(x || '').toLowerCase());
+    const di = H.findIndex(x => /date/.test(x)), ai = H.findIndex(x => /^amount|amount$|^amt/.test(x));
+    const dr = H.findIndex(x => /debit|withdraw|paid out|money out/.test(x)), cr = H.findIndex(x => /credit|deposit|paid in|money in/.test(x));
+    const de = H.findIndex(x => /desc|narration|details|particular|merchant|payee|transaction$|memo/.test(x)), bi = H.findIndex(x => /balance/.test(x));
+    if (di < 0 || (ai < 0 && (dr < 0 || cr < 0))) continue;
+    const out = [];
+    for (const r of rows.slice(h + 1)) {
+      const d = toDate(r[di]); if (!d) continue;
+      let a = ai >= 0 ? toNum(r[ai]) : (toNum(r[cr]) || 0) - (toNum(r[dr]) || 0);
+      if (a == null || a === 0) continue;
+      out.push({ date: d, desc: String(r[de >= 0 ? de : di + 1] || 'Transaction').trim(), amount: a, balance: bi >= 0 ? toNum(r[bi]) : null });
+    }
+    return out;
+  }
+  return null;
+}
+$('wPick').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !csvItem) return;
+  const pill = window.__upTarget, log = $('importLog');
+  await window.upPill.run(pill, [f], async file => {
+    const box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
+    let rows = null;
+    try {
+      if (/\.csv$|\.txt$/i.test(file.name)) rows = (await file.text()).split(/\r?\n/).filter(Boolean).map(splitCsv);
+      else if (/\.xlsx$/i.test(file.name) && C.xlsxRows && C.unzipText) rows = C.xlsxRows(await C.unzipText(await file.arrayBuffer(), [/^xl\/sharedStrings\.xml$/, /^xl\/worksheets\/sheet\d+\.xml$/]));
+    } catch (er) { rows = null; }
+    const got = rows && readTable(rows);
+    if (!got || !got.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Pocket couldn’t find a date and amount (or debit/credit) column. Export the statement as CSV or Excel from the bank’s website; PDFs from this bank can’t be read yet.`; return; }
+    const B = (C.settings.banks || []).find(b => 'bank:' + b.id === csvItem); if (!B) return;
+    const key = t => `${t.date}|${Math.round(t.amount * 100)}|${t.desc.slice(0, 24).toUpperCase()}`, have = new Set(C.settings.wtx.filter(t => t.item === csvItem && !t.manual).map(key));
+    let added = 0;
+    // drop hand/SMS entries the statement now covers (same amount within 3 days)
+    const manual = C.settings.wtx.filter(t => t.item === csvItem && t.manual !== false && t.at), gone = new Set();
+    for (const r of got) {
+      if (have.has(key(r))) continue; have.add(key(r)); added++;
+      const m = manual.find(t => !gone.has(t.id) && Math.abs(t.amount - r.amount) < 0.005 && Math.abs(pd(t.date) - pd(r.date)) / 864e5 <= 3); if (m) gone.add(m.id);
+      C.settings.wtx.push({ id: 'ws' + C.hashId(key(r) + csvItem), item: csvItem, country: B.country, date: r.date, desc: r.desc, amount: r.amount, cat: C.describe(r.desc.toUpperCase(), r.amount).cat, manual: false, cur: B.cur || curOf(B.country) });
+    }
+    if (gone.size) C.settings.wtx = C.settings.wtx.filter(t => !gone.has(t.id));
+    const withBal = got.filter(r => r.balance != null).sort((a, b) => a.date.localeCompare(b.date)), last = withBal[withBal.length - 1];
+    if (last && (!B.asOf || last.date >= B.asOf)) { B.bal = B.type === 'card' ? Math.abs(last.balance) : last.balance; B.asOf = last.date; B.balAt = Date.now(); }
+    C.persist([], true); C.renderAll();
+    box.className = 'alert ok'; box.innerHTML = `<b>${esc(file.name)}</b>${added} new transaction${added === 1 ? '' : 's'} added to ${esc(B.bank)}${gone.size ? `, ${gone.size} hand entr${gone.size === 1 ? 'y' : 'ies'} matched` : ''}${last ? `. Balance ${fmt(B.bal)} on ${nice(B.asOf)}` : ''}.`;
+  }, 'importLog');
+});
+
+/* ---------------- Download: one account or everything, with a time range ---------------- */
+let dl = { id: '*', rng: 'm', file: null, url: null };
+const TXC = [{ h: 'Date', w: 13, t: 'date' }, { h: 'Description', w: 38 }, { h: 'Category', w: 20 }, { h: 'Money out', w: 14, t: 'money', sum: true }, { h: 'Money in', w: 14, t: 'money', sum: true }, { h: 'Balance', w: 14, t: 'money' }, { h: 'Note', w: 26 }];
+const catN = id => (C.CAT[id] || {}).name || 'Other';
+const r7 = (date, desc, cat, amt, bal, note) => [date, desc, cat, amt < 0 ? -amt : null, amt > 0 ? amt : null, bal ?? null, note || ''];
+function period() {
+  const t = new Date(), to = iso(t);
+  if (dl.rng === 'c') return [$('wdFrom').value || to.slice(0, 8) + '01', $('wdTo').value || to];
+  if (dl.rng === 'm') return [to.slice(0, 8) + '01', to];
+  if (dl.rng === 'lm') { const a = new Date(t.getFullYear(), t.getMonth() - 1, 1), b = new Date(t.getFullYear(), t.getMonth(), 0); return [iso(a), iso(b)]; }
+  return [iso(new Date(t.getFullYear(), t.getMonth() - (+dl.rng - 1), 1)), to];
+}
+function rowsFor(x, inR) {
+  const asc = (a, b) => a.date.localeCompare(b.date);
+  if (x.id === 'enbd-acct') return C.tx.filter(t => !t.onCard && t.src !== 'Manual' && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, catN(t.cat), t.amount, t.balance, t.note));
+  if (x.id.startsWith('card:')) { const l4 = x.id.slice(5); return C.tx.filter(t => (t.onCard && (!l4 || !t.card || t.card === l4)) && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, catN(t.cat), t.amount, null, t.note)); }
+  if (x.id === 'bnpl:AE:Tabby') return ((C.settings.tabby || {}).tx || []).filter(t => inR(t.date)).sort(asc).map(t => r7(t.date, t.mer, catN(t.cat), t.refund ? t.amt : -t.amt, null, t.refund ? 'Refund' : ''));
+  if (x.id === 'cash:AE') return C.tx.filter(t => isCashAE(t) && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, catN(t.cat), t.amount, null, t.note));
+  if (x.id.startsWith('in:') || x.id === 'cash:IN') { const id = x.id === 'cash:IN' ? 'cash' : x.id.slice(3); return C.dtx.filter(t => t.acct === id && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, C.dcatName ? C.dcatName(t.cat) : t.cat, t.amount, t.balance, t.note)); }
+  if (x.kind === 'bnpl') return null; // plans go on their own tab
+  return C.settings.wtx.filter(t => t.item === x.id && inR(t.date)).sort(asc).map(t => r7(t.date, t.desc, catN(t.cat), t.amount, null, ''));
+}
+function buildDl() {
+  const [from, to] = period(); const inR = d => d >= from && d <= to;
+  const xs = dl.id === '*' ? active() : active().filter(x => x.id === dl.id);
+  const sheets = [], sum = []; let n = 0;
+  for (const x of xs) {
+    const rows = rowsFor(x, inR); if (rows == null) continue;
+    n += rows.length; const cur = x.ref && x.ref.cur || (x.country === 'AE' ? 'AED' : x.country === 'IN' ? 'INR' : curOf(x.country));
+    const out = rows.reduce((a, r) => a + (r[3] || 0), 0), inn = rows.reduce((a, r) => a + (r[4] || 0), 0);
+    sum.push([`${x.name}${x.sub ? ' – ' + x.sub : ''}`, cur, rows.length, out, inn, inn - out]);
+    const hasBal = rows.some(r => r[5] != null);
+    sheets.push({ name: `${x.name} ${x.sub || ''}`.trim(), cols: hasBal ? TXC : TXC.filter(c => c.h !== 'Balance'), rows: hasBal ? rows : rows.map(r => r.filter((_, i) => i !== 5)), total: true });
+  }
+  const bn = xs.filter(x => x.kind === 'bnpl');
+  if (bn.length) {
+    const plans = (C.settings.plans || []).filter(p => bn.some(b => b.name === p.prov && b.country === (p.country || 'AE')));
+    if (plans.length) sheets.push({ name: 'Pay later plans', cols: [{ h: 'Provider', w: 16 }, { h: 'Plan', w: 28 }, { h: 'Instalment', w: 14, t: 'money' }, { h: 'Paid', w: 8, t: 'int' }, { h: 'Of', w: 8, t: 'int' }, { h: 'Left to pay', w: 14, t: 'money' }, { h: 'Next due', w: 13, t: 'date' }], rows: plans.map(p => [p.prov, p.name, p.amt, p.paid, p.n, p.remaining ?? C.planLeft(p) * p.amt, C.planNext(p) || '']) });
+  }
+  if (dl.id === '*' || sheets.length > 1) sheets.unshift({ name: 'Summary', cols: [{ h: 'Account', w: 36 }, { h: 'Currency', w: 10 }, { h: 'Transactions', w: 13, t: 'int' }, { h: 'Money out', w: 15, t: 'money' }, { h: 'Money in', w: 15, t: 'money' }, { h: 'Net', w: 15, t: 'money' }], rows: sum.concat([[], [`Period: ${nice(from)} ${from.slice(0, 4)} – ${nice(to)} ${to.slice(0, 4)}`]]) });
+  const nm = dl.id === '*' ? 'Pocket' : `Pocket ${xs[0] ? xs[0].name : ''}`.trim();
+  if (dl.url) URL.revokeObjectURL(dl.url);
+  dl.file = sheets.length ? new File([buildXlsx(sheets)], `${nm} ${from} to ${to}.xlsx`, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) : null;
+  dl.url = dl.file ? URL.createObjectURL(dl.file) : null;
+  $('wdCount').textContent = !dl.file ? 'Nothing to download for this account.' : n ? `${n} transaction${n === 1 ? '' : 's'} · ${nice(from)} – ${nice(to)}` : `No transactions in this period (${nice(from)} – ${nice(to)}). The file will only have headings.`;
+  $('wdGo').disabled = !dl.file; $('wdOpen').classList.add('hide'); $('wdOpen').href = dl.url || '#'; $('wdOpen').download = dl.file ? dl.file.name : '';
+}
+function openDl(id) {
+  dl.id = id; const x = active().find(i => i.id === id);
+  $('wdT').textContent = id === '*' ? 'Download everything' : `Download ${x ? x.name + (x.sub ? ' · ' + x.sub : '') : ''}`;
+  try { dl.rng = localStorage.getItem('sc.dlrng') || 'm'; } catch (e) {}
+  $('wdRange').innerHTML = gsw([{ v: 'm', label: 'This month' }, { v: 'lm', label: 'Last month' }, { v: '3', label: '3 mo' }, { v: '12', label: '12 mo' }, { v: 'c', label: 'Custom' }], dl.rng, 'data-wrng');
+  $('wdDates').classList.toggle('hide', dl.rng !== 'c'); $('wdMsg').textContent = '';
+  buildDl(); $('wDlDlg').showModal();
+}
+document.addEventListener('click', e => { const d = e.target.closest('[data-wdl]'); if (d) openDl(d.dataset.wdl); });
+$('wdRange').addEventListener('click', e => { const b = e.target.closest('[data-wrng]'); if (!b) return; dl.rng = b.dataset.wrng; try { localStorage.setItem('sc.dlrng', dl.rng); } catch (er) {} paintGsw($('wdRange').querySelector('.gsw'), dl.rng, 'data-wrng'); if (dl.rng === 'c' && !$('wdFrom').value) { $('wdFrom').value = iso(new Date()).slice(0, 8) + '01'; $('wdTo').value = iso(new Date()); } $('wdDates').classList.toggle('hide', dl.rng !== 'c'); buildDl(); });
+$('wdFrom').addEventListener('change', buildDl); $('wdTo').addEventListener('change', buildDl);
+// The file is ready before you tap, so the share sheet opens straight away (iPhone only allows it right after a tap)
+$('wdGo').addEventListener('click', () => {
+  const f = dl.file; if (!f) return;
+  const fallback = why => { $('wdOpen').classList.remove('hide'); $('wdMsg').textContent = why || 'Tap “Open file”, then Share › Save to Files or open it in Excel.'; };
+  if (navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) {
+    navigator.share({ files: [f], title: f.name }).then(() => { window.fxOk && window.fxOk($('wdGo'), 'Saved'); }).catch(er => { if (er && er.name === 'AbortError') return; fallback(`Sharing didn’t open (${er && er.name || 'error'}). Tap “Open file” instead.`); });
+  } else {
+    try { const a = document.createElement('a'); a.href = dl.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); } catch (er) {}
+    fallback();
+  }
+});
+$('wdX').addEventListener('click', () => $('wDlDlg').close());
+C.worldDlFile = () => dl.file;
+
+/* ---------------- Activity: entries from countries outside UAE / India ---------------- */
+C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { d: t.date, t: t.desc, c: catN(t.cat), w: it ? it.name + (it.kind === 'cash' ? '' : it.ref && it.ref.last4 ? ' ••' + it.ref.last4 : '') : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
+
+/* ---------------- hide closed accounts wherever the built-in pages list them ---------------- */
+const SEL = id => id === 'enbd-acct' ? '[data-ovgo="acc"]:not([data-ovbank])' : id.startsWith('card:') ? '[data-ovgo="crd"]:not([data-ovbank])'
+  : id.startsWith('bank:') ? `[data-ovbank="${CSS.escape(id.slice(5))}"]` : id.startsWith('in:') ? `[data-dgo="${CSS.escape(id.slice(3))}"]` : id === 'bnpl:AE:Tabby' ? '[data-go="tabby"]' : null;
+C.worldHide = root => {
+  if (!root) return; const w = W();
+  for (const id of Object.keys(w.closed)) { const s = SEL(id); if (s) root.querySelectorAll(s).forEach(el => el.remove()); }
+  // a heading left with nothing under it goes too
+  root.querySelectorAll('h3.acc-sub').forEach(h => { const n = h.nextElementSibling; if (!n || n.tagName === 'H3' || n.classList.contains('acc-add')) h.remove(); });
+};
+C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, esc((x.name || '?')[0]), x.name, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country))); }).join('');
+// Activity filter: All · each country · Cash (· Tabby), as a glass switch
+let actSig = '';
+C.worldActSeg = (el, cur) => {
+  if (!el) return cur;
+  const L = countries(), opts = [{ v: 'all', label: 'All' }].concat(L.map(c => ({ v: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, label: `${flag(c)}${L.length > 2 ? '' : ' ' + esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : c)}` })), [{ v: 'cash', label: 'Cash' }], active().some(x => x.id === 'bnpl:AE:Tabby') ? [{ v: 'tabby', label: 'Tabby' }] : []);
+  if (!opts.some(o => o.v === cur)) cur = 'all';
+  const sig = opts.map(o => o.v).join('|');
+  if (sig !== actSig || !el.querySelector('.gsw')) { actSig = sig; el.className = 'act-seg act-gsw'; el.innerHTML = gsw(opts, cur, 'data-act'); el.removeAttribute('role'); }
+  else paintGsw(el.querySelector('.gsw'), cur, 'data-act');
+  return cur;
+};
+
+/* ---------------- render hook ---------------- */
+// Tabby Card sits in Cards next to the ENBD card: outstanding, available, this month's bill, Match Tabby app
+function renderTabbyCard() {
+  const list = $('cardList'); if (!list) return;
+  let box = $('tbCardBlock'); if (!box) { box = document.createElement('div'); box.id = 'tbCardBlock'; box.className = 'grid g3'; list.after(box); }
+  const it = active().find(x => x.id === 'bnpl:AE:Tabby');
+  if (!it || !C.tabbyNow) { box.innerHTML = ''; return; }
+  const T = C.tabbyNow(), W2 = C.dom.wallet || {}, lim = T.limit, out = T.owed, av = T.avail, pct = lim ? Math.min(100, Math.max(0, (lim - (av ?? lim - out)) / lim * 100)) : 0;
+  const n = T.next, paidVia = (T.L || []).find(s => s.paid && s.paid.via);
+  box.innerHTML = `<div class="card cc2 cc2-tabby">
+    <div class="cc2-top"><span>Tabby Card</span>${lim ? `<span>${Math.round(pct)}% used</span>` : ''}</div>
+    <div class="cc2-l">Outstanding</div><div class="cc2-n">AED ${fmt(out)}</div>
+    ${lim ? `<div class="cc2-bar"><b style="width:${pct.toFixed(1)}%"></b></div><div class="cc2-row"><span>Available <b>AED ${fmt(av ?? 0)}</b></span><span>of ${fmt0(lim)}</span></div>` : ''}
+    <div class="cc2-src"><span>${W2.tbAsOf ? `Matched to the Tabby app on ${nice(W2.tbAsOf.slice(0, 10))}` : 'Not matched yet'}</span><button type="button" class="ghost small" data-wallet="card">Match Tabby app</button></div>
+    <h3 class="acc-sub">This month’s bill</h3>
+    <p class="cc2-bill">${n ? `<b class="${n.late ? 'neg' : ''}">Pay AED ${fmt(n.s.left)}</b> · ${n.late ? 'overdue since' : 'due'} ${nice(n.date)}` : out > 0 ? 'Nothing due yet. The next bill comes at the start of next month.' : '<b class="pos">✓ Nothing owed</b>'}</p>
+    ${paidVia ? `<p class="sub" style="margin:4px 0 0">Repayments from ${esc(paidVia.paid.via)} are linked to the Tabby bill, so they aren’t counted as spending twice.</p>` : ''}
+    <div class="row" style="margin-top:10px"><button type="button" class="ghost small" data-go="tabby">Open Tabby</button></div>
+  </div>`;
+}
+C.renderWorld = () => { C.renderWorldStatements(); renderTabbyCard(); document.body.classList.toggle('no-india', !countries().includes('IN')); };
+C.renderAll();

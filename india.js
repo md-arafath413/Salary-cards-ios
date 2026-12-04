@@ -429,8 +429,8 @@ function renderHub() {
   for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; }
   const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${fmt(x.b)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
   const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fmt(acctBalNow(a) || 0)}<small>INR</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
-  const obRows = (C.settings.banks || []).map(b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${b.type === 'card' ? '−' : ''}${fmt(b.bal || 0)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
-  $('hubAccts').innerHTML = aeRows + obRows + inRows || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
+  const obRows = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE').map(b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${b.type === 'card' ? '−' : ''}${fmt(b.bal || 0)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+  $('hubAccts').innerHTML = aeRows + obRows + inRows + (C.worldHubRows ? C.worldHubRows() : '') || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
   // What you owe: cards, pay-later, loans
   const plans = C.settings.plans.filter(p => !p.viaCard && planLeft(p));
   const nextPlan = plans.map(p => ({ p, d: toPay().find(x => x.what && x.what.includes(p.name)) })).filter(x => x.d).sort((a, b) => a.d.date.localeCompare(b.d.date))[0];
@@ -443,6 +443,7 @@ function renderHub() {
   const loans = C.dom.loans.filter(l => !l.closed);
   if (loans.length) owe += `<button class="ucard" data-go="d-loans"><div class="u-top"><span class="u-lab">Loans in India</span>${dots(loans.map(l => l.kind || 'L'))}</div><div class="u-n">${n2(D.loans)} <small style="font-size:.5em;color:var(--mute)">INR</small></div><div class="u-sub">EMIs ${fR(D.emis)} a month</div></button>`;
   $('hubOwe').innerHTML = owe;
+  if (C.worldHide) C.worldHide($('hubAccts'));
   renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows });
   renderEmis(D);
   renderActivity();
@@ -1019,7 +1020,7 @@ $('dPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('dPwGo').cl
 const ddrop = $('dDrop');
 ddrop.addEventListener('click', () => $('dPick').click());
 ddrop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('dPick').click(); } });
-$('dPick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; await window.upPill.run($('dDrop'), fs, f => dImportFile(f), 'dImpLog'); });
+$('dPick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('dDrop'); window.__upTarget = null; await window.upPill.run(tgt, fs, f => dImportFile(f), 'dImpLog'); });
 ['dragenter', 'dragover'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.remove('on'); }));
 ddrop.addEventListener('drop', async e => { await window.upPill.run($('dDrop'), [...e.dataTransfer.files], f => dImportFile(f), 'dImpLog'); });
@@ -1080,6 +1081,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows
   const ind = `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">Net worth <b class="${D.net < 0 ? 'neg' : ''}">${fRs(D.net)}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${inBody}${depRow}
       <h3 class="acc-sub">Cash</h3>${inCash}</div>`;
+  if (C.worldAccounts) { C.worldAccounts({ ae, ind }); return; }
   box.innerHTML = `<div class="seg acc-reg" role="radiogroup" aria-label="Country"><span class="acc-knob" aria-hidden="true"></span><button type="button" role="radio" data-accreg="uae">🇦🇪 UAE</button><button type="button" role="radio" data-accreg="india">🇮🇳 India</button></div>
     <div class="acc-track" data-reg="${accReg}"><div class="acc-pane">${ae}</div><div class="acc-pane">${ind}</div></div>`;
   paintAccReg();
@@ -1093,11 +1095,11 @@ function paintAccReg() {
   const tr = box.querySelector('.acc-track'); if (tr) { tr.dataset.reg = accReg; tr.style.transform = ''; tr.querySelectorAll('.acc-pane').forEach((p, i) => p.toggleAttribute('inert', (i === 1) !== (accReg === 'india'))); }
 }
 function setAccReg(r) { accReg = r; try { localStorage.setItem('sc.accreg', r); } catch (e) {} paintAccReg(); }
-$('accBody').addEventListener('click', e => { const b = e.target.closest('[data-accreg]'); if (b) setAccReg(b.dataset.accreg); });
+$('accBody').addEventListener('click', e => { if (C.worldAccounts) return; const b = e.target.closest('[data-accreg]'); if (b) setAccReg(b.dataset.accreg); });
 {
   let x0 = null, y0 = 0, dx = 0, lock = '';
   const tr = () => $('accBody').querySelector('.acc-track');
-  $('accBody').addEventListener('touchstart', e => { if (e.target.closest('.acc-reg')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = ''; }, { passive: true });
+  $('accBody').addEventListener('touchstart', e => { if (C.worldAccounts || e.target.closest('.acc-reg')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = ''; }, { passive: true });
   $('accBody').addEventListener('touchmove', e => {
     if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
     if (!lock) { if (Math.abs(dx) > 8 || Math.abs(dy) > 8) lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; else return; }
@@ -1150,19 +1152,21 @@ function actItems() {
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || []) out.push({ d: t.date, t: t.mer, c: (C.CAT[t.cat] || {}).name || 'Other', w: 'Tabby Card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby', go: 'tabby' });
   const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, a.bank || 'Indian bank']));
   for (const t of C.dtx) out.push({ d: t.date, t: t.label || t.desc, c: (DCAT[t.cat] || {}).name || 'Other', w: t.acct === 'cash' ? 'Cash' : bank[t.acct] || 'India', a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india', go: 'd-activity' });
+  if (C.worldActItems) out.push(...C.worldActItems());
   return out;
 }
 function renderActivity() {
   const box = $('actBody'); if (!box) return;
-  document.querySelectorAll('#actSeg [data-act]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.act === actKind)));
+  if (C.worldActSeg) { const v = C.worldActSeg($('actSeg'), actKind); if (v !== actKind) actKind = v; }
+  else document.querySelectorAll('#actSeg [data-act]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.act === actKind)));
   const q = ($('actQ').value || '').trim().toLowerCase();
-  const list = actItems().filter(x => actKind === 'all' || x.k === actKind || (actKind === 'uae' && x.cur === 'AED') || (actKind === 'india' && x.cur === 'INR'))
+  const list = actItems().filter(x => actKind === 'all' || x.k === actKind || (actKind === 'uae' && x.cur === 'AED' && !String(x.k).startsWith('w:')) || (actKind === 'india' && x.cur === 'INR' && !String(x.k).startsWith('w:')) || (actKind === 'cash' && x.w === 'Cash'))
     .filter(x => !q || (x.t + ' ' + x.c + ' ' + x.w).toLowerCase().includes(q))
     .sort((a, b) => b.d.localeCompare(a.d));
   if (!list.length) { box.innerHTML = `<div class="hcard"><p class="empty" style="text-align:left;padding:4px 0">${q ? 'Nothing matches that search.' : actKind === 'cash' ? 'No cash spends yet. Tap + to log one.' : 'No transactions yet.'}</p></div>`; return; }
   const t0 = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const t1 = iso(y);
   const dayName = d => d === t0 ? 'Today' : d === t1 ? 'Yesterday' : nice(d) + (d.slice(0, 4) !== t0.slice(0, 4) ? ' ' + d.slice(0, 4) : '');
-  const money = x => x.cur === 'INR' ? `${x.a > 0 ? '+' : '−'}₹${Math.abs(x.a).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${x.a > 0 ? '+' : '−'}AED ${fmt(Math.abs(x.a))}`;
+  const money = x => x.cur !== 'INR' && x.cur !== 'AED' ? `${x.a > 0 ? '+' : '−'}${x.cur} ${fmt(Math.abs(x.a))}` : x.cur === 'INR' ? `${x.a > 0 ? '+' : '−'}₹${Math.abs(x.a).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${x.a > 0 ? '+' : '−'}AED ${fmt(Math.abs(x.a))}`;
   let html = '', last = '';
   for (const x of list.slice(0, actLimit)) {
     if (x.d !== last) { if (last) html += '</div>'; html += `<h3 class="gh">${esc(dayName(x.d))}</h3><div class="hcard act-day">`; last = x.d; }
@@ -1178,8 +1182,6 @@ document.addEventListener('click', e => {
 });
 $('actQ').addEventListener('input', () => { actLimit = 60; renderActivity(); });
 $('actSearch').addEventListener('submit', e => { e.preventDefault(); $('actQ').blur(); });
-show(location.hash.slice(1));
-C.renderAll();
 
 /* ----- Tabby card + cash (typed in) ----- */
 document.addEventListener('click', e => {
@@ -1284,3 +1286,7 @@ $('stDl').addEventListener('click', async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   $('stMsg').textContent = 'Saved ' + name; window.fxOk && window.fxOk($('stDl'), 'Saved');
 });
+
+// First paint once everything above is set up (an earlier call here stopped the rest of this file from loading)
+show(location.hash.slice(1));
+C.renderAll();
