@@ -3,6 +3,34 @@
 // success morphs ("✓ Added", "✓ Saved") and hold-to-confirm with a liquid fill for anything that deletes data.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Slide to pay: drag the knob to the end; let go early and it springs back */
+  let sl = null;
+  document.addEventListener('pointerdown', e => {
+    const k = e.target.closest('.sl2p-knob'); if (!k) return; const el = k.closest('[data-sl2p]'); if (!el || el.classList.contains('done')) return;
+    const max = el.clientWidth - 52; sl = { el, x0: e.clientX, max, x: 0 }; el.classList.remove('back'); k.setPointerCapture && k.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  document.addEventListener('pointermove', e => {
+    if (!sl) return; sl.x = Math.max(0, Math.min(sl.max, e.clientX - sl.x0)); sl.el.style.setProperty('--x', sl.x + 'px');
+    sl.el.setAttribute('aria-valuenow', String(Math.round(sl.x / sl.max * 100)));
+  });
+  const slEnd = () => {
+    if (!sl) return; const { el, x, max } = sl; sl = null;
+    if (x >= max * 0.88) {
+      el.style.setProperty('--x', max + 'px'); el.classList.add('done');
+      const lab = el.querySelector('.sl2p-lab'); lab.textContent = '✓ ' + lab.textContent.replace(/^Slide to mark paid/, 'Paid');
+      if (navigator.vibrate) navigator.vibrate(12);
+      setTimeout(() => { const b = el.querySelector('button[hidden]'); if (b) b.click(); }, 650);
+    } else { el.classList.add('back'); el.style.setProperty('--x', '0px'); }
+  };
+  document.addEventListener('pointerup', slEnd); document.addEventListener('pointercancel', slEnd);
+  document.addEventListener('keydown', e => { const el = e.target.closest && e.target.closest('[data-sl2p]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sl = { el, x0: 0, max: el.clientWidth - 52, x: el.clientWidth }; slEnd(); } });
+  /* Liquid copy: a little chip pops out of the button */
+  window.liquidCopy = (b, v) => {
+    const r = b.getBoundingClientRect(), c = document.createElement('div'); c.className = 'lq-chip';
+    c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Copied';
+    c.style.left = (r.left + r.width / 2) + 'px'; c.style.top = Math.max(8, r.top - 44) + 'px';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 1800);
+  };
   /* Ripple */
   const RIP = '.ghost, .brow, .act-row, .bp-row, .menu button, .wd-acts button, .st-link, .hc-h, .emi-add';
   document.addEventListener('pointerdown', e => {
