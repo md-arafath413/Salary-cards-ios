@@ -1416,7 +1416,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 71</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 72</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3319,7 +3319,10 @@ function parseSms(raw) {
   const bm = t.match(/\b(?:avl\.?|available|avail\.?|a\/c)\s*(?:bal(?:ance)?|bal\.)\s*(?:is|:)?\s*(?:Rs\.?|INR|AED|₹)\s?(-?[\d,]+(?:\.\d{1,2})?)/i);
   const bal = bm ? parseFloat(bm[1].replace(/,/g, '')) : null;
   if (!who && /\bsalary\b/i.test(t)) who = 'Salary';
-  return { amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: l4, card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null };
+  // "Avl Cr. Limit is AED 62.04" / "Available limit is AED 62.04" – what's left to spend on the credit card
+  const lm = t.match(/\b(?:avl\.?|available|avail\.?)\s*(?:cr\.?|credit)?\s*limit\s*(?:is|:)?\s*(?:AED|Rs\.?|INR|₹)\s?([\d,]+(?:\.\d{1,2})?)/i);
+  const avail = lm ? parseFloat(lm[1].replace(/,/g, '')) : null;
+  return { amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: l4, card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null, avail: isFinite(avail) ? avail : null };
 }
 window.__parseSms = parseSms;
 function paintSmsLog() {
@@ -3335,7 +3338,17 @@ function smsToEntry(sms, opt) {
     const d = p.date || opt.date || iso(new Date());
     if (a && p.bal != null && (!a.asOf || d >= a.asOf)) { a.balance = p.bal; a.asOf = d; dpersist([], true); }
   }
-  else pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
+  else {
+    pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
+    // The card's available limit from the SMS becomes its live figure, so Pocket shows what's left right after each purchase
+    const c = pay === 'card' && p.avail != null ? (settings.cards.find(c => p.last4 && c.last4 === p.last4) || (settings.cards.length === 1 ? settings.cards[0] : null)) : null;
+    const d = p.date || opt.date || iso(new Date());
+    if (c && !(c.live && c.live.asOf && d < c.live.asOf)) {
+      const lim = (c.info && c.info.limit) || c.limit || null, now = cardNow(c);
+      c.live = { ...(c.live || {}), available: p.avail, outstanding: lim ? Math.round((lim - p.avail) * 100) / 100 : now.out, asOf: d, fromSms: true };
+      persist([], true);
+    }
+  }
   return quickSave(String(p.amt), p.who, p.where, p.inc, { ...opt, pay, date: p.date || opt.date, sms: true });
 }
 function importInbox(e) {
@@ -3439,7 +3452,7 @@ $('smsTry').addEventListener('input', () => {
   const v = $('smsTry').value.trim(); if (!v) { $('smsOut').textContent = ''; return; }
   const p = parseSms(v);
   $('smsOut').innerHTML = !p ? 'Pocket would <b>skip</b> this one (not a spend or money in, or a one-time password).'
-    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmt(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}${p.bal != null ? `<br>Balance after: <b>${p.cur} ${fmt(p.bal)}</b>${p.where === 'india' ? ' – your account balance will be updated' : ' – shown for checking; the ENBD balance still comes from your statement'}` : ''}`;
+    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmt(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}${p.bal != null ? `<br>Balance after: <b>${p.cur} ${fmt(p.bal)}</b>${p.where === 'india' ? ' – your account balance will be updated' : ' – shown for checking; the ENBD balance still comes from your statement'}` : ''}${p.avail != null ? `<br>Card available after: <b>${p.cur} ${fmt(p.avail)}</b> – your card’s available amount will be updated` : ''}`;
 });
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
