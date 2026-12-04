@@ -1012,6 +1012,18 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
     <button type="button" class="link qk-bt" id="qkBackTap"><svg class="i" viewBox="0 0 24 24"><use href="#i-phone"/></svg>Set up Back Tap</button>
   </form>
 </dialog>
+<dialog id="ccLiveDlg" class="sheet-dlg">
+  <form method="dialog" class="sheet-in" id="ccLiveForm">
+    <h2>Match the ENBD app</h2>
+    <p class="sub">Open the Emirates NBD app › Cards and type the two figures you see. Pocket uses them from now on, adding only card spends that come after today.</p>
+    <div class="form">
+      <div><label for="ccOut">Outstanding (the big number)</label><input id="ccOut" type="text" inputmode="decimal" placeholder="e.g. 14,993.97" autocomplete="off"></div>
+      <div><label for="ccAv">Available</label><input id="ccAv" type="text" inputmode="decimal" placeholder="e.g. 6.03" autocomplete="off"></div>
+    </div>
+    <p class="sub" id="ccLiveMsg" style="margin:8px 0 0"></p>
+    <div class="row" style="margin-top:12px"><button value="save" id="ccLiveSave">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
 <dialog id="smsDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>Bank SMS to Pocket</h2>
@@ -1423,7 +1435,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 75</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 76</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2128,6 +2140,8 @@ async function importAccountExport(ex, file, box) {
   settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)'));
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
   persist([...months], true);
+  { const dd = ex.rows.map(r => r.date).sort(), last = dd[dd.length - 1] || '', age = last ? Math.round((Date.now() - pd(last)) / 864e5) : 0;
+    if (age > 20) { box.className = 'alert up-failed'; box.innerHTML = `<b>${esc(file.name)}</b>This export covers ${nice(dd[0])} ${dd[0].slice(0, 4)} – ${nice(last)} ${last.slice(0, 4)}, which is ${age} days old, so it can’t update your balance. In the Emirates NBD app, export again and choose a period that ends today.`; renderAll(); return; } }
   box.className = 'alert ok';
   box.innerHTML = `<b>${esc(file.name)}</b>${esc(src)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added.`
     + (dup ? `<br>${dup} were already saved from a statement, so they were skipped.` : '')
@@ -2163,6 +2177,8 @@ async function importCardExport(ex, file, box) {
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
   for (const c of settings.cards) if (c.live && c.live.fromSms) delete c.live; // the statement is the truth now
   persist([...ms], true);
+  { const dd = ex.rows.map(r => r.date).sort(), last = dd[dd.length - 1] || '', age = last ? Math.round((Date.now() - pd(last)) / 864e5) : 0;
+    if (age > 20) { box.className = 'alert up-failed'; box.innerHTML = `<b>${esc(file.name)}</b>This export covers ${nice(dd[0])} ${dd[0].slice(0, 4)} – ${nice(last)} ${last.slice(0, 4)}, which is ${age} days old, so it can’t update your balance. In the Emirates NBD app, export again and choose a period that ends today.`; renderAll(); return; } }
   box.className = 'alert ok';
   box.innerHTML = `<b>${esc(file.name)}</b>Card ••${esc(last4)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added${pend ? `, ${pend} still pending` : ''}.`
     + (onStmt ? `<br>${onStmt} skipped because a card statement you added already has them.` : '')
@@ -2531,7 +2547,8 @@ function renderEnbdTop() {
         <img class="et-card" src="cards/enbd-credit.webp" alt="Emirates NBD U By Emaar Visa credit card" width="880" height="552">
         ${cs.length ? `<span class="et-row"><span>Credit card${cLast}</span><span>${cLim ? 'Available' : 'Owed'}</span></span>
         <span class="et-n">${moneyH(cLim ? cAv : cOut)}</span>
-        ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(cOut)}</span><span>Limit AED ${fmt0(cLim)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}${cardKeyFacts(card)}` : '<span class="et-row"><span>Add a card statement to see your card</span></span>'}
+        ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(cOut)}</span><span>Limit AED ${fmt0(cLim)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}
+        <span class="et-row"><span>${card && liveOk(card) ? `Matched to ENBD app ${nice(card.live.asOf)}` : card && card.info && card.info.stmtDate ? `From statement of ${nice(card.info.stmtDate)} + spends since` : ''}</span><button type="button" class="ghost small" data-cclive="${card ? esc(card.last4) : ''}">Match ENBD app</button></span>${cardKeyFacts(card)}` : '<span class="et-row"><span>Add a card statement to see your card</span></span>'}
       </div>`;
   const qa = acc ? `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Statements</button>
       <button data-ovsee="acc"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
@@ -3532,6 +3549,24 @@ $('smsAdd').addEventListener('click', () => {
   if (r) { $('smsOut').textContent = r === 'skip' ? 'Pocket skips this kind of message.' : r; return; }
   try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: v.slice(0, 160), r: 'added' }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (er) {}
   paintSmsLog(); window.fxOk && window.fxOk($('smsAdd'), 'Added'); $('smsTry').value = ''; setTimeout(() => { $('smsAdd').classList.add('hide'); $('smsOut').textContent = 'Added. Check Activity and your card.'; }, 1200);
+});
+/* Match the ENBD app: the figures typed here become the card's live figures (statements newer than today replace them) */
+let ccLiveCard = null;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cclive]'); if (!b) return;
+  ccLiveCard = settings.cards.find(c => c.last4 === b.dataset.cclive) || settings.cards[0]; if (!ccLiveCard) return;
+  const k = cardNow(ccLiveCard); $('ccOut').value = k.out != null ? fmt(k.out) : ''; $('ccAv').value = k.avail != null ? fmt(k.avail) : ''; $('ccLiveMsg').textContent = '';
+  $('ccLiveDlg').showModal();
+});
+$('ccLiveForm').addEventListener('submit', e => {
+  if (e.submitter && e.submitter.value !== 'save') return;
+  const num = v => { const n = parseFloat(String(v).replace(/[^\d.-]/g, '')); return isFinite(n) ? n : null; };
+  const out = num($('ccOut').value), av = num($('ccAv').value), c = ccLiveCard;
+  if (out == null && av == null) { e.preventDefault(); $('ccLiveMsg').textContent = 'Type at least the outstanding amount.'; return; }
+  const lim = (c.info && c.info.limit) || c.limit || null;
+  if (out != null && av != null && !lim) c.limit = Math.round((out + av) * 100) / 100; // learn the limit
+  c.live = { outstanding: out != null ? out : (lim ? Math.round((lim - av) * 100) / 100 : null), available: av != null ? av : (lim ? Math.round((lim - out) * 100) / 100 : null), asOf: iso(new Date()), manual: true };
+  persist([], true); renderAll();
 });
 $('openSms').addEventListener('click', () => { $('smsDlg').showModal(); loadSc(); paintSmsLog(); });
 $('openBt').addEventListener('click', () => { $('btDlg').showModal(); loadSc(); });
