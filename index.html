@@ -1015,7 +1015,9 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <li>Add <b>Get Contents of URL</b>: method <b>POST</b>, request body <b>File</b>, the URL below, and the text below with <b>SMS</b> replaced by the Updated Text.</li>
     </ol>
     <div id="smsBox"></div>
-    <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:6px">Download the ready-made shortcut (for your Mac)</button>
+    <button type="button" id="smsDesc" style="width:100%;margin-top:6px">Copy the description for Shortcuts</button>
+    <p class="sub" style="font-size:13px;margin:6px 0 0">iOS 27: in Shortcuts, tap <b>+</b>, paste this into <b>Describe a Shortcut</b> and let it build. It includes your private details, so don’t share it.</p>
+    <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:10px">Download the ready-made shortcut (for your Mac)</button>
     <p class="sub" style="font-size:13px;margin-top:4px">One-time passwords, declined payments and offers are ignored. If your Jio SIM was offline, late messages still use the date in the SMS.</p>
     <h3 class="acc-sub">Try a message</h3>
     <textarea id="smsTry" placeholder="Paste a bank SMS here to see what Pocket reads"></textarea>
@@ -1408,7 +1410,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 67</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 68</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3387,6 +3389,22 @@ function smsShortcutXml(info) {
 <key>WFQuickActionSurfaces</key><array/>
 </dict></plist>`;
 }
+function smsDescribe(info) {
+  const url = `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${info.uid}/inbox`;
+  return `Name it Pocket SMS. Run it automatically, immediately and without asking or notifying, when I receive a message that contains "AED", and also when I receive a message that contains "Rs". Then:
+1. Take the content of that message and replace every double quote (") with a single quote (').
+2. Replace every line break and run of spaces with a single space (regular expression \\s+ replaced with one space).
+3. Make a Text action with exactly this text, where MESSAGE is the cleaned message from step 2:
+{"fields":{"k":{"stringValue":"${info.key}"},"note":{"stringValue":"MESSAGE"},"where":{"stringValue":"sms"}}}
+4. Get Contents of URL ${url} with method POST, header Content-Type set to application/json, and request body File set to the Text from step 3.
+Don't show any result.`;
+}
+$('smsDesc').addEventListener('click', async () => {
+  const info = window.__auth && window.__auth.getShortcut ? await window.__auth.getShortcut() : null;
+  if (!info || info.error) { $('smsOut').textContent = 'Sign in first, then try again.'; return; }
+  try { await navigator.clipboard.writeText(smsDescribe(info)); window.fxOk && window.fxOk($('smsDesc'), 'Copied'); }
+  catch (e) { $('smsTry').value = smsDescribe(info); $('smsOut').textContent = 'Copy didn’t work here – the description is in the box above; select it and copy.'; }
+});
 $('smsFile').addEventListener('click', async () => {
   const info = window.__auth && window.__auth.getShortcut ? await window.__auth.getShortcut() : null;
   if (!info || info.error) { $('smsOut').textContent = 'Sign in first, then try again.'; return; }
