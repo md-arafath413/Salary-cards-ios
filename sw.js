@@ -1,5 +1,5 @@
 // Offline cache for Pocket. Bump VERSION when files change.
-const VERSION = 'pocket-v66';
+const VERSION = 'pocket-v67';
 const FILES = ['./', './index.html', './india.js', './auth.js', './lock.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf', './cards/enbd-debit.webp', './cards/enbd-credit.webp', './cards/tabby.webp', './cards/tabby-card.webp', './cards/tabby-cash.webp', './cards/indian-bank.webp', './tabby.js', './xlsx.js', './banks.js', './uppill.js', './touchfx.js', './i18n.js'];
 
 self.addEventListener('install', e => {
