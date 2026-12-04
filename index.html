@@ -942,6 +942,10 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
 [dir=rtl] .set-tick{margin-left:0;margin-right:auto}
 [dir=rtl] .wtag{right:auto;left:12px}
 [dir=rtl] input[inputmode=decimal],[dir=rtl] input[type=number]{direction:ltr;text-align:right}
+
+.sms-l{padding:10px 0;border-top:.5px solid var(--line)}.sms-l:first-child{border-top:0}
+.sms-l b{font-size:14px}.sms-l b.ok{color:var(--good)}.sms-l b.no{color:var(--pink)}.sms-l span{float:right;font-size:12px;color:var(--mute)}
+.sms-l p{margin:4px 0 0;font-size:13px;color:var(--mute);word-break:break-word}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="i18n.js"></script>
@@ -1019,6 +1023,8 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
     <p class="sub" style="font-size:13px;margin:6px 0 0">iOS 27: in Shortcuts, tap <b>+</b>, paste this into <b>Describe a Shortcut</b> and let it build. It includes your private details, so don’t share it.</p>
     <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:10px">Download the ready-made shortcut (for your Mac)</button>
     <p class="sub" style="font-size:13px;margin-top:4px">One-time passwords, declined payments and offers are ignored. If your Jio SIM was offline, late messages still use the date in the SMS.</p>
+    <h3 class="acc-sub">Received by Pocket</h3>
+    <div id="smsLog"></div>
     <h3 class="acc-sub">Try a message</h3>
     <textarea id="smsTry" placeholder="Paste a bank SMS here to see what Pocket reads"></textarea>
     <p class="sub" id="smsOut" style="margin:6px 0 0"></p>
@@ -1410,7 +1416,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 68</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 69</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3312,6 +3318,11 @@ function parseSms(raw) {
   return { amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: l4, card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date };
 }
 window.__parseSms = parseSms;
+function paintSmsLog() {
+  const box = $('smsLog'); if (!box) return; let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
+  box.innerHTML = L.length ? L.map(x => `<div class="sms-l"><b class="${x.r === 'added' ? 'ok' : 'no'}">${x.r === 'added' ? '✓ Added' : x.r === 'skipped' ? 'Skipped' : 'Not added: ' + esc(x.r)}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><p>${esc(x.t) || '<i>(empty message)</i>'}</p></div>`).join('')
+    : '<p class="sub" style="margin:0">Nothing has reached Pocket yet. When a bank SMS arrives, it shows here the next time you open Pocket.</p>';
+}
 function smsToEntry(sms, opt) {
   const p = parseSms(sms); if (!p) return 'skip';
   let pay = 'cash';
@@ -3324,7 +3335,11 @@ function importInbox(e) {
   if (tx.some(t => t.id === id) || dtx.some(t => t.id === id)) return true;
   let date = iso(new Date()); const w = e.when ? new Date(String(e.when)) : null; if (w && !isNaN(w)) date = iso(w);
   // Simple shortcuts: "india" / "inr" / "rs" / "₹" in the note means India; an amount typed in the note is used if none was sent.
-  if (String(e.where || '').toLowerCase() === 'sms') { const r = smsToEntry(e.note, { id, date, via: true }); if (r && r !== 'skip') console.warn('SMS skipped:', r); return true; }
+  if (String(e.where || '').toLowerCase() === 'sms') {
+    const r = smsToEntry(e.note, { id, date, via: true });
+    try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: String(e.note || '').slice(0, 160), r: !r ? 'added' : r === 'skip' ? 'skipped' : String(r) }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (er) {}
+    paintSmsLog(); return true;
+  }
   let note = String(e.note || '').trim(), amt = String(e.amt || '');
   const indiaRe = /(^|\s)(india|inr|rs\.?|rupees?)(?=\s|$)|₹/i;
   let where = String(e.where || '').toLowerCase();
@@ -3423,7 +3438,7 @@ $('hubAdd').addEventListener('click', () => openQuick(null));
 document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick, pay: b.dataset.quickpay }); });
 $('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); if (window.__auth && window.__auth.getShortcut) window.__auth.getShortcut().then(paintShortcut); });
 const loadSc = async () => { if (!window.__auth || !window.__auth.getShortcut) return; $('smsBox').innerHTML = $('scBox').innerHTML = '<p class="sub" style="margin:0">Loading your details…</p>'; paintShortcut(await window.__auth.getShortcut()); };
-$('openSms').addEventListener('click', () => { $('smsDlg').showModal(); loadSc(); });
+$('openSms').addEventListener('click', () => { $('smsDlg').showModal(); loadSc(); paintSmsLog(); });
 $('openBt').addEventListener('click', () => { $('btDlg').showModal(); loadSc(); });
 $('scNewKey').addEventListener('click', async e => {
   const b = e.currentTarget; if (!confirm('Make a new key? The shortcut on your iPhone stops working until you paste the new text into it.')) return;
