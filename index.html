@@ -1416,7 +1416,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 69</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 70</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3315,7 +3315,10 @@ function parseSms(raw) {
   const india = cur === 'INR' || /indian bank|\bUPI\b|\bIMPS\b|\bNEFT\b|\bVPA\b/i.test(t);
   if (!cur) cur = india ? 'INR' : 'AED';
   if (cur !== 'AED' && cur !== 'INR') return null; // foreign-currency card spends show up on the statement in AED
-  return { amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: l4, card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date };
+  // "Avl Bal Rs.448.00" / "Available balance AED 4,787.42" – the account balance right after this payment (not a card's available limit)
+  const bm = t.match(/\b(?:avl\.?|available|avail\.?|a\/c)\s*(?:bal(?:ance)?|bal\.)\s*(?:is|:)?\s*(?:Rs\.?|INR|AED|₹)\s?(-?[\d,]+(?:\.\d{1,2})?)/i);
+  const bal = bm ? parseFloat(bm[1].replace(/,/g, '')) : null;
+  return { amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: l4, card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null };
 }
 window.__parseSms = parseSms;
 function paintSmsLog() {
@@ -3326,7 +3329,11 @@ function paintSmsLog() {
 function smsToEntry(sms, opt) {
   const p = parseSms(sms); if (!p) return 'skip';
   let pay = 'cash';
-  if (p.where === 'india') { const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0]; pay = a ? a.id : 'cash'; }
+  if (p.where === 'india') {
+    const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0]; pay = a ? a.id : 'cash';
+    const d = p.date || opt.date || iso(new Date());
+    if (a && p.bal != null && (!a.asOf || d >= a.asOf)) { a.balance = p.bal; a.asOf = d; } // saved with the entry below
+  }
   else pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
   return quickSave(String(p.amt), p.who, p.where, p.inc, { ...opt, pay, date: p.date || opt.date, sms: true });
 }
@@ -3431,7 +3438,7 @@ $('smsTry').addEventListener('input', () => {
   const v = $('smsTry').value.trim(); if (!v) { $('smsOut').textContent = ''; return; }
   const p = parseSms(v);
   $('smsOut').innerHTML = !p ? 'Pocket would <b>skip</b> this one (not a spend or money in, or a one-time password).'
-    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmt(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}`;
+    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmt(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}${p.bal != null ? `<br>Balance after: <b>${p.cur} ${fmt(p.bal)}</b>${p.where === 'india' ? ' – your account balance will be updated' : ' – shown for checking; the ENBD balance still comes from your statement'}` : ''}`;
 });
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
