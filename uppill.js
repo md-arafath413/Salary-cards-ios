@@ -24,7 +24,7 @@
     clearTimeout(timer); p.classList.remove('done', 'err'); p.classList.add('reach');
     await new Promise(r => setTimeout(r, 260));
     p.classList.remove('reach'); p.classList.add('busy');
-    const log = document.getElementById(logId); let ok = 0, bad = 0, wait = 0;
+    const log = document.getElementById(logId); let ok = 0, bad = 0, wait = 0, lastBad = null;
     for (let i = 0; i < files.length; i++) {
       lab(p, files.length > 1 ? `Reading ${i + 1} of ${files.length}` : 'Reading…');
       // Reading happens on the phone with no progress events, so ease towards the end of this file's share
@@ -35,12 +35,12 @@
       try { await fn(files[i]); } catch (e) { bad++; }
       clearInterval(tick); fill(p, b);
       const box = log && log.children.length > n0 ? log.firstElementChild : null;
-      if (!box) wait++; else if (box.classList.contains('ok') || box.classList.contains('warn')) ok++; else bad++;
+      if (!box) wait++; else if (box.classList.contains('ok') || box.classList.contains('warn')) ok++; else { bad++; box.classList.add('up-failed'); lastBad = box; }
     }
     await new Promise(r => setTimeout(r, 250));
     p.classList.remove('busy');
     if (ok && !bad) { p.classList.add('done'); lab(p, ok > 1 ? `${ok} uploaded` : 'Uploaded'); p.querySelector('.up-ico').innerHTML = OK; bubbles(p); }
-    else if (bad) { p.classList.add('err'); lab(p, ok ? `${bad} didn’t upload` : 'Didn’t upload'); }
+    else if (bad) { p.classList.add('err'); lab(p, ok ? `${bad} didn’t upload – see why below` : 'Didn’t upload – see why below'); if (lastBad) setTimeout(() => lastBad.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
     else { lab(p, 'Needs password'); p.classList.add('err'); }
     timer = setTimeout(() => { p.classList.remove('done', 'err'); fill(p, 0); lab(p, p.dataset.lab); p.querySelector('.up-ico').innerHTML = UP; }, 2600);
   }

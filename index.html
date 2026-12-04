@@ -946,6 +946,9 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
 .sms-l{padding:10px 0;border-top:.5px solid var(--line)}.sms-l:first-child{border-top:0}
 .sms-l b{font-size:14px}.sms-l b.ok{color:var(--good)}.sms-l b.no{color:var(--pink)}.sms-l span{float:right;font-size:12px;color:var(--mute)}
 .sms-l p{margin:4px 0 0;font-size:13px;color:var(--mute);word-break:break-word}
+
+.alert.up-failed{border:1.5px solid var(--pink);animation:okPop .45s}
+.alert.up-failed b{display:block;margin-bottom:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="i18n.js"></script>
@@ -1420,7 +1423,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 74</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 75</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1979,6 +1982,7 @@ async function importCard(st, file, box) {
   sortTx();
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === I.from && i.to === I.to));
   settings.imports.unshift({ src, from: I.from, to: I.to, n: st.rows.length, at: iso(new Date()) });
+  for (const c of settings.cards) if (c.live && c.live.fromSms) delete c.live; // the statement is the truth now
   persist([...months], true);
   const ck = I.check, okAll = ck && ck.purchases && ck.credits && ck.charges && ck.total;
   box.className = 'alert ' + (okAll ? 'ok' : 'warn');
@@ -2157,6 +2161,7 @@ async function importCardExport(ex, file, box) {
   const ds = ex.rows.map(r => r.date).sort(), from = ds[0] || '', to = ds[ds.length - 1] || '';
   settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)' || (i.src === src && i.export)));
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
+  for (const c of settings.cards) if (c.live && c.live.fromSms) delete c.live; // the statement is the truth now
   persist([...ms], true);
   box.className = 'alert ok';
   box.innerHTML = `<b>${esc(file.name)}</b>Card ••${esc(last4)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added${pend ? `, ${pend} still pending` : ''}.`
@@ -2248,7 +2253,7 @@ function reconcile() {
   }
   // 3. Hand-typed entries the bank now shows
   for (const m of tx.filter(t => t.src === 'Manual' && t.paid !== 'cash')) {
-    const b = tx.find(t => t.src !== 'Manual' && (m.paid === 'card' ? t.onCard : m.paid === 'acct' ? !t.onCard : true) && !drop.has(t.id) && !t.mergedManual && cents(t.amount) === cents(m.amount) && near(t, m, 3) && t.date >= m.date);
+    const b = tx.find(t => t.src !== 'Manual' && (m.paid === 'card' ? t.onCard : m.paid === 'acct' ? !t.onCard : true) && !drop.has(t.id) && !t.mergedManual && cents(t.amount) === cents(m.amount) && near(t, m, m.sms ? 7 : 3));
     if (!b) continue;
     if (!b.note && m.desc) b.note = m.desc;
     b.mergedManual = m.id; drop.add(m.id); R.manual.push(m);
@@ -2319,7 +2324,13 @@ function paidSince(c) {
   if (!c.info || !c.info.stmtDate) return 0;
   return tx.filter(t => !t.onCard && t.card === c.last4 && t.cat === 'ccpay' && t.date > c.info.stmtDate).reduce((a, t) => a - t.amount, 0);
 }
-const liveOk = c => c.live && c.live.outstanding != null && (!c.info || !c.live.asOf || c.live.asOf > c.info.stmtDate);
+const liveOk = c => {
+  if (!c.live || c.live.outstanding == null) return false;
+  if (c.info && c.live.asOf && c.live.asOf <= (c.info.stmtDate || '')) return false;
+  // a figure read from an SMS is only used until a statement or app export brings newer card rows
+  if (c.live.fromSms) { const last = tx.filter(t => t.onCard && t.card === c.last4 && t.src !== 'Manual').reduce((a, t) => (t.date > a ? t.date : a), ''); if (last && last >= c.live.asOf) return false; }
+  return true;
+};
 const nextStmt = c => { if (!c.info || !c.info.stmtDate) return ''; const d = pd(c.info.stmtDate); d.setMonth(d.getMonth() + 1); return iso(d); };
 /* What the card owes today: the statement balance, less payments made from the account since then, plus card
    spending since then (from the app export, pending holds included, refunds taken off). A balance typed in by hand
@@ -3347,7 +3358,7 @@ function smsToEntry(sms, opt) {
     // The card's available limit from the SMS becomes its live figure, so Pocket shows what's left right after each purchase
     const c = pay === 'card' && p.avail != null ? (settings.cards.find(c => p.last4 && c.last4 === p.last4) || (settings.cards.length === 1 ? settings.cards[0] : null)) : null;
     const d = p.date || opt.date || iso(new Date());
-    if (c && !(c.live && c.live.asOf && d < c.live.asOf)) {
+    if (c && !opt.paste && !(c.live && c.live.asOf && d < c.live.asOf)) { // a pasted SMS has no reliable date, so it never changes the live figure
       const lim = (c.info && c.info.limit) || c.limit || null, now = cardNow(c);
       c.live = { ...(c.live || {}), available: p.avail, outstanding: lim ? Math.round((lim - p.avail) * 100) / 100 : now.out, asOf: d, fromSms: true };
       persist([], true);
@@ -3517,7 +3528,7 @@ $('smsAdd').addEventListener('click', () => {
   const v = $('smsTry').value.trim(); if (!v) return;
   const id = 'sp' + Array.from(v.replace(/\s+/g, ' ')).reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 7).toString(36);
   if (tx.some(t => t.id === id) || dtx.some(t => t.id === id)) { $('smsOut').innerHTML = 'This SMS is already in Pocket.'; return; }
-  const r = smsToEntry(v, { id, date: iso(new Date()) });
+  const r = smsToEntry(v, { id, date: iso(new Date()), paste: true });
   if (r) { $('smsOut').textContent = r === 'skip' ? 'Pocket skips this kind of message.' : r; return; }
   try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: v.slice(0, 160), r: 'added' }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (er) {}
   paintSmsLog(); window.fxOk && window.fxOk($('smsAdd'), 'Added'); $('smsTry').value = ''; setTimeout(() => { $('smsAdd').classList.add('hide'); $('smsOut').textContent = 'Added. Check Activity and your card.'; }, 1200);
@@ -3547,7 +3558,8 @@ window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQu
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
-function renderAll() { if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
+function fixSmsLive() { try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
+function renderAll() { fixSmsLive(); if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } }
 resetPlanForm();
 show(location.hash.slice(1));
 renderAll();
