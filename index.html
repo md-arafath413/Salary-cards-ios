@@ -1447,7 +1447,7 @@ html[data-theme=dark] .cc2-bar b{background:linear-gradient(90deg,#cfe9ff,#5fa8e
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 77</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 78</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2006,7 +2006,6 @@ async function importCard(st, file, box) {
   sortTx();
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === I.from && i.to === I.to));
   settings.imports.unshift({ src, from: I.from, to: I.to, n: st.rows.length, at: iso(new Date()) });
-  for (const c of settings.cards) if (c.live && c.live.fromSms) delete c.live; // the statement is the truth now
   persist([...months], true);
   const ck = I.check, okAll = ck && ck.purchases && ck.credits && ck.charges && ck.total;
   box.className = 'alert ' + (okAll ? 'ok' : 'warn');
@@ -2187,7 +2186,6 @@ async function importCardExport(ex, file, box) {
   const ds = ex.rows.map(r => r.date).sort(), from = ds[0] || '', to = ds[ds.length - 1] || '';
   settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)' || (i.src === src && i.export)));
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
-  for (const c of settings.cards) if (c.live && c.live.fromSms) delete c.live; // the statement is the truth now
   persist([...ms], true);
   { const dd = ex.rows.map(r => r.date).sort(), last = dd[dd.length - 1] || '', age = last ? Math.round((Date.now() - pd(last)) / 864e5) : 0;
     if (age > 20) { box.className = 'alert up-failed'; box.innerHTML = `<b>${esc(file.name)}</b>This export covers ${nice(dd[0])} ${dd[0].slice(0, 4)} – ${nice(last)} ${last.slice(0, 4)}, which is ${age} days old, so it can’t update your balance. In the Emirates NBD app, export again and choose a period that ends today.`; renderAll(); return; } }
@@ -2356,7 +2354,7 @@ const liveOk = c => {
   if (!c.live || c.live.outstanding == null) return false;
   if (c.info && c.live.asOf && c.live.asOf <= (c.info.stmtDate || '')) return false;
   // a figure read from an SMS is only used until a statement or app export brings newer card rows
-  if (c.live.fromSms) { const last = tx.filter(t => t.onCard && t.card === c.last4 && t.src !== 'Manual').reduce((a, t) => (t.date > a ? t.date : a), ''); if (last && last >= c.live.asOf) return false; }
+  if (c.live.fromSms) { const last = tx.filter(t => t.onCard && t.card === c.last4 && t.src !== 'Manual').reduce((a, t) => (t.date > a ? t.date : a), ''); if (last && last > c.live.asOf) return false; }
   return true;
 };
 const nextStmt = c => { if (!c.info || !c.info.stmtDate) return ''; const d = pd(c.info.stmtDate); d.setMonth(d.getMonth() + 1); return iso(d); };
@@ -2367,14 +2365,18 @@ function cardNow(c) {
   const I = c.info || {}, L = liveOk(c) ? c.live : null, lim = I.limit || c.limit || null;
   // A refund still marked pending isn't given back by the bank yet, so it doesn't count until it settles
   const since = d => ({ paid: tx.filter(t => !t.onCard && t.card === c.last4 && t.cat === 'ccpay' && t.date > d).reduce((a, t) => a - t.amount, 0), spent: tx.filter(t => t.onCard && t.card === c.last4 && t.date > d && !(t.amount > 0 && t.pending)).reduce((a, t) => a - t.amount, 0) });
+  // Card spends you added by hand or from an SMS that the bank figure doesn't include yet (they disappear once merged with a statement row)
+  const pend = (afterDate, afterAt) => tx.filter(t => t.src === 'Manual' && t.paid === 'card' && (!t.card || !c.last4 || t.card === c.last4)
+    && (afterAt && t.at ? t.at > afterAt : t.date > afterDate)).reduce((a, t) => a - t.amount, 0);
   if (L) {
-    const k = L.asOf ? since(L.asOf) : { paid: 0, spent: 0 }, dlt = Math.round((k.spent - k.paid) * 100) / 100;
+    const k = L.asOf ? since(L.asOf) : { paid: 0, spent: 0 }; k.spent += pend(L.asOf || '', L.at || 0);
+    const dlt = Math.round((k.spent - k.paid) * 100) / 100;
     const out = Math.round((L.outstanding + dlt) * 100) / 100;
     return { out, avail: L.available != null ? Math.round((L.available - dlt) * 100) / 100 : lim ? lim - out : null, limit: lim, est: dlt !== 0, ...k };
   }
   const base = I.current ?? I.totalDue ?? c.balance ?? 0;
   if (!I.stmtDate) return { out: base, avail: I.available ?? (lim ? lim - base : null), limit: lim, est: false };
-  const { spent } = since(I.stmtDate);
+  const spent = since(I.stmtDate).spent + pend(I.stmtDate, 0);
   const out = Math.round((base - paidSince(c) + spent) * 100) / 100;
   const avail = lim ? Math.round((lim - out) * 100) / 100 : I.available != null ? Math.round((I.available + base - out) * 100) / 100 : null;
   return { out, avail, limit: lim, est: true, spent, paid: paidSince(c) };
@@ -2382,8 +2384,14 @@ function cardNow(c) {
 // What the card owes in total, as the ENBD app shows it: card spending plus instalment plans still to come
 function cardTotal(c) {
   const n = cardNow(c), lim = n.limit || c.limit || (c.info && c.info.limit) || null;
-  const out = Math.round(((n.out || 0) + (liveOk(c) ? 0 : emiLeft(c))) * 100) / 100;
+  const inclPlans = liveOk(c) || (c.info && c.info.current != null); // both already include the plans still to come
+  const out = Math.round(((n.out || 0) + (inclPlans ? 0 : emiLeft(c))) * 100) / 100;
   return { out, limit: lim, avail: lim ? Math.round((lim - out) * 100) / 100 : n.avail };
+}
+// Pending hand/SMS entries on the Emirates NBD account that the bank balance doesn't include yet
+function acctPending() {
+  const lastRow = tx.filter(t => !t.onCard && t.src !== 'Manual' && t.balance != null).reduce((a, t) => (t.date > a ? t.date : a), '');
+  return tx.filter(t => t.src === 'Manual' && t.paid === 'acct' && t.date > lastRow).reduce((a, t) => a + t.amount, 0);
 }
 function liveCalc(c) {
   const I = c.info || {}, ps = paidSince(c), L = c.live;
@@ -2401,8 +2409,7 @@ function liveCalc(c) {
 function refreshCards() {
   for (const c of settings.cards) {
     if (c.manualBal) continue;
-    if (liveOk(c)) c.balance = Math.max(0, Math.round((c.live.outstanding - emiLeft(c)) * 100) / 100);
-    else if (c.info) c.balance = Math.max(0, Math.round(((c.info.totalDue || 0) - (c.emiMonthly || 0) - paidSince(c)) * 100) / 100);
+    if (liveOk(c) || c.info) c.balance = Math.max(0, Math.round((cardTotal(c).out - emiLeft(c)) * 100) / 100); // card spending; plans are added separately
   }
 }
 function monthStats(m) {
@@ -2928,7 +2935,7 @@ $('cardList').addEventListener('change', e => {
   const lv = e.target.closest('[data-live]'), lbox = e.target.closest('[data-card]');
   if (lv && lbox) {
     const c = settings.cards.find(x => x.id === lbox.dataset.card); if (!c) return;
-    c.live = Object.assign({}, c.live || {}); c.live[lv.dataset.live] = lv.value === '' ? null : parseFloat(lv.value); c.live.asOf = iso(new Date());
+    c.live = Object.assign({}, c.live || {}); c.live[lv.dataset.live] = lv.value === '' ? null : parseFloat(lv.value); c.live.asOf = iso(new Date()); c.live.at = Date.now(); delete c.live.fromSms;
     c.manualBal = false; persist([], true); setTimeout(renderAll, 0); return;
   }
   const inp = e.target.closest('[data-f]'), box = e.target.closest('[data-card]'); if (!inp || !box) return;
@@ -3326,7 +3333,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
   } else {
     // Cash, or an Emirates NBD card/account entry held until the statement shows it
     const amount = inc ? amt : -amt, d = describe(note.toUpperCase(), amount);
-    tx.push({ id: id || 'm' + Date.now().toString(36), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), label: note, note: '', card: '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+    tx.push({ id: id || 'm' + Date.now().toString(36), at: Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (e) {} }
@@ -3404,20 +3411,22 @@ function smsToEntry(sms, opt) {
   if (p.where === 'india') {
     const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0]; pay = a ? a.id : 'cash';
     const d = p.date || opt.date || iso(new Date());
-    if (a && p.bal != null && (!a.asOf || d >= a.asOf)) { a.balance = p.bal; a.asOf = d; dpersist([], true); }
+    opt = { ...opt, setBal: a && p.bal != null && (!a.asOf || d >= a.asOf) ? { a, bal: p.bal, d } : null };
   }
   else {
     pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
-    // The card's available limit from the SMS becomes its live figure, so Pocket shows what's left right after each purchase
-    const c = pay === 'card' && p.avail != null ? (settings.cards.find(c => p.last4 && c.last4 === p.last4) || (settings.cards.length === 1 ? settings.cards[0] : null)) : null;
-    const d = p.date || opt.date || iso(new Date());
-    if (c && !opt.paste && !(c.live && c.live.asOf && d < c.live.asOf)) { // a pasted SMS has no reliable date, so it never changes the live figure
-      const lim = (c.info && c.info.limit) || c.limit || null, now = cardNow(c);
-      c.live = { ...(c.live || {}), available: p.avail, outstanding: lim ? Math.round((lim - p.avail) * 100) / 100 : now.out, asOf: d, fromSms: true };
-      persist([], true);
-    }
   }
-  return quickSave(String(p.amt), p.who, p.where, p.inc, { ...opt, pay, date: p.date || opt.date, sms: true });
+  const r = quickSave(String(p.amt), p.who, p.where, p.inc, { ...opt, pay, card: pay === 'card' ? p.last4 : '', date: p.date || opt.date, sms: true });
+  if (r) return r;
+  // The SMS balance already includes this payment: it becomes the account's figure, taken after the entry was saved
+  if (opt.setBal) { const { a, bal, d } = opt.setBal; a.balance = bal; a.asOf = d; a.balAt = Date.now(); dpersist([], true); renderAll(); }
+  // The card's available limit in the SMS already includes this purchase: it becomes the card's figure, taken after the entry was saved
+  if (p.where === 'uae' && pay === 'card' && p.avail != null && !opt.paste) {
+    const c = settings.cards.find(c => p.last4 && c.last4 === p.last4) || (settings.cards.length === 1 ? settings.cards[0] : null);
+    const d = p.date || opt.date || iso(new Date()), lim = c && ((c.info && c.info.limit) || c.limit);
+    if (c && lim && !(c.live && c.live.asOf && d < c.live.asOf)) { c.live = { available: p.avail, outstanding: Math.round((lim - p.avail) * 100) / 100, asOf: d, at: Date.now(), fromSms: true }; persist([], true); renderAll(); }
+  }
+  return '';
 }
 function importInbox(e) {
   const id = 'sc' + e.id;
@@ -3591,7 +3600,7 @@ let ccLiveCard = null;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-cclive]'); if (!b) return;
   ccLiveCard = settings.cards.find(c => c.last4 === b.dataset.cclive) || settings.cards[0]; if (!ccLiveCard) return;
-  const k = cardNow(ccLiveCard); $('ccOut').value = k.out != null ? fmt(k.out) : ''; $('ccAv').value = k.avail != null ? fmt(k.avail) : ''; $('ccLiveMsg').textContent = '';
+  $('ccOut').value = ''; $('ccAv').value = ''; $('ccLiveMsg').textContent = `Pocket now shows AED ${fmt(cardTotal(ccLiveCard).out)}. Type what the ENBD app shows – don’t copy Pocket’s number.`;
   $('ccLiveDlg').showModal();
 });
 $('ccLiveForm').addEventListener('submit', e => {
@@ -3600,8 +3609,12 @@ $('ccLiveForm').addEventListener('submit', e => {
   const out = num($('ccOut').value), av = num($('ccAv').value), c = ccLiveCard;
   if (out == null && av == null) { e.preventDefault(); $('ccLiveMsg').textContent = 'Type at least the outstanding amount.'; return; }
   const lim = (c.info && c.info.limit) || c.limit || null;
+  if (out != null && av != null && lim && Math.abs(out + av - lim) > 0.5) {
+    e.preventDefault(); $('ccLiveMsg').innerHTML = `<b class="neg">These don’t add up.</b> Outstanding ${fmt(out)} + available ${fmt(av)} = ${fmt(out + av)}, but your limit is ${fmt0(lim)}. Check both numbers in the ENBD app (a swapped digit is easy to miss).`; return;
+  }
   if (out != null && av != null && !lim) c.limit = Math.round((out + av) * 100) / 100; // learn the limit
-  c.live = { outstanding: out != null ? out : (lim ? Math.round((lim - av) * 100) / 100 : null), available: av != null ? av : (lim ? Math.round((lim - out) * 100) / 100 : null), asOf: iso(new Date()), manual: true };
+  const O = out != null ? out : lim ? Math.round((lim - av) * 100) / 100 : null;
+  c.live = { outstanding: O, available: lim && O != null ? Math.round((lim - O) * 100) / 100 : av, asOf: iso(new Date()), at: Date.now(), manual: true };
   persist([], true); renderAll();
 });
 $('openSms').addEventListener('click', () => { $('smsDlg').showModal(); loadSc(); paintSmsLog(); });
@@ -3625,7 +3638,7 @@ function applyAppearance() {
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
