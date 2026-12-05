@@ -147,6 +147,22 @@ body.no-india .reg-gsw{display:none!important}
 #splash .sp-name{margin-top:14px;font:700 22px var(--font);color:var(--ink);text-align:center;animation:spIn .7s .08s cubic-bezier(.2,1.2,.3,1) both}
 @keyframes spIn{from{opacity:0;transform:scale(.86) translateY(6px)}}
 @media (prefers-reduced-motion:reduce){#splash .sp-logo,#splash .sp-name{animation:none}#splash{transition:none}}
+
+/* Instalments for any lender; one chip colour for every plan */
+#v-plans #tabbyHero,#v-plans #planKpis,#v-plans #planFormBox{display:none!important}
+.ip-page{display:block!important}
+.ip-sw{margin-bottom:12px}
+.ip-sum{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.ip-sum .l{display:block;font-size:13px;color:var(--mute)}.ip-sum b{font:700 22px var(--font)}.ip-sum small{color:var(--mute)}.ip-sum .s{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.ip-group{margin-top:18px}.ip-lh{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;margin:0 4px 10px}.ip-lh .bi{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font-weight:700}.ip-lh .bn b{display:block;font-size:17px}.ip-lh .bn span{font-size:13px;color:var(--mute)}
+.ip-card{margin-bottom:12px}
+.pill.ip-chip,#v-plans .pill,#emiBody .pill{background:var(--fill)!important;color:var(--ink)!important}
+/* Wallet */
+.pass-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pass-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:118px;padding:14px;border-radius:20px;text-align:left;color:#fff!important;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 92%,#fff 8%),var(--pc))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.pass-tile b{font:700 17px var(--font)}.pass-k{font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.75}.pass-n{font:500 13px ui-monospace,monospace;opacity:.85;margin-top:auto}.pass-bal{font:700 14px var(--font)}.pass-warn{font-size:12px;font-weight:600;background:rgba(0,0,0,.25);padding:2px 8px;border-radius:99px}
+.pass-big{padding:20px;border-radius:22px;color:#fff;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 90%,#fff 10%),var(--pc));display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.pass-big b{font:700 22px var(--font)}
+.pass-num{display:flex;align-items:center;gap:8px;font:600 18px ui-monospace,monospace;margin:6px 0 10px}.pass-num span{flex:1;word-break:break-all}
+.pass-bc{width:100%;height:84px;border-radius:10px;margin:4px 0 10px;background:#fff}
 </style>
 <script>try{var q=new URLSearchParams(location.search);if(q.has("add")||location.hash==="#add"){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
 <script>try{if(localStorage.getItem("sc.lock")){var la=parseInt(localStorage.getItem("sc.lockafter"),10);if(isNaN(la))la=3e5;if(Date.now()-(+localStorage.getItem("sc.lockseen")||0)>la)document.documentElement.classList.add("applock");}if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
@@ -1255,6 +1271,39 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
     <p class="sub" id="wdMsg" style="margin:8px 0 0"></p>
   </div>
 </dialog>
+<dialog id="ipDlg" class="sheet-dlg">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="ipT">Add an instalment plan</h2><button type="button" class="ghost small" id="ipX">Close</button></div>
+    <label for="ipLender">Lender</label><select id="ipLender"></select>
+    <div id="ipOwnBox" class="row2 hide"><div><label for="ipOwn">Lender name</label><input id="ipOwn" placeholder="e.g. ADCB, Bajaj Finance"></div><div><label for="ipOwnC">Country</label><select id="ipOwnC"></select></div></div>
+    <div class="row2"><div><label for="ipType">Type</label><select id="ipType"><option value="card">Card instalment</option><option value="split">Pay-later split</option><option value="loan">Loan</option><option value="other">Other</option></select></div><div><label for="ipFreq">How often</label><select id="ipFreq"><option value="1m">Every month</option><option value="2w">Every 2 weeks</option></select></div></div>
+    <label for="ipName">What it’s for</label><input id="ipName" placeholder="e.g. iPhone from Sharaf DG">
+    <div class="row2"><div><label for="ipAmt" id="ipAmtL">Each instalment</label><input id="ipAmt" type="text" inputmode="decimal"></div><div><label for="ipN">Number of instalments</label><input id="ipN" type="number" min="1" inputmode="numeric"></div></div>
+    <div class="row2"><div><label for="ipPaid">Already paid</label><input id="ipPaid" type="number" min="0" inputmode="numeric"></div><div><label for="ipFirst">First instalment</label><input id="ipFirst" type="date"></div></div>
+    <div class="row2"><div><label for="ipFee">Fee or interest in each</label><input id="ipFee" type="text" inputmode="decimal"></div><div id="ipRemBox"><label for="ipRem">Principal left (optional)</label><input id="ipRem" type="text" inputmode="decimal"></div></div>
+    <p class="amsg" id="ipMsg"></p>
+    <div class="row"><button type="button" id="ipSave">Save plan</button></div>
+  </div>
+</dialog>
+<dialog id="passDlg" class="sheet-dlg">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="passT">Card</h2><button type="button" class="ghost small" id="passX">Close</button></div>
+    <div id="passBody"></div>
+  </div>
+</dialog>
+<dialog id="peDlg" class="sheet-dlg">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="peT">Add to wallet</h2><button type="button" class="ghost small" id="peX">Close</button></div>
+    <div class="row2"><div><label for="peKind">Kind</label><select id="peKind"><option value="transport">Transport card</option><option value="loyalty">Shopping &amp; loyalty</option><option value="id">Government ID</option><option value="other">Other card</option></select></div><div><label for="peCountry">Country</label><select id="peCountry"></select></div></div>
+    <label for="pe_name">Name</label><input id="pe_name" list="peNames" placeholder="e.g. nol, SHARE, Emirates ID" autocomplete="off"><datalist id="peNames"></datalist>
+    <div class="row2"><div><label for="pe_number">Card or ID number</label><input id="pe_number" autocomplete="off" autocapitalize="characters"></div><div><label for="pe_holder">Name on it</label><input id="pe_holder" autocomplete="off"></div></div>
+    <div class="row2"><div><label for="pe_expiry" id="peExpL">Expiry date</label><input id="pe_expiry" type="date"></div><div id="peBalBox"><label for="pe_balance">Balance (optional)</label><input id="pe_balance" type="text" inputmode="decimal"></div></div>
+    <div class="row2"><div id="peCodeBox"><label for="peCode">Barcode at the till</label><select id="peCode"><option value="none">Number only</option><option value="code128">Show a barcode</option></select></div><div><label for="peColor">Colour</label><input id="peColor" type="color" value="#2a2f3a"></div></div>
+    <label for="pe_note">Note</label><input id="pe_note" placeholder="Optional">
+    <p class="amsg" id="peMsg"></p>
+    <div class="row"><button type="button" id="peSave">Save</button></div>
+  </div>
+</dialog>
 <dialog id="dtxDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2 id="dtdT">Transaction</h2>
@@ -1581,7 +1630,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 90</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 92</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3196,6 +3245,7 @@ $('addCard').addEventListener('click', () => { settings.cards.push({ id: 'c' + D
 /* ---------- plans ---------- */
 let editPlan = null;
 function renderPlans() {
+  if (window.__core.renderInstalments) { window.__core.renderInstalments($('planList')); return; }
   const active = settings.plans.filter(p => planLeft(p));
   const owed = active.reduce((a, p) => a + planLeft(p) * p.amt, 0), monthly = active.reduce((a, p) => a + planMonthly(p), 0);
   const fees = settings.plans.reduce((a, p) => a + (p.fee || 0) * p.n, 0);
@@ -4003,7 +4053,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
@@ -4042,6 +4092,8 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script src="touchfx.js" defer></script>
 <script type="module" src="india.js"></script>
 <script type="module" src="world.js"></script>
+<script type="module" src="instal.js"></script>
+<script type="module" src="passes.js"></script>
 <script type="module" src="tabby.js"></script>
 <script type="module" src="auth.js"></script>
 <script type="module" src="lock.js"></script>

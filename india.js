@@ -365,6 +365,7 @@ function dUpcoming(days) {
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}, ${cur === 'INR' ? 'India' : 'UAE'}</span></span><span class="ma ${x.income ? 'pos' : ''}">${cur === 'INR' ? fR(x.amt) : 'AED ' + fmt(x.amt)}</span></div>`;
+const dueRowAny = (x, cur) => x.pass ? `<div class="mrow" data-pass="${esc(x.pass)}"><span class="mic ${x.late ? 'late' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Expired ' : 'Expires '}${nice(x.date)}</span></span><span class="ma">Renew</span></div>` : dueRow(x, cur);
 const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
 /* ----- hub ----- */
@@ -387,15 +388,15 @@ function renderHub() {
   const TB = (C.tabbyNow && C.tabbyNow()) || { avail: W.tbAvail ?? W.tbLimit };
   walletCards = [
     // Every card: one way to record money on it, one way to open it
-    { id: 'ae', name: 'Current Account', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['!q:uae:acct', 'plus', 'Add spend'], ['!ovacc', 'send', 'Open']] },
-    !cs.length ? { id: 'cc', name: 'NBD Credit Card', setup: 'Add your card statement', acts: [['statements', 'doc', 'Add statement']] }
-      : ccAv != null ? { id: 'cc', name: 'NBD Credit Card', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['!q:uae:card', 'plus', 'Add spend'], ['!ovcrd', 'send', 'Open']] }
-      : { id: 'cc', name: 'NBD Credit Card', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'send', 'Open']] },
+    { id: 'ae', name: 'Current Account – Emirates NBD Bank', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['!q:uae:acct', 'plus', 'Add spend'], ['!ovacc', 'send', 'Open']] },
+    !cs.length ? { id: 'cc', name: 'Credit Card – Emirates NBD', setup: 'Add your card statement', acts: [['statements', 'doc', 'Add statement']] }
+      : ccAv != null ? { id: 'cc', name: 'Credit Card – Emirates NBD', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['!q:uae:card', 'plus', 'Add spend'], ['!ovcrd', 'send', 'Open']] }
+      : { id: 'cc', name: 'Credit Card – Emirates NBD', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'send', 'Open']] },
     tbOk ? { id: 'tc', name: 'Tabby Card', v: TB.avail ?? 0, cur: 'AED', lab: 'Available', meta: TB.owed ? `Owes ${hid ? '••••' : fmt(TB.owed)}${TB.next ? ` · due ${nice(TB.next.date)}` : ''}` : W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '', acts: [['!tbadd', 'plus', 'Add purchase'], ['!tb:card', 'send', 'Open']] }
       : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up']] },
     W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['@cash', 'pen', 'Update balance'], ['!tb:cash', 'send', 'Open']] }
       : { id: 'tk', name: 'Tabby Cash', setup: 'Add your balance from the Tabby app', acts: [['@cash', 'plus', 'Set up']] },
-    C.dom.accounts.length ? { id: 'in', name: 'Savings Account', v: D.bal, cur: 'INR', lab: 'Available', meta: '', acts: [['!q:india:' + ((acctById(dSel) || C.dom.accounts[0]).id), 'plus', 'Add spend'], ['!dgo', 'send', 'Open']] }
+    C.dom.accounts.length ? { id: 'in', name: `${acctType(acctById(dSel) || C.dom.accounts[0]).replace(/\baccount\b/, 'Account')} – ${(acctById(dSel) || C.dom.accounts[0]).bank || 'Bank'}`, v: D.bal, cur: 'INR', lab: 'Available', meta: '', acts: [['!q:india:' + ((acctById(dSel) || C.dom.accounts[0]).id), 'plus', 'Add spend'], ['!dgo', 'send', 'Open']] }
       : { id: 'in', name: 'Savings Account', setup: 'Add your bank in India', acts: [['statements', 'doc', 'Add statement']] },
   ];
   renderWallet();
@@ -420,8 +421,8 @@ function renderHub() {
     </div>
     <button class="ghost small" data-go="tabby">Open Tabby</button>`;
   // Coming up
-  const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
-  $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRow(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
+  const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).concat(C.passDue ? C.passDue(30) : []).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
+  $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRowAny(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
   // Accounts
   const SHORT = { 'state bank of india': 'SBI', 'indian bank': 'IB', 'indian overseas bank': 'IOB', 'canara bank': 'CB', 'bank of baroda': 'BOB', 'punjab national bank': 'PNB', 'hdfc bank': 'HDFC', 'icici bank': 'ICICI', 'axis bank': 'AXIS', 'kotak mahindra bank': 'KMB', 'city union bank': 'CUB', 'karur vysya bank': 'KVB', 'tamilnad mercantile bank': 'TMB', 'federal bank': 'FED' };
   const ini = n => { const k = String(n || '').trim().toLowerCase(); return esc(SHORT[k] || k.split(/\s+/).filter(w => w && w !== 'bank' && w !== 'of').map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'); };
@@ -431,7 +432,9 @@ function renderHub() {
   { const L = Object.values(last).sort((x, y) => y.d.localeCompare(x.d))[0]; if (L && C.acctPending) L.b = Math.round((L.b + C.acctPending()) * 100) / 100; }
   const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${fmt(x.b)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
   const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fmt(acctBalNow(a) || 0)}<small>INR</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
-  const obRows = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE').map(b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${b.type === 'card' ? '−' : ''}${fmt(b.bal || 0)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+  const obRow = b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${b.type === 'card' ? '−' : ''}${fmt(b.bal || 0)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+  const obL = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE');
+  const obRows = obL.map(obRow).join(''), obBank = obL.filter(b => b.type !== 'card').map(obRow).join(''), obCard = obL.filter(b => b.type === 'card').map(obRow).join('');
   $('hubAccts').innerHTML = aeRows + obRows + inRows + (C.worldHubRows ? C.worldHubRows() : '') || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
   // What you owe: cards, pay-later, loans
   const plans = C.settings.plans.filter(p => !p.viaCard && planLeft(p));
@@ -440,13 +443,13 @@ function renderHub() {
   const daysTxt = d => { const n = daysTo(d); return d.late || n < 0 ? 'Overdue' : n === 0 ? 'Due today' : `Due in ${n} day${n === 1 ? '' : 's'}`; };
   let owe = '';
   if (C.settings.cards.length) { const nxc = toPay().find(x => /card/i.test(x.what)); owe += `<button class="ucard" data-go="cards"><div class="u-top"><span class="u-lab">Credit cards</span>${dots(C.settings.cards.map(c => c.name || 'C'))}</div><div class="u-n">${n2(I.cards)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nxc ? daysTxt(nxc) : 'Nothing due right now'}</div></button>`; }
-  if (plans.length) owe += `<button class="ucard" data-go="plans"><div class="u-top"><span class="u-lab">Pay later plans</span>${dots(plans.map(p => p.prov))}</div><div class="u-n">${n2(I.bnpl)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nextPlan ? daysTxt(nextPlan.d) : plans.length + ' running'}</div></button>`;
   if (TB.owed > 0) owe += `<button class="ucard" data-go="tabby"><div class="u-top"><span class="u-lab">Tabby Card</span>${dots(['T'])}</div><div class="u-n">${n2(TB.owed)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${TB.next ? daysTxt(TB.next) : 'Nothing due right now'}</div></button>`;
+  if (plans.length) owe += `<button class="ucard" data-go="plans"><div class="u-top"><span class="u-lab">Pay later plans</span>${dots(plans.map(p => p.prov))}</div><div class="u-n">${n2(I.bnpl)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nextPlan ? daysTxt(nextPlan.d) : plans.length + ' running'}</div></button>`;
   const loans = C.dom.loans.filter(l => !l.closed);
   if (loans.length) owe += `<button class="ucard" data-go="d-loans"><div class="u-top"><span class="u-lab">Loans in India</span>${dots(loans.map(l => l.kind || 'L'))}</div><div class="u-n">${n2(D.loans)} <small style="font-size:.5em;color:var(--mute)">INR</small></div><div class="u-sub">EMIs ${fR(D.emis)} a month</div></button>`;
   $('hubOwe').innerHTML = owe;
   if (C.worldHide) C.worldHide($('hubAccts'));
-  renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows });
+  renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank, obCard, inRows });
   renderEmis(D);
   renderActivity();
   renderStatements();
@@ -1070,7 +1073,7 @@ const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span c
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const thisM = () => iso(new Date()).slice(0, 7);
 const isCash = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
-function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows }) {
+function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank = '', obCard = '', inRows }) {
   const box = $('accBody'); if (!box) return;
   const cards = C.settings.cards;
   const ccRow = cards.length ? row('data-ovgo="crd"', 'EN', 'Emirates NBD', `Credit card${cards[0].last4 ? ' ••' + esc(cards[0].last4) : ''}${ccAv != null ? ' · ' + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
@@ -1096,7 +1099,13 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, inRows
   const ind = `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">Net worth <b class="${D.net < 0 ? 'neg' : ''}">${fRs(D.net)}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${inBody}${depRow}
       <h3 class="acc-sub">Cash</h3>${inCash}</div>`;
-  if (C.worldAccounts) { C.worldAccounts({ ae, ind }); return; }
+  // One set of categories everywhere: Banks · Cards · Wallet · Bank EMI · Pay later · Cash
+  const loanRows = C.dom.loans.filter(l => !l.closed).map(L => { const c = loanCalc(L); return c.done ? '' : row('data-go="d-loans"', icon('loan'), loanName(L), c.bullet ? 'Repay by ' + nice(c.due) : `EMI ${fR(c.emi)} · ${c.k} of ${c.n} paid`, inr(-c.out)); }).join('');
+  const parts = {
+    AE: { banks: enbd + obBank, cards: ccRow + (tbOk || C.settings.tabby ? tbRow : '') + obCard, wallet: tkRow, cash: cashRow, net: aeNet, cur: 'AED' },
+    IN: { banks: inBody + depRow, emiExtra: loanRows, cash: inCash, net: D.net, cur: 'INR' }
+  };
+  if (C.worldAccounts) { C.worldAccounts({ ae, ind, parts }); return; }
   box.innerHTML = `<div class="seg acc-reg" role="radiogroup" aria-label="Country"><span class="acc-knob" aria-hidden="true"></span><button type="button" role="radio" data-accreg="uae">🇦🇪 UAE</button><button type="button" role="radio" data-accreg="india">🇮🇳 India</button></div>
     <div class="acc-track" data-reg="${accReg}"><div class="acc-pane">${ae}</div><div class="acc-pane">${ind}</div></div>`;
   paintAccReg();
@@ -1133,6 +1142,7 @@ $('accBody').addEventListener('click', e => { if (C.worldAccounts) return; const
 /* ----- EMIs tab: pay-later plans and card instalments (UAE) and loans (India) ----- */
 function renderEmis(D) {
   const box = $('emiBody'); if (!box) return;
+  if (C.renderInstalments) { C.renderInstalments(box); return; }
   const plans = C.settings.plans.filter(p => planLeft(p));
   const loans = C.dom.loans.filter(l => !l.closed).map(L => ({ L, c: loanCalc(L) })).filter(x => !x.c.done);
   const aeMonth = plans.reduce((a, p) => a + planMonthly(p), 0);
