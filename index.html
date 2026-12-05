@@ -1231,6 +1231,9 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
     <h3 class="acc-sub">Check connection</h3>
     <button type="button" id="smsCheck" style="width:100%">Check that SMS can reach Pocket</button>
     <div id="smsCheckOut" class="sub" style="margin-top:8px"></div>
+    <h3 class="acc-sub">Firebase rules</h3>
+    <p class="sub" style="font-size:13px;margin:0 0 8px">Paste these once in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Firestore › Rules</a> (select all, paste, Publish). They allow bank SMS, waiting SMS sent together, and the iCloud backup.</p>
+    <button type="button" class="ghost" data-rulescopy style="width:100%">Copy Firebase rules</button>
     <h3 class="acc-sub">Received by Pocket</h3>
     <div id="smsLog"></div>
     <h3 class="acc-sub">Try a message</h3>
@@ -1688,7 +1691,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 97</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 98</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1704,7 +1707,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <div id="abDays" class="hide" style="margin-top:10px"></div>
       <details style="margin-top:14px" id="abIcloud"><summary>Also save to iCloud Drive every night</summary>
         <ol class="ab-steps">
-          <li>In Settings › Bank SMS › <b>Check connection</b>, tap <b>Copy rules</b> and paste them in Firebase once (they now include backups).</li>
+          <li><button type="button" class="ghost small" data-rulescopy>Copy Firebase rules</button> and paste them in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Firestore › Rules</a> once (select all, paste, Publish).</li>
           <li>Shortcuts › Automation › <b>+</b> › <b>Time of Day</b> › 11:30 PM, Daily › <b>Run Immediately</b>.</li>
           <li>Add <b>Get Contents of URL</b> and paste this link: <button type="button" class="ghost small" id="abUrl">Copy link</button></li>
           <li>Add <b>Get Dictionary Value</b>: Key <b>fields.json.stringValue</b>.</li>
@@ -4103,7 +4106,7 @@ $('smsCheck').addEventListener('click', async () => {
   }
 });
 document.addEventListener('click', async e => {
-  if (e.target.id !== 'smsRulesCopy') return;
+  if (e.target.id !== 'smsRulesCopy' && !e.target.closest('[data-rulescopy]')) return;
   try { await navigator.clipboard.writeText(POCKET_RULES); window.fxOk && window.fxOk(e.target, 'Copied'); } catch (er) { $('smsTry').value = POCKET_RULES; $('smsOut').textContent = 'Copy didn’t work – the rules are in the box below; select all and copy.'; }
 });
 // Re-add an SMS from the log (e.g. after deleting its entry). If Pocket still has the purchase, it's matched, not doubled.
