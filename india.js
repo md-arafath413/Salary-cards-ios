@@ -1211,7 +1211,7 @@ $('walletDlg').addEventListener('close', () => {
   const num = id => { const v = $(id).value.trim(); return v === '' ? null : Math.max(0, parseFloat(v)); };
   const old = C.dom.wallet || {}, W = { ...old, tbLimit: num('tbLimit'), tbAvail: num('tbAvail'), tbCash: num('tbCash') };
   const now = new Date().toISOString();
-  if (W.tbAvail !== old.tbAvail || W.tbLimit !== old.tbLimit) W.tbAsOf = now; // purchases typed in after this lower "available"
+  if (W.tbAvail !== old.tbAvail || W.tbLimit !== old.tbLimit) { W.tbAsOf = now; W.tbOwedAt = C.tabbyNow ? C.tabbyNow().owed : null; } // from here, "available" moves with what you owe
   if (W.tbCash !== old.tbCash) W.tbCashAsOf = iso(new Date());
   if (W.tbLimit != null && W.tbAvail != null && W.tbAvail > W.tbLimit) W.tbAvail = W.tbLimit;
   C.dom.wallet = W; dpersist([], true); renderHub(); if (C.renderTabby) C.renderTabby();
