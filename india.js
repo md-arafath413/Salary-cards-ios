@@ -414,12 +414,6 @@ function renderHub() {
       <span class="rc-t"><span>Credit card${C.settings.cards[0] && C.settings.cards[0].last4 ? ' ••' + C.settings.cards[0].last4 : ''}</span>${ccC && !ccC.setup ? `<b>${amtT(ccC.v, 'AED')}</b><em>${ccC.lab === 'Owed' ? 'Owed – add your limit to see what’s available' : esc(ccC.meta || 'Available')}</em>` : '<b>Set up</b><em>Add your card statement</em>'}</span>
     </button>`;
   $('cardsRail').innerHTML = railHTML.replace('data-go="cards"', 'data-go="transactions"');
-  $('tabbyHero').innerHTML = `<img src="cards/tabby.webp" alt="Tabby Card and Tabby Cash" loading="lazy" width="722" height="676">
-    <div class="tb-rows">
-      <div class="tb-row"><span>Tabby Card</span>${tbOk ? `<b>${amtT(TB.avail ?? 0, 'AED')}</b><em>Available${W.tbLimit ? ` of ${fmt0(W.tbLimit)} limit` : ''}</em>` : '<b>Set up</b><em>Add your limit</em>'}</div>
-      <div class="tb-row"><span>Tabby Cash</span>${W.tbCash != null ? `<b>${amtT(W.tbCash, 'AED')}</b><em>Balance</em>` : '<b>Set up</b><em>Add your balance</em>'}</div>
-    </div>
-    <button class="ghost small" data-go="tabby">Open Tabby</button>`;
   // Coming up
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: 'AED' })).concat(dUpcoming(14).map(x => ({ ...x, cur: 'INR' }))).concat(C.passDue ? C.passDue(30) : []).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
   $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRowAny(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
@@ -668,7 +662,7 @@ function renderDHome() {
         ${img ? `<img class="et-card" src="${img}" alt="${esc(a.bank)} debit card" width="365" height="235">` : `<div class="gcard" style="--bc:${INCOL[a.bank] || '#3d3a36'}"><b>${esc(a.bank || 'Bank')}</b><span>${esc(acctType(a))}</span><em>${a.last4 ? '•••• ' + esc(a.last4) : ''}</em></div>`}
         <span class="et-row"><span>${esc(acctType(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
         <span class="et-n"><span class="cur">₹</span>${(acctBalNow(a) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>')}</span>
-        <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : a.last4 ? '•••• ' + esc(a.last4) : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
+        <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Balance at the end of each month; this month shows the latest balance.</p>
         ${a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : ''}
@@ -1142,31 +1136,7 @@ $('accBody').addEventListener('click', e => { if (C.worldAccounts) return; const
 /* ----- EMIs tab: pay-later plans and card instalments (UAE) and loans (India) ----- */
 function renderEmis(D) {
   const box = $('emiBody'); if (!box) return;
-  if (C.renderInstalments) { C.renderInstalments(box); return; }
-  const plans = C.settings.plans.filter(p => planLeft(p));
-  const loans = C.dom.loans.filter(l => !l.closed).map(L => ({ L, c: loanCalc(L) })).filter(x => !x.c.done);
-  const aeMonth = plans.reduce((a, p) => a + planMonthly(p), 0);
-  const nexts = plans.map(p => ({ d: planNext(p), t: `${p.prov} · ${p.name}`, a: 'AED ' + fmt(p.amt) }))
-    .concat(loans.map(({ L, c }) => ({ d: c.bullet ? c.due : c.next, t: loanName(L), a: fR(c.bullet ? c.dueAmt : c.emi) }))).filter(x => x.d).sort((a, b) => a.d.localeCompare(b.d));
-  const nx = nexts[0];
-  const bar = (k, n) => `<span class="emi-bar"><i style="width:${n ? Math.round(k / n * 100) : 0}%"></i></span>`;
-  const pRows = plans.sort((a, b) => (planNext(a) || '9').localeCompare(planNext(b) || '9')).map(p => {
-    const left = p.remaining ?? planLeft(p) * p.amt, d = planNext(p);
-    return `<button class="brow emi" data-go="plans"><span class="bi">${esc((p.prov || '?')[0].toUpperCase())}</span><span class="bn"><b>${esc(p.name || p.prov)}</b><span>${esc(p.prov)} · ${p.paid} of ${p.n} paid${d ? ' · next ' + nice(d) : ''}${p.viaCard ? ' · on card bill' : ''}</span>${bar(p.paid, p.n)}</span><span class="bv">${aed(left)}</span>${chev}</button>`;
-  }).join('');
-  const lRows = loans.map(({ L, c }) => `<button class="brow emi" data-go="d-loans"><span class="bi">${icon('loan')}</span><span class="bn"><b>${esc(loanName(L))}</b><span>${c.bullet ? 'Repay by ' + nice(c.due) : `EMI ${fR(c.emi)} · ${c.k} of ${c.n} paid${c.next ? ' · next ' + nice(c.next) : ''}`}</span>${c.bullet ? '' : bar(c.k, c.n)}</span><span class="bv">${inr(c.out)}</span>${chev}</button>`).join('');
-  const empty = t => `<p class="empty" style="text-align:left;padding:8px 0 2px">${t}</p>`;
-  box.innerHTML = `
-    <div class="hcard emi-top">
-      <div><span class="l">Each month</span><b>AED ${fmt0(aeMonth)}</b><span class="s">${D.emis ? '+ ' + fR(D.emis) + ' in India' : 'UAE plans'}</span></div>
-      <div><span class="l">Next due</span><b>${nx ? nice(nx.d) : '–'}</b><span class="s">${nx ? esc(nx.t) + ' · ' + nx.a : 'Nothing running'}</span></div>
-    </div>
-    <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">${plans.length} running</span></div>
-      ${pRows || empty('No Tabby, Tamara or card instalment plans running.')}
-      <button class="ghost small emi-add" data-go="plans">${icon('plus')}Add a plan</button></div>
-    <div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">${loans.length} running</span></div>
-      ${lRows || empty('No loans added.')}
-      <button class="ghost small emi-add" data-go="d-loans">${icon('plus')}Add a loan</button></div>`;
+  if (C.renderInstalments) C.renderInstalments(box);
 }
 
 /* ----- Activity tab: every transaction, newest first ----- */

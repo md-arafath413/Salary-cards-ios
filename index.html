@@ -18,10 +18,10 @@
 <script>(function(){try{var t=localStorage.getItem('sc.appearance')||'light',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.querySelector('meta[name=theme-color]').content=d?'#0f0f11':'#f3f1ed';}catch(e){}})();</script>
 <title>Pocket</title>
 <link rel="preload" href="fonts/Outfit.ttf" as="font" type="font/ttf" crossorigin>
-<style>@font-face{font-family:"Outfit";src:url("fonts/Outfit.ttf") format("truetype");font-weight:100 900;font-display:swap}.mc-lab{display:block;padding:0;margin:0 0 6px;font-size:15px;font-weight:600;opacity:.7}
-.mc-n{line-height:1.02}.mc-setup{font-size:30px!important}
-.mc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.mc-foot .mc-meta{margin:0}
+<style>@font-face{font-family:"Outfit";src:url("fonts/Outfit.ttf") format("truetype");font-weight:100 900;font-display:swap}
+
+
+
 .form:has(#txSearch) > div:has(#txSearch),.form:has(#dtQ) > div:has(#dtQ){grid-column:1/-1}
 
 /* ===== Wallet: pick a card, it comes forward; the rest wait below as a pile ===== */
@@ -29,28 +29,28 @@
 .wc{position:relative;border-radius:22px;overflow:hidden;color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.35) inset}
 .wc.ae{background:var(--black);color:#fff}.wc.cc{background:linear-gradient(135deg,#123a7a,#2457b8);color:#fff}
 .wc.tc{background:var(--lilac)}.wc.tk{background:var(--butter)}.wc.in{background:var(--mint)}
-.wc-h{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:0 20px;background:none;color:inherit;border-radius:0;font:600 16px var(--font);text-align:left}
-.wc-h:active{transform:none}
-.wc-name{opacity:.8}
-.wc-amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+
+
+
 .wc.sel{min-height:220px;display:flex;flex-direction:column;box-shadow:0 18px 36px -22px rgba(22,22,26,.55)}
-.wc.sel .wc-amt{display:none}
-.wc.sel .wc-name{opacity:.7}
-.wc-b{display:flex;flex-direction:column;flex:1;padding:0 20px 20px}
-.wc-n{font:800 clamp(38px,11vw,48px)/1 var(--font);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wc-n small{font-size:.4em;font-weight:700;letter-spacing:0;margin-left:5px;opacity:.7}
-.wc-n.setup{font-size:32px}
-.wc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:2px}
-.wc-meta{font-size:14px;opacity:.68}
-.wc-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:18px}
-.wc-acts button{min-height:46px;padding:0 18px;background:var(--card);color:var(--ink);font:600 15px var(--font);display:inline-flex;align-items:center;gap:8px}
-.wc.ae .wc-acts button,.wc.cc .wc-acts button{background:rgba(255,255,255,.16);color:#fff}
-.wc-acts svg{width:18px;height:18px;stroke-width:2.2}
+
+
+
+
+
+
+
+
+
+
+
+
 .wc.sel+.wc{margin-top:14px}
 .wc:not(.sel)+.wc:not(.sel){margin-top:-16px;box-shadow:0 -10px 18px -14px rgba(22,22,26,.45)}
 .wc:not(.sel){cursor:pointer}
-.wc:not(.sel) .wc-h{min-height:64px;padding-bottom:4px}
-.wc-pile-label{font-size:13px;color:var(--mute);margin:10px 4px 6px}
+
+
 @media(prefers-reduced-motion:no-preference){
   ::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 }
@@ -72,26 +72,26 @@ button.brow+button.brow{border-top:1px solid var(--line)}
 .rc-t b{font:800 26px/1.1 var(--font);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .rc-t b small{font-size:.5em;font-weight:700;letter-spacing:0;color:var(--mute);margin-left:4px}
 .rc-t em{font-style:normal;font-size:14px;color:var(--mute)}
-.tabbyhero{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:18px;align-items:center;margin-bottom:16px}
-.tabbyhero img{width:100%;display:block}
-.tb-rows{display:grid;gap:14px}
-.tb-row span{display:block;font-size:14px;color:var(--mute);font-weight:500}
-.tb-row b{font:800 24px/1.1 var(--font);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.tb-row b small{font-size:.5em;font-weight:700;color:var(--mute);margin-left:4px;letter-spacing:0}
-.tb-row em{font-style:normal;font-size:13px;color:var(--mute)}
-.tabbyhero button{grid-column:1/-1;justify-self:start}
-html.hideamt .rc-t b,html.hideamt .tb-row b{filter:blur(9px)}
-.rc img,.tabbyhero img{height:auto}
-.rc-t span,.rc-t b,.rc-t em,.tb-row em{display:block}
+
+
+
+
+
+
+
+
+html.hideamt .rc-t b{filter:blur(9px)}
+.rc img{height:auto}
+.rc-t span,.rc-t b,.rc-t em{display:block}
 .rail{scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 
 /* Emirates NBD tiles with the real cards */
 .tiles2{grid-template-columns:minmax(0,1fr)!important}
 @media(min-width:720px){.tiles2{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .etile.acc,.etile.crd{display:grid;gap:10px;padding:16px 18px 18px;align-content:start}
-.et-link{justify-self:start;background:none;color:var(--ink);min-height:44px;padding:0;border-radius:0}
-.et-link:active{transform:none;opacity:.7}
-.et-link .et-h{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;color:var(--ink)}
+
+
+
 .et-card{width:100%;height:auto;aspect-ratio:1.594;border-radius:14px;display:block;box-shadow:0 14px 28px -16px rgba(22,22,26,.55),0 0 0 .5px rgba(22,22,26,.08)}
 .etile .vbars{margin:6px 0 30px}
 .ckf{margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line);gap:14px 16px}
@@ -121,10 +121,10 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .gsw button{position:relative;z-index:1;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:600 14px var(--font);min-height:38px;padding:0 6px;border-radius:999px;opacity:.6;transition:opacity .25s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gsw button[aria-checked=true]{opacity:1}
 @media (prefers-reduced-motion:reduce){.gsw-b{transition:none}}
-.reg-gsw{display:none;width:84px;padding:3px}.reg-gsw .gsw-b{top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2)}.reg-gsw button{min-height:34px;font-size:18px;padding:0;opacity:.45}
-body[data-sec=intl] .reg-gsw,body[data-sec=dom] .reg-gsw{display:grid}body[data-sec=dom] .reg-gsw{--i:1!important}
-body[data-sec=intl] .reg-gsw [data-region=uae],body[data-sec=dom] .reg-gsw [data-region=india]{opacity:1}
-body.no-india .reg-gsw{display:none!important}
+
+
+
+
 .acc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.acc-top .gsw{flex:1}
 .acc-one{flex:1;font:700 17px var(--font)}
 .acc-plus{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
@@ -154,13 +154,12 @@ body.no-india .reg-gsw{display:none!important}
 @media (prefers-reduced-motion:reduce){#splash .sp-phone,#splash .sp-pocket,#splash .sp-front,#splash .sp-name{animation:none}#splash{transition:none}}
 
 /* Instalments for any lender; one chip colour for every plan */
-#v-plans #tabbyHero,#v-plans #planKpis,#v-plans #planFormBox{display:none!important}
 .ip-page{display:block!important}
 .ip-sw{margin-bottom:12px}
 .ip-sum{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.ip-sum .l{display:block;font-size:13px;color:var(--mute)}.ip-sum b{font:700 22px var(--font)}.ip-sum small{color:var(--mute)}.ip-sum .s{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 .ip-group{margin-top:18px}.ip-lh{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;margin:0 4px 10px}.ip-lh .bi{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font-weight:700}.ip-lh .bn b{display:block;font-size:17px}.ip-lh .bn span{font-size:13px;color:var(--mute)}
-.ip-card{margin-bottom:12px}
-.pill.ip-chip,#v-plans .pill,#emiBody .pill{background:var(--fill)!important;color:var(--ink)!important}
+
+#emiBody .pill{background:var(--fill)!important;color:var(--ink)!important}
 /* Wallet */
 .pass-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pass-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:118px;padding:14px;border-radius:20px;text-align:left;color:#fff!important;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 92%,#fff 8%),var(--pc))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
@@ -170,7 +169,7 @@ body.no-india .reg-gsw{display:none!important}
 .pass-bc{width:100%;height:84px;border-radius:10px;margin:4px 0 10px;background:#fff}
 
 /* Simple EMI page */
-.ip-sum{display:block}.ip-big{font:800 34px var(--font);letter-spacing:-.02em}.ip-big small{font-size:16px;font-weight:600;color:var(--mute)}.ip-small{font-size:15px;color:var(--mute);margin-top:4px}
+.ip-sum{display:block}.ip-big{font:800 34px var(--font);letter-spacing:-.02em}.ip-big small{font-size:16px;font-weight:600;color:var(--mute)}
 .ip-lh{font:700 13px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:20px 6px 8px;display:block}
 .ip-list{padding:4px 16px}
 .ip-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;padding:14px 0;background:none!important;box-shadow:none!important;color:var(--ink)!important;text-align:left;border-radius:0;border-bottom:1px solid var(--line);font:inherit}
@@ -191,8 +190,7 @@ body.no-india .reg-gsw{display:none!important}
 .act-row .mt b,.act-row .mt span,.tbx .mt b,.tbx .mt span,.mrow .mt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
 .act-row .mt,.tbx .mt,.tbx-t{min-width:0}.tbx-t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* tidy: proper casing everywhere, no sub-lines on Accounts, neat EMIs */
-.ip-lh,.acc-sub,.mc-lab,.u-lab,.tps,.pass-k{text-transform:none!important;letter-spacing:0!important}
+.ip-lh,.acc-sub,.u-lab,.tps,.pass-k{text-transform:none!important;letter-spacing:0!important}
 .ip-lh,.acc-sub{font-size:15px!important}
 #accBody .brow .bn>span{display:none}
 #accBody .brow{min-height:60px}
@@ -254,8 +252,7 @@ p{margin:0 0 10px}
 .nav #back{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center}.nav #back svg{width:22px;height:22px}
 #backT{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .nav-in{height:52px}.nav-l,.nav-r{top:4px}.nav-l{left:12px}.nav-r{right:12px}
-/* avatar + profile */
-.hello{display:flex;justify-content:space-between;align-items:center;gap:12px}
+
 .avatar{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;color:var(--tint);flex:none}
 .avatar img,.avatar.xl img{width:100%;height:100%;object-fit:cover;display:block}
 .avatar b{font:600 16px var(--font);color:#fff;letter-spacing:.02em}
@@ -370,11 +367,11 @@ a{color:var(--tint)}
 .setrow input,.setrow select{width:9em;text-align:right}
 .wallet{position:relative;overflow:hidden;aspect-ratio:1.586;max-width:400px;border-radius:18px;padding:16px 18px;margin:0 0 12px;color:#fff;background:var(--hero);display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 14px 30px -14px rgba(6,23,58,.6)}
 .wallet::after{content:"";position:absolute;right:-25%;top:-45%;width:75%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.13);pointer-events:none}
-.w-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;opacity:.92}
-.w-bal{font:700 clamp(24px,7vw,30px)/1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.w-bal small{display:block;font:500 12px var(--font);opacity:.8;margin-bottom:6px;letter-spacing:0}
-.w-use{height:5px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}
-.w-use b{display:block;height:100%;background:var(--card);border-radius:3px}
+
+
+
+
+
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:50;width:min(560px,calc(100% - 16px));transform:translate(-50%,-160%);transition:transform .5s cubic-bezier(.2,.9,.3,1.15);display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;min-height:0;border-radius:22px;background:var(--bar);color:var(--ink);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:0 12px 40px rgba(0,0,0,.2);font:400 15px/1.3 var(--font)}
 .toast.on{transform:translate(-50%,0)}
 .toast:active{transform:translate(-50%,0) scale(.98)}
@@ -385,29 +382,29 @@ body:not([data-sec=intl]) .intl-only{display:none!important}
 body:not([data-sec=dom]) .dom-only{display:none!important}
 body[data-sec=hub] .lt{display:none}
 body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
-.hello{padding:4px 4px 18px}.hello .sub{margin:0 0 2px}
+
 .tile{display:block;position:relative;overflow:hidden;border-radius:24px;padding:20px;margin-bottom:14px;color:#fff;cursor:pointer;box-shadow:0 14px 34px -16px rgba(6,23,58,.7);transition:transform .2s var(--ease)}
 .tile:active{transform:scale(.98)}
 .tile.dom{background:var(--dhero)}.tile.intl{background:var(--hero)}
-.tile::after,.dhero::after{content:"";position:absolute;right:-18%;top:-55%;width:60%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.09);pointer-events:none}
-.tile-top{display:flex;justify-content:space-between;align-items:center}
+.tile::after{content:"";position:absolute;right:-18%;top:-55%;width:60%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.09);pointer-events:none}
+
 .chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.18);white-space:nowrap}
-.tile-name{font-size:15px;opacity:.85;margin-top:14px}
-.tile-bal,.big-bal{font:700 clamp(28px,8vw,38px)/1.1 var(--font);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 14px;white-space:nowrap}
-.tile-facts,.hero-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid rgba(255,255,255,.22);padding-top:12px}
+
+
+
 .tl{font-size:12px;opacity:.78}.tv{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dhero{position:relative;overflow:hidden;background:var(--dhero);color:#fff;border-radius:24px;padding:20px;box-shadow:0 14px 34px -16px rgba(7,59,54,.7)}
-.dhero .l{font-size:13px;opacity:.85}.dhero .sub{color:rgba(255,255,255,.82);margin:-8px 0 14px}
+
+
 .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 4px}
 .qa button{background:none;color:var(--ink);display:grid;justify-items:center;gap:6px;font:500 12px/1.2 var(--font);padding:4px 0;min-height:0;text-align:center}
 .qa button span{width:54px;height:54px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--tint);box-shadow:0 2px 10px rgba(6,23,58,.08)}
 .qa svg{width:24px;height:24px}
 .accts{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px}
 .acct{flex:0 0 min(300px,82%);scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:172px;text-align:left;border-radius:18px;padding:16px;background:var(--card);color:var(--ink);font:400 15px var(--font);border:.5px solid var(--line)}
-.acct .w-row{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+
 .acct .chip{background:var(--fill)}
-.acct .w-bal{font:700 26px/1.1 var(--font);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.acct .w-bal small{display:block;font:500 12px var(--font);color:var(--mute);margin-bottom:4px}
+
+
 .acct .amb{color:var(--good);font-size:12px}.acct .amb.low{color:var(--pink)}
 .acct.add{align-items:center;justify-content:center;color:var(--tint);border:1.5px dashed var(--tint);background:transparent}
 .fig{position:relative;height:240px;margin-top:10px}.fig.short{height:190px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -434,10 +431,10 @@ body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))
 .vm{position:absolute;bottom:-24px;font-size:12px;color:var(--mute)}
 .sec-h{display:flex;justify-content:space-between;align-items:center;gap:10px;letter-spacing:.14em;font-size:14px;font-weight:500;color:var(--ink);margin:0 0 6px}
 .sec-h button{background:none;color:var(--navy);min-height:36px;padding:0;letter-spacing:.12em;font-size:13px;font-weight:600}
-.etx{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:11px 0;border-bottom:.5px solid var(--line);font-size:15px}
-.etx:last-child{border-bottom:0}
-.etx .ic{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--navy)}.etx .ic svg{width:20px;height:20px}
-.etx .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.etx .r b{display:block;font-weight:600}.etx .r span,.etx .d{font-size:12px;color:var(--mute)}
+
+
+
+
 .dl{display:grid}.dl>div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:.5px solid var(--line);font-size:15px}.dl>div:last-child{border-bottom:0}.dl>div>span:first-child{color:var(--mute)}.dl>div>span:last-child{text-align:right;display:flex;align-items:center;gap:4px;justify-content:flex-end;overflow-wrap:anywhere}
 .qa.sq button span{border-radius:16px;background:linear-gradient(145deg,var(--card),var(--fill));color:var(--navy)}
 textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--fill);border:0;border-radius:12px;padding:10px 12px;min-height:110px;width:100%;margin-top:8px}
@@ -460,9 +457,9 @@ button.small{border-radius:999px}
 .pill{background:var(--fill);color:var(--ink)}.pill.p{background:var(--mint);color:var(--ink)}
 a,details>summary,.sec-h button,.cp,button.link{color:var(--ink)}
 details>summary{font-weight:700}
-.kpi .n,.et-n,.w-bal,.tile-bal,.big-bal{font-weight:800;letter-spacing:-.04em}
+.kpi .n,.et-n{font-weight:800;letter-spacing:-.04em}
 .kpi .l,.et-h,.facts .l{color:var(--mute)}
-.et-n .dec,.w-bal .dec{color:inherit;opacity:.45;font-weight:inherit}
+.et-n .dec{color:inherit;opacity:.45;font-weight:inherit}
 input,select,textarea{background-color:var(--fill);color:var(--ink);border-radius:16px}
 .month select{background-color:var(--card)}
 input[type=checkbox]{accent-color:var(--ink)}
@@ -474,19 +471,18 @@ input[type=checkbox]{accent-color:var(--ink)}
 .etile{background:var(--card);box-shadow:none;border-radius:28px}.etile::before{display:none}
 .et-h{letter-spacing:.06em;font-size:12px;font-weight:600}
 .sec-h{letter-spacing:0;font-weight:700;font-size:19px}.sec-h button{letter-spacing:0;font-size:15px;font-weight:600;color:var(--ink)}
-.etx .ic,.mic{width:44px;height:44px;border:0;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;font:700 15px var(--font)}
+.mic{width:44px;height:44px;border:0;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;font:700 15px var(--font)}
 .acct{background:var(--card);border:0;border-radius:28px;box-shadow:none}.acct .chip{background:var(--fill)}
 .acct.add{background:transparent;border:2px dashed rgba(17,17,17,.15);color:var(--ink)}
-/* money cards: UAE black, India mint */
-#acctBlock,.wallet,.rnet{background:var(--black);color:#fff;border-radius:28px;box-shadow:none}
+#acctBlock,.wallet{background:var(--black);color:#fff;border-radius:28px;box-shadow:none}
 .wallet::after{display:none}
-.dhero{background:var(--mint);color:var(--ink);border-radius:28px;box-shadow:none}
-.dhero::after{display:none}
-.dhero .l,.dhero .sub,.dhero .tl{color:rgba(17,17,17,.6)!important}.dhero .tv{color:var(--ink)}
-.dhero .hero-facts,.dhero .tile-facts{border-top-color:rgba(17,17,17,.12)}
-.rnet .l,.rnet .sub,.rnet .tl{color:rgba(255,255,255,.6)!important}.rnet .tv{color:#fff}
-.rnet .big-bal,.dhero .big-bal{font-size:clamp(32px,9.5vw,42px);font-weight:800;letter-spacing:-.045em}
-.rnet{margin-bottom:16px}.rnet .sub{margin:0 0 14px!important}
+
+
+
+
+
+
+
 th{color:var(--mute)}
 /* round actions */
 .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:16px 0 6px;padding:16px 6px 14px;border-radius:28px;background:var(--card);box-shadow:none}
@@ -516,24 +512,24 @@ body[data-view=hub] .nav{display:none}
 .hsearch svg{width:22px;height:22px;color:var(--mute);flex:none}
 .hsearch input{background:none;padding:0;min-height:0;height:100%;font-size:17px;border-radius:0}
 .hsearch input::placeholder{color:var(--mute)}
-.mstack{position:relative;margin-bottom:14px}
-.mc{display:block;width:100%;text-align:left;border-radius:30px;padding:20px 20px 22px;min-height:0;font:inherit;cursor:pointer}
-.mc.ae{background:var(--black);color:#fff}
-.mc.cc{background:linear-gradient(135deg,#0f2f6b,#1b4fb0);color:#fff}
-.mc.tc{background:#c9b8ff;color:var(--ink)}
-.mc.tk{background:#ffe27a;color:var(--ink)}
-.mc.in{background:var(--mint);color:var(--ink)}
-.mstack .mc:not(:last-child){padding-bottom:58px}
-.mstack .mc+.mc{margin-top:-38px;position:relative;box-shadow:0 -6px 18px -10px rgba(0,0,0,.25)}
-.mc-meta{font-size:14px;opacity:.6;margin-top:2px}
-.mc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-.mc-n{font:800 clamp(34px,10vw,44px)/1.02 var(--font);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mc-n small{font-size:.42em;letter-spacing:0;font-weight:700;margin-left:4px;opacity:.7}
-.mc-lab{font-size:13px;font-weight:600;letter-spacing:.06em;opacity:.6;text-transform:uppercase;white-space:nowrap;padding-top:6px}
-.mc-sub{font-size:16px;opacity:.65;margin-top:4px}
-.mc-btns{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
-.mc-btns button{background:var(--card);color:var(--ink);min-height:46px;padding:0 20px;font:600 16px var(--font);display:flex;align-items:center;gap:8px}
-.mc-btns svg{width:18px;height:18px;stroke-width:2.2}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .hcard{background:var(--card);border-radius:28px;padding:20px;margin-bottom:12px}
 .hc-h{display:flex;align-items:center;gap:4px;background:none;color:var(--ink);padding:0;min-height:0;border-radius:0;font:700 19px var(--font);letter-spacing:-.02em;margin-bottom:6px}
 .hc-h svg{width:18px;height:18px;stroke-width:2.6}
@@ -551,7 +547,7 @@ body[data-view=hub] .nav{display:none}
 .dots{display:flex}.dots span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--font);margin-left:-10px;box-shadow:0 0 0 3px var(--card);background:var(--fill)}
 .dots span:nth-child(2){background:#b79cff;color:#fff}.dots span:nth-child(3){background:#f2df4a}
 .empty{color:var(--mute)}
-html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hideamt .tv,html.hideamt .et-n,html.hideamt .w-bal,html.hideamt .big-bal,html.hideamt .etx .r b,html.hideamt .item .a,html.hideamt td.num{filter:blur(9px)}
+html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hideamt .tv,html.hideamt .et-n,html.hideamt .item .a,html.hideamt td.num{filter:blur(9px)}
 /* tab bar: light glass, black active */
 .tabbar{background:var(--glass);box-shadow:inset 0 1px 0 var(--glass-rim),0 0 0 .5px rgba(17,17,17,.08),0 14px 34px -12px rgba(17,17,17,.22)}
 .tabbar::before{display:none}
@@ -579,11 +575,11 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .gbtn .g{background:var(--ink);color:var(--on)}
 .aform input{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .amsg.ok{color:var(--good)}
-.dhero.rnet{background:var(--black);color:#fff}.dhero.rnet .l,.dhero.rnet .sub,.dhero.rnet .tl{color:rgba(255,255,255,.6)!important}.dhero.rnet .tv{color:#fff}.dhero.rnet .hero-facts{border-top-color:rgba(255,255,255,.16)}
+
 .mc-eye{display:inline-flex;align-items:center;gap:6px;background:none;color:inherit;min-height:32px;padding:0;margin-top:2px;font:400 16px var(--font);opacity:.65;border-radius:0}
 .mc-eye svg{width:18px;height:18px}
-.mc-lab{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600}
-.mc-dots{letter-spacing:.06em}
+
+
 .sheet-dlg{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;border-radius:30px 30px 0 0;background:var(--card);color:var(--ink)}
 .sheet-dlg::backdrop{background:rgba(17,17,17,.35)}
 .sheet-in{display:grid;gap:8px;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
@@ -609,19 +605,17 @@ h2{font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.015em;margin
 h3{font-size:16px;font-weight:700}
 .sub,.note{color:var(--mute)}
 .note{font-size:13px;line-height:1.45}
-/* labels: sentence case, no tracking */
-.et-h,.sec-h,.u-lab,.mc-lab,.gh,.kpi .l,.facts .l,.tl,th,label{text-transform:none!important;letter-spacing:0!important}
+.et-h,.sec-h,.u-lab,.gh,.kpi .l,.facts .l,.tl,th,label{text-transform:none!important;letter-spacing:0!important}
 .gh{font-size:15px;font-weight:600;color:var(--mute);margin:var(--s5) var(--s1) var(--s2)}
 .kpi .l,.facts .l,.tl{font-size:13px;font-weight:500;color:var(--mute)}
 .et-h{font-size:14px;font-weight:600;color:var(--mute)}
 .sec-h{font-size:19px;font-weight:700}
 .u-lab{font-size:14px;font-weight:600;color:var(--mute)}
-/* numbers */
-.kpi .n,.et-n,.w-bal,.tile-bal,.big-bal,.mc-n,.u-n{font-family:var(--font);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.mc-n{font-size:clamp(36px,10.5vw,46px)}
+.kpi .n,.et-n,.u-n{font-family:var(--font);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+
 /* surfaces: hierarchy by radius */
 .card,.hcard,.ucard,.etile,.acct,.tile{border-radius:var(--r-group);box-shadow:none}
-.mc,#acctBlock,.dhero,.wallet,.rnet{border-radius:var(--r-hero)}
+#acctBlock,.wallet{border-radius:var(--r-hero)}
 .card{padding:var(--s5) 20px}
 /* controls: 44px+ targets, pill buttons, clear focus */
 button{min-height:48px;border-radius:999px;font:600 16px var(--font);letter-spacing:0;transition:transform .12s ease,opacity .12s ease,background-color .2s ease}
@@ -629,7 +623,7 @@ button.small{min-height:40px;font-size:15px}
 button.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
 button:active{transform:scale(.97)}
 :focus-visible{outline:2.5px solid var(--ink);outline-offset:3px;border-radius:12px}
-.mc:focus-visible,.region:focus-visible{outline-offset:4px;border-radius:var(--r-hero)}
+.region:focus-visible{outline-offset:4px;border-radius:var(--r-hero)}
 input,select,textarea{font:500 16px var(--font);min-height:50px;border-radius:var(--r-field);background-color:var(--fill);color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:0}
 label{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
@@ -646,15 +640,15 @@ details>summary{min-height:44px;display:flex;align-items:center;font-weight:700;
 .hpill button{width:44px;height:44px}
 .hsearch{height:52px;background:var(--fill2);margin-bottom:var(--s5)}
 .hsearch input{font-size:17px}
-.mc{padding:22px 22px 24px}
-.mstack .mc:not(:last-child){padding-bottom:60px}
-.mstack .mc+.mc{margin-top:-40px;box-shadow:0 -8px 20px -14px rgba(22,22,26,.35)}
-.mc.ae{background:var(--ink)}
-.mc.tc{background:var(--lilac)}.mc.tk{background:var(--butter)}.mc.in{background:var(--mint)}
-.mc-lab{font-size:14px;font-weight:600;opacity:.62;padding-top:8px}
+
+
+
+
+
+
 .mc-eye{font-size:15px;min-height:44px;margin-top:0}
-.mc-meta{font-size:14px;opacity:.65}
-.mc-btns button{min-height:48px;font-weight:600}
+
+
 .hcard{padding:var(--s4) 20px var(--s2);margin-bottom:var(--s3)}
 .hc-h{min-height:44px;font-size:20px;font-weight:700;margin-bottom:0}
 .mrow,.brow{min-height:64px;padding:var(--s2) 0}
@@ -663,17 +657,11 @@ details>summary{min-height:44px;display:flex;align-items:center;font-weight:700;
 .ucard{padding:20px;margin-bottom:var(--s3)}
 .u-n{font-size:32px;margin-top:var(--s4)}
 .u-sub{font-size:15px}
-/* one motion moment: the card stack settles in when Home opens */
-@media(prefers-reduced-motion:no-preference){
-  body[data-view=hub] .mstack .mc{animation:deal .55s cubic-bezier(.2,.8,.2,1) both}
-  body[data-view=hub] .mstack .mc:nth-child(2){animation-delay:.05s}body[data-view=hub] .mstack .mc:nth-child(3){animation-delay:.1s}
-  body[data-view=hub] .mstack .mc:nth-child(4){animation-delay:.15s}body[data-view=hub] .mstack .mc:nth-child(5){animation-delay:.2s}
-}
 @keyframes deal{from{transform:translateY(28px);opacity:0}}
 /* lists and tables */
 .item{min-height:52px;font-size:16px}
-.etx{min-height:64px}
-.etx .ic,.mic,.bi{width:44px;height:44px}
+
+.mic,.bi{width:44px;height:44px}
 th{font-size:13px;font-weight:600;color:var(--mute)}
 /* tab bar */
 .tabbar button{font:600 11px/1.1 var(--font);min-height:56px}
@@ -688,8 +676,8 @@ th{font-size:13px;font-weight:600;color:var(--mute)}
 /* ===== Dec 2026: converter, Back Tap sheet, Tabby page ===== */
 .hsrow{display:flex;gap:10px;align-items:center;margin-bottom:var(--s5)}
 .hsrow .hsearch{flex:1;margin:0}
-.hadd{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:var(--ink);color:var(--on);display:grid;place-items:center;flex:none}
-.hadd svg{width:24px;height:24px;stroke-width:2.4}
+
+
 .fxc{background:var(--card);border-radius:var(--r-group);padding:20px 20px 16px;margin-bottom:var(--s3);display:grid;gap:0}
 .fx-side{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l c" "i c";align-items:end;column-gap:12px}
 .fx-side label{grid-area:l;margin:0;color:var(--mute);font-size:15px;font-weight:500}
@@ -758,8 +746,7 @@ html.hideamt .netline b{filter:blur(8px)}
 #v-overview[data-bank=other] #enbdTop,#v-overview[data-bank=other] .month,#v-overview[data-bank=other] #ovBody,#v-overview[data-bank=other] #ovEmpty,#v-overview[data-bank=other] #uaeNet{display:none!important}
 .gcard{aspect-ratio:1.594;border-radius:14px;padding:18px 20px;display:grid;grid-template-rows:auto 1fr auto;color:#fff;background:linear-gradient(135deg,var(--bc),color-mix(in srgb,var(--bc) 55%,#000));box-shadow:0 14px 28px -16px rgba(22,22,26,.55)}
 .gcard b{font:800 22px var(--font);letter-spacing:-.02em}.gcard span{font-size:14px;opacity:.85}.gcard em{font-style:normal;font-size:16px;letter-spacing:.12em;opacity:.9}
-/* India: same layout as Emirates NBD */
-.dsub{font-size:13px;color:var(--mute)}
+
 .amb.low{color:var(--pink)}
 .nom-warn{margin:0;padding:10px 12px;border-radius:14px;background:#fff4dd;font-size:13px;line-height:1.4}
 /* ===== Appearance: light (default) and dark ===== */
@@ -773,13 +760,12 @@ html[data-theme=dark] .tbx-ic.inn,html[data-theme=dark] .mic.inc{background:#173
 html[data-theme=dark] .drop{border-color:rgba(255,255,255,.18)}
 html[data-theme=dark] .et-card,html[data-theme=dark] .gcard{box-shadow:0 14px 28px -16px rgba(0,0,0,.9),0 0 0 .5px rgba(255,255,255,.08)}
 html[data-theme=dark] .sheet-dlg::backdrop{background:rgba(0,0,0,.55)}
-html[data-theme=dark] .dhero{color:#111}
-html[data-theme=dark] .wc.tc,html[data-theme=dark] .wc.tk,html[data-theme=dark] .wc.in,html[data-theme=dark] .mc.tc,html[data-theme=dark] .mc.tk,html[data-theme=dark] .mc.in{color:#111}
-html[data-theme=dark] .wc.tc .wc-acts button,html[data-theme=dark] .wc.tk .wc-acts button,html[data-theme=dark] .wc.in .wc-acts button{background:rgba(255,255,255,.55);color:#111}
+
+html[data-theme=dark] .wc.tc,html[data-theme=dark] .wc.tk,html[data-theme=dark] .wc.in{color:#111}
+
 html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239b978f' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
 html[data-theme=dark] .vb b{background:#3a3a40}html[data-theme=dark] .vb b.now{background:var(--ink)}
-/* Home tab bar */
-body:not([data-sec=hub]) .hub-only{display:none!important}
+
 body[data-sec=hub] .wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
 /* Liquid Glass lens: press to lift it, slide to move between tabs */
 .lens{transition:transform .38s cubic-bezier(.3,1.4,.5,1),width .3s,opacity .2s,scale .25s cubic-bezier(.3,1.5,.5,1)}
@@ -835,9 +821,9 @@ html[data-theme=dark]{--lg-bg:rgba(30,30,34,.18);--lg-rim:rgba(255,255,255,.30);
 #accBody .brow,#emiBody .brow{grid-template-columns:48px minmax(0,1fr) auto 18px;width:100%;background:none;border-radius:0;min-height:0;text-align:left;color:var(--ink)}
 .bi svg{width:22px;height:22px}
 .bv small:only-child{font-size:15px;color:var(--mute)}
-.emi-bar{display:block;height:5px;border-radius:9px;background:var(--fill);margin-top:7px;overflow:hidden}.emi-bar i{display:block;height:100%;border-radius:inherit;background:var(--ink)}
-.emi-top{display:grid;grid-template-columns:1fr 1fr;gap:14px}.emi-top>div{display:grid;gap:2px;min-width:0}
-.emi-top .l{font-size:14px;color:var(--mute)}.emi-top b{font:700 24px var(--font);letter-spacing:-.02em}.emi-top .s{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+
 .emi-add{display:inline-flex;align-items:center;gap:6px;margin-top:8px}.emi-add svg{width:18px;height:18px}
 .act-seg{margin-bottom:6px}
 .act-day{padding:4px 20px}.act-row{cursor:pointer}.act-row+.act-row{border-top:1px solid var(--line)}
@@ -868,7 +854,7 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
 .st-accts{display:grid;gap:2px;margin:12px 0}
 .st-chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px}.st-chk input{width:20px;height:20px;margin:0;accent-color:var(--ink)}.st-chk small{margin-left:auto;color:var(--mute)}
 .st-go{width:100%;display:inline-flex;justify-content:center;align-items:center;gap:8px}.st-go svg{width:20px;height:20px}
-.st-av{display:grid;place-items:center;background:var(--fill)}.st-av svg{width:22px;height:22px}
+
 .st-link{display:grid;grid-template-columns:28px 1fr 18px;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);min-height:0}
 .st-link>span{display:grid;gap:2px}.st-link>span span{font-size:13px;color:var(--mute)}.st-link>svg:first-child{width:24px;height:24px}
 
@@ -1069,15 +1055,15 @@ html[data-theme=dark] .cc2-bar b{background:linear-gradient(90deg,#cfe9ff,#5fa8e
 @keyframes lqOut{to{opacity:0;transform:translate(-50%,-8px) scale(.9)}}
 /* Theme switch */
 .thsw-card{container-type:inline-size}
-.thsw{position:relative;width:100%;height:76px;border-radius:999px;padding:0;display:flex;align-items:center;justify-content:flex-end;background:linear-gradient(90deg,#fff3d6,#ffd88a)!important;color:#7a4b00!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 6px rgba(0,0,0,.08),0 10px 24px -14px rgba(0,0,0,.5)!important}
-.thsw .thsw-lab{font:700 20px var(--font);margin-right:28px}
-.thsw-orb{position:absolute;left:8px;top:8px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fffbe8,#ffd25e 60%,#f3a712);box-shadow:0 0 24px rgba(255,190,60,.7),inset 0 1px 1px #fff;transition:transform .6s cubic-bezier(.3,1.3,.5,1),background .5s,box-shadow .5s}
-.thsw-orb svg{position:absolute;width:30px;height:30px;fill:none;stroke:#b26a00;stroke-width:1.8;stroke-linecap:round;transition:opacity .4s,transform .6s}
-.thsw-orb .moon{opacity:0;fill:#5a68b8;stroke:none;transform:rotate(-60deg) scale(.6)}
-.thsw.dark{justify-content:flex-start;background:linear-gradient(90deg,#1b2140,#2c3566)!important;color:#dfe6ff!important}
-.thsw.dark .thsw-lab{margin:0 0 0 28px}
-.thsw.dark .thsw-orb{transform:translateX(calc(100cqw - 116px));background:radial-gradient(circle at 35% 30%,#f4f6ff,#b7c3f5 60%,#7f8fd6);box-shadow:0 0 24px rgba(160,180,255,.55),inset 0 1px 1px #fff}
-.thsw.dark .thsw-orb .sun{opacity:0;transform:rotate(90deg) scale(.6)}.thsw.dark .thsw-orb .moon{opacity:1;transform:none}
+
+
+
+
+
+
+
+
+
 /* Voice */
 .qk-noterow{position:relative}.qk-noterow input{padding-right:54px;width:100%}
 .qk-mic{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important}
@@ -1442,28 +1428,12 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <button class="ib bell-ib" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
   </span>
 </div></header>
-<nav class="tabbar intl-only" role="tablist" id="tabs"><span class="lens" aria-hidden="true"></span>
-  <button role="tab" data-v="overview"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
-  <button role="tab" data-v="transactions"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
-  <button class="fab" data-quick="uae" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
-  <button role="tab" data-v="cards"><svg class="i" viewBox="0 0 24 24"><use href="#i-card"/></svg>Cards</button>
-  <button role="tab" data-v="plans"><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg>Instalments</button>
-  <button role="tab" data-v="payoff"><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg>Pay-off</button>
-</nav>
-<nav class="tabbar hub-only" role="tablist" id="htabs"><span class="lens" aria-hidden="true"></span>
+<nav class="tabbar" role="tablist" id="htabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="hub"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
   <button role="tab" data-v="accounts"><svg class="i" viewBox="0 0 24 24"><use href="#i-wallet"/></svg>Accounts</button>
   <button class="fab" id="hubAdd" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
   <button role="tab" data-v="emis"><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg>EMIs</button>
   <button role="tab" data-v="activity"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
-</nav>
-<nav class="tabbar dom-only" role="tablist" id="dtabs"><span class="lens" aria-hidden="true"></span>
-  <button role="tab" data-v="d-home"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
-  <button role="tab" data-v="d-activity"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
-  <button class="fab" data-quick="india" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
-  <button role="tab" data-v="d-insights"><svg class="i" viewBox="0 0 24 24"><use href="#i-bars"/></svg>Insights</button>
-  <button role="tab" data-v="d-deposits"><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg>Deposits</button>
-  <button role="tab" data-v="d-loans"><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg>Loans</button>
 </nav>
 <div class="wrap">
   <div class="lt"><h1 id="title">Home</h1><div class="save" id="saveState">Loading…</div></div>
@@ -1538,26 +1508,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   </section>
 
   <!-- PLANS -->
-  <section id="v-plans" role="tabpanel" hidden>
-    <div class="tabbyhero card" id="tabbyHero"></div>
-    <div class="kpis card" id="planKpis" style="margin-bottom:16px"></div>
-    <div class="grid g3" id="planList"></div>
-    <details class="card" style="margin-top:16px" id="planFormBox"><summary id="planFormTitle">Add an EMI, Tabby or Tamara plan</summary>
-      <div class="form" style="margin-top:12px">
-        <div><label for="pProv">Type</label><select id="pProv"><option>Tabby</option><option>Tamara</option><option>Card EMI (Emirates NBD)</option><option>Personal loan</option><option>Other</option></select></div>
-        <div style="grid-column:span 2"><label for="pName">What it's for</label><input id="pName" placeholder="e.g. iPhone from Sharaf DG"></div>
-        <div><label for="pAmt">Each instalment (AED)</label><input id="pAmt" type="number" step="0.01" min="0"></div>
-        <div><label for="pN">Number of instalments</label><input id="pN" type="number" min="1" value="4"></div>
-        <div><label for="pPaid">Already paid</label><input id="pPaid" type="number" min="0" value="1"></div>
-        <div><label for="pFirst">First instalment date</label><input id="pFirst" type="date"></div>
-        <div><label for="pFreq">How often</label><select id="pFreq"><option value="1m">Every month</option><option value="2w">Every 2 weeks</option></select></div>
-        <div><label for="pFee">Fee or interest in each instalment (AED)</label><input id="pFee" type="number" step="0.01" min="0" value="0"></div>
-        <button id="pSave">Save plan</button>
-        <button id="pCancel" class="ghost hide">Cancel edit</button>
-      </div>
-      <p class="note">Tabby: no interest; a service fee may apply to plans longer than 4 months, and a collection charge if you miss a payment. Tamara (UAE): no interest or late fees, but missed payments may be reported to Al Etihad Credit Bureau. UAE rules cap total BNPL fees at 30% of the purchase.</p>
-    </details>
-  </section>
 
   <!-- PAYOFF -->
   <section id="v-payoff" role="tabpanel" hidden>
@@ -1709,7 +1659,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 99</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 100</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2012,6 +1962,8 @@ function describe(desc, amount) {
   return { label, note, card, cat, key: label.toUpperCase() };
 }
 
+// Transfers that only show your own name (e.g. money moved between your accounts) aren't a person to label
+const isMyName = t => { try { const me = String((window.__auth && window.__auth.profile && window.__auth.profile().name) || '').toLowerCase().split(/\s+/).filter(w => w.length > 2); const w = String(t || '').toLowerCase().split(/\s+/); return me.length > 0 && me.every(x => w.includes(x)); } catch (e) { return false; } };
 /* ---------- state + storage ---------- */
 const blank = () => ({ rules: {}, cards: [], plans: [], imports: [], budget: null, method: 'avalanche', salary: null });
 let tx = [], settings = blank();
@@ -2420,7 +2372,7 @@ async function importAccountExport(ex, file, box) {
     else if (/^salary$/i.test(r.details) && r.amount > 0) { label = 'Salary'; cat = 'salary'; }
     else {
       const D = r.desc.toUpperCase(), det = r.details.trim(), m = D.match(/CC NO\.?-?\s*\d+\*+(\d{4})/);
-      const generic = /^(salary|fastpay transfer|account credited|account debited|transfer|mohamed arafath a)$/i.test(det);
+      const generic = /^(salary|fastpay transfer|account credited|account debited|transfer)$/i.test(det) || isMyName(det);
       if (m) { label = `Payment to credit card ••${m[1]}`; d.card = m[1]; cat = settings.rules[d.key] || 'ccpay'; }
       else if (/ACCOUNT CREDITED/i.test(det) && (m2 = D.match(/AED\s+[\d.,]+\s+([A-Z]+(?: [A-Z]+)?)/))) { label = `From ${titleCase(m2[1])}`; note = note || (/FAMILY SUPPORT/.test(D) ? 'Family support' : ''); }
       else if (det && !generic && label.length > 28) label = r.amount < 0 && cat === 'transfer' ? `To ${titleCase(det)}` : titleCase(det);
@@ -2615,9 +2567,15 @@ function reconcile() {
   }
   // 2. Card: a statement row and an export row for the same purchase
   const card = tx.filter(t => t.onCard);
+  // a statement added after the export already lists every posted purchase in its dates (same rule as when an export is added)
+  const covered = (settings.imports || []).filter(i => !i.export && i.from && i.to);
+  for (const a of card) {
+    if (!a.fromExport || a.pending || drop.has(a.id)) continue;
+    if (covered.some(i => i.src === a.src && a.date >= i.from && a.date <= i.to) && card.some(t => !t.fromExport && t.card === a.card)) { drop.add(a.id); R.merged.push(a); }
+  }
   for (const a of card) {
     if (!a.fromExport || drop.has(a.id)) continue;
-    const b = card.find(t => !t.fromExport && !drop.has(t.id) && t.card === a.card && cents(t.amount) === cents(a.amount) && near(t, a, 3) && norm(t.desc) === norm(a.desc));
+    const b = card.find(t => !t.fromExport && !drop.has(t.id) && t.card === a.card && cents(t.amount) === cents(a.amount) && near(t, a, 3) && norm(t.desc).slice(0, 5) === norm(a.desc).slice(0, 5));
     if (b) { drop.add(a.id); R.merged.push(a); }
   }
   // 3. Entries waiting for the bank: once the statement or app export shows the purchase, the bank's row stands for it
@@ -3338,45 +3296,6 @@ $('cardList').addEventListener('change', e => {
 $('cardList').addEventListener('click', e => { const b = e.target.closest('[data-delcard]'); if (!b) return; settings.cards = settings.cards.filter(c => c.id !== b.dataset.delcard); persist([], true); renderAll(); });
 $('addCard').addEventListener('click', () => { settings.cards.push({ id: 'c' + Date.now().toString(36), last4: '', name: 'Credit card', limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false }); persist([], true); renderAll(); });
 
-/* ---------- plans ---------- */
-let editPlan = null;
-function renderPlans() {
-  if (window.__core.renderInstalments) { window.__core.renderInstalments($('planList')); return; }
-  const active = settings.plans.filter(p => planLeft(p));
-  const owed = active.reduce((a, p) => a + planLeft(p) * p.amt, 0), monthly = active.reduce((a, p) => a + planMonthly(p), 0);
-  const fees = settings.plans.reduce((a, p) => a + (p.fee || 0) * p.n, 0);
-  $('planKpis').innerHTML = [['Active plans', active.length, false], ['Still to pay', owed, true], ['About per month', monthly, true], ['Fees & interest in plans', fees, true]]
-    .map(([l, v, money]) => `<div class="kpi"><div class="l">${l}</div><div class="n">${money ? fmt0(v) + ' <small>AED</small>' : v}</div></div>`).join('');
-  $('planList').innerHTML = settings.plans.length ? settings.plans.map(p => {
-    const nx = planNext(p), left = planLeft(p), late = nx && pd(nx) < today();
-    return `<div class="card"><div class="cardhead"><div><span class="pill${p.prov === 'Tabby' || p.prov === 'Tamara' ? ' p' : ''}">${esc(p.prov)}</span><h3 style="margin-top:6px">${esc(p.name)}</h3></div><span class="big" style="font-size:20px">${fmt(p.amt)}</span></div>
-      <div class="prog"><b style="width:${(p.paid / p.n * 100).toFixed(1)}%"></b></div>
-      <p class="sub">${p.paid} of ${p.n} ${p.viaCard ? 'billed' : 'paid'} · AED ${fmt(left * p.amt)} still to pay${p.remaining ? ` (principal left AED ${fmt(p.remaining)})` : ''}${p.fee ? ` · includes AED ${fmt(p.fee)} fee each` : ''}${p.viaCard ? ' · added to your card bill each month' : ''}</p>
-      <p>${left ? `Next: <b class="${late ? 'neg' : ''}">${late ? 'overdue since ' : ''}${nice(nx)}</b> · ends ${nice(planDates(p)[p.n - 1])}` : '<b class="pos">Fully paid</b>'}</p>
-      ${left && !p.viaCard ? `<div class="sl2p" data-sl2p role="slider" aria-label="Slide to mark the next instalment paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="sl2p-fill"></span><span class="sl2p-lab">Slide to mark paid · AED ${fmt(p.amt)}</span><span class="sl2p-knob"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><button type="button" hidden data-pay="${esc(p.id)}"></button></div>` : ''}
-      <div class="row"><button class="ghost small" data-unpay="${esc(p.id)}"${p.paid ? '' : ' disabled'}>Undo</button><button class="ghost small" data-edit="${esc(p.id)}">Edit</button><button class="ghost small" data-delp="${esc(p.id)}">Delete</button></div></div>`;
-  }).join('') : '<div class="card"><p class="empty">No plans yet. Add each Tabby, Tamara or card instalment plan once below; the app tracks what\'s left and when it\'s due.</p></div>';
-}
-$('planList').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const id = b.dataset.pay || b.dataset.unpay || b.dataset.edit || b.dataset.delp; const p = settings.plans.find(x => x.id === id); if (!p) return;
-  if (b.dataset.pay) p.paid = Math.min(p.n, p.paid + 1);
-  else if (b.dataset.unpay) p.paid = Math.max(0, p.paid - 1);
-  else if (b.dataset.delp) settings.plans = settings.plans.filter(x => x !== p);
-  else { editPlan = p.id; $('pProv').value = p.prov; $('pName').value = p.name; $('pAmt').value = p.amt; $('pN').value = p.n; $('pPaid').value = p.paid; $('pFirst').value = p.first; $('pFreq').value = p.freq; $('pFee').value = p.fee || 0; $('planFormBox').open = true; $('planFormTitle').textContent = 'Edit plan'; $('pCancel').classList.remove('hide'); $('pName').focus(); return; }
-  persist([], true); renderAll();
-});
-function resetPlanForm() { editPlan = null; $('planFormTitle').textContent = 'Add an EMI, Tabby or Tamara plan'; $('pCancel').classList.add('hide'); $('pName').value = ''; $('pAmt').value = ''; $('pN').value = 4; $('pPaid').value = 1; $('pFirst').value = iso(new Date()); $('pFee').value = 0; }
-$('pCancel').addEventListener('click', resetPlanForm);
-$('pSave').addEventListener('click', () => {
-  const amt = parseFloat($('pAmt').value), n = parseInt($('pN').value, 10), paid = Math.min(n, Math.max(0, parseInt($('pPaid').value, 10) || 0));
-  const name = $('pName').value.trim() || 'Purchase', first = $('pFirst').value;
-  if (!(amt > 0) || !(n > 0) || !first) return;
-  const p = { id: editPlan || 'p' + Date.now().toString(36), prov: $('pProv').value, name, amt, n, paid, first, freq: $('pFreq').value, fee: parseFloat($('pFee').value) || 0 };
-  if (editPlan) settings.plans = settings.plans.map(x => x.id === editPlan ? p : x); else settings.plans.push(p);
-  persist([], true); resetPlanForm(); renderAll();
-});
-
 /* ---------- payoff ---------- */
 const acctMonths = () => [...new Set(tx.filter(t => !t.onCard).map(t => t.date.slice(0, 7)))].sort().reverse();
 function avgMonth() {
@@ -3468,7 +3387,7 @@ $('wipe').addEventListener('click', async () => {
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans'];
 const SETV = ['set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
-const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'plans', 'payoff', 'statements', 'reminders', ...DVIEWS];
+const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
 const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-app': 'App settings', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
@@ -3477,13 +3396,14 @@ let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 const navStack = [];
 function show(v, back) {
   if (v === 'import' || v === 'd-import') v = 'statements';
+  if (v === 'plans') v = 'emis';
   if (!VIEWS.includes(v)) v = 'hub';
   if (!back && v !== curView && $('v-' + curView) && !$('v-' + curView).hidden) { navStack.push(curView); if (navStack.length > 40) navStack.shift(); }
   if (v === 'hub') navStack.length = 0;
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   const sec = secOf(v); document.body.dataset.sec = sec; document.body.dataset.view = v; curView = v;
   document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.region === 'india') === (sec === 'dom'))));
-  document.querySelectorAll('#tabs button, #dtabs button, #htabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  document.querySelectorAll('#htabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
   const prev = navStack[navStack.length - 1] || 'hub';
@@ -3547,9 +3467,7 @@ $('toast').addEventListener('click', () => {
 });
 document.addEventListener('contextmenu', e => { if (e.target.closest('img')) e.preventDefault(); });
 $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.ed) d.open ? openEdit.add(d.dataset.ed) : openEdit.delete(d.dataset.ed); }, true);
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
 $('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
-$('dtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && g.id === 'toast' && /^(fold|iundo)$/.test(g.dataset.go)) return; if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
 window.addEventListener('hashchange', () => { if (location.hash === '#add') { try { history.replaceState(null, '', '#hub'); } catch (er) {} show('hub'); openQuick(); return; } show(location.hash.slice(1)); });
 $('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderOverview(); });
@@ -3870,7 +3788,7 @@ function parseSms(raw) {
   const t = String(raw || '').replace(/\s+/g, ' ').trim(); if (!t) return null;
   if (/\b(OTP|one[- ]time password|verification code|do not share|never share|declined|unsuccessful|failed|not processed|reversed? request)\b/i.test(t)) return null;
   if (/\b(T&C|T&Cs|offer|apply now|click|https?:\/\/|win|enjoy|limited time|pre-?approved|eligible for)\b/i.test(t)) return null; // promotions
-  // Only your bank's messages: they always name the account or card ("A/c XX3531", "Card ending 7776", "a/c *3401").
+  // Only your bank's messages: they always name the account or card ("A/c XX1234", "Card ending 1234", "a/c *1234").
   // App, wallet, telecom and reward messages ("Rs. 300 credited") don't, so they're skipped.
   const ACCT = /[xX*•]{2,}\s?\d{3,4}\b|\b(?:a\/c|acct|account|card)\s*(?:no\.?\s*)?(?:ending(?:\s+with|\s+in)?\s*)?[xX*•.]*\s*\d{3,4}\b|\bending(?:\s+with|\s+in)?\s*\d{4}\b/i;
   if (!ACCT.test(t)) return null;
@@ -4239,8 +4157,7 @@ function fixAcctLive() {
   } catch (e) {}
 }
 function fixSmsLive() { fixAcctLive(); try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
-function renderAll() { fixSmsLive(); if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } if (window.__core.renderWorld) window.__core.renderWorld(); }
-resetPlanForm();
+function renderAll() { fixSmsLive(); if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } if (window.__core.renderWorld) window.__core.renderWorld(); }
 show(location.hash.slice(1));
 renderAll();
 initStore();

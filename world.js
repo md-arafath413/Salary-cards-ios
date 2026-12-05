@@ -506,7 +506,7 @@ C.worldActSeg = (el, cur) => {
 
 /* ---------------- Swipe the whole page to switch its tabs (not just the tab bar) ---------------- */
 {
-  const PAGES = [['v-overview', '#enbdTop .ov-seg [data-ovmode]', '#enbdTop'], ['v-tabby', '.ov-seg [data-tbmode]', '#tbTop'], ['v-transactions', '.tx-side [data-txside]', ''], ['v-plans', '[data-instc]', ''], ['v-emis', '[data-instc]', '']];
+  const PAGES = [['v-overview', '#enbdTop .ov-seg [data-ovmode]', '#enbdTop'], ['v-tabby', '.ov-seg [data-tbmode]', '#tbTop'], ['v-transactions', '.tx-side [data-txside]', ''], ['v-emis', '[data-instc]', '']];
   const SKIP = '.gsw,.seg,input,select,textarea,form,.rail,.wstack,.sl2p,.acc-track,dialog,[data-noswipe]';
   let g = null;
   const on = el => el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-checked') === 'true';
