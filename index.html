@@ -190,6 +190,18 @@ body.no-india .reg-gsw{display:none!important}
 /* lists: one line each, nothing long */
 .act-row .mt b,.act-row .mt span,.tbx .mt b,.tbx .mt span,.mrow .mt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
 .act-row .mt,.tbx .mt,.tbx-t{min-width:0}.tbx-t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* tidy: proper casing everywhere, no sub-lines on Accounts, neat EMIs */
+.ip-lh,.acc-sub,.mc-lab,.u-lab,.tps,.pass-k{text-transform:none!important;letter-spacing:0!important}
+.ip-lh,.acc-sub{font-size:15px!important}
+#accBody .brow .bn>span{display:none}
+#accBody .brow{min-height:60px}
+.ip-big{font:800 34px var(--font);letter-spacing:-.02em}
+.ip-cap{font-size:15px;color:var(--mute);margin-top:2px}
+.ip-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ip-stats span{display:block;font-size:13px;color:var(--mute)}.ip-stats b{display:block;font:700 17px var(--font);margin-top:2px}
+.ip-meta{display:flex!important;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:4px!important}
+.ip-meta span{margin:0!important}
 </style>
 <script>try{var q=new URLSearchParams(location.search);if(q.has("add")||location.hash==="#add"){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
 <script>try{if(localStorage.getItem("sc.lock")){var la=parseInt(localStorage.getItem("sc.lockafter"),10);if(isNaN(la))la=3e5;if(Date.now()-(+localStorage.getItem("sc.lockseen")||0)>la)document.documentElement.classList.add("applock");}if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
@@ -1103,6 +1115,12 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .lq-chip{background:linear-gradient(90deg,#8fc8f5,#5fa8e6)!important;box-shadow:0 10px 24px -10px rgba(95,168,230,.85),inset 0 1px 0 rgba(255,255,255,.45)!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>/* hide the ending card / account number (••1234) everywhere it is shown */
+(function(){var re=/\s*\u2022{2,4}\s?\d{3,4}\b/g,skip='#aiList,.iban,script,style,textarea,input,[contenteditable]';
+function fix(n){if(n.nodeType===3){var v=n.nodeValue;if(v&&v.indexOf('\u2022\u2022')>-1&&/\u2022\s?\d/.test(v)){var p=n.parentElement;if(p&&p.closest(skip))return;var w=v.replace(re,'');if(w!==v)n.nodeValue=w;}return;}
+if(n.nodeType===1){if(n.matches&&n.matches(skip))return;var t=document.createTreeWalker(n,4),x;while(x=t.nextNode())fix(x);}}
+new MutationObserver(function(ms){for(var m of ms){if(m.type==='characterData')fix(m.target);else m.addedNodes.forEach(fix);}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})();</script>
 <script src="i18n.js"></script>
 </head>
 <body>
@@ -1691,7 +1709,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 98</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 99</p>
   </section>
 
   <!-- SETTINGS › App settings -->

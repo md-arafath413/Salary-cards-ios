@@ -28,7 +28,7 @@ function groups() {
 // One short row per plan; tap it for the details
 function planRow(p, L) {
   const nx = C.planNext(p), left = C.planLeft(p), late = nx && pd(nx) < today();
-  return `<button type="button" class="ip-row" data-iview="${esc(p.id)}"><span class="ip-rt"><b>${esc(p.name)}</b><span class="${late ? 'neg' : ''}">${p.paid}/${p.n}${left ? ` · ${late ? 'overdue' : 'next'} ${nice(nx)}` : ' · paid off'}</span></span><span class="ip-ra">${fmt(p.amt)}</span><span class="ip-bar"><i style="width:${(p.paid / p.n * 100).toFixed(1)}%"></i></span></button>`;
+  return `<button type="button" class="ip-row" data-iview="${esc(p.id)}"><span class="ip-rt"><b>${esc(p.name)}</b><span class="ip-meta"><span>${p.paid} of ${p.n}</span><span class="${late ? 'neg' : ''}">${left ? `${late ? 'Overdue' : 'Next'} ${nice(nx)}` : 'Paid off'}</span></span></span><span class="ip-ra">${fmt(p.amt)}</span><span class="ip-bar"><i style="width:${(p.paid / p.n * 100).toFixed(1)}%"></i></span></button>`;
 }
 C.renderInstalments = box => {
   if (!box) return;
@@ -48,9 +48,9 @@ C.renderInstalments = box => {
   }).join('');
   box.className = 'ip-page';
   box.innerHTML = `${sw ? `<div class="ip-sw">${sw}</div>` : ''}
-    <div class="hcard ip-sum"><div class="ip-big">${main} ${fmt0(tot[main] || 0)} <small>left</small></div>
-      <div class="ip-small">${per[main] ? `${main} ${fmt0(per[main])} a month` : 'Nothing running'}${next ? ` · next ${nice(next)}` : ''}</div>
-      ${curs.slice(1).map(c => `<div class="ip-small">${c} ${fmt0(tot[c])} left · ${c} ${fmt0(per[c])} a month</div>`).join('')}</div>
+    <div class="hcard ip-sum"><div class="ip-big">${main} ${fmt0(tot[main] || 0)}</div><div class="ip-cap">Left to pay</div>
+      <div class="ip-stats"><div><span>Each month</span><b>${per[main] ? `${main} ${fmt0(per[main])}` : '–'}</b></div><div><span>Next payment</span><b>${next ? nice(next) : '–'}</b></div></div>
+      ${curs.slice(1).map(c => `<div class="ip-stats"><div><span>Left (${c})</span><b>${c} ${fmt0(tot[c])}</b></div><div><span>Each month</span><b>${c} ${fmt0(per[c])}</b></div></div>`).join('')}</div>
     ${body || '<div class="card"><p class="empty">No plans yet.</p></div>'}
     <button type="button" class="st-go" data-iadd="">+ Add plan</button>`;
 };
