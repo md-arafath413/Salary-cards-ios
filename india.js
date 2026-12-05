@@ -1170,6 +1170,15 @@ function renderEmis(D) {
 }
 
 /* ----- Activity tab: every transaction, newest first ----- */
+// Where the money moved, short and the same everywhere: "ENBD Bank", "ENBD Credit Card", "Indian Bank", "Cash", "Tabby Card"
+const wLabel = w => {
+  let t = String(w || '').replace(/ · pending$/, '').trim();
+  if (!t || /^cash$/i.test(t) || /tabby/i.test(t)) return t;
+  const card = /\bcard$/i.test(t);
+  t = t.replace(/\s*(credit\s*)?card$/i, '').replace(/^Emirates NBD$/i, 'ENBD').trim();
+  return card ? `${t} Credit Card` : /\bbank$/i.test(t) ? t : `${t} Bank`;
+};
+C.wLabel = wLabel;
 let actKind = 'all', actLimit = 60;
 function actItems() {
   const out = [];
@@ -1195,7 +1204,7 @@ function renderActivity() {
   let html = '', last = '';
   for (const x of list.slice(0, actLimit)) {
     if (x.d !== last) { if (last) html += '</div>'; html += `<h3 class="gh">${esc(dayName(x.d))}</h3><div class="hcard act-day">`; last = x.d; }
-    html += `<div class="mrow act-row" data-go="${x.go}" role="button" tabindex="0"><span class="mic ${x.a > 0 ? 'inc' : ''}">${esc((String(x.t).match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(String(x.t || ''))}</b><span>${esc(String(x.w).replace(/ · pending$/, '').replace(/^Emirates NBD card$/, 'ENBD card').replace(/^Emirates NBD$/, 'ENBD'))}</span></span><span class="ma ${x.a > 0 ? 'pos' : ''}">${money(x)}</span></div>`;
+    html += `<div class="mrow act-row" data-go="${x.go}" role="button" tabindex="0"><span class="mic ${x.a > 0 ? 'inc' : ''}">${esc((String(x.t).match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(String(x.t || ''))}</b><span>${esc(wLabel(x.w))}</span></span><span class="ma ${x.a > 0 ? 'pos' : ''}">${money(x)}</span></div>`;
   }
   html += '</div>';
   if (list.length > actLimit) html += `<button class="ghost act-more" id="actMore">Show more (${list.length - actLimit} left)</button>`;

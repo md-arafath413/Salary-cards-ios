@@ -461,7 +461,7 @@ $('wdX').addEventListener('click', () => $('wDlDlg').close());
 C.worldDlFile = () => dl.file;
 
 /* ---------------- Activity: entries from countries outside UAE / India ---------------- */
-C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { d: t.date, t: t.desc, c: catN(t.cat), w: it ? it.name + (it.kind === 'cash' ? '' : it.ref && it.ref.last4 ? ' ••' + it.ref.last4 : '') : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
+C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { d: t.date, t: t.desc, c: catN(t.cat), w: it ? (it.kind === 'cash' ? 'Cash' : it.name + (it.card ? ' card' : '')) : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
 
 /* ---------------- hide closed accounts wherever the built-in pages list them ---------------- */
 const SEL = id => id === 'enbd-acct' ? '[data-ovgo="acc"]:not([data-ovbank])' : id.startsWith('card:') ? '[data-ovgo="crd"]:not([data-ovbank])'
