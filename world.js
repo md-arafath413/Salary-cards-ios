@@ -34,30 +34,51 @@ const W = () => { const s = C.settings; s.world ||= { closed: {}, bnpl: [], cash
 const isCashAE = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
 const curOfItem = it => it.cur || curOf(it.country);
 // Everything you've added, with where it lives. Closed items are kept (history) but marked.
-function items() {
+/* Instalment plans belong to a lender: a bank or card you added (Bank EMI), a pay-later app (Pay later), or a lender typed in */
+const planType = p => p.type || (p.viaCard || /card emi|\bemi\b/i.test(p.prov || '') ? 'card' : /loan/i.test(p.prov || '') ? 'loan' : /^other$/i.test(p.prov || '') ? 'other' : 'split');
+function baseItems() {
   const s = C.settings, w = W(), out = [], dom = C.dom || { accounts: [] };
   // UAE: Emirates NBD current account and cards
-  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd-acct', country: 'AE', kind: 'bank', name: 'Emirates NBD', sub: 'Current account', up: 'enbd', open: 'acc' });
-  for (const c of s.cards || []) out.push({ id: 'card:' + c.last4, country: 'AE', kind: 'bank', card: true, name: 'Emirates NBD', sub: 'Credit card' + (c.last4 ? ' ••' + c.last4 : ''), up: 'enbd', open: 'crd', ref: c });
+  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd-acct', country: 'AE', kind: 'bank', cat: 'banks', name: 'Emirates NBD', sub: 'Current account', up: 'enbd', open: 'acc' });
+  for (const c of s.cards || []) out.push({ id: 'card:' + c.last4, country: 'AE', kind: 'bank', cat: 'cards', card: true, name: 'Emirates NBD', sub: 'Credit card' + (c.last4 ? ' ••' + c.last4 : ''), up: 'enbd', open: 'crd', ref: c });
   // other banks (any country)
-  for (const b of s.banks || []) out.push({ id: 'bank:' + b.id, country: b.country || 'AE', kind: 'bank', card: b.type === 'card', name: b.bank, sub: (b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings account' : 'Current account') + (b.last4 ? ' ••' + b.last4 : ''), up: 'csv', cur: b.cur, ref: b });
+  for (const b of s.banks || []) out.push({ id: 'bank:' + b.id, country: b.country || 'AE', kind: 'bank', cat: b.type === 'card' ? 'cards' : 'banks', card: b.type === 'card', name: b.bank, sub: (b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings account' : 'Current account') + (b.last4 ? ' ••' + b.last4 : ''), up: 'csv', cur: b.cur, ref: b });
   // India
-  for (const a of dom.accounts || []) out.push({ id: 'in:' + a.id, country: 'IN', kind: 'bank', name: a.bank || 'Bank', sub: (a.type || 'Savings') + ' account' + (a.last4 ? ' ••' + a.last4 : ''), up: 'india', ref: a });
-  // pay later: Tabby (card), providers with plans, and providers you added
+  for (const a of dom.accounts || []) out.push({ id: 'in:' + a.id, country: 'IN', kind: 'bank', cat: 'banks', name: a.bank || 'Bank', sub: (a.type || 'Savings') + ' account' + (a.last4 ? ' ••' + a.last4 : ''), up: 'india', ref: a });
+  // Tabby Card (a card) and Tabby Cash (a wallet)
   const tb = s.tabby || {}, wl = dom.wallet || {};
-  if ((tb.tx || []).length || wl.tbLimit || wl.tbCash != null) out.push({ id: 'bnpl:AE:Tabby', country: 'AE', kind: 'bnpl', name: 'Tabby', sub: 'Tabby Card' + (wl.tbCash != null ? ' · Tabby Cash' : ''), open: 'tabby' });
-  const provs = new Map();
-  for (const p of s.plans || []) { const c = p.country || 'AE', k = `bnpl:${c}:${p.prov}`; if (!provs.has(k)) provs.set(k, { c, prov: p.prov }); }
-  for (const b of w.bnpl) { const k = `bnpl:${b.country}:${b.prov}`; if (!provs.has(k)) provs.set(k, { c: b.country, prov: b.prov }); }
-  for (const [k, { c, prov }] of provs) if (!out.some(x => x.id === k)) out.push({ id: k, country: c, kind: 'bnpl', name: prov, sub: planCount(c, prov), open: 'plans' });
+  if ((tb.tx || []).length || wl.tbLimit || wl.tbCash != null) out.push({ id: 'bnpl:AE:Tabby', country: 'AE', kind: 'bnpl', cat: 'cards', name: 'Tabby', sub: 'Tabby Card' + (wl.tbCash != null ? ' · Tabby Cash' : ''), open: 'tabby' });
   // cash
-  if (C.tx.some(isCashAE) || w.cash.includes('AE')) out.push({ id: 'cash:AE', country: 'AE', kind: 'cash', name: 'Cash', sub: 'AED' });
-  if (C.dtx.some(t => t.acct === 'cash') || w.cash.includes('IN')) out.push({ id: 'cash:IN', country: 'IN', kind: 'cash', name: 'Cash', sub: 'INR' });
-  for (const c of w.cash) if (c !== 'AE' && c !== 'IN') out.push({ id: 'cash:' + c, country: c, kind: 'cash', name: 'Cash', sub: curOf(c) });
+  if (C.tx.some(isCashAE) || w.cash.includes('AE')) out.push({ id: 'cash:AE', country: 'AE', kind: 'cash', cat: 'cash', name: 'Cash', sub: 'AED' });
+  if (C.dtx.some(t => t.acct === 'cash') || w.cash.includes('IN')) out.push({ id: 'cash:IN', country: 'IN', kind: 'cash', cat: 'cash', name: 'Cash', sub: 'INR' });
+  for (const c of w.cash) if (c !== 'AE' && c !== 'IN') out.push({ id: 'cash:' + c, country: c, kind: 'cash', cat: 'cash', name: 'Cash', sub: curOf(c) });
+  return out;
+}
+function planLender(p) {
+  const c = p.country || 'AE', t = planType(p), base = baseItems();
+  const named = id => { const x = base.find(i => i.id === id); return x ? `${x.name}${x.card ? ' credit card' : ''}${x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : ''}` : null; };
+  let id = p.lender;
+  if (!id) {
+    if (p.viaCard || (t === 'card' && c === 'AE')) id = 'card:' + (p.viaCard || ((C.settings.cards || [])[0] || {}).last4 || '');
+    else if (t === 'split') id = `bnpl:${c}:${p.prov}`;
+    else id = `other:${c}:${p.prov}`;
+  }
+  const cat = id.startsWith('bnpl:') ? 'bnpl' : (t === 'card' || t === 'loan' || /^(card|bank|in|enbd)/.test(id)) ? 'emi' : t === 'split' ? 'bnpl' : 'emi';
+  const name = p.lenderName || named(id) || (id.startsWith('bnpl:') || id.startsWith('other:') ? id.split(':').slice(2).join(':') : p.prov);
+  return { id, country: c, cat, name, cur: p.cur || curOf(c), type: t };
+}
+C.planLender = planLender; C.planType = planType;
+// Everything you've added, with where it lives. Closed items are kept (history) but marked.
+function items() {
+  const w = W(), out = baseItems();
+  // lenders with plans, and pay-later apps you added (cards and banks with an EMI are already listed)
+  const seen = new Set(out.map(x => x.id));
+  for (const p of C.settings.plans || []) { const L = planLender(p); if (seen.has(L.id)) continue; seen.add(L.id); out.push({ id: L.id, country: L.country, kind: 'bnpl', cat: L.cat, name: L.name, sub: planCount(L.id), open: 'plans', cur: L.cur }); }
+  for (const b of w.bnpl) { const id = `bnpl:${b.country}:${b.prov}`; if (seen.has(id)) continue; seen.add(id); out.push({ id, country: b.country, kind: 'bnpl', cat: 'bnpl', name: b.prov, sub: planCount(id), open: 'plans' }); }
   for (const it of out) it.active = !w.closed[it.id];
   return out;
 }
-function planCount(c, prov) { const n = (C.settings.plans || []).filter(p => (p.country || 'AE') === c && p.prov === prov && C.planLeft(p)).length; return n ? `${n} plan${n > 1 ? 's' : ''} running` : 'No plans running'; }
+function planCount(id) { const n = (C.settings.plans || []).filter(p => planLender(p).id === id && C.planLeft(p)).length; return n ? `${n} plan${n > 1 ? 's' : ''} running` : 'No plans running'; }
 const active = () => items().filter(i => i.active);
 const countries = () => { const set = new Set(active().map(i => i.country)); const L = [...set]; return L.sort((a, b) => (a === 'AE' ? -2 : a === 'IN' ? -1 : 0) - (b === 'AE' ? -2 : b === 'IN' ? -1 : 0) || CN(a).localeCompare(CN(b))); };
 C.worldItems = items; C.worldCountries = countries; C.worldCurOf = curOf;
@@ -90,22 +111,39 @@ let accC = (() => { try { return localStorage.getItem('sc.accc') || 'AE'; } catc
 const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
 const money = (v, cur) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString(cur === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<small>${cur}</small>`;
 // ae / ind: the UAE and India panes India's module already builds (their banks, Tabby, cash)
-C.worldAccounts = ({ ae, ind, aeNet, inNet }) => {
+const SECTS = [['banks', 'Banks'], ['cards', 'Cards'], ['wallet', 'Wallet'], ['emi', 'Bank EMI'], ['bnpl', 'Pay later'], ['cash', 'Cash']];
+C.SECTS = SECTS;
+// one row per lender: Bank EMI (cards, banks, loans) and Pay later (Tabby, Tamara…)
+function lenderRows(c, cat) {
+  const w = W(), by = new Map();
+  for (const p of C.settings.plans || []) { if (!C.planLeft(p)) continue; const L = planLender(p); if (L.country !== c || L.cat !== cat || w.closed[L.id]) continue; if (!by.has(L.id)) by.set(L.id, { L, ps: [] }); by.get(L.id).ps.push(p); }
+  if (cat === 'bnpl') for (const b of w.bnpl) { const id = `bnpl:${b.country}:${b.prov}`; if (b.country === c && !by.has(id) && !w.closed[id]) by.set(id, { L: { id, name: b.prov, cur: curOf(c) }, ps: [] }); }
+  return [...by.values()].map(({ L, ps }) => {
+    const left = ps.reduce((a, p) => a + (p.remaining ?? C.planLeft(p) * p.amt), 0), nx = ps.map(p => C.planNext(p)).filter(Boolean).sort()[0];
+    const sub = ps.length ? `${ps.length} plan${ps.length > 1 ? 's' : ''}${nx ? ' · next ' + nice(nx) : ''}${cat === 'emi' && L.id.startsWith('card:') ? ' · on the card bill' : ''}` : 'No plans running';
+    return row(`data-go="plans" data-lender="${esc(L.id)}"`, esc((L.name || '?')[0]), L.name, esc(sub), ps.length ? money(-left, L.cur) : '<small>Add plan</small>');
+  }).join('');
+}
+C.worldAccounts = ({ ae, ind, parts = {} }) => {
   const box = $('accBody'); if (!box) return;
   const L = countries(); if (!L.length) L.push('AE');
   if (!L.includes(accC)) accC = L[0];
   const it = active();
-  const extraBnpl = c => it.filter(x => x.country === c && x.kind === 'bnpl' && x.id !== 'bnpl:AE:Tabby').map(x => row(`data-go="${x.open || 'plans'}"`, esc(x.name[0]), x.name, esc(x.sub), '<small>Plans</small>')).join('');
-  const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add a bank, pay-later app or cash</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button></div>`;
+  const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add an account</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button></div>`;
   const pane = c => {
-    if (c === 'AE') return ae.replace('<h3 class="acc-sub">Tabby</h3>', '<h3 class="acc-sub">Pay later</h3>').replace('<h3 class="acc-sub">Bank</h3>', '<h3 class="acc-sub">Banks</h3>').replace('<h3 class="acc-sub">Cash</h3>', (extraBnpl('AE') ? (ae.includes('data-go="tabby"') ? '' : '<h3 class="acc-sub">Pay later</h3>') + extraBnpl('AE') : '') + '<h3 class="acc-sub">Cash</h3>').replace(/<\/div>$/, addBtn('AE') + '</div>');
-    if (c === 'IN') return ind.replace(/<\/div>$/, (extraBnpl('IN') ? '<h3 class="acc-sub">Pay later</h3>' + extraBnpl('IN') : '') + addBtn('IN') + '</div>');
-    const cur = curOf(c), banks = it.filter(x => x.country === c && x.kind === 'bank'), cash = it.find(x => x.id === 'cash:' + c);
-    const bRows = banks.map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, esc((x.name || '?')[0]), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); }).join('');
-    const net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
-    return `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">${flag(c)}</span> ${esc(CN(c))}</span><span class="acc-net">Net worth <b class="${net < 0 ? 'neg' : ''}">${net < 0 ? '−' : ''}${cur} ${fmt0(Math.abs(net))}</b></span></div>
-      ${bRows ? '<h3 class="acc-sub">Banks</h3>' + bRows : ''}${extraBnpl(c) ? '<h3 class="acc-sub">Pay later</h3>' + extraBnpl(c) : ''}
-      ${cash ? '<h3 class="acc-sub">Cash</h3>' + row(`data-act="all"`, ico('wallet'), 'Cash in hand', 'Tap + to add cash in or out', money(cashBal(c), cur)) : ''}
+    const P = parts[c] || {}, cur = P.cur || curOf(c);
+    const sec = { banks: P.banks || '', cards: P.cards || '', wallet: (P.wallet || '') + (C.passRows ? C.passRows(c) : ''), emi: lenderRows(c, 'emi') + (P.emiExtra || ''), bnpl: lenderRows(c, 'bnpl'), cash: P.cash || '' };
+    let net = P.net;
+    if (c !== 'AE' && c !== 'IN') {
+      const banks = it.filter(x => x.country === c && x.id.startsWith('bank:')), cash = it.find(x => x.id === 'cash:' + c);
+      const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, esc((x.name || '?')[0]), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); };
+      sec.banks = banks.filter(x => !x.card).map(r).join(''); sec.cards = banks.filter(x => x.card).map(r).join('');
+      sec.cash = cash ? row(`data-act="all"`, ico('wallet'), 'Cash in hand', 'Tap + to add cash in or out', money(cashBal(c), cur)) : '';
+      net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
+    }
+    net = net || 0;
+    return `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">${flag(c)}</span> ${esc(c === 'AE' ? 'UAE' : CN(c))}</span><span class="acc-net">Net worth <b class="${net < 0 ? 'neg' : ''}">${net < 0 ? '−' : ''}${cur} ${fmt0(Math.abs(net))}</b></span></div>
+      ${SECTS.map(([k, t]) => sec[k] ? `<h3 class="acc-sub">${t}</h3>${sec[k]}` : '').join('')}
       ${addBtn(c)}</div>`;
   };
   // closed accounts are kept but not shown; they can be reopened from here
@@ -173,7 +211,10 @@ function paintAdd() {
   if (s.step === 'kind') {
     b.innerHTML = `<p class="sub">What would you like to add in ${esc(CN(c))}?</p>
       <div class="card menu set-menu" style="margin:0">
-        <button type="button" class="set-row" data-wk="bank"><span class="set-ic">${ico('bank')}</span><span class="me-t"><b>Bank account or card</b><span>Current, savings or credit card</span></span>${chev}</button>
+        <button type="button" class="set-row" data-wk="bank"><span class="set-ic">${ico('bank')}</span><span class="me-t"><b>Bank account</b><span>Current or savings</span></span>${chev}</button>
+        <button type="button" class="set-row" data-wk="card"><span class="set-ic">${ico('card')}</span><span class="me-t"><b>Credit card</b><span>From any bank</span></span>${chev}</button>
+        <button type="button" class="set-row" data-wk="wallet"><span class="set-ic">${ico('wallet')}</span><span class="me-t"><b>Wallet card</b><span>Transport, loyalty or ID</span></span>${chev}</button>
+        <button type="button" class="set-row" data-wk="emi"><span class="set-ic">${ico('doc')}</span><span class="me-t"><b>Bank EMI</b><span>A card instalment or loan plan</span></span>${chev}</button>
         <button type="button" class="set-row" data-wk="bnpl"><span class="set-ic">${ico('card')}</span><span class="me-t"><b>Pay later (BNPL)</b><span>${esc(bnplOf(c).slice(0, 3).join(', '))}…</span></span>${chev}</button>
         <button type="button" class="set-row" data-wk="cash"><span class="set-ic">${ico('wallet')}</span><span class="me-t"><b>Cash wallet</b><span>Cash in hand in ${curOf(c)}</span></span>${chev}</button>
       </div>${items().some(x => x.country === c) ? `<button type="button" class="ghost small" data-wmanage="${c}" style="margin-top:10px">Manage or reopen accounts in ${esc(CN(c))}</button>` : ''}`;
@@ -221,7 +262,9 @@ document.addEventListener('click', e => {
   const tg = e.target.closest('[data-wtog]'); if (tg) { const w = W(), id = tg.dataset.wtog; if (w.closed[id]) delete w.closed[id]; else w.closed[id] = iso(new Date()); C.persist([], true); C.renderAll(); paintAdd(); return; }
   const ro = e.target.closest('[data-wopen]'); if (ro) { delete W().closed[ro.dataset.wopen]; C.persist([], true); C.renderAll(); return; }
   const c = e.target.closest('[data-wc]'); if (c) { addSt.country = c.dataset.wc; addSt.step = 'kind'; paintAdd(); return; }
-  const k = e.target.closest('[data-wk]'); if (k) { if (k.dataset.wk === 'cash') { const w = W(); if (!w.cash.includes(addSt.country)) w.cash.push(addSt.country); delete w.closed['cash:' + addSt.country]; done(`Cash wallet added in ${CN(addSt.country)}`); } else { addSt.step = k.dataset.wk; paintAdd(); } return; }
+  const k = e.target.closest('[data-wk]'); if (k && (k.dataset.wk === 'wallet' || k.dataset.wk === 'emi')) { $('wAddDlg').close(); const b = document.createElement('button'); b.dataset[k.dataset.wk === 'wallet' ? 'passadd' : 'iadd'] = ''; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); return; }
+  if (k && k.dataset.wk === 'card') { addSt.step = 'bank'; addSt.card = true; paintAdd(); if ($('waType')) { $('waType').value = 'card'; $('waType').dispatchEvent(new Event('change')); } return; }
+  if (k) { addSt.card = false; if (k.dataset.wk === 'cash') { const w = W(); if (!w.cash.includes(addSt.country)) w.cash.push(addSt.country); delete w.closed['cash:' + addSt.country]; done(`Cash wallet added in ${CN(addSt.country)}`); } else { addSt.step = k.dataset.wk; paintAdd(); } return; }
   const p = e.target.closest('[data-wp]'); if (p) { addBnpl(p.dataset.wp); return; }
   if (e.target.closest('[data-wback]')) { addSt.step = 'kind'; paintAdd(); return; }
   const wb = e.target.closest('[data-wbank]'); if (wb) { openBank(wb.dataset.wbank); }
@@ -273,8 +316,8 @@ C.renderWorldStatements = () => {
   const rowOf = x => `<div class="st-src st-row2"><span class="bi">${x.kind === 'cash' ? ico('wallet') : esc((x.name || '?')[0])}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span></span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
   box.innerHTML = L.map(c => {
     const xs = it.filter(x => x.country === c); if (!xs.length) return '';
-    const grp = (k, t) => { const g = xs.filter(x => x.kind === k); return g.length ? `<h3 class="acc-sub">${t}</h3>${g.map(rowOf).join('')}` : ''; };
-    return `<h3 class="gh">${flag(c)} ${esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c))}</h3><div class="card">${grp('bank', 'Banks')}${grp('bnpl', 'Pay later')}${grp('cash', 'Cash')}</div>`;
+    const grp = (k, t) => { const g = xs.filter(x => x.cat === k); return g.length ? `<h3 class="acc-sub">${t}</h3>${g.map(rowOf).join('')}` : ''; };
+    return `<h3 class="gh">${flag(c)} ${esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c))}</h3><div class="card">${SECTS.map(([k, t]) => grp(k, t)).join('')}</div>`;
   }).join('') + `<button type="button" class="st-go" data-wdl="*">${ico('doc')}Download everything</button>
     <button type="button" class="ghost small acc-add" data-wadd="" style="margin-top:10px">${ico('plus')}Add a country</button>`;
 };
@@ -381,8 +424,8 @@ function buildDl() {
   }
   const bn = xs.filter(x => x.kind === 'bnpl');
   if (bn.length) {
-    const plans = (C.settings.plans || []).filter(p => bn.some(b => b.name === p.prov && b.country === (p.country || 'AE')));
-    if (plans.length) sheets.push({ name: 'Pay later plans', cols: [{ h: 'Provider', w: 16 }, { h: 'Plan', w: 28 }, { h: 'Instalment', w: 14, t: 'money' }, { h: 'Paid', w: 8, t: 'int' }, { h: 'Of', w: 8, t: 'int' }, { h: 'Left to pay', w: 14, t: 'money' }, { h: 'Next due', w: 13, t: 'date' }], rows: plans.map(p => [p.prov, p.name, p.amt, p.paid, p.n, p.remaining ?? C.planLeft(p) * p.amt, C.planNext(p) || '']) });
+    const plans = (C.settings.plans || []).filter(p => bn.some(b => b.id === planLender(p).id));
+    if (plans.length) sheets.push({ name: 'Instalment plans', cols: [{ h: 'Lender', w: 22 }, { h: 'Plan', w: 28 }, { h: 'Instalment', w: 14, t: 'money' }, { h: 'Paid', w: 8, t: 'int' }, { h: 'Of', w: 8, t: 'int' }, { h: 'Left to pay', w: 14, t: 'money' }, { h: 'Next due', w: 13, t: 'date' }], rows: plans.map(p => [planLender(p).name, p.name, p.amt, p.paid, p.n, p.remaining ?? C.planLeft(p) * p.amt, C.planNext(p) || '']) });
   }
   if (dl.id === '*' || sheets.length > 1) sheets.unshift({ name: 'Summary', cols: [{ h: 'Account', w: 36 }, { h: 'Currency', w: 10 }, { h: 'Transactions', w: 13, t: 'int' }, { h: 'Money out', w: 15, t: 'money' }, { h: 'Money in', w: 15, t: 'money' }, { h: 'Net', w: 15, t: 'money' }], rows: sum.concat([[], [`Period: ${nice(from)} ${from.slice(0, 4)} – ${nice(to)} ${to.slice(0, 4)}`]]) });
   const nm = dl.id === '*' ? 'Pocket' : `Pocket ${xs[0] ? xs[0].name : ''}`.trim();
@@ -441,6 +484,25 @@ C.worldActSeg = (el, cur) => {
   else paintGsw(el.querySelector('.gsw'), cur, 'data-act');
   return cur;
 };
+
+/* ---------------- Activity: swipe the page left or right to move between filters ---------------- */
+{
+  const v = $('v-activity'); let x0 = null, y0 = 0, dx = 0, lock = '';
+  if (v) {
+    v.addEventListener('touchstart', e => { if (e.target.closest('.gsw,input,form')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = ''; }, { passive: true });
+    v.addEventListener('touchmove', e => {
+      if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+      if (!lock) { if (Math.abs(dx) > 10 || Math.abs(dy) > 10) lock = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y'; else return; }
+      if (lock === 'x') { const b = $('actBody'); b.style.transition = 'none'; b.style.transform = `translateX(${dx / 3}px)`; b.style.opacity = String(1 - Math.min(.4, Math.abs(dx) / 600)); }
+    }, { passive: true });
+    v.addEventListener('touchend', () => {
+      if (x0 == null) return; x0 = null; const b = $('actBody'); b.style.transition = 'transform .25s, opacity .25s'; b.style.transform = ''; b.style.opacity = '';
+      if (lock !== 'x' || Math.abs(dx) < 60) return;
+      const bs = [...document.querySelectorAll('#actSeg [data-act]')], i = bs.findIndex(x => x.getAttribute('aria-checked') === 'true');
+      const n = bs[Math.max(0, Math.min(bs.length - 1, i + (dx < 0 ? 1 : -1)))]; if (n && n !== bs[i]) n.click();
+    });
+  }
+}
 
 /* ---------------- render hook ---------------- */
 // Tabby Card sits in Cards next to the ENBD card: outstanding, available, this month's bill, Match Tabby app
