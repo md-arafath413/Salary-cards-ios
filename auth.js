@@ -204,7 +204,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
           for (const d of q.docs) {
             if (d.metadata.hasPendingWrites) continue;
             const v = d.data();
-            const ok = window.__core?.importInbox?.({ id: d.id, amt: v.amt, note: v.note, where: v.where, inc: v.in, when: v.when });
+            const ok = window.__core?.importInbox?.({ id: d.id, amt: v.amt, note: v.note, where: v.where, inc: v.in, when: v.when, pay: v.pay });
             if (ok !== false) F.deleteDoc(d.ref).catch(() => {});
           }
         });
