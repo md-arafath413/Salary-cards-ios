@@ -1684,7 +1684,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 95</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 96</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3845,6 +3845,11 @@ function parseSms(raw) {
   const t = String(raw || '').replace(/\s+/g, ' ').trim(); if (!t) return null;
   if (/\b(OTP|one[- ]time password|verification code|do not share|never share|declined|unsuccessful|failed|not processed|reversed? request)\b/i.test(t)) return null;
   if (/\b(T&C|T&Cs|offer|apply now|click|https?:\/\/|win|enjoy|limited time|pre-?approved|eligible for)\b/i.test(t)) return null; // promotions
+  // Only your bank's messages: they always name the account or card ("A/c XX3531", "Card ending 7776", "a/c *3401").
+  // App, wallet, telecom and reward messages ("Rs. 300 credited") don't, so they're skipped.
+  const ACCT = /[xX*•]{2,}\s?\d{3,4}\b|\b(?:a\/c|acct|account|card)\s*(?:no\.?\s*)?(?:ending(?:\s+with|\s+in)?\s*)?[xX*•.]*\s*\d{3,4}\b|\bending(?:\s+with|\s+in)?\s*\d{4}\b/i;
+  if (!ACCT.test(t)) return null;
+  if (/\b(wallet|reward points?|points|voucher|coupon|gift card|recharge|data pack|scratch card|lucky|congratulations)\b/i.test(t)) return null;
   const AMT = /(AED|INR|USD|EUR|GBP|SAR|Rs\.?|₹)\s?([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s?(AED|INR)\b/i;
   const m = t.match(AMT); if (!m) return null;
   let cur = (m[1] || m[4] || '').toUpperCase().replace(/^RS\.?$|^₹$/, 'INR'); const amt = parseFloat((m[2] || m[3]).replace(/,/g, ''));
@@ -3876,7 +3881,7 @@ function parseSms(raw) {
 window.__parseSms = parseSms;
 function paintSmsLog() {
   const box = $('smsLog'); if (!box) return; let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
-  box.innerHTML = L.length ? L.map(x => `<div class="sms-l"><b class="${x.r === 'added' ? 'ok' : 'no'}">${x.r === 'added' ? '✓ Added' : x.r === 'skipped' ? 'Skipped' : 'Not added: ' + esc(x.r)}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><p>${esc(x.t) || '<i>(empty message)</i>'}</p>${x.t && x.t !== 'Connection test' && parseSms(x.t) ? `<button type="button" class="ghost small" data-smsre="${L.indexOf(x)}">Add to Pocket again</button>` : ''}</div>`).join('')
+  box.innerHTML = L.length ? L.map(x => `<div class="sms-l"><b class="${x.r === 'added' ? 'ok' : 'no'}">${x.r === 'added' ? '✓ Added' : x.r === 'skipped' ? 'Skipped · not a bank payment' : 'Not added: ' + esc(x.r)}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><p>${esc(x.t) || '<i>(empty message)</i>'}</p>${x.t && x.t !== 'Connection test' && parseSms(x.t) ? `<button type="button" class="ghost small" data-smsre="${L.indexOf(x)}">Add to Pocket again</button>` : ''}</div>`).join('')
     : '<p class="sub" style="margin:0">Nothing has reached Pocket yet. When a bank SMS arrives, it shows here the next time you open Pocket.</p>';
 }
 function smsToEntry(sms, opt) {
