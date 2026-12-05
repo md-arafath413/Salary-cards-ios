@@ -140,18 +140,11 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .wd-count{font:600 15px var(--font);margin:6px 0 12px}
 .ghost-link{display:flex;margin-top:8px;padding:12px;border-radius:999px;background:var(--fill);color:var(--ink);text-decoration:none;font:600 15px var(--font)}
 .w-add .set-menu{padding:0}
-/* Opening screen */
-#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);transition:opacity .35s ease}
+/* Opening screen: the Pocket film */
+#splash{position:fixed;inset:0;z-index:9999;background:#050506;transition:opacity .4s ease}
 #splash.out{opacity:0;pointer-events:none}
-#splash .sp-wrap{display:flex;flex-direction:column;align-items:center}
-#splash .sp-art{overflow:visible}
-#splash .sp-phone{animation:spDrop 1s cubic-bezier(.3,.7,.4,1) both}
-#splash .sp-pocket,#splash .sp-front{transform-origin:60px 142px;animation:spSquash 1s ease both}
-#splash .sp-name{margin-top:10px;font:700 24px var(--font);color:var(--ink);text-align:center;animation:spName .5s .75s ease both}
-@keyframes spDrop{0%{transform:translateY(-150px) rotate(-10deg);opacity:0}15%{opacity:1}62%{transform:translateY(10px) rotate(0)}78%{transform:translateY(-5px)}90%{transform:translateY(2px)}100%{transform:translateY(0)}}
-@keyframes spSquash{0%,55%{transform:scale(1,1)}64%{transform:scale(1.04,.95)}78%{transform:scale(.99,1.02)}100%{transform:scale(1,1)}}
-@keyframes spName{from{opacity:0;transform:translateY(6px)}}
-@media (prefers-reduced-motion:reduce){#splash .sp-phone,#splash .sp-pocket,#splash .sp-front,#splash .sp-name{animation:none}#splash{transition:none}}
+#splash video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#050506}
+#splash .sp-skip{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;font:500 13px var(--font);color:rgba(255,255,255,.45)}
 
 /* Instalments for any lender; one chip colour for every plan */
 .ip-page{display:block!important}
@@ -193,6 +186,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .ip-lh,.acc-sub,.u-lab,.tps,.pass-k{text-transform:none!important;letter-spacing:0!important}
 .ip-lh,.acc-sub{font-size:15px!important}
 #accBody .brow .bn>span{display:none}
+.in-card{display:flex;flex-direction:column;align-items:flex-end;color:var(--mute)}.in-card small{font-size:12px;font-weight:500;margin-top:2px}
 #accBody .brow{min-height:60px}
 .ip-big{font:800 34px var(--font);letter-spacing:-.02em}
 .ip-cap{font-size:15px;color:var(--mute);margin-top:2px}
@@ -1110,37 +1104,23 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 <script src="i18n.js"></script>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp-wrap">
-  <svg class="sp-art" viewBox="0 0 120 150" width="132" height="165">
-    <defs><linearGradient id="spScr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fc8f5"/><stop offset="1" stop-color="#5fa8e6"/></linearGradient></defs>
-    <g class="sp-pocket"><path d="M18 52 H102 V100 Q102 132 60 142 Q18 132 18 100 Z" fill="#1d7a58"/></g>
-    <g class="sp-phone"><rect x="37" y="14" width="46" height="84" rx="10" fill="#14161a"/><rect x="40.5" y="19" width="39" height="74" rx="7" fill="url(#spScr)"/><rect x="53" y="21.5" width="14" height="4" rx="2" fill="#14161a"/><circle cx="60" cy="58" r="9" fill="#fff" opacity=".9"/><path d="M56 58h8M60 54v8" stroke="#5fa8e6" stroke-width="2.2" stroke-linecap="round"/></g>
-    <g class="sp-front"><path d="M18 62 H102 V100 Q102 132 60 142 Q18 132 18 100 Z" fill="#2fb383"/><path d="M24 68 H96 V100 Q96 127 60 136 Q24 127 24 100 Z" fill="none" stroke="#c9f2df" stroke-width="1.6" stroke-dasharray="4 3" opacity=".8"/><path d="M18 62 H102" stroke="#1d7a58" stroke-width="3"/></g>
-  </svg>
-  <div class="sp-name">Pocket</div></div></div>
+<div id="splash" aria-hidden="true"><video id="spVid" muted playsinline webkit-playsinline preload="auto" poster="opening-poster.jpg" src="opening.mp4"></video><span class="sp-skip">Tap to skip</span></div>
 <script>
-// Opening screen: every time Pocket starts, and when you come back after 3+ minutes away.
-// Skipped only for the silent reload after an update. Shown at least 1.4 s (0.5 s with Reduce Motion), never more than 2.5 s.
+// Opening screen: the 5-second Pocket film, once each time Pocket starts.
+// Tap to skip. If the film can't play (Low Power Mode blocks it, or it's slow to load), its still frame shows briefly instead.
 (() => {
-  const html = document.getElementById('splash').outerHTML;
-  const minMs = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 1400;
-  const run = el => {
-    const t0 = performance.now(); let done = false;
-    const go = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 400); };
-    const ready = () => setTimeout(go, Math.max(0, minMs() - (performance.now() - t0)));
-    if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
-    setTimeout(go, 2500);
-  };
+  const el = document.getElementById('splash'), v = document.getElementById('spVid');
   let upd = false; try { upd = sessionStorage.getItem('sc.updreload') === '1'; sessionStorage.removeItem('sc.updreload'); } catch (e) {}
-  const first = document.getElementById('splash');
-  if (upd) first.remove(); else run(first);
-  let hiddenAt = 0;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt >= 180000 && !document.getElementById('splash')) {
-      document.body.insertAdjacentHTML('afterbegin', html); run(document.getElementById('splash'));
-    }
-  });
+  let done = false;
+  const go = () => { if (done) return; done = true; el.classList.add('out'); try { v.pause(); } catch (e) {} setTimeout(() => el.remove(), 450); };
+  if (upd || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (upd) el.remove(); else setTimeout(go, 600); return; }
+  el.addEventListener('click', go);
+  v.addEventListener('ended', go);
+  v.addEventListener('error', () => setTimeout(go, 900));
+  let started = false; v.addEventListener('playing', () => { started = true; });
+  const p = v.play(); if (p && p.catch) p.catch(() => setTimeout(go, 1100));
+  setTimeout(() => { if (!started) go(); }, 1800); // never wait on a film that hasn't started
+  setTimeout(go, 6500);                              // and never longer than the film
 })();
 </script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.2 7.6C3.9 9.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.3-1"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4L9 19H5v-4z"/></symbol><symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3.5v7a2 2 0 0 0 2 2v8M11 3.5v7a2 2 0 0 1-2 2M9 3.5v6M16.5 20.5v-17c-2 1-3 3.5-3 7h3"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol><symbol id="i-media" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10.5 18h3"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5v-4l2-5h10l2 5v4zM5 16.5V19M19 16.5V19"/><circle cx="8.5" cy="13.5" r=".8"/><circle cx="15.5" cy="13.5" r=".8"/></symbol><symbol id="i-bankplus" viewBox="0 0 24 24"><path d="M3.5 9.5 11 5.3l7.5 4.2M5.5 11v5.5M9.5 11v5.5M13.5 11v3M3.5 19.5h10"/><path d="M18.5 14v6M15.5 17h6"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
@@ -1659,7 +1639,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 101</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 102</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1900,7 +1880,7 @@ const MON = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct
 const MNAME = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const nice = s => { const d = pd(s); return `${d.getDate()} ${MNAME[d.getMonth()]}`; };
+const nice = s => { if (!s || typeof s !== 'string') return ''; const d = pd(s); return isNaN(d) ? '' : `${d.getDate()} ${MNAME[d.getMonth()]}`; };
 const monthLabel = m => { const [y, mo] = m.split('-'); return `${MNAME[+mo - 1]} ${y}`; };
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const titleCase = s => String(s).toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\s+/g, ' ').trim();
@@ -4168,7 +4148,18 @@ function fixAcctLive() {
   } catch (e) {}
 }
 function fixSmsLive() { fixAcctLive(); try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
-function renderAll() { fixSmsLive(); if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } if (window.__core.renderWorld) window.__core.renderWorld(); }
+// One page failing to draw must never blank the others: each part draws on its own.
+const safely = (name, f) => { try { f(); } catch (e) { console.error('draw ' + name, e); } };
+function renderAll() {
+  safely('sms', fixSmsLive);
+  if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }
+  safely('cards', refreshCards);
+  for (const [n, f] of [['overview', renderOverview], ['banks', renderBanks], ['enbd', renderEnbdTop], ['tx', renderTx], ['cards', renderCards], ['payoff', renderPayoff], ['imports', renderImports], ['reminders', renderReminders], ['backup', renderBackupInfo]]) safely(n, f);
+  const X = window.__core;
+  if (X.renderTabby) safely('tabby', X.renderTabby);
+  if (X.renderDom) { safely('india', X.renderDom); safely('hub', X.renderHub); }
+  if (X.renderWorld) safely('world', X.renderWorld);
+}
 show(location.hash.slice(1));
 renderAll();
 initStore();
