@@ -1581,7 +1581,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 87</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 88</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2233,7 +2233,7 @@ function parseAccountExport(rows) {
     const st = String(cSt >= 0 ? r[cSt] : '').trim().toUpperCase(), amt = parseFloat(String(r[cA] ?? '').replace(/,/g, '')), bal = parseFloat(String(r[cB] ?? '').replace(/,/g, ''));
     if (/CANCEL|DECLIN|REVERS|FAIL|REJECT/.test(st) || !(amt > 0)) { skipped++; continue; }
     const desc = [cDesc >= 0 ? r[cDesc] : '', cDet >= 0 ? r[cDet] : ''].map(x => String(x ?? '').trim()).filter(Boolean)[0] || '';
-    list.push({ date, desc, details: String(cDet >= 0 ? r[cDet] : '').trim(), amt, cur: String(cC >= 0 ? r[cC] : 'AED').trim().toUpperCase() || 'AED', credit: /credit/i.test(r[cS]), balance: isNaN(bal) ? null : bal });
+    list.push({ date, desc, details: String(cDet >= 0 ? r[cDet] : '').trim(), amt, cur: String(cC >= 0 ? r[cC] : 'AED').trim().toUpperCase() || 'AED', credit: /credit/i.test(r[cS]), balance: isNaN(bal) ? null : bal, pending: /AUTHORI[SZ]ED|PENDING|HOLD/.test(st) || isNaN(bal) });
   }
   // The file lists newest first, and the balance is after each row. Money sent in another currency (INR) shows its
   // INR amount, so the dirhams that actually left the account come from the balance step.
@@ -2281,7 +2281,7 @@ async function importAccountExport(ex, file, box) {
       else if (det && !generic && label.length > 28) label = r.amount < 0 && cat === 'transfer' ? `To ${titleCase(det)}` : titleCase(det);
       else if (det && !generic && cat === 'transfer' && r.amount < 0 && /^Bank transfer/.test(label)) label = `To ${titleCase(det)}`;
     }
-    tx.push({ id: hashId(base + '|' + seen[base]), date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, src, fromExport: true, label, note, card: d.card, key: d.key, cat });
+    tx.push({ id: hashId(base + '|' + seen[base]), date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, src, fromExport: true, ...(r.pending ? { pending: true } : {}), label, note, card: d.card, key: d.key, cat });
     added++; months.add(r.date.slice(0, 7));
   }
   sortTx();
@@ -2462,6 +2462,12 @@ function reconcile() {
     const gone = a.fromExport && !b.fromExport ? a : b.fromExport && !a.fromExport ? b : (a.date > b.date ? a : b);
     drop.add(gone.id); R.merged.push(gone);
   }
+  // 1b. An "authorised" export row that a later statement shows as posted (same amount, posted on or after it)
+  for (const a of acct) {
+    if (!isHeld(a) || drop.has(a.id)) continue;
+    const b = acct.find(t => !t.fromExport && t.balance != null && !drop.has(t.id) && cents(t.amount) === cents(a.amount) && t.date >= a.date && near(t, a, 4));
+    if (b) { drop.add(a.id); R.merged.push(a); }
+  }
   // 2. Card: a statement row and an export row for the same purchase
   const card = tx.filter(t => t.onCard);
   for (const a of card) {
@@ -2600,21 +2606,25 @@ function cardTotal(c) {
 // Pending hand/SMS entries on the Emirates NBD account that the bank balance doesn't include yet
 // The Emirates NBD account moves on from its newest trusted figure: the statement or app export, or the
 // "Available balance" in the bank's latest SMS when that is newer. Entries after that figure are added on top.
+// Money the bank has already taken but that the balance column doesn't include yet ("AUTHORIZED" rows in the ENBD
+// app export have no balance). They settle into a later export with a balance.
+const isHeld = t => !t.onCard && t.fromExport && t.src !== 'Manual' && t.balance == null && t.amount != null;
+// The Emirates NBD account moves on from its newest trusted figure: the statement/app export (its last balance, less
+// what's authorised but not yet in it), or the "Available balance" in the bank's latest SMS when that is newer.
 function acctAnchor() {
-  const rows = tx.filter(t => !t.onCard && t.src !== 'Manual' && t.balance != null);
-  const lastRow = rows.reduce((a, t) => (t.date > a ? t.date : a), '');
+  const top = tx.find(t => !t.onCard && t.src !== 'Manual' && t.balance != null); // newest first
+  const src = top ? top.src : '', srcBal = top ? top.balance : 0, lastRow = top ? top.date : '';
+  const held = tx.filter(t => isHeld(t) && t.src === src);
+  const fileVal = srcBal + held.reduce((a, t) => a + t.amount, 0);
+  const fileDate = held.reduce((a, t) => (t.date > a ? t.date : a), lastRow), fileAt = settings.acctImpAt || 0;
   const L = settings.acctLive;
-  if (L && L.bal != null && (L.date > lastRow || (L.date === lastRow && L.at > (settings.acctImpAt || 0)))) {
-    const src = (rows.find(t => L.l4 && t.src.endsWith(L.l4)) || rows[0] || {}).src;
-    const srcBal = src ? (rows.find(t => t.src === src) || {}).balance || 0 : 0; // rows are newest first
-    return { sms: true, base: L.bal, srcBal, date: L.date, at: L.at };
-  }
-  return { sms: false, date: lastRow, at: 0 };
+  if (L && L.bal != null && (L.date > fileDate || (L.date === fileDate && L.at > fileAt))) return { sms: true, val: L.bal, srcBal, date: L.date, at: L.at };
+  return { sms: false, val: fileVal, srcBal, date: fileDate, at: fileAt };
 }
 function acctPending() {
   const A = acctAnchor();
-  const after = tx.filter(t => t.src === 'Manual' && t.paid === 'acct' && (A.sms ? (t.at ? t.at > A.at : t.date > A.date) : t.date > A.date)).reduce((a, t) => a + t.amount, 0);
-  return Math.round(((A.sms ? A.base - A.srcBal : 0) + after) * 100) / 100;
+  const after = tx.filter(t => t.src === 'Manual' && t.paid === 'acct' && (A.sms ? (t.at ? t.at > A.at : t.date > A.date) : ((t.at && A.at && t.at > A.at) || t.date > A.date))).reduce((a, t) => a + t.amount, 0);
+  return Math.round((A.val - A.srcBal + after) * 100) / 100;
 }
 function liveCalc(c) {
   const I = c.info || {}, ps = paidSince(c), L = c.live;
