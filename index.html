@@ -1684,7 +1684,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 94</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 95</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2954,7 +2954,7 @@ function txListHTML(list, opt = {}) {
   return list.map(t => {
     const c = CAT[t.cat] || CAT.other, inn = t.amount > 0;
     const head = t.date !== lastD ? `<div class="tbx-d">${nice(t.date)}${t.date.slice(0, 4) !== y ? ' ' + t.date.slice(0, 4) : ''}</div>` : ''; lastD = t.date;
-    const sub = [c.name, opt.both && t.onCard ? 'Card' : '', t.pending && (t.onCard || isHeld(t, acctAnchor().date)) ? 'Pending' : ''].filter(Boolean).map(esc).join(' · '); // short: no notes on the list
+    const sub = [c.name, opt.both && t.onCard ? 'ENBD Credit Card' : '', t.pending && (t.onCard || isHeld(t, acctAnchor().date)) ? 'Pending' : ''].filter(Boolean).map(esc).join(' · '); // short: no notes on the list
     return head + `<button class="tbx" data-txid="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${catColor(t.cat)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${CI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r"><span class="tbx-a ${inn ? 'pos' : ''}">${inn ? '+' : '−'}${fmt(Math.abs(t.amount))}</span></span></button>`;
   }).join('');
 }
