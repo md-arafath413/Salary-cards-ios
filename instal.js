@@ -25,14 +25,10 @@ function groups() {
   }
   return [...by.values()];
 }
-function planCard(p, L) {
-  const nx = C.planNext(p), left = C.planLeft(p), late = nx && pd(nx) < today(), cur = L.cur, dates = C.planDates(p);
-  return `<div class="card ip-card"><div class="cardhead"><div><span class="pill ip-chip">${esc(typeName(C.planType(p)))}</span><h3 style="margin-top:6px">${esc(p.name)}</h3></div><span class="big" style="font-size:20px">${fmt(p.amt)}</span></div>
-    <div class="prog"><b style="width:${(p.paid / p.n * 100).toFixed(1)}%"></b></div>
-    <p class="sub">${p.paid} of ${p.n} ${p.viaCard ? 'billed' : 'paid'} · ${money(left * p.amt, cur)} still to pay${p.remaining ? ` (principal left ${money(p.remaining, cur)})` : ''}${p.fee ? ` · includes ${money(p.fee, cur)} fee each` : ''}${p.viaCard ? ' · added to your card bill each month' : ''}</p>
-    <p>${left ? `Next: <b class="${late ? 'neg' : ''}">${late ? 'overdue since ' : ''}${nice(nx)}</b> · ends ${nice(dates[p.n - 1])}` : '<b class="pos">Fully paid</b>'}</p>
-    ${left && !p.viaCard ? `<div class="sl2p" data-sl2p role="slider" aria-label="Slide to mark the next instalment paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="sl2p-fill"></span><span class="sl2p-lab">Slide to mark paid · ${money(p.amt, cur)}</span><span class="sl2p-knob"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><button type="button" hidden data-ipay="${esc(p.id)}"></button></div>` : ''}
-    <div class="row"><button type="button" class="ghost small" data-iunpay="${esc(p.id)}"${p.paid ? '' : ' disabled'}>Undo</button><button type="button" class="ghost small" data-iedit="${esc(p.id)}">Edit</button><button type="button" class="ghost small" data-idel="${esc(p.id)}">Delete</button></div></div>`;
+// One short row per plan; tap it for the details
+function planRow(p, L) {
+  const nx = C.planNext(p), left = C.planLeft(p), late = nx && pd(nx) < today();
+  return `<button type="button" class="ip-row" data-iview="${esc(p.id)}"><span class="ip-rt"><b>${esc(p.name)}</b><span class="${late ? 'neg' : ''}">${p.paid}/${p.n}${left ? ` · ${late ? 'overdue' : 'next'} ${nice(nx)}` : ' · paid off'}</span></span><span class="ip-ra">${fmt(p.amt)}</span><span class="ip-bar"><i style="width:${(p.paid / p.n * 100).toFixed(1)}%"></i></span></button>`;
 }
 C.renderInstalments = box => {
   if (!box) return;
@@ -40,41 +36,59 @@ C.renderInstalments = box => {
   const cs = [...new Set(running.map(g => g.L.country))];
   if (instC !== 'all' && !cs.includes(instC)) instC = 'all';
   const show = running.filter(g => instC === 'all' || g.L.country === instC);
-  // totals per currency
-  const tot = {}, per = {};
-  let nPlans = 0, next = null;
-  for (const g of show) for (const p of g.ps) { if (!C.planLeft(p)) continue; nPlans++; const c = g.L.cur; tot[c] = (tot[c] || 0) + (p.remaining ?? C.planLeft(p) * p.amt); per[c] = (per[c] || 0) + C.planMonthly(p); const d = C.planNext(p); if (d && (!next || d < next.d)) next = { d, t: g.L.name, a: money(p.amt, c) }; }
-  for (const g of show) for (const l of g.loans || []) nPlans++;
+  const tot = {}, per = {}; let next = null;
+  for (const g of show) for (const p of g.ps) { if (!C.planLeft(p)) continue; const c = g.L.cur; tot[c] = (tot[c] || 0) + (p.remaining ?? C.planLeft(p) * p.amt); per[c] = (per[c] || 0) + C.planMonthly(p); const d = C.planNext(p); if (d && (!next || d < next)) next = d; }
   const curs = Object.keys(tot).sort((a, b) => (a === 'AED' ? -1 : b === 'AED' ? 1 : a.localeCompare(b)));
-  const list = o => curs.length ? curs.map(c => `<b>${fmt0(o[c] || 0)}</b> <small>${c}</small>`).join('<br>') : '<b>0</b>';
+  const main = curs[0] || 'AED';
   const sw = cs.length > 1 && C.gsw ? C.gsw([{ v: 'all', label: 'All' }].concat(cs.map(c => ({ v: c, label: `${flag(c)} ${esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : c)}` }))), instC, 'data-instc') : '';
   const body = show.map(g => {
-    const L = g.L, act = g.ps.filter(p => C.planLeft(p)), done = g.ps.filter(p => !C.planLeft(p));
-    const loans = (g.loans || []).map(l => `<button type="button" class="brow" data-go="d-loans"><span class="bn"><b>${esc(l.kind || 'Loan')}</b><span>Open the loan for EMI, interest and what's left</span></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
-    return `<div class="ip-group"><div class="ip-lh"><span class="bi">${esc((L.name || '?')[0])}</span><span class="bn"><b>${esc(L.name)}</b><span>${flag(L.country)} ${esc(cname(L.country))} · ${L.cat === 'emi' ? 'Bank EMI' : 'Pay later'} · ${act.length + (g.loans || []).length} running</span></span><button type="button" class="ghost small" data-iadd="${esc(L.id)}">Add</button></div>
-      ${act.map(p => planCard(p, L)).join('')}${loans}
-      ${done.length ? `<details class="acc-closed"><summary>Finished (${done.length})</summary>${done.map(p => planCard(p, L)).join('')}</details>` : ''}</div>`;
+    const act = g.ps.filter(p => C.planLeft(p));
+    const loans = (g.loans || []).map(l => `<button type="button" class="ip-row" data-go="d-loans"><span class="ip-rt"><b>${esc(l.kind || 'Loan')}</b><span>Open loan</span></span><span class="ip-ra">›</span></button>`).join('');
+    return `<div class="ip-group"><h3 class="ip-lh">${esc(g.L.name)}</h3><div class="hcard ip-list">${act.map(p => planRow(p, g.L)).join('')}${loans}</div></div>`;
   }).join('');
   box.className = 'ip-page';
   box.innerHTML = `${sw ? `<div class="ip-sw">${sw}</div>` : ''}
-    <div class="hcard ip-sum">
-      <div><span class="l">Active plans</span><b>${nPlans}</b></div>
-      <div><span class="l">Still to pay</span>${list(tot)}</div>
-      <div><span class="l">About per month</span>${list(per)}</div>
-      <div><span class="l">Next due</span><b>${next ? nice(next.d) : '–'}</b><span class="s">${next ? esc(next.t) + ' · ' + next.a : 'Nothing running'}</span></div>
-    </div>
-    ${body || '<div class="card"><p class="empty">No instalment plans yet. Add a card instalment, a loan or a pay-later plan from any bank or app you’ve added.</p></div>'}
-    <button type="button" class="st-go" data-iadd="">+ Add an instalment plan</button>`;
+    <div class="hcard ip-sum"><div class="ip-big">${main} ${fmt0(tot[main] || 0)} <small>left</small></div>
+      <div class="ip-small">${per[main] ? `${main} ${fmt0(per[main])} a month` : 'Nothing running'}${next ? ` · next ${nice(next)}` : ''}</div>
+      ${curs.slice(1).map(c => `<div class="ip-small">${c} ${fmt0(tot[c])} left · ${c} ${fmt0(per[c])} a month</div>`).join('')}</div>
+    ${body || '<div class="card"><p class="empty">No plans yet.</p></div>'}
+    <button type="button" class="st-go" data-iadd="">+ Add plan</button>`;
 };
+// Details sheet: the numbers, one per line
+let viewId = null;
+function openView(id) {
+  const p = C.settings.plans.find(x => x.id === id); if (!p) return; viewId = id;
+  const L = C.planLender(p), cur = L.cur, left = C.planLeft(p), nx = C.planNext(p), dates = C.planDates(p), late = nx && pd(nx) < today();
+  const owe = p.remaining ?? left * p.amt, pct = Math.round(p.paid / p.n * 100);
+  $('ivT').textContent = p.name;
+  $('ivBody').innerHTML = `<div class="iv-top"><div class="iv-ring" style="--p:${pct}"><span>${p.paid}<small>of ${p.n}</small></span></div><div><div class="iv-big">${money(owe, cur)}</div><div class="sub">left · ${esc(L.name)}</div></div></div>
+    <div class="iv-facts">
+      <div><span>Each month</span><b>${money(p.amt, cur)}</b></div>
+      <div><span>Next</span><b class="${late ? 'neg' : ''}">${left ? nice(nx) : 'Paid off'}</b></div>
+      <div><span>Ends</span><b>${nice(dates[p.n - 1])}</b></div>
+      ${p.remaining != null ? `<div><span>Principal left</span><b>${money(p.remaining, cur)}</b></div>` : ''}
+      ${p.fee ? `<div><span>Fee each</span><b>${money(p.fee, cur)}</b></div>` : ''}
+      ${p.viaCard ? `<div><span>Paid by</span><b>Card bill</b></div>` : ''}
+    </div>
+    ${left && !p.viaCard ? `<div class="sl2p" data-sl2p role="slider" aria-label="Slide to mark the next instalment paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="sl2p-fill"></span><span class="sl2p-lab">Slide to mark paid · ${money(p.amt, cur)}</span><span class="sl2p-knob"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><button type="button" hidden data-ipay="${esc(p.id)}"></button></div>` : ''}
+    <div class="row" style="margin-top:12px"><button type="button" class="ghost small" data-iedit="${esc(p.id)}">Edit</button><button type="button" class="ghost small" data-idel="${esc(p.id)}">Delete</button></div>`;
+  if (!$('ivDlg').open) $('ivDlg').showModal();
+}
+$('ivX').addEventListener('click', () => $('ivDlg').close());
+let undoId = null;
 document.addEventListener('click', e => {
+  const v = e.target.closest('[data-iview]'); if (v) { openView(v.dataset.iview); return; }
   const s = e.target.closest('[data-instc]'); if (s) { instC = s.dataset.instc; try { localStorage.setItem('sc.instc', instC); } catch (er) {} C.renderAll(); return; }
-  const b = e.target.closest('[data-ipay],[data-iunpay],[data-iedit],[data-idel]'); if (b) {
-    const id = b.dataset.ipay || b.dataset.iunpay || b.dataset.iedit || b.dataset.idel, p = C.settings.plans.find(x => x.id === id); if (!p) return;
-    if (b.dataset.ipay) p.paid = Math.min(p.n, p.paid + 1);
-    else if (b.dataset.iunpay) p.paid = Math.max(0, p.paid - 1);
-    else if (b.dataset.idel) { if (!confirm(`Delete “${p.name}”?`)) return; C.settings.plans = C.settings.plans.filter(x => x !== p); }
-    else { openDlg(p); return; }
-    C.persist([], true); C.renderAll(); return;
+  if (e.target.closest('#toast') && $('toast').dataset.go === 'iundo' && undoId) { const p = C.settings.plans.find(x => x.id === undoId); undoId = null; $('toast').dataset.go = 'reminders'; if (p) { p.paid = Math.max(0, p.paid - 1); C.persist([], true); C.renderAll(); } return; }
+  const b = e.target.closest('[data-ipay],[data-iedit],[data-idel]'); if (b) {
+    const id = b.dataset.ipay || b.dataset.iedit || b.dataset.idel, p = C.settings.plans.find(x => x.id === id); if (!p) return;
+    if (b.dataset.ipay) {
+      p.paid = Math.min(p.n, p.paid + 1); C.persist([], true); C.renderAll(); if ($('ivDlg').open) $('ivDlg').close();
+      undoId = p.id; $('toastT').textContent = `Marked paid: ${p.name}`; $('toastB').textContent = 'Tap to undo'; $('toast').dataset.go = 'iundo'; $('toast').classList.add('on');
+      setTimeout(() => { $('toast').classList.remove('on'); if ($('toast').dataset.go === 'iundo') { $('toast').dataset.go = 'reminders'; undoId = null; } }, 6000);
+    } else if (b.dataset.idel) { if (!confirm(`Delete “${p.name}”?`)) return; C.settings.plans = C.settings.plans.filter(x => x !== p); C.persist([], true); if ($('ivDlg').open) $('ivDlg').close(); C.renderAll(); }
+    else { if ($('ivDlg').open) $('ivDlg').close(); openDlg(p); }
+    return;
   }
   const a = e.target.closest('[data-iadd]'); if (a) openDlg(null, a.dataset.iadd);
 });
