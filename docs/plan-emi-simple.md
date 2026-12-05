@@ -30,3 +30,9 @@ Goal: readable at a glance. No paragraphs. One number per line.
 
 ## Bottom
 - One "+ Add plan" button.
+
+# Also saved Dec 5: swipe the page, not just the tab bar
+- Every tab switch in Pocket works two ways: tap the tab, or swipe the page content left/right (like the Accounts country switch and Activity).
+- Includes: Emirates NBD page Current Account ↔ Credit Card, Tabby Card ↔ Tabby Cash, India bank pages, Statements download range, any other segmented switch.
+- The page follows the finger while swiping and the tab's glass bubble moves with it; a short swipe springs back.
+- Vertical scrolling stays normal (only a clearly sideways swipe switches).
