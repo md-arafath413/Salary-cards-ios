@@ -1581,7 +1581,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 84</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 85</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2288,6 +2288,7 @@ async function importAccountExport(ex, file, box) {
   const ds = ex.rows.map(r => r.date).sort(), from = ds[0] || '', to = ds[ds.length - 1] || '';
   settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)'));
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
+  settings.acctImpAt = Date.now();
   persist([...months], true);
   { const dd = ex.rows.map(r => r.date).sort(), last = dd[dd.length - 1] || '', age = last ? Math.round((Date.now() - pd(last)) / 864e5) : 0;
     if (age > 20) { box.className = 'alert up-failed'; box.innerHTML = `<b>${esc(file.name)}</b>This export covers ${nice(dd[0])} ${dd[0].slice(0, 4)} – ${nice(last)} ${last.slice(0, 4)}, which is ${age} days old, so it can’t update your balance. In the Emirates NBD app, export again and choose a period that ends today.`; renderAll(); return; } }
@@ -2380,6 +2381,7 @@ async function importFile(file, password) {
   sortTx();
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === st.from && i.to === st.to));
   settings.imports.unshift({ src, from: st.from, to: st.to, n: st.rows.length, at: iso(new Date()) });
+  settings.acctImpAt = Date.now();
   persist([...months], true);
   const check = st.bad ? `<br><span class="neg">${st.bad} balance step${st.bad > 1 ? 's' : ''} didn't add up – please check those rows.</span>` : '<br>Running balance checks out on every row.';
   box.className = 'alert ok'; box.innerHTML = `<b>${esc(file.name)}</b>${esc(src)}, ${st.from ? nice(st.from) + ' – ' + nice(st.to) : ''}: ${st.rows.length} transactions read, ${added} new${added < st.rows.length ? ` (${st.rows.length - added} already saved)` : ''}.${check}`;
@@ -2392,6 +2394,58 @@ async function importFile(file, password) {
    matches (or, with no reference, the amount and running balance match) within a few days. Card rows match on
    amount, merchant and date. A hand-typed entry that the bank file now has is merged into the bank's row.
    Then the running balance is walked to spot a row that doesn't follow from the one before. */
+/* ---------- One purchase, counted once ----------
+   A purchase can reach Pocket four ways: typed in (hand), the bank's SMS (sms), a shortcut such as Apple Pay (sc),
+   and the bank's own statement or app export. Each record remembers which kinds it already stands for, so a second
+   report of the same purchase is folded in, while a genuinely second purchase of the same amount is still added. */
+const kindOf = t => t.kind || (t.sms ? 'sms' : String(t.id).startsWith('sc') ? 'sc' : 'hand');
+const isWild = t => kindOf(t) === 'sc' && t.paid === 'cash' && !t.payChosen; // a shortcut that didn't say how it was paid
+function slotsOf(b) { if (!b.mm) { b.mm = {}; if (b.mergedManual) b.mm[String(b.mergedManual).startsWith('m') ? 'hand' : 'sms'] = b.mergedManual; } return b.mm; }
+const kindsOf = t => t.src === 'Manual' ? new Set([kindOf(t), ...(t.ks || [])]) : new Set(Object.keys(slotsOf(t)));
+// e: { amount, date, paid, card, kinds:Set, wild } – the entry arriving (or a pending entry being settled)
+function sideFits(e, t) {
+  if (t.src !== 'Manual') {
+    if (e.wild) return true;
+    if (e.paid === 'card') return !!t.onCard && (!e.card || !t.card || e.card === t.card);
+    if (e.paid === 'acct') return !t.onCard;
+    return false; // cash and Tabby never appear on an Emirates NBD file
+  }
+  if (t.sep || t.paid === 'tabby' || e.paid === 'tabby') return false;
+  if (e.wild || isWild(t)) return true;
+  return t.paid === e.paid && (e.paid !== 'card' || !e.card || !t.card || e.card === t.card);
+}
+function dateFits(e, t) {
+  const dd = (pd(e.date) - pd(t.date)) / 864e5; // arriving minus existing
+  if (t.src !== 'Manual') { if (e.kinds.has('hand') && e.kinds.size === 1) return Math.abs(dd) <= 3; return dd >= -1 && dd <= 7; } // an SMS or shortcut can't come days before the bank's purchase date
+  return Math.abs(dd) <= 3;
+}
+function findSame(e, pool = tx, skip) {
+  let best = null, bs = 1e9;
+  for (const t of pool) {
+    if (t === skip || (skip && skip.has && skip.has(t.id))) continue;
+    if ((e.notWith && e.notWith.includes(t.id)) || (t.notWith && t.notWith.includes(e.id))) continue; // you said these are different purchases
+    if (Math.round(t.amount * 100) !== Math.round(e.amount * 100) || !sideFits(e, t) || !dateFits(e, t)) continue;
+    const ks = kindsOf(t); if ([...e.kinds].some(k => ks.has(k))) continue;
+    const score = (t.src === 'Manual' ? 100 : 0) + Math.abs(pd(t.date) - pd(e.date)) / 864e5; // the bank's own row first, then the nearest date
+    if (score < bs) { bs = score; best = t; }
+  }
+  return best;
+}
+// Fold an arriving report e (with its own id, desc and kind set) into the record t that already stands for the purchase
+function absorb(t, e) {
+  (t.abs ||= []).push({ id: e.id, kinds: [...e.kinds], amount: e.amount, date: e.date, desc: e.desc, paid: e.paid, card: e.card || '', at: e.at || Date.now() });
+  if (t.src !== 'Manual') {
+    for (const k of e.kinds) slotsOf(t)[k] = e.id;
+    t.mergedManual ||= e.id;
+    if (e.kinds.has('hand') && e.desc) t.note = e.desc; else if (!t.note && e.desc && !e.kinds.has('sms')) t.note = e.desc;
+    return;
+  }
+  t.kind = kindOf(t); t.ks = [...new Set([...(t.ks || []), ...e.kinds])];
+  if (e.kinds.has('hand') && e.desc) { t.desc = t.label = e.desc; t.key = e.desc.toUpperCase(); }
+  if (isWild(t) && !e.wild) { t.paid = e.paid; t.card = e.card || ''; t.payChosen = true; }
+  if (e.date < t.date) t.date = e.date;
+  if (e.kinds.has('sms')) t.sms = true;
+}
 function reconcile() {
   const R = { merged: [], manual: [], breaks: [] }, drop = new Set(), months = new Set();
   const norm = d => String(d || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
@@ -2415,39 +2469,27 @@ function reconcile() {
     const b = card.find(t => !t.fromExport && !drop.has(t.id) && t.card === a.card && cents(t.amount) === cents(a.amount) && near(t, a, 3) && norm(t.desc) === norm(a.desc));
     if (b) { drop.add(a.id); R.merged.push(a); }
   }
-  // 3. One purchase can reach Pocket up to four ways: typed in, bank SMS, a shortcut (e.g. Apple Pay) and the bank's own file.
-  // Each bank row takes at most one of each kind, so two real 13.50 taxi rides still stay two.
-  const kind = m => m.sms ? 'sms' : String(m.id).startsWith('sc') ? 'sc' : 'hand';
-  const wild = m => kind(m) === 'sc' && m.paid === 'cash' && !m.payChosen; // a shortcut entry that didn't say how it was paid
-  const slots = b => { if (!b.mm) { b.mm = {}; if (b.mergedManual) b.mm[String(b.mergedManual).startsWith('m') ? 'hand' : 'sms'] = b.mergedManual; } return b.mm; };
-  const sideOk = (m, t) => wild(m) || (m.paid === 'card' ? !!t.onCard : m.paid === 'acct' ? !t.onCard : m.paid !== 'cash' && m.paid !== 'tabby');
-  const pend = tx.filter(t => t.src === 'Manual' && (t.paid !== 'cash' || wild(t)) && t.paid !== 'tabby').sort((a, b) => a.date.localeCompare(b.date));
+  // 3. Entries waiting for the bank: once the statement or app export shows the purchase, the bank's row stands for it
+  const pend = tx.filter(t => t.src === 'Manual' && (t.paid !== 'cash' || isWild(t)) && t.paid !== 'tabby').sort((a, b) => a.date.localeCompare(b.date));
   const bankRows = tx.filter(t => t.src !== 'Manual');
   for (const m of pend) {
-    const k = kind(m), w = k === 'hand' ? 3 : 7;
-    let best = null;
-    for (const t of bankRows) {
-      if (drop.has(t.id) || slots(t)[k] || cents(t.amount) !== cents(m.amount) || !sideOk(m, t) || !near(t, m, w)) continue;
-      if (k !== 'hand' && pd(m.date) < pd(t.date) - 864e5) continue; // an SMS or shortcut can't come days before the purchase
-      if (!best || Math.abs(pd(t.date) - pd(m.date)) < Math.abs(pd(best.date) - pd(m.date))) best = t;
-    }
-    if (!best) continue;
-    if (k === 'hand' && m.desc) best.note = m.desc; else if (!best.note && m.desc && k !== 'sms') best.note = m.desc;
-    slots(best)[k] = m.id; best.mergedManual ||= m.id; drop.add(m.id); R.manual.push(m);
+    const e = { id: m.id, notWith: m.notWith, amount: m.amount, date: m.date, paid: m.paid, card: m.card, kinds: kindsOf(m), wild: isWild(m), desc: kindOf(m) === 'hand' || (m.ks || []).includes('hand') ? m.desc : (kindOf(m) === 'sms' ? '' : m.desc), at: m.at };
+    const b = findSame(e, bankRows, drop); if (!b) continue;
+    absorb(b, e); drop.add(m.id); R.manual.push(m); months.add(b.date.slice(0, 7));
   }
-  // 3b. The same purchase typed in and also caught by SMS or a shortcut, before the statement arrives: keep one
-  const rank = { hand: 3, sms: 2, sc: 1 }, left = pend.filter(m => !drop.has(m.id));
+  // 3b. Before the statement: the same purchase typed in and also caught by SMS or a shortcut is kept once
+  const left = pend.filter(m => !drop.has(m.id) && !m.sep);
   for (const x of left) {
     if (drop.has(x.id)) continue;
-    const got = new Set([kind(x)]);
-    for (const y of left) {
-      if (y === x || drop.has(y.id) || got.has(kind(y)) || cents(y.amount) !== cents(x.amount) || !near(x, y, 3)) continue;
-      if (!(wild(x) || wild(y) || x.paid === y.paid)) continue;
-      const keep = rank[kind(x)] >= rank[kind(y)] ? x : y, gone = keep === x ? y : x;
-      if (wild(keep) && !wild(gone)) keep.paid = gone.paid, keep.card = gone.card, keep.payChosen = true;
-      if (gone.date < keep.date) { months.add(keep.date.slice(0, 7)); keep.date = gone.date; }
-      if (gone.sms) keep.sms = true;
-      got.add(kind(gone)); drop.add(gone.id); R.manual.push(gone);
+    for (;;) {
+      const e = { id: x.id, notWith: x.notWith, amount: x.amount, date: x.date, paid: x.paid, card: x.card, kinds: kindsOf(x), wild: isWild(x) };
+      const y = findSame(e, left.filter(t => t !== x), drop); if (!y) break;
+      // keep the typed one (your name for it), else the SMS (it knows the account and date), else the shortcut
+      const rank = t => { const k = kindsOf(t); return k.has('hand') ? 3 : k.has('sms') ? 2 : 1; };
+      const keep = rank(x) >= rank(y) ? x : y, gone = keep === x ? y : x;
+      months.add(keep.date.slice(0, 7));
+      absorb(keep, { id: gone.id, amount: gone.amount, date: gone.date, paid: gone.paid, card: gone.card, kinds: kindsOf(gone), wild: isWild(gone), desc: kindsOf(gone).has('hand') ? gone.desc : '', at: gone.at });
+      drop.add(gone.id); R.manual.push(gone);
       if (gone === x) break;
     }
   }
@@ -2556,9 +2598,23 @@ function cardTotal(c) {
   return { out, limit: lim, avail: lim ? Math.round((lim - out) * 100) / 100 : n.avail };
 }
 // Pending hand/SMS entries on the Emirates NBD account that the bank balance doesn't include yet
+// The Emirates NBD account moves on from its newest trusted figure: the statement or app export, or the
+// "Available balance" in the bank's latest SMS when that is newer. Entries after that figure are added on top.
+function acctAnchor() {
+  const rows = tx.filter(t => !t.onCard && t.src !== 'Manual' && t.balance != null);
+  const lastRow = rows.reduce((a, t) => (t.date > a ? t.date : a), '');
+  const L = settings.acctLive;
+  if (L && L.bal != null && (L.date > lastRow || (L.date === lastRow && L.at > (settings.acctImpAt || 0)))) {
+    const src = (rows.find(t => L.l4 && t.src.endsWith(L.l4)) || rows[0] || {}).src;
+    const srcBal = src ? (rows.find(t => t.src === src) || {}).balance || 0 : 0; // rows are newest first
+    return { sms: true, base: L.bal, srcBal, date: L.date, at: L.at };
+  }
+  return { sms: false, date: lastRow, at: 0 };
+}
 function acctPending() {
-  const lastRow = tx.filter(t => !t.onCard && t.src !== 'Manual' && t.balance != null).reduce((a, t) => (t.date > a ? t.date : a), '');
-  return tx.filter(t => t.src === 'Manual' && t.paid === 'acct' && t.date > lastRow).reduce((a, t) => a + t.amount, 0);
+  const A = acctAnchor();
+  const after = tx.filter(t => t.src === 'Manual' && t.paid === 'acct' && (A.sms ? (t.at ? t.at > A.at : t.date > A.date) : t.date > A.date)).reduce((a, t) => a + t.amount, 0);
+  return Math.round(((A.sms ? A.base - A.srcBal : 0) + after) * 100) / 100;
 }
 function liveCalc(c) {
   const I = c.info || {}, ps = paidSince(c), L = c.live;
@@ -2952,6 +3008,7 @@ document.addEventListener('click', e => {
   $('txdRaw').textContent = t.desc !== t.label ? t.desc : '';
   $('txdCat').innerHTML = catOptions(t.cat);
   $('txdDel').classList.toggle('hide', t.src !== 'Manual');
+  $('txdDel').textContent = t.src === 'Manual' && [...kindsOf(t)].some(k => k !== 'hand') ? 'Delete (the bank reported this too)' : 'Delete';
   $('txDlg').showModal();
 });
 let txEdit = null;
@@ -3313,7 +3370,21 @@ for (const nav of document.querySelectorAll('.tabbar')) {
 }
 $('back').addEventListener('click', () => { let to = navStack.pop(); while (to === curView) to = navStack.pop(); to = to || 'hub'; show(to, true); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 24), { passive: true });
-$('toast').addEventListener('click', () => $('toast').classList.remove('on'));
+let lastFold = null;
+$('toast').addEventListener('click', () => {
+  $('toast').classList.remove('on');
+  if ($('toast').dataset.go !== 'fold' || !lastFold) return;
+  $('toast').dataset.go = 'reminders';
+  const { t: tid, e } = lastFold; lastFold = null; const t = tx.find(x => x.id === tid);
+  if (t) { // take the report back out of the record it was folded into
+    t.abs = (t.abs || []).filter(a => a.id !== e.id);
+    if (t.src !== 'Manual') { for (const k of e.kinds) if (slotsOf(t)[k] === e.id) delete slotsOf(t)[k]; if (t.mergedManual === e.id) delete t.mergedManual; }
+    else t.ks = (t.ks || []).filter(k => !e.kinds.includes(k));
+  }
+  const d = describe(String(e.note).toUpperCase(), e.amount);
+  tx.push({ kind: e.kinds[0], sep: true, notWith: [tid], id: e.id, at: Date.now(), date: e.date, desc: e.note, amount: e.amount, balance: null, src: 'Manual', paid: e.paid, ...(e.kinds.includes('sms') ? { sms: true } : {}), label: e.note, note: '', card: e.card, key: String(e.note).toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+  sortTx(); persist([e.date.slice(0, 7)], true); renderAll();
+});
 document.addEventListener('contextmenu', e => { if (e.target.closest('img')) e.preventDefault(); });
 $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.ed) d.open ? openEdit.add(d.dataset.ed) : openEdit.delete(d.dataset.ed); }, true);
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
@@ -3507,7 +3578,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
   const date = opt.date || iso(new Date()), id = opt.id;
   const pay = opt.pay || 'cash';
   if (where !== 'india' && where !== 'uae') { const r = window.__core.worldAdd ? window.__core.worldAdd(amt, note, where, inc, pay === 'cash' ? 'cash:' + where : pay, { id, date }) : 'Not ready yet.'; if (r) return r; }
-  else if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay, sms: opt.sms }); if (r) return r; }
+  else if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay, sms: opt.sms, via: opt.via, force: opt.force }); if (r) return r; }
   else if (pay === 'tabby') {
     // Tabby Card: straight onto the Tabby bill (a refund if it's money in)
     const d = describe(note.toUpperCase(), -amt);
@@ -3517,7 +3588,20 @@ function quickSave(amt, note, where, inc, opt = {}) {
   } else {
     // Cash, or an Emirates NBD card/account entry held until the statement shows it
     const amount = inc ? amt : -amt, d = describe(note.toUpperCase(), amount);
-    tx.push({ id: id || 'm' + Date.now().toString(36), at: Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+    const kind = opt.sms ? 'sms' : opt.via ? 'sc' : 'hand', eid = id || 'm' + Date.now().toString(36);
+    // Already in Pocket? (the statement/export row, or the same purchase from SMS, a shortcut or typed in) – then fold it in, don't add it twice
+    const e = { id: eid, amount, date, paid: pay, card: pay === 'card' ? (opt.card || '') : '', kinds: new Set([kind]), wild: kind === 'sc' && pay === 'cash' && !opt.payChosen, desc: kind === 'sms' ? '' : note, at: Date.now() };
+    const same = !opt.force && findSame(e);
+    if (same) {
+      absorb(same, e); sortTx(); persist([same.date.slice(0, 7)], true); renderAll();
+      lastFold = { t: same.id, e: { ...e, kinds: [...e.kinds], note, inc, cat: d.cat } };
+      $('toastT').textContent = `Already in Pocket: AED ${fmt(amt)}`;
+      $('toastB').textContent = `Matched with ${same.src === 'Manual' ? (kindsOf(same).has('sms') && kind !== 'sms' ? 'the bank SMS' : kindsOf(same).has('hand') ? 'what you typed' : 'your shortcut') : same.fromExport ? 'the ENBD app export' : 'the statement'} (${same.label || same.desc}, ${nice(same.date)}), counted once. Tap if it was a separate purchase.`;
+      $('toast').dataset.go = 'fold'; $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); if ($('toast').dataset.go === 'fold') $('toast').dataset.go = 'reminders'; }, 7000);
+      if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (er) {} }
+      return '';
+    }
+    tx.push({ kind, ...(opt.force ? { sep: true } : {}), id: eid, at: Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (e) {} }
@@ -3620,7 +3704,7 @@ function parseSms(raw) {
 window.__parseSms = parseSms;
 function paintSmsLog() {
   const box = $('smsLog'); if (!box) return; let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
-  box.innerHTML = L.length ? L.map(x => `<div class="sms-l"><b class="${x.r === 'added' ? 'ok' : 'no'}">${x.r === 'added' ? '✓ Added' : x.r === 'skipped' ? 'Skipped' : 'Not added: ' + esc(x.r)}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><p>${esc(x.t) || '<i>(empty message)</i>'}</p></div>`).join('')
+  box.innerHTML = L.length ? L.map(x => `<div class="sms-l"><b class="${x.r === 'added' ? 'ok' : 'no'}">${x.r === 'added' ? '✓ Added' : x.r === 'skipped' ? 'Skipped' : 'Not added: ' + esc(x.r)}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><p>${esc(x.t) || '<i>(empty message)</i>'}</p>${x.t && x.t !== 'Connection test' && parseSms(x.t) ? `<button type="button" class="ghost small" data-smsre="${L.indexOf(x)}">Add to Pocket again</button>` : ''}</div>`).join('')
     : '<p class="sub" style="margin:0">Nothing has reached Pocket yet. When a bank SMS arrives, it shows here the next time you open Pocket.</p>';
 }
 function smsToEntry(sms, opt) {
@@ -3638,6 +3722,11 @@ function smsToEntry(sms, opt) {
   if (r) return r;
   // The SMS balance already includes this payment: it becomes the account's figure, taken after the entry was saved
   if (opt.setBal) { const { a, bal, d } = opt.setBal; a.balance = bal; a.asOf = d; a.balAt = Date.now(); dpersist([], true); renderAll(); }
+  // Emirates NBD account: "Available balance AED …" already includes this payment, so it becomes the account's figure
+  if (p.where === 'uae' && pay === 'acct' && p.bal != null && !opt.paste) {
+    const d = p.date || opt.date || iso(new Date()), L = settings.acctLive;
+    if (!L || d >= L.date) { settings.acctLive = { bal: p.bal, date: d, at: Date.now(), l4: p.last4 || '' }; persist([], true); renderAll(); }
+  }
   // The card's available limit in the SMS already includes this purchase: it becomes the card's figure, taken after the entry was saved
   if (p.where === 'uae' && pay === 'card' && p.avail != null && !opt.paste) {
     const c = settings.cards.find(c => p.last4 && c.last4 === p.last4) || (settings.cards.length === 1 ? settings.cards[0] : null);
@@ -3803,6 +3892,15 @@ $('smsCheck').addEventListener('click', async () => {
 document.addEventListener('click', async e => {
   if (e.target.id !== 'smsRulesCopy') return;
   try { await navigator.clipboard.writeText(POCKET_RULES); window.fxOk && window.fxOk(e.target, 'Copied'); } catch (er) { $('smsTry').value = POCKET_RULES; $('smsOut').textContent = 'Copy didn’t work – the rules are in the box below; select all and copy.'; }
+});
+// Re-add an SMS from the log (e.g. after deleting its entry). If Pocket still has the purchase, it's matched, not doubled.
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-smsre]'); if (!b) return;
+  let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (er) {}
+  const x = L[+b.dataset.smsre]; if (!x || !x.t) return;
+  const r = smsToEntry(x.t, { id: 'sr' + Date.now().toString(36), date: iso(new Date(x.at)), paste: true });
+  b.textContent = r ? (r === 'skip' ? 'Pocket skips this kind of message' : r) : 'Done – check the toast';
+  b.disabled = true;
 });
 // Add a pasted SMS by hand (e.g. one the shortcut missed). The same SMS can't be added twice.
 $('smsAdd').addEventListener('click', () => {

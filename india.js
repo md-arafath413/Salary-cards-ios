@@ -1042,7 +1042,20 @@ document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { s
 C.addDom = (amt, note, inc, opt = {}) => {
   const a = opt.acct === 'cash' ? { id: 'cash' } : acctById(opt.acct) || C.dom.accounts[0]; if (!a) return 'Add an Indian bank account first, or choose Cash.';
   const date = opt.date || iso(new Date()), amount = inc ? amt : -amt, d = dDescribe(note, amount);
-  C.dtx.push({ id: opt.id || 'dm' + Date.now().toString(36), at: Date.now(), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true, ...(opt.sms ? { sms: true } : {}) });
+  // The same purchase already here (bank statement, SMS or typed in)? Count it once.
+  const kind = opt.sms ? 'sms' : opt.via ? 'sc' : 'hand';
+  if (a.id !== 'cash' && !opt.force) {
+    const ks = t => t.manual ? new Set([t.sms ? 'sms' : String(t.id).startsWith('sc') ? 'sc' : 'hand', ...(t.ks || [])]) : new Set(Object.keys(t.mm || {}));
+    const day = s => new Date(s + 'T00:00:00').getTime();
+    const hit = C.dtx.filter(t => t.acct === a.id && !t.sep && Math.round(t.amount * 100) === Math.round(amount * 100) && Math.abs(day(t.date) - day(date)) <= 3 * 864e5 && !ks(t).has(kind))
+      .sort((x, y) => (x.manual ? 1 : 0) - (y.manual ? 1 : 0) || Math.abs(day(x.date) - day(date)) - Math.abs(day(y.date) - day(date)))[0];
+    if (hit) {
+      if (hit.manual) { hit.ks = [...new Set([...(hit.ks || []), kind])]; if (kind === 'hand') { hit.label = hit.desc = note; hit.key = note.toUpperCase(); } if (date < hit.date) hit.date = date; }
+      else { (hit.mm ||= {})[kind] = opt.id || 'x' + Date.now().toString(36); if (kind === 'hand') hit.note = note; }
+      dpersist([hit.date.slice(0, 7)], true); C.renderAll(); return '';
+    }
+  }
+  C.dtx.push({ ...(opt.force ? { sep: true } : {}), id: opt.id || 'dm' + Date.now().toString(36), at: Date.now(), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true, ...(opt.sms ? { sms: true } : {}) });
   C.dtx.sort((x, y) => -dChron(x, y)); dpersist([date.slice(0, 7)]); C.renderAll(); return '';
 };
 C.renderDom = renderDom; C.renderHub = renderHub; C.dUpcoming = dUpcoming;
