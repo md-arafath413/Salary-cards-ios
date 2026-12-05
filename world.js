@@ -56,7 +56,7 @@ function baseItems() {
 }
 function planLender(p) {
   const c = p.country || 'AE', t = planType(p), base = baseItems();
-  const named = id => { const x = base.find(i => i.id === id); return x ? `${x.name}${x.card ? ' credit card' : ''}${x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : ''}` : null; };
+  const named = id => { const x = base.find(i => i.id === id); return x ? `${x.name}${x.card ? ' Credit Card' : ''}${x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : ''}` : null; };
   let id = p.lender;
   if (!id) {
     if (p.viaCard || (t === 'card' && c === 'AE')) id = 'card:' + (p.viaCard || ((C.settings.cards || [])[0] || {}).last4 || '');
@@ -502,6 +502,34 @@ C.worldActSeg = (el, cur) => {
       const n = bs[Math.max(0, Math.min(bs.length - 1, i + (dx < 0 ? 1 : -1)))]; if (n && n !== bs[i]) n.click();
     });
   }
+}
+
+/* ---------------- Swipe the whole page to switch its tabs (not just the tab bar) ---------------- */
+{
+  const PAGES = [['v-overview', '#enbdTop .ov-seg [data-ovmode]', '#enbdTop'], ['v-tabby', '.ov-seg [data-tbmode]', '#tbTop'], ['v-transactions', '.tx-side [data-txside]', ''], ['v-plans', '[data-instc]', ''], ['v-emis', '[data-instc]', '']];
+  const SKIP = '.gsw,.seg,input,select,textarea,form,.rail,.wstack,.sl2p,.acc-track,dialog,[data-noswipe]';
+  let g = null;
+  const on = el => el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-checked') === 'true';
+  document.addEventListener('touchstart', e => {
+    g = null; const sec = e.target.closest('section[role=tabpanel]'); if (!sec || sec.hidden) return;
+    const P = PAGES.find(p => p[0] === sec.id); if (!P || e.target.closest(SKIP) || (P[2] && e.target.closest(P[2]))) return;
+    const bs = [...sec.querySelectorAll(P[1])]; if (bs.length < 2) return;
+    g = { sec, bs, x0: e.touches[0].clientX, y0: e.touches[0].clientY, dx: 0, lock: '' };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!g) return; const t = e.touches[0]; g.dx = t.clientX - g.x0; const dy = t.clientY - g.y0;
+    if (!g.lock) { if (Math.abs(g.dx) > 10 || Math.abs(dy) > 10) g.lock = Math.abs(g.dx) > Math.abs(dy) * 1.3 ? 'x' : 'y'; else return; }
+    if (g.lock === 'x') { g.sec.style.transition = 'none'; g.sec.style.transform = `translateX(${g.dx / 4}px)`; }
+  }, { passive: true });
+  const end = () => {
+    if (!g) return; const { sec, bs, dx, lock } = g; g = null;
+    sec.style.transition = 'transform .28s cubic-bezier(.2,1.2,.3,1)'; sec.style.transform = '';
+    setTimeout(() => { sec.style.transition = ''; }, 300);
+    if (lock !== 'x' || Math.abs(dx) < 60) return;
+    const i = Math.max(0, bs.findIndex(on)), n = bs[Math.max(0, Math.min(bs.length - 1, i + (dx < 0 ? 1 : -1)))];
+    if (n && n !== bs[i]) n.click();
+  };
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
 }
 
 /* ---------------- render hook ---------------- */

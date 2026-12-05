@@ -166,6 +166,29 @@ window.__auth.newShortcutKey = async () => {
   shortcutInfo = { ...shortcutInfo, key: k };
   window.__core?.paintShortcut?.(shortcutInfo);
 };
+/* ---------- Automatic backups: a dated copy each day (last 30 kept) + the latest copy for the iCloud Shortcut ---------- */
+const BKMAX = 30, BKSIZE = 950000;
+window.__auth.backups = {
+  ready: () => !!(Fmod && fdbRef && auth && auth.currentUser),
+  async save(text, day) {
+    const u = auth && auth.currentUser; if (!u || !Fmod) return { error: 'signin' };
+    if (text.length > BKSIZE) return { error: 'big' };
+    const F = Fmod, metaRef = F.doc(fdbRef, 'users', u.uid, 'meta', 'backups');
+    await F.setDoc(F.doc(fdbRef, 'users', u.uid, 'backups', day), { j: text, at: Date.now() });
+    const meta = (await F.getDoc(metaRef)).data() || {};
+    let list = (meta.list || []).filter(x => x.d !== day).concat([{ d: day, at: Date.now(), size: text.length }]).sort((a, b) => b.d.localeCompare(a.d));
+    for (const old of list.slice(BKMAX)) { try { await F.deleteDoc(F.doc(fdbRef, 'users', u.uid, 'backups', old.d)); } catch (e) {} }
+    list = list.slice(0, BKMAX);
+    // the latest copy, readable only with your private shortcut key (for the iCloud Drive shortcut)
+    let icloud = false;
+    try { const sc = await window.__auth.getShortcut(); if (sc && sc.key) { await F.setDoc(F.doc(fdbRef, 'users', u.uid, 'bk', sc.key), { json: text, at: Date.now(), day }); icloud = true; } } catch (e) {}
+    await F.setDoc(metaRef, { list, last: Date.now(), icloudCopy: icloud }, { merge: true });
+    return { ok: true, list };
+  },
+  async list() { const u = auth && auth.currentUser; if (!u || !Fmod) return []; try { return ((await Fmod.getDoc(Fmod.doc(fdbRef, 'users', u.uid, 'meta', 'backups'))).data() || {}).list || []; } catch (e) { return []; } },
+  async get(day) { const u = auth && auth.currentUser; if (!u || !Fmod) return null; const d = (await Fmod.getDoc(Fmod.doc(fdbRef, 'users', u.uid, 'backups', day))).data(); return d ? d.j : null; },
+  async icloudUrl() { const sc = await window.__auth.getShortcut(); if (!sc || !sc.key) return null; return `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${sc.uid}/bk/${sc.key}`; }
+};
 if (!firebaseConfig || !firebaseConfig.apiKey) {
   try { localStorage.removeItem('sc.authOn'); } catch (e) {}
   lockScreen(false); paint();

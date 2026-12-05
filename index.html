@@ -143,10 +143,15 @@ body.no-india .reg-gsw{display:none!important}
 /* Opening screen */
 #splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);transition:opacity .35s ease}
 #splash.out{opacity:0;pointer-events:none}
-#splash .sp-logo{width:96px;height:96px;border-radius:24px;box-shadow:0 18px 40px -16px rgba(0,0,0,.45);animation:spIn .7s cubic-bezier(.2,1.2,.3,1) both}
-#splash .sp-name{margin-top:14px;font:700 22px var(--font);color:var(--ink);text-align:center;animation:spIn .7s .08s cubic-bezier(.2,1.2,.3,1) both}
-@keyframes spIn{from{opacity:0;transform:scale(.86) translateY(6px)}}
-@media (prefers-reduced-motion:reduce){#splash .sp-logo,#splash .sp-name{animation:none}#splash{transition:none}}
+#splash .sp-wrap{display:flex;flex-direction:column;align-items:center}
+#splash .sp-art{overflow:visible}
+#splash .sp-phone{animation:spDrop 1s cubic-bezier(.3,.7,.4,1) both}
+#splash .sp-pocket,#splash .sp-front{transform-origin:60px 142px;animation:spSquash 1s ease both}
+#splash .sp-name{margin-top:10px;font:700 24px var(--font);color:var(--ink);text-align:center;animation:spName .5s .75s ease both}
+@keyframes spDrop{0%{transform:translateY(-150px) rotate(-10deg);opacity:0}15%{opacity:1}62%{transform:translateY(10px) rotate(0)}78%{transform:translateY(-5px)}90%{transform:translateY(2px)}100%{transform:translateY(0)}}
+@keyframes spSquash{0%,55%{transform:scale(1,1)}64%{transform:scale(1.04,.95)}78%{transform:scale(.99,1.02)}100%{transform:scale(1,1)}}
+@keyframes spName{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){#splash .sp-phone,#splash .sp-pocket,#splash .sp-front,#splash .sp-name{animation:none}#splash{transition:none}}
 
 /* Instalments for any lender; one chip colour for every plan */
 #v-plans #tabbyHero,#v-plans #planKpis,#v-plans #planFormBox{display:none!important}
@@ -163,6 +168,28 @@ body.no-india .reg-gsw{display:none!important}
 .pass-big{padding:20px;border-radius:22px;color:#fff;background:linear-gradient(150deg,color-mix(in srgb,var(--pc) 90%,#fff 10%),var(--pc));display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.pass-big b{font:700 22px var(--font)}
 .pass-num{display:flex;align-items:center;gap:8px;font:600 18px ui-monospace,monospace;margin:6px 0 10px}.pass-num span{flex:1;word-break:break-all}
 .pass-bc{width:100%;height:84px;border-radius:10px;margin:4px 0 10px;background:#fff}
+
+/* Simple EMI page */
+.ip-sum{display:block}.ip-big{font:800 34px var(--font);letter-spacing:-.02em}.ip-big small{font-size:16px;font-weight:600;color:var(--mute)}.ip-small{font-size:15px;color:var(--mute);margin-top:4px}
+.ip-lh{font:700 13px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:20px 6px 8px;display:block}
+.ip-list{padding:4px 16px}
+.ip-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;padding:14px 0;background:none!important;box-shadow:none!important;color:var(--ink)!important;text-align:left;border-radius:0;border-bottom:1px solid var(--line);font:inherit}
+.ip-list .ip-row:last-child{border-bottom:0}
+.ip-rt{display:flex;flex-direction:column;min-width:0}.ip-rt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ip-rt span{font-size:14px;color:var(--mute);margin-top:2px}
+.ip-ra{font:700 18px var(--font);align-self:center}
+.ip-bar{grid-column:1/-1;height:4px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:8px}.ip-bar i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.iv-top{display:flex;align-items:center;gap:16px;margin:4px 0 16px}
+.iv-ring{--p:0;width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--ink) calc(var(--p)*1%),var(--fill) 0);display:grid;place-items:center;flex:none}
+.iv-ring span{width:66px;height:66px;border-radius:50%;background:var(--card);display:grid;place-items:center;align-content:center;font:800 20px var(--font);line-height:1}.iv-ring small{font-size:11px;font-weight:600;color:var(--mute)}
+.iv-big{font:800 30px var(--font)}
+.iv-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.iv-facts div{background:var(--fill);border-radius:16px;padding:12px}.iv-facts span{display:block;font-size:13px;color:var(--mute)}.iv-facts b{font-size:17px}
+
+.ab-head{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}.ab-head b{font-size:17px}
+.ab-steps{padding-left:20px;margin:10px 0;display:grid;gap:8px;font-size:15px}.ab-steps .ghost{margin-left:4px}
+
+/* lists: one line each, nothing long */
+.act-row .mt b,.act-row .mt span,.tbx .mt b,.tbx .mt span,.mrow .mt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+.act-row .mt,.tbx .mt,.tbx-t{min-width:0}.tbx-t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script>try{var q=new URLSearchParams(location.search);if(q.has("add")||location.hash==="#add"){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
 <script>try{if(localStorage.getItem("sc.lock")){var la=parseInt(localStorage.getItem("sc.lockafter"),10);if(isNaN(la))la=3e5;if(Date.now()-(+localStorage.getItem("sc.lockseen")||0)>la)document.documentElement.classList.add("applock");}if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
@@ -1079,14 +1106,22 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 <script src="i18n.js"></script>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div><img class="sp-logo" src="icon-180.png" alt=""><div class="sp-name">Pocket</div></div></div>
+<div id="splash" aria-hidden="true"><div class="sp-wrap">
+  <svg class="sp-art" viewBox="0 0 120 150" width="132" height="165">
+    <defs><linearGradient id="spScr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fc8f5"/><stop offset="1" stop-color="#5fa8e6"/></linearGradient></defs>
+    <g class="sp-pocket"><path d="M18 52 H102 V100 Q102 132 60 142 Q18 132 18 100 Z" fill="#1d7a58"/></g>
+    <g class="sp-phone"><rect x="37" y="14" width="46" height="84" rx="10" fill="#14161a"/><rect x="40.5" y="19" width="39" height="74" rx="7" fill="url(#spScr)"/><rect x="53" y="21.5" width="14" height="4" rx="2" fill="#14161a"/><circle cx="60" cy="58" r="9" fill="#fff" opacity=".9"/><path d="M56 58h8M60 54v8" stroke="#5fa8e6" stroke-width="2.2" stroke-linecap="round"/></g>
+    <g class="sp-front"><path d="M18 62 H102 V100 Q102 132 60 142 Q18 132 18 100 Z" fill="#2fb383"/><path d="M24 68 H96 V100 Q96 127 60 136 Q24 127 24 100 Z" fill="none" stroke="#c9f2df" stroke-width="1.6" stroke-dasharray="4 3" opacity=".8"/><path d="M18 62 H102" stroke="#1d7a58" stroke-width="3"/></g>
+  </svg>
+  <div class="sp-name">Pocket</div></div></div>
 <script>
 // Opening screen: on a fresh start only, shown for at least 0.5 s and never more than 2.5 s, then it fades to the lock or Home
 (() => { const el = document.getElementById('splash'), t0 = performance.now();
   let seen = false; try { seen = sessionStorage.getItem('sc.splash') === '1'; sessionStorage.setItem('sc.splash', '1'); } catch (e) {}
   if (seen) { el.remove(); return; }
   let done = false; const go = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 400); };
-  const ready = () => setTimeout(go, Math.max(0, 500 - (performance.now() - t0)));
+  const minMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 1400; // the phone drops into the pocket
+  const ready = () => setTimeout(go, Math.max(0, minMs - (performance.now() - t0)));
   if (document.readyState === 'complete') ready(); else addEventListener('load', ready);
   setTimeout(go, 2500);
 })();
@@ -1269,6 +1304,12 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
     <button type="button" id="wdGo" class="st-go"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg>Download Excel</button>
     <a id="wdOpen" class="st-go ghost-link hide" target="_blank" rel="noopener">Open file</a>
     <p class="sub" id="wdMsg" style="margin:8px 0 0"></p>
+  </div>
+</dialog>
+<dialog id="ivDlg" class="sheet-dlg">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="ivT">Plan</h2><button type="button" class="ghost small" id="ivX">Close</button></div>
+    <div id="ivBody"></div>
   </div>
 </dialog>
 <dialog id="ipDlg" class="sheet-dlg">
@@ -1630,7 +1671,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 92</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 93</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1640,6 +1681,23 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
     <h3 class="gh">Automatic entries</h3>
     <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span>Spends from ENBD and Indian Bank texts, added by themselves</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span>Double-tap your iPhone to add a spend</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <h3 class="gh">Backup</h3>
+    <div class="card" id="abCard">
+      <div class="ab-head"><b>Automatic backups</b><span class="sub" id="abInfo">Sign in to turn on automatic backups.</span></div>
+      <div class="row"><button type="button" id="abNow">Back up now</button><button type="button" class="ghost" id="abList">Restore a day</button></div>
+      <div id="abDays" class="hide" style="margin-top:10px"></div>
+      <details style="margin-top:14px" id="abIcloud"><summary>Also save to iCloud Drive every night</summary>
+        <ol class="ab-steps">
+          <li>In Settings › Bank SMS › <b>Check connection</b>, tap <b>Copy rules</b> and paste them in Firebase once (they now include backups).</li>
+          <li>Shortcuts › Automation › <b>+</b> › <b>Time of Day</b> › 11:30 PM, Daily › <b>Run Immediately</b>.</li>
+          <li>Add <b>Get Contents of URL</b> and paste this link: <button type="button" class="ghost small" id="abUrl">Copy link</button></li>
+          <li>Add <b>Get Dictionary Value</b>: Key <b>fields.json.stringValue</b>.</li>
+          <li>Add <b>Save File</b> › iCloud Drive › Pocket. Turn off “Ask Where to Save”.</li>
+        </ol>
+        <p class="sub" style="font-size:13px">Your link contains your private shortcut key. Don’t share it.</p>
+      </details>
+      <div id="abLog" style="margin-top:10px"></div>
+    </div>
+    <h3 class="gh">Backup file</h3>
     <div class="card">
       <p class="sub" id="backupInfo">Your data lives only on this iPhone. Save a backup to Files now and then.</p>
       <label for="bkPw">Backup password</label><input id="bkPw" type="password" autocomplete="new-password" placeholder="Recommended – needed to restore" style="margin-bottom:12px">
@@ -2587,7 +2645,7 @@ $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwGo').clic
 const drop = $('drop');
 drop.addEventListener('click', () => $('pick').click());
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pick').click(); } });
-$('pick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('enbdPill'); window.__upTarget = null; await window.upPill.run(tgt, fs, f => importFile(f), 'importLog'); });
+$('pick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; autoBackup('upload'); const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('enbdPill'); window.__upTarget = null; await window.upPill.run(tgt, fs, f => importFile(f), 'importLog'); });
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
 drop.addEventListener('drop', async e => { await window.upPill.run($('enbdPill'), [...e.dataTransfer.files].filter(f => /\.(pdf|xlsx)$/i.test(f.name)), f => importFile(f), 'importLog'); });
@@ -2883,8 +2941,8 @@ function txListHTML(list, opt = {}) {
   return list.map(t => {
     const c = CAT[t.cat] || CAT.other, inn = t.amount > 0;
     const head = t.date !== lastD ? `<div class="tbx-d">${nice(t.date)}${t.date.slice(0, 4) !== y ? ' ' + t.date.slice(0, 4) : ''}</div>` : ''; lastD = t.date;
-    const sub = [c.name, opt.both && t.onCard ? 'Card' + (t.card ? ' ••' + t.card : '') : '', t.pending && (t.onCard || isHeld(t, acctAnchor().date)) ? 'Pending' : '', t.note].filter(Boolean).map(esc).join(' · ');
-    return head + `<button class="tbx" data-txid="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${catColor(t.cat)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${CI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r"><span class="tbx-a ${inn ? 'pos' : ''}">${inn ? '+' : '−'}${fmt(Math.abs(t.amount))}</span>${t.balance != null ? `<span class="tbx-b">Bal ${fmt(t.balance)}</span>` : ''}</span></button>`;
+    const sub = [c.name, opt.both && t.onCard ? 'Card' : '', t.pending && (t.onCard || isHeld(t, acctAnchor().date)) ? 'Pending' : ''].filter(Boolean).map(esc).join(' · '); // short: no notes on the list
+    return head + `<button class="tbx" data-txid="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${catColor(t.cat)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${CI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r"><span class="tbx-a ${inn ? 'pos' : ''}">${inn ? '+' : '−'}${fmt(Math.abs(t.amount))}</span></span></button>`;
   }).join('');
 }
 /* ---------- other UAE banks (typed in) ---------- */
@@ -3454,7 +3512,7 @@ $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.datase
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
 $('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
 $('dtabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; show(b.dataset.v); try { history.replaceState(null, '', '#' + b.dataset.v); } catch (er) {} });
-document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && g.id === 'toast' && /^(fold|iundo)$/.test(g.dataset.go)) return; if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
 window.addEventListener('hashchange', () => { if (location.hash === '#add') { try { history.replaceState(null, '', '#hub'); } catch (er) {} show('hub'); openQuick(); return; } show(location.hash.slice(1)); });
 $('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderOverview(); });
 $('ovMonth').addEventListener('change', e => { ovMonth = e.target.value; renderOverview(); });
@@ -3588,6 +3646,43 @@ $('bkSave').addEventListener('click', async () => {
 $('bkOpen').addEventListener('click', () => $('bkPick').click());
 $('bkPick').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(await f.text()); });
 $('bkPaste').addEventListener('click', () => restore($('bkText').value));
+/* ---------- Automatic backups ---------- */
+let abBusy = false;
+async function autoBackup(why) {
+  const B = window.__auth && window.__auth.backups; if (!B || !B.ready() || abBusy) return;
+  const day = iso(new Date()), hm = new Date().toTimeString().slice(0, 5);
+  if (why !== 'now' && why !== 'upload') { try { if (localStorage.getItem('sc.bkday') === day) return; } catch (e) {} }
+  const text = backupText(); // captured now, before anything changes
+  abBusy = true;
+  try {
+    const r = await B.save(text, why === 'upload' ? `${day} ${hm} before upload` : why === 'now' ? `${day} ${hm}` : day);
+    if (r && r.ok) { try { localStorage.setItem('sc.bkday', day); } catch (e) {} paintAb(r.list); }
+    else if (r && r.error === 'big') $('abLog').innerHTML = '<div class="alert">Your data is too large for one backup copy. Use “Save backup” below for a file.</div>';
+  } catch (e) { $('abLog').innerHTML = `<div class="alert">Backup didn’t save (${esc(e.code || e.message || 'error')}). It will try again later.</div>`; }
+  abBusy = false;
+}
+function paintAb(list) {
+  if (!list) return;
+  const last = list[0];
+  $('abInfo').textContent = last ? `Every day, automatically. Last: ${nice(last.d.slice(0, 10))}${last.d.length > 10 ? ' ' + last.d.slice(11, 16) : ''} · ${list.length} kept` : 'Every day, automatically. None yet.';
+  $('abDays').innerHTML = list.map(x => `<div class="mrow"><span class="mt"><b>${nice(x.d.slice(0, 10))} ${x.d.slice(0, 4)}${x.d.length > 10 ? ' · ' + esc(x.d.slice(11)) : ''}</b></span><button type="button" class="ghost small" data-abget="${esc(x.d)}">Restore</button></div>`).join('') || '<p class="sub">No backups yet.</p>';
+}
+$('abNow').addEventListener('click', async () => { $('abNow').disabled = true; await autoBackup('now'); $('abNow').disabled = false; window.fxOk && window.fxOk($('abNow'), 'Saved'); });
+$('abList').addEventListener('click', async () => { const B = window.__auth && window.__auth.backups; if (!B) return; paintAb(await B.list()); $('abDays').classList.toggle('hide'); });
+$('abUrl').addEventListener('click', async e => { const B = window.__auth && window.__auth.backups; const u = B && await B.icloudUrl(); if (!u) { $('abLog').innerHTML = '<div class="alert">Sign in first.</div>'; return; } try { await navigator.clipboard.writeText(u); window.fxOk && window.fxOk(e.target, 'Copied'); } catch (er) { $('abLog').innerHTML = `<div class="alert"><b>Copy this link</b>${esc(u)}</div>`; } });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-abget]'); if (!b) return;
+  const B = window.__auth && window.__auth.backups; if (!B) return;
+  if (!confirm(`Go back to your data from ${b.dataset.abget}? Pocket saves what you have now first, so you can undo this.`)) return;
+  await autoBackup('now');
+  const text = await B.get(b.dataset.abget); if (!text) { $('abLog').innerHTML = '<div class="alert">That backup couldn’t be opened.</div>'; return; }
+  await restore(text); paintAb(await B.list());
+});
+// once a day when Pocket opens or comes back, and every 3 hours while open
+setTimeout(() => autoBackup('daily'), 9000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => autoBackup('daily'), 3000); });
+setInterval(() => autoBackup('daily'), 3 * 3600e3);
+setTimeout(async () => { const B = window.__auth && window.__auth.backups; if (B && B.ready()) paintAb(await B.list()); }, 10000);
 function renderBackupInfo() {
   const lb = settings.lastBackup;
   if ($('pvData')) $('pvData').textContent = mode === 'cloud' ? 'You’re signed in, so your Pocket data syncs to your account and appears on every device where you sign in.' : 'Your Pocket data is saved only on this device.';
@@ -3918,6 +4013,11 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Latest backup for your iCloud Drive shortcut: readable only with your secret key
+    match /users/{uid}/bk/{key} {
+      allow get: if exists(/databases/$(database)/documents/users/$(uid)/meta/shortcut)
+        && key == get(/databases/$(database)/documents/users/$(uid)/meta/shortcut).data.k;
+    }
     // Shortcut inbox: Back Tap and Bank SMS shortcuts may add an entry only with your secret key
     match /users/{uid}/inbox/{id} {
       allow create: if request.resource.data.k is string
@@ -4053,7 +4153,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
