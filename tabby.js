@@ -61,12 +61,13 @@ function statements() {
 function tabbyNow() {
   const W = C.dom.wallet || {}, L = statements(), T = S();
   const owed = L.filter(s => s.st !== 'paid').reduce((a, s) => a + (s.st === 'upcoming' ? s.amt : s.left), 0);
-  let avail = W.tbAvail ?? null;
-  if (avail != null && W.tbAsOf) {
-    avail -= T.tx.filter(t => after(t, W.tbAsOf)).reduce((a, t) => a + signed(t), 0);
-    avail += L.filter(s => s.paid && s.paid.date > W.tbAsOf.slice(0, 10)).reduce((a, s) => a + s.paid.amt, 0);
-  } else if (avail == null && W.tbLimit != null) avail = W.tbLimit - owed;
-  if (avail != null && W.tbLimit != null) avail = Math.min(W.tbLimit, avail);
+  // Available moves one-for-one with what you owe: a purchase lowers it, a repayment (even on the same day you
+  // matched the app) raises it. The figure you matched is the starting point; without one, it's limit minus owed.
+  let avail = null;
+  if (W.tbAvail != null && W.tbOwedAt != null) avail = W.tbAvail - (owed - W.tbOwedAt);
+  else if (W.tbLimit != null) avail = W.tbLimit - owed;
+  else if (W.tbAvail != null) avail = W.tbAvail;
+  if (avail != null && W.tbLimit != null) avail = Math.max(0, Math.min(W.tbLimit, avail));
   const n = L.filter(s => s.st === 'due' || s.st === 'late' || s.st === 'minpaid').sort((a, b) => a.due.localeCompare(b.due))[0];
   return { avail: avail == null ? null : +avail.toFixed(2), limit: W.tbLimit ?? null, owed: +owed.toFixed(2), next: n ? { date: n.due, late: n.d < 0, s: n } : null, L };
 }
