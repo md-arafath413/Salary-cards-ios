@@ -389,9 +389,9 @@ function renderHub() {
   walletCards = [
     // Every card: one way to record money on it, one way to open it
     { id: 'ae', name: 'Current Account – Emirates NBD Bank', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['!q:uae:acct', 'plus', 'Add spend'], ['!ovacc', 'send', 'Open']] },
-    !cs.length ? { id: 'cc', name: 'Credit Card – Emirates NBD', setup: 'Add your card statement', acts: [['statements', 'doc', 'Add statement']] }
-      : ccAv != null ? { id: 'cc', name: 'Credit Card – Emirates NBD', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['!q:uae:card', 'plus', 'Add spend'], ['!ovcrd', 'send', 'Open']] }
-      : { id: 'cc', name: 'Credit Card – Emirates NBD', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'send', 'Open']] },
+    !cs.length ? { id: 'cc', name: 'Credit Card – Emirates NBD Bank', setup: 'Add your card statement', acts: [['statements', 'doc', 'Add statement']] }
+      : ccAv != null ? { id: 'cc', name: 'Credit Card – Emirates NBD Bank', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['!q:uae:card', 'plus', 'Add spend'], ['!ovcrd', 'send', 'Open']] }
+      : { id: 'cc', name: 'Credit Card – Emirates NBD Bank', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'send', 'Open']] },
     tbOk ? { id: 'tc', name: 'Tabby Card', v: TB.avail ?? 0, cur: 'AED', lab: 'Available', meta: TB.owed ? `Owes ${hid ? '••••' : fmt(TB.owed)}${TB.next ? ` · due ${nice(TB.next.date)}` : ''}` : W.tbLimit ? `Total limit ${hid ? '••••' : fmt(W.tbLimit)}` : '', acts: [['!tbadd', 'plus', 'Add purchase'], ['!tb:card', 'send', 'Open']] }
       : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up']] },
     W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['@cash', 'pen', 'Update balance'], ['!tb:cash', 'send', 'Open']] }
@@ -1025,7 +1025,7 @@ $('dPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('dPwGo').cl
 const ddrop = $('dDrop');
 ddrop.addEventListener('click', () => $('dPick').click());
 ddrop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('dPick').click(); } });
-$('dPick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('dDrop'); window.__upTarget = null; await window.upPill.run(tgt, fs, f => dImportFile(f), 'dImpLog'); });
+$('dPick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; C.autoBackup && C.autoBackup('upload'); const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('dDrop'); window.__upTarget = null; await window.upPill.run(tgt, fs, f => dImportFile(f), 'dImpLog'); });
 ['dragenter', 'dragover'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.remove('on'); }));
 ddrop.addEventListener('drop', async e => { await window.upPill.run($('dDrop'), [...e.dataTransfer.files], f => dImportFile(f), 'dImpLog'); });
@@ -1195,7 +1195,7 @@ function renderActivity() {
   let html = '', last = '';
   for (const x of list.slice(0, actLimit)) {
     if (x.d !== last) { if (last) html += '</div>'; html += `<h3 class="gh">${esc(dayName(x.d))}</h3><div class="hcard act-day">`; last = x.d; }
-    html += `<div class="mrow act-row" data-go="${x.go}" role="button" tabindex="0"><span class="mic ${x.a > 0 ? 'inc' : ''}">${esc((String(x.t).match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(String(x.t || ''))}</b><span>${esc(x.c)} · ${esc(x.w)}</span></span><span class="ma ${x.a > 0 ? 'pos' : ''}">${money(x)}</span></div>`;
+    html += `<div class="mrow act-row" data-go="${x.go}" role="button" tabindex="0"><span class="mic ${x.a > 0 ? 'inc' : ''}">${esc((String(x.t).match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(String(x.t || ''))}</b><span>${esc(String(x.w).replace(/ · pending$/, '').replace(/^Emirates NBD card$/, 'ENBD card').replace(/^Emirates NBD$/, 'ENBD'))}</span></span><span class="ma ${x.a > 0 ? 'pos' : ''}">${money(x)}</span></div>`;
   }
   html += '</div>';
   if (list.length > actLimit) html += `<button class="ghost act-more" id="actMore">Show more (${list.length - actLimit} left)</button>`;
