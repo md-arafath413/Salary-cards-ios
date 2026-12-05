@@ -196,7 +196,8 @@ p{margin:0 0 10px}
 .lens{position:absolute;left:0;top:5px;bottom:5px;width:0;border-radius:28px;background:light-dark(rgba(10,86,201,.1),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.18)),inset 0 0 0 .5px light-dark(rgba(10,86,201,.12),rgba(255,255,255,.1));transition:transform .45s cubic-bezier(.3,1.35,.5,1),width .3s var(--ease),opacity .2s;pointer-events:none}
 .nav .ib{width:44px;min-width:44px;height:44px;padding:0;margin:0 3px;border-radius:50%;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:var(--glass-fx);backdrop-filter:var(--glass-fx);box-shadow:inset 0 1px 0 var(--glass-rim),0 0 0 .5px var(--glass-edge),0 4px 14px -4px rgba(0,0,0,.14)}
 .nav .ib svg{width:22px;height:22px}
-.nav #back{width:auto;padding:0 14px 0 8px;border-radius:22px;font-size:16px;font-weight:500}
+.nav #back{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center}.nav #back svg{width:22px;height:22px}
+#backT{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .nav-in{height:52px}.nav-l,.nav-r{top:4px}.nav-l{left:12px}.nav-r{right:12px}
 /* avatar + profile */
 .hello{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -688,7 +689,7 @@ html.hideamt .tst-a,html.hideamt .tbx-a,html.hideamt .tcat>span:last-child{filte
 .tbx-r{text-align:right;display:grid;gap:1px}.tbx-b{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 html.hideamt .tbx-b{filter:blur(8px)}
 /* Banks: country switch, bank chips, typed-in banks */
-.reg-seg{margin:0 0 14px}
+.reg-seg{display:none!important}
 body:not([data-sec=intl]):not([data-sec=dom]) .reg-seg{display:none}
 body[data-sec=intl]:not([data-view=overview]) .reg-seg,body[data-sec=dom]:not([data-view=d-home]) .reg-seg{display:none}
 .netline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 4px 12px;font-size:14px;color:var(--mute)}
@@ -1308,7 +1309,6 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
   <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg><span id="backT">Back</span></button></span>
   <span class="nav-t" id="navT">Home</span>
   <span class="nav-r">
-    <span class="gsw reg-gsw" style="--n:2;--i:0" role="radiogroup" aria-label="Country"><span class="gsw-b" aria-hidden="true"></span><button type="button" role="radio" data-region="uae" aria-label="UAE">🇦🇪</button><button type="button" role="radio" data-region="india" aria-label="India">🇮🇳</button></span>
     <button class="ib intl-only" data-addbank aria-label="Add a UAE bank"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib dom-only" data-acct="new" aria-label="Add an Indian bank account"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
     <button class="ib bell-ib" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
@@ -1581,7 +1581,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 85</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 87</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2830,15 +2830,17 @@ function txListHTML(list, opt = {}) {
 const BANKS = { 'Mashreq': '#f26f21', 'HSBC': '#db0011', 'ADCB': '#b0122b', 'First Abu Dhabi Bank': '#1f2a6b', 'Abu Dhabi Islamic Bank': '#0f6aa6', 'Dubai Islamic Bank': '#0b5f45', 'Emirates Islamic': '#00807a', 'RAKBANK': '#c8102e', 'Commercial Bank of Dubai': '#0a4d8c', 'Wio': '#5b2be0', 'Liv': '#e8336d', 'Mashreq Neo': '#f26f21', 'Citibank': '#056dae', 'Standard Chartered': '#0473ea', 'National Bank of Fujairah': '#7a1f3d', 'Ajman Bank': '#8a6d1d' };
 const bankColor = n => BANKS[n] || BANKS[Object.keys(BANKS).find(k => k.toLowerCase() === String(n).trim().toLowerCase())] || '#3d3a36';
 const bankList = () => (settings.banks ||= []);
+// UAE banks you keep open (other countries have their own pages and currencies)
+const uaeBanks = () => bankList().filter(b => (b.country || 'AE') === 'AE' && !(settings.world && settings.world.closed && settings.world.closed['bank:' + b.id]));
 let curBank = (() => { try { return localStorage.getItem('sc.bank') || 'enbd'; } catch (e) { return 'enbd'; } })();
 const bankName = b => `${b.bank}${b.type === 'card' ? ' credit card' : b.type === 'savings' ? ' savings' : ''}`;
-function bankTotals() { let bal = 0, owed = 0; for (const b of bankList()) { if (b.type === 'card') owed += Math.max(0, b.bal || 0); else bal += b.bal || 0; } return { bal, owed }; }
+function bankTotals() { let bal = 0, owed = 0; for (const b of uaeBanks()) { if (b.type === 'card') owed += Math.max(0, b.bal || 0); else bal += b.bal || 0; } return { bal, owed }; }
 function bankDue(days) {
   const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days);
-  return bankList().filter(b => b.type === 'card' && b.due && b.bal > 0 && pd(b.due) <= end).map(b => ({ date: b.due, what: `${bankName(b)}${b.last4 ? ' ••' + b.last4 : ''} – ${b.min ? 'minimum' : 'payment'}`, amt: b.min || b.bal, late: pd(b.due) < t0 }));
+  return uaeBanks().filter(b => b.type === 'card' && b.due && b.bal > 0 && pd(b.due) <= end).map(b => ({ date: b.due, what: `${bankName(b)}${b.last4 ? ' ••' + b.last4 : ''} – ${b.min ? 'minimum' : 'payment'}`, amt: b.min || b.bal, late: pd(b.due) < t0 }));
 }
 function renderBanks() {
-  const L = bankList();
+  const L = uaeBanks();
   if (curBank !== 'enbd' && !L.some(b => b.id === curBank)) curBank = 'enbd';
   const ov = document.getElementById('v-overview'); ov.dataset.bank = curBank === 'enbd' ? 'enbd' : 'other';
   $('bankChips').classList.toggle('hide', !L.length);
@@ -3328,7 +3330,7 @@ function show(v, back) {
   const sub = SUBS.includes(v);
   const prev = navStack[navStack.length - 1] || 'hub';
   $('back').classList.toggle('hide', v === 'hub');
-  $('backT').textContent = prev === 'hub' ? 'Home' : TITLES[prev] || 'Back';
+  $('backT').textContent = 'Back'; $('back').setAttribute('aria-label', 'Back to ' + (prev === 'hub' ? 'Home' : TITLES[prev] || 'previous page'));
   requestAnimationFrame(placeLens);
   if (v === 'profile' && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
@@ -3601,7 +3603,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
       if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (er) {} }
       return '';
     }
-    tx.push({ kind, ...(opt.force ? { sep: true } : {}), id: eid, at: Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+    tx.push({ kind, ...(opt.force ? { sep: true } : {}), id: eid, at: opt.at || Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (e) {} }
@@ -3898,7 +3900,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-smsre]'); if (!b) return;
   let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (er) {}
   const x = L[+b.dataset.smsre]; if (!x || !x.t) return;
-  const r = smsToEntry(x.t, { id: 'sr' + Date.now().toString(36), date: iso(new Date(x.at)), paste: true });
+  const r = smsToEntry(x.t, { id: 'sr' + Date.now().toString(36), date: iso(new Date(x.at)), paste: true, at: x.at });
   b.textContent = r ? (r === 'skip' ? 'Pocket skips this kind of message' : r) : 'Done – check the toast';
   b.disabled = true;
 });
@@ -3993,7 +3995,18 @@ window.__core = { xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, p
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
-function fixSmsLive() { try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
+function fixAcctLive() {
+  try {
+    if (settings.acctLive || localStorage.getItem('sc.fixacct')) return; localStorage.setItem('sc.fixacct', '1');
+    const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]');
+    for (const x of L) { // newest first
+      if (x.r !== 'added' || !x.t) continue; const p = parseSms(x.t);
+      if (!p || p.where !== 'uae' || p.bal == null || p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) continue;
+      settings.acctLive = { bal: p.bal, date: p.date || iso(new Date(x.at)), at: x.at, l4: p.last4 || '' }; persist([], true); return;
+    }
+  } catch (e) {}
+}
+function fixSmsLive() { fixAcctLive(); try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
 function renderAll() { fixSmsLive(); if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; } refreshCards(); renderOverview(); renderBanks(); renderEnbdTop(); renderTx(); renderCards(); renderPlans(); renderPayoff(); renderImports(); renderReminders(); renderBackupInfo(); if (window.__core.renderTabby) window.__core.renderTabby(); if (window.__core.renderDom) { window.__core.renderDom(); window.__core.renderHub(); } if (window.__core.renderWorld) window.__core.renderWorld(); }
 resetPlanForm();
 show(location.hash.slice(1));
