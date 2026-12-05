@@ -1,6 +1,6 @@
 // Offline cache for Pocket. Bump VERSION when files change.
-const VERSION = 'pocket-v100';
-const FILES = ['./', './index.html', './india.js', './auth.js', './lock.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf', './cards/enbd-debit.webp', './cards/enbd-credit.webp', './cards/tabby.webp', './cards/tabby-card.webp', './cards/tabby-cash.webp', './cards/indian-bank.webp', './tabby.js', './xlsx.js', './banks.js', './uppill.js', './touchfx.js', './i18n.js', './world.js', './instal.js', './passes.js'];
+const VERSION = 'pocket-v101';
+const FILES = ['./', './index.html', './india.js', './auth.js', './lock.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf', './cards/enbd-debit.webp', './cards/enbd-credit.webp', './cards/tabby.webp', './cards/tabby-card.webp', './cards/tabby-cash.webp', './cards/indian-bank.webp', './tabby.js', './xlsx.js', './banks.js', './uppill.js', './touchfx.js', './i18n.js', './world.js', './instal.js', './passes.js', './extras.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

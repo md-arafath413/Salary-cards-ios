@@ -1533,7 +1533,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="card setrow"><label for="remDays">Remind me before a due date</label><select id="remDays"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="5">5 days</option><option value="7">1 week</option></select></div>
     <div id="remList"></div>
     <button id="remCal" style="width:100%;margin-top:18px">Add reminders to iPhone Calendar</button>
-    <p class="note" id="remNote">Opens a calendar file with every upcoming payment. Each one gets an alert before the due date and an hour before, so your iPhone reminds you even when this app is closed. After a new statement, add them again; delete old events you no longer need.</p>
+    <p class="note" id="remNote">Each payment gets an alert before the due date and an hour before, even when Pocket is closed.</p>
   </section>
   <!-- PROFILE -->
   <section id="v-profile" role="tabpanel" hidden>
@@ -1659,7 +1659,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 100</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 101</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3391,7 +3391,8 @@ const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', ...
 const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-app': 'App settings', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
-const secOf = v => [...HUBTABS, 'profile', 'settings', ...SETV, 'tabby', 'statements', 'reminders'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const HUBX = []; // pages added by other modules that belong with Home
+const secOf = v => [...HUBTABS, ...HUBX, 'profile', 'settings', ...SETV, 'tabby', 'statements', 'reminders'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 const navStack = [];
 function show(v, back) {
@@ -3511,7 +3512,7 @@ function countUp(root) {
     requestAnimationFrame(step);
   }
 }
-const remDays = () => settings.remindDays || 3;
+const remDays = () => settings.remindDays || 1;
 const inDue = d => (window.__core && window.__core.dUpcoming ? window.__core.dUpcoming(d) : []).map(x => ({ ...x, cur: 'INR' }));
 const amtTxt = x => x.cur === 'INR' ? '₹' + Math.round(x.amt).toLocaleString('en-IN') : 'AED ' + fmt(x.amt);
 const toPay = () => upcomingList(45).concat(window.__tabbyDue ? window.__tabbyDue(45) : [], bankDue(45), inDue(45)).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
@@ -3538,8 +3539,17 @@ function icsFile(items, days) {
 }
 { const t = icsFile([{ date: '2026-12-25', what: 'a, b;', amt: 10 }], 3); console.assert(t.includes('DTSTART:20261225T100000') && t.includes('SUMMARY:Pay AED 10.00 – a\\, b\\;\r\nBEGIN:VALARM') && t.includes('TRIGGER:-P3D'), 'ics file check failed'); }
 $('remDays').addEventListener('change', e => { settings.remindDays = +e.target.value; persist([], true); renderReminders(); });
+const remUid = x => hashId(x.date + x.what);
+const markAdded = items => { const A = (settings.remAdded ||= {}); const cut = iso(new Date(Date.now() - 60 * 864e5)); for (const k of Object.keys(A)) if (A[k] < cut) delete A[k]; for (const x of items) A[remUid(x)] = x.date; persist([], true); };
+const notAdded = () => toPay().filter(x => !x.late && !x.income && !(settings.remAdded || {})[remUid(x)]);
+async function addToCalendar(items) {
+  const name = 'pocket-reminders.ics', data = icsFile(items, remDays());
+  if (!dl) { const r = await saveFile(name, data, 'text/calendar'); if (r === 'cancelled') return false; markAdded(items); return true; }
+  try { await dl.save({ filename: name, data }); markAdded(items); return true; } catch (er) { return false; }
+}
 $('remCal').addEventListener('click', async () => {
   const items = toPay().filter(x => !x.late);
+  markAdded(items);
   const note = $('remNote');
   if (!dl) { const r = await saveFile('pocket-reminders.ics', icsFile(items, remDays()), 'text/calendar'); if (r !== 'cancelled') note.textContent = `${items.length} reminder${items.length === 1 ? '' : 's'} ready. Open the file and tap Add All to put them in Calendar.`; return; }
   try { await dl.save({ filename: 'pocket-reminders.ics', data: icsFile(items, remDays()) }); note.textContent = `${items.length} reminder${items.length === 1 ? '' : 's'} ready. Open the file and tap Add All to put them in Calendar.`; }
@@ -3865,6 +3875,7 @@ function importInbox(e) {
     // The shortcut may send several messages at once (ones it kept while you were offline), separated by <<<SMS>>>.
     // Each message is taken once only, even if the shortcut sends it again.
     const parts = String(e.note || '').split(/\s*<<<SMS>>>\s*/).map(x => x.trim()).filter(Boolean);
+    { const H = (settings.smsHealth ||= {}), now = Date.now(); H.last = now; H.queue = /<<<SMS>>>/.test(String(e.note || '')); if (parts.some(x => /\bAED\b/i.test(x))) H.aed = now; if (parts.some(x => /\b(Rs\.?|INR)\s?\d|₹/i.test(x))) H.inr = now; }
     const seen = (settings.smsSeen ||= []); let changed = false;
     parts.forEach((part, i) => {
       const key = hashId(part.replace(/\s+/g, ' '));
@@ -4141,7 +4152,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
@@ -4184,5 +4195,6 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script type="module" src="tabby.js"></script>
 <script type="module" src="auth.js"></script>
 <script type="module" src="lock.js"></script>
+<script type="module" src="extras.js"></script>
 </body>
 </html>
