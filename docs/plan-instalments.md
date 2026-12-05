@@ -35,3 +35,6 @@ Requested Dec 5, 2026. Build only when Arafath says "do all".
 - Existing Tamara/Tabby plans → lender: UAE › Pay later › Tamara/Tabby.
 - Existing Indian loans/EMIs → lender: India › that bank.
 - Nothing is lost; ids are kept.
+
+## Look
+- Every lender label chip on a plan card (Card EMI (Emirates NBD), Tamara, Tabby, ADCB…) uses one and the same colour — no green for Tamara and grey for ENBD. One neutral glass chip style for all lenders. (Requested Dec 5.)
