@@ -121,7 +121,7 @@ function lenderRows(c, cat) {
   return [...by.values()].map(({ L, ps }) => {
     const left = ps.reduce((a, p) => a + (p.remaining ?? C.planLeft(p) * p.amt), 0), nx = ps.map(p => C.planNext(p)).filter(Boolean).sort()[0];
     const sub = ps.length ? `${ps.length} plan${ps.length > 1 ? 's' : ''}${nx ? ' · next ' + nice(nx) : ''}${cat === 'emi' && L.id.startsWith('card:') ? ' · on the card bill' : ''}` : 'No plans running';
-    return row(`data-go="plans" data-lender="${esc(L.id)}"`, esc((L.name || '?')[0]), L.name, esc(sub), ps.length ? money(-left, L.cur) : '<small>Add plan</small>');
+    return row(`data-go="plans" data-lender="${esc(L.id)}"`, esc((L.name || '?')[0]), L.name, esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(-left, L.cur)}<small>In card balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>');
   }).join('');
 }
 C.worldAccounts = ({ ae, ind, parts = {} }) => {
@@ -485,25 +485,6 @@ C.worldActSeg = (el, cur) => {
   return cur;
 };
 
-/* ---------------- Activity: swipe the page left or right to move between filters ---------------- */
-{
-  const v = $('v-activity'); let x0 = null, y0 = 0, dx = 0, lock = '';
-  if (v) {
-    v.addEventListener('touchstart', e => { if (e.target.closest('.gsw,input,form')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = ''; }, { passive: true });
-    v.addEventListener('touchmove', e => {
-      if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
-      if (!lock) { if (Math.abs(dx) > 10 || Math.abs(dy) > 10) lock = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y'; else return; }
-      if (lock === 'x') { const b = $('actBody'); b.style.transition = 'none'; b.style.transform = `translateX(${dx / 3}px)`; b.style.opacity = String(1 - Math.min(.4, Math.abs(dx) / 600)); }
-    }, { passive: true });
-    v.addEventListener('touchend', () => {
-      if (x0 == null) return; x0 = null; const b = $('actBody'); b.style.transition = 'transform .25s, opacity .25s'; b.style.transform = ''; b.style.opacity = '';
-      if (lock !== 'x' || Math.abs(dx) < 60) return;
-      const bs = [...document.querySelectorAll('#actSeg [data-act]')], i = bs.findIndex(x => x.getAttribute('aria-checked') === 'true');
-      const n = bs[Math.max(0, Math.min(bs.length - 1, i + (dx < 0 ? 1 : -1)))]; if (n && n !== bs[i]) n.click();
-    });
-  }
-}
-
 /* ---------------- Swipe the whole page to switch its tabs (not just the tab bar) ---------------- */
 {
   const PAGES = [['v-overview', '#enbdTop .ov-seg [data-ovmode]', '#enbdTop'], ['v-tabby', '.ov-seg [data-tbmode]', '#tbTop'], ['v-transactions', '.tx-side [data-txside]', ''], ['v-emis', '[data-instc]', '']];
@@ -512,8 +493,12 @@ C.worldActSeg = (el, cur) => {
   const on = el => el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-checked') === 'true';
   document.addEventListener('touchstart', e => {
     g = null; const sec = e.target.closest('section[role=tabpanel]'); if (!sec || sec.hidden) return;
-    const P = PAGES.find(p => p[0] === sec.id); if (!P || e.target.closest(SKIP) || (P[2] && e.target.closest(P[2]))) return;
-    const bs = [...sec.querySelectorAll(P[1])]; if (bs.length < 2) return;
+    if (e.target.closest(SKIP)) return;
+    // pages listed here use their own buttons; every other page with a tab switch swipes through its first one
+    const P = PAGES.find(p => p[0] === sec.id); if (P && P[2] && e.target.closest(P[2])) return;
+    let bs = P ? [...sec.querySelectorAll(P[1])] : [];
+    if (!P) { const seg = [...sec.querySelectorAll('.seg')].find(x => x.offsetParent && !x.closest('dialog,form,.acc-track') && x.id !== 'appearSeg'); bs = seg ? [...seg.querySelectorAll('button')] : []; }
+    if (bs.length < 2) return;
     g = { sec, bs, x0: e.touches[0].clientX, y0: e.touches[0].clientY, dx: 0, lock: '' };
   }, { passive: true });
   document.addEventListener('touchmove', e => {
