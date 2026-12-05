@@ -1581,7 +1581,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 89</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 90</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2233,7 +2233,7 @@ function parseAccountExport(rows) {
     const st = String(cSt >= 0 ? r[cSt] : '').trim().toUpperCase(), amt = parseFloat(String(r[cA] ?? '').replace(/,/g, '')), bal = parseFloat(String(r[cB] ?? '').replace(/,/g, ''));
     if (/CANCEL|DECLIN|REVERS|FAIL|REJECT/.test(st) || !(amt > 0)) { skipped++; continue; }
     const desc = [cDesc >= 0 ? r[cDesc] : '', cDet >= 0 ? r[cDet] : ''].map(x => String(x ?? '').trim()).filter(Boolean)[0] || '';
-    list.push({ date, desc, details: String(cDet >= 0 ? r[cDet] : '').trim(), amt, cur: String(cC >= 0 ? r[cC] : 'AED').trim().toUpperCase() || 'AED', credit: /credit/i.test(r[cS]), balance: isNaN(bal) ? null : bal, pending: /AUTHORI[SZ]ED|PENDING|HOLD/.test(st) || isNaN(bal) });
+    list.push({ date, desc, details: String(cDet >= 0 ? r[cDet] : '').trim(), amt, cur: String(cC >= 0 ? r[cC] : 'AED').trim().toUpperCase() || 'AED', credit: /credit/i.test(r[cS]), balance: isNaN(bal) ? null : bal, pending: /AUTHORI[SZ]ED|PENDING|HOLD/.test(st) });
   }
   // The file lists newest first, and the balance is after each row. Money sent in another currency (INR) shows its
   // INR amount, so the dirhams that actually left the account come from the balance step.
@@ -2608,13 +2608,15 @@ function cardTotal(c) {
 // "Available balance" in the bank's latest SMS when that is newer. Entries after that figure are added on top.
 // Money the bank has already taken but that the balance column doesn't include yet ("AUTHORIZED" rows in the ENBD
 // app export have no balance). They settle into a later export with a balance.
-const isHeld = t => !t.onCard && t.fromExport && t.src !== 'Manual' && t.balance == null && t.amount != null;
+// Only rows the bank marks AUTHORIZED, and only recent ones: an old completed row that just has no balance (it happens)
+// is already inside the later balances.
+const isHeld = (t, newest) => !t.onCard && t.fromExport && t.pending && t.src !== 'Manual' && t.balance == null && t.amount != null && (!newest || pd(t.date) >= pd(newest) - 10 * 864e5);
 // The Emirates NBD account moves on from its newest trusted figure: the statement/app export (its last balance, less
 // what's authorised but not yet in it), or the "Available balance" in the bank's latest SMS when that is newer.
 function acctAnchor() {
   const top = tx.find(t => !t.onCard && t.src !== 'Manual' && t.balance != null); // newest first
   const src = top ? top.src : '', srcBal = top ? top.balance : 0, lastRow = top ? top.date : '';
-  const held = tx.filter(t => isHeld(t) && t.src === src);
+  const held = tx.filter(t => isHeld(t, lastRow) && t.src === src);
   const fileVal = srcBal + held.reduce((a, t) => a + t.amount, 0);
   const fileDate = held.reduce((a, t) => (t.date > a ? t.date : a), lastRow), fileAt = settings.acctImpAt || 0;
   const L = settings.acctLive;
@@ -2832,7 +2834,7 @@ function txListHTML(list, opt = {}) {
   return list.map(t => {
     const c = CAT[t.cat] || CAT.other, inn = t.amount > 0;
     const head = t.date !== lastD ? `<div class="tbx-d">${nice(t.date)}${t.date.slice(0, 4) !== y ? ' ' + t.date.slice(0, 4) : ''}</div>` : ''; lastD = t.date;
-    const sub = [c.name, opt.both && t.onCard ? 'Card' + (t.card ? ' ••' + t.card : '') : '', t.pending ? 'Pending' : '', t.note].filter(Boolean).map(esc).join(' · ');
+    const sub = [c.name, opt.both && t.onCard ? 'Card' + (t.card ? ' ••' + t.card : '') : '', t.pending && (t.onCard || isHeld(t, acctAnchor().date)) ? 'Pending' : '', t.note].filter(Boolean).map(esc).join(' · ');
     return head + `<button class="tbx" data-txid="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${catColor(t.cat)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${CI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r"><span class="tbx-a ${inn ? 'pos' : ''}">${inn ? '+' : '−'}${fmt(Math.abs(t.amount))}</span>${t.balance != null ? `<span class="tbx-b">Bal ${fmt(t.balance)}</span>` : ''}</span></button>`;
   }).join('');
 }
