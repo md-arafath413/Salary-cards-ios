@@ -1217,11 +1217,15 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
     <ol class="steps">
       <li>In <b>Shortcuts › Automation</b>, tap <b>+</b> › <b>Message</b>. Set <b>Message Contains</b> to <b>AED</b> (make a second automation with <b>Rs</b> or <b>INR</b> for Indian Bank), choose <b>Run Immediately</b>, then <b>New Blank Automation</b>.</li>
       <li>Add <b>Replace Text</b>: find <b>"</b> in <b>Shortcut Input › Content</b> and replace it with <b>'</b>. Add a second <b>Replace Text</b> on the result: find a new line (turn on Regular Expression and type <b>\n</b>) and replace it with a space.</li>
-      <li>Add <b>Get Contents of URL</b>: method <b>POST</b>, request body <b>File</b>, the URL below, and the text below with <b>SMS</b> replaced by the Updated Text.</li>
+      <li>Add <b>Append to Text File</b>: the Updated Text followed by <b>&lt;&lt;&lt;SMS&gt;&gt;&gt;</b>, file <b>Pocket SMS queue.txt</b> in the Shortcuts folder, <b>Make New Line</b> off. The message is now safe on your iPhone, even offline.</li>
+      <li>Add <b>Get File</b> (Pocket SMS queue.txt), then <b>Get Contents of URL</b>: method <b>POST</b>, request body <b>File</b>, the URL below, and the text below with <b>SMS</b> replaced by the file’s text.</li>
+      <li>Add <b>Save File</b>: a Text with one space, to Pocket SMS queue.txt, overwrite. (Only runs when the send worked.)</li>
     </ol>
+    <p class="sub" style="font-size:13px">Offline? The send fails and iPhone shows a small error – that’s fine. The message waits in the file and goes with the next SMS. Pocket never counts the same SMS twice.</p>
     <div id="smsBox"></div>
     <button type="button" id="smsDesc" style="width:100%;margin-top:6px">Copy the description for Shortcuts</button>
     <p class="sub" style="font-size:13px;margin:6px 0 0">iOS 27: in Shortcuts, tap <b>+</b>, paste this into <b>Describe a Shortcut</b> and let it build. It includes your private details, so don’t share it.</p>
+    <button type="button" class="ghost" id="smsFlush" style="width:100%;margin-top:10px">Copy the catch-up shortcut (sends waiting SMS 3× a day)</button>
     <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:10px">Download the ready-made shortcut (for your Mac)</button>
     <p class="sub" style="font-size:13px;margin-top:4px">One-time passwords, declined payments and offers are ignored. If your Jio SIM was offline, late messages still use the date in the SMS.</p>
     <h3 class="acc-sub">Check connection</h3>
@@ -1684,7 +1688,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 96</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 97</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3919,8 +3923,18 @@ function importInbox(e) {
   // Simple shortcuts: "india" / "inr" / "rs" / "₹" in the note means India; an amount typed in the note is used if none was sent.
   if (String(e.where || '').toLowerCase() === 'sms') {
     if (/^Pocket connection test$/.test(String(e.note || ''))) { const L = (() => { try { return JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (er) { return []; } })(); L.unshift({ at: Date.now(), t: 'Connection test', r: 'added' }); try { localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (er) {} paintSmsLog(); return true; }
-    const r = smsToEntry(e.note, { id, date, via: true });
-    try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: String(e.note || '').slice(0, 160), r: !r ? 'added' : r === 'skip' ? 'skipped' : String(r) }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (er) {}
+    // The shortcut may send several messages at once (ones it kept while you were offline), separated by <<<SMS>>>.
+    // Each message is taken once only, even if the shortcut sends it again.
+    const parts = String(e.note || '').split(/\s*<<<SMS>>>\s*/).map(x => x.trim()).filter(Boolean);
+    const seen = (settings.smsSeen ||= []); let changed = false;
+    parts.forEach((part, i) => {
+      const key = hashId(part.replace(/\s+/g, ' '));
+      if (seen.includes(key)) return;
+      seen.push(key); changed = true;
+      const r = smsToEntry(part, { id: parts.length > 1 ? `${id}-${i}` : id, date, via: true });
+      try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: part.slice(0, 160), r: !r ? 'added' : r === 'skip' ? 'skipped' : String(r) }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (er) {}
+    });
+    if (changed) { if (seen.length > 800) settings.smsSeen = seen.slice(-800); persist([], true); }
     paintSmsLog(); return true;
   }
   let note = String(e.note || '').trim(), amt = String(e.amt || '');
@@ -3988,16 +4002,33 @@ function smsShortcutXml(info) {
 <key>WFQuickActionSurfaces</key><array/>
 </dict></plist>`;
 }
+const SMSQ = 'Pocket SMS queue.txt';
+const smsSend = (info, url, n) => `${n}. Get File named "${SMSQ}" from the Shortcuts folder in iCloud Drive (don't show the file picker; if it's not there, stop).
+${n + 1}. Make a Text action with exactly this text, where QUEUE is the text of that file:
+{"fields":{"k":{"stringValue":"${info.key}"},"note":{"stringValue":"QUEUE"},"where":{"stringValue":"sms"}}}
+${n + 2}. Get Contents of URL ${url} with method POST, header Content-Type set to application/json, and request body File set to the Text from step ${n + 1}.
+${n + 3}. Save a Text containing a single space to "${SMSQ}" in the Shortcuts folder, overwriting the file (don't ask where to save).`;
 function smsDescribe(info) {
   const url = `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${info.uid}/inbox`;
   return `Name it Pocket SMS. Run it automatically, immediately and without asking or notifying, when I receive a message that contains "AED", and also when I receive a message that contains "Rs". Then:
 1. Take the content of that message and replace every double quote (") with a single quote (').
 2. Replace every line break and run of spaces with a single space (regular expression \\s+ replaced with one space).
-3. Make a Text action with exactly this text, where MESSAGE is the cleaned message from step 2:
-{"fields":{"k":{"stringValue":"${info.key}"},"note":{"stringValue":"MESSAGE"},"where":{"stringValue":"sms"}}}
-4. Get Contents of URL ${url} with method POST, header Content-Type set to application/json, and request body File set to the Text from step 3.
+3. Append the cleaned message followed by " <<<SMS>>> " to the text file "${SMSQ}" in the Shortcuts folder in iCloud Drive, with "Make New Line" turned off. This keeps the message on the iPhone even with no internet.
+${smsSend(info, url, 4)}
+Don't show any result. If there's no internet, step 6 fails; that's fine – the message waits in the file and goes with the next one.`;
+}
+function smsFlushDescribe(info) {
+  const url = `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${info.uid}/inbox`;
+  return `Name it Pocket SMS catch-up. Run it automatically and immediately every day at 9:00 AM, 2:00 PM and 9:00 PM (three Time of Day automations running the same shortcut). Then:
+${smsSend(info, url, 1)}
 Don't show any result.`;
 }
+$('smsFlush').addEventListener('click', async () => {
+  const info = window.__auth && window.__auth.getShortcut ? await window.__auth.getShortcut() : null;
+  if (!info || info.error) { $('smsOut').textContent = 'Sign in first, then try again.'; return; }
+  try { await navigator.clipboard.writeText(smsFlushDescribe(info)); window.fxOk && window.fxOk($('smsFlush'), 'Copied'); }
+  catch (e) { $('smsTry').value = smsFlushDescribe(info); $('smsOut').textContent = 'Copy didn’t work here – the description is in the box above; select it and copy.'; }
+});
 $('smsDesc').addEventListener('click', async () => {
   const info = window.__auth && window.__auth.getShortcut ? await window.__auth.getShortcut() : null;
   if (!info || info.error) { $('smsOut').textContent = 'Sign in first, then try again.'; return; }
@@ -4042,7 +4073,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(uid)/meta/shortcut)
         && request.resource.data.k == get(/databases/$(database)/documents/users/$(uid)/meta/shortcut).data.k
         && request.resource.data.keys().hasOnly(['k', 'amt', 'note', 'where', 'in', 'when'])
-        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 2000));
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 20000));
     }
   }
 }`;
