@@ -1581,7 +1581,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 83</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 84</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2415,12 +2415,41 @@ function reconcile() {
     const b = card.find(t => !t.fromExport && !drop.has(t.id) && t.card === a.card && cents(t.amount) === cents(a.amount) && near(t, a, 3) && norm(t.desc) === norm(a.desc));
     if (b) { drop.add(a.id); R.merged.push(a); }
   }
-  // 3. Hand-typed entries the bank now shows
-  for (const m of tx.filter(t => t.src === 'Manual' && t.paid !== 'cash')) {
-    const b = tx.find(t => t.src !== 'Manual' && (m.paid === 'card' ? t.onCard : m.paid === 'acct' ? !t.onCard : true) && !drop.has(t.id) && !t.mergedManual && cents(t.amount) === cents(m.amount) && near(t, m, m.sms ? 7 : 3));
-    if (!b) continue;
-    if (!b.note && m.desc) b.note = m.desc;
-    b.mergedManual = m.id; drop.add(m.id); R.manual.push(m);
+  // 3. One purchase can reach Pocket up to four ways: typed in, bank SMS, a shortcut (e.g. Apple Pay) and the bank's own file.
+  // Each bank row takes at most one of each kind, so two real 13.50 taxi rides still stay two.
+  const kind = m => m.sms ? 'sms' : String(m.id).startsWith('sc') ? 'sc' : 'hand';
+  const wild = m => kind(m) === 'sc' && m.paid === 'cash' && !m.payChosen; // a shortcut entry that didn't say how it was paid
+  const slots = b => { if (!b.mm) { b.mm = {}; if (b.mergedManual) b.mm[String(b.mergedManual).startsWith('m') ? 'hand' : 'sms'] = b.mergedManual; } return b.mm; };
+  const sideOk = (m, t) => wild(m) || (m.paid === 'card' ? !!t.onCard : m.paid === 'acct' ? !t.onCard : m.paid !== 'cash' && m.paid !== 'tabby');
+  const pend = tx.filter(t => t.src === 'Manual' && (t.paid !== 'cash' || wild(t)) && t.paid !== 'tabby').sort((a, b) => a.date.localeCompare(b.date));
+  const bankRows = tx.filter(t => t.src !== 'Manual');
+  for (const m of pend) {
+    const k = kind(m), w = k === 'hand' ? 3 : 7;
+    let best = null;
+    for (const t of bankRows) {
+      if (drop.has(t.id) || slots(t)[k] || cents(t.amount) !== cents(m.amount) || !sideOk(m, t) || !near(t, m, w)) continue;
+      if (k !== 'hand' && pd(m.date) < pd(t.date) - 864e5) continue; // an SMS or shortcut can't come days before the purchase
+      if (!best || Math.abs(pd(t.date) - pd(m.date)) < Math.abs(pd(best.date) - pd(m.date))) best = t;
+    }
+    if (!best) continue;
+    if (k === 'hand' && m.desc) best.note = m.desc; else if (!best.note && m.desc && k !== 'sms') best.note = m.desc;
+    slots(best)[k] = m.id; best.mergedManual ||= m.id; drop.add(m.id); R.manual.push(m);
+  }
+  // 3b. The same purchase typed in and also caught by SMS or a shortcut, before the statement arrives: keep one
+  const rank = { hand: 3, sms: 2, sc: 1 }, left = pend.filter(m => !drop.has(m.id));
+  for (const x of left) {
+    if (drop.has(x.id)) continue;
+    const got = new Set([kind(x)]);
+    for (const y of left) {
+      if (y === x || drop.has(y.id) || got.has(kind(y)) || cents(y.amount) !== cents(x.amount) || !near(x, y, 3)) continue;
+      if (!(wild(x) || wild(y) || x.paid === y.paid)) continue;
+      const keep = rank[kind(x)] >= rank[kind(y)] ? x : y, gone = keep === x ? y : x;
+      if (wild(keep) && !wild(gone)) keep.paid = gone.paid, keep.card = gone.card, keep.payChosen = true;
+      if (gone.date < keep.date) { months.add(keep.date.slice(0, 7)); keep.date = gone.date; }
+      if (gone.sms) keep.sms = true;
+      got.add(kind(gone)); drop.add(gone.id); R.manual.push(gone);
+      if (gone === x) break;
+    }
   }
   if (drop.size) { for (const t of tx) if (drop.has(t.id)) months.add(t.date.slice(0, 7)); tx = tx.filter(t => !drop.has(t.id)); }
   // 4. Running balance: each row's balance should be the previous one plus its amount
@@ -2651,7 +2680,7 @@ function sortTx() {
       cur = (byPre.get(c2(cur.balance)) || []).find(t => left.has(t)) || null;
     }
   }
-  tx.sort((a, b) => b.date.localeCompare(a.date) || (b._r - a._r) || (a._i - b._i));
+  tx.sort((a, b) => b.date.localeCompare(a.date) || ((b.at || 0) - (a.at || 0)) || (b._r - a._r) || (a._i - b._i));
   for (const t of tx) { delete t._i; delete t._r; }
 }
 function acctLatest() {
@@ -2701,7 +2730,7 @@ function renderEnbdTop() {
   const accTile = `<div class="etile acc">
         <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" width="880" height="552">
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
-        <span class="et-n">${moneyH(a.b)}</span>
+        <span class="et-n">${moneyH(Math.round((a.b + acctPending()) * 100) / 100)}</span>${acctPending() ? `<span class="et-row" style="font-size:12px;opacity:.8"><span>Statement ${nice(a.d)} ${fmt(a.b)}, plus entries since</span></span>` : ''}
         <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : 'IBAN appears after you add an account statement'}<button class="cp" data-enbdinfo aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((m, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(m)}: ${v == null ? 'no statement' : 'AED ' + fmt(v)}"><span class="vv">${v == null ? '' : fmtK(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+m.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Balance at the end of each month; this month shows the latest balance.</p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
@@ -2721,7 +2750,8 @@ function renderEnbdTop() {
       <button data-go="cards"><span>${ICO.card}</span>Card details</button>
       <button data-go="plans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg></span>Instalments</button>
       <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span>Reminders</button>`;
-  const recent = tx.filter(t => acc ? !t.onCard : t.onCard).slice(0, 10);
+  const isCardRow = t => t.onCard || (t.src === 'Manual' && t.paid === 'card');
+  const recent = tx.filter(t => acc ? !isCardRow(t) && !(t.src === 'Manual' && t.paid !== 'acct') : isCardRow(t)).slice(0, 10);
   box.innerHTML = `${seg}
     ${acc ? accTile : crdTile}
     <div class="qa sq" style="margin:4px 0 0">${qa}</div>
@@ -2902,7 +2932,8 @@ function renderTx() {
   $('txMonth').innerHTML = `<option value="all">All months</option>` + ms.map(m => `<option value="${m}"${m === txMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('');
   $('txCat').innerHTML = `<option value="">All categories</option>` + catOptions(txCat);
   const q = txQ.toUpperCase();
-  const list = tx.filter(t => (txSide === 'all' || (txSide === 'crd') === !!t.onCard) && (txMonth === 'all' || t.date.startsWith(txMonth)) && (!txCat || t.cat === txCat) && (!q || (t.desc + ' ' + t.label + ' ' + t.note).toUpperCase().includes(q)));
+  const cardSide = t => t.onCard || (t.src === 'Manual' && t.paid === 'card'), acctSide = t => !t.onCard && !(t.src === 'Manual' && t.paid && t.paid !== 'acct');
+  const list = tx.filter(t => (txSide === 'all' || (txSide === 'crd' ? cardSide(t) : acctSide(t))) && (txMonth === 'all' || t.date.startsWith(txMonth)) && (!txCat || t.cat === txCat) && (!q || (t.desc + ' ' + t.label + ' ' + t.note).toUpperCase().includes(q)));
   document.querySelectorAll('[data-txside]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.txside === txSide)));
   const inn = list.filter(t => t.amount > 0).reduce((a, t) => a + t.amount, 0), out = list.filter(t => t.amount < 0).reduce((a, t) => a - t.amount, 0);
   $('txInfo').textContent = `${list.length} transactions · in AED ${fmt(inn)} · out AED ${fmt(out)}. Tap one to change its category.`;
@@ -2917,7 +2948,7 @@ document.addEventListener('click', e => {
   const t = tx.find(x => x.id === r.dataset.txid); if (!t) return;
   txEdit = t.id;
   $('txdT').textContent = t.label || t.desc;
-  $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}AED ${fmt(Math.abs(t.amount))} · ${t.onCard ? 'Credit card' + (t.card ? ' ••' + t.card : '') : t.src === 'Manual' ? 'Added by hand' : 'Account'}`;
+  $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}AED ${fmt(Math.abs(t.amount))} · ${t.onCard ? 'Credit card' + (t.card ? ' ••' + t.card : '') : t.src === 'Manual' ? ({ cash: 'Cash', card: 'ENBD card', acct: 'ENBD account', tabby: 'Tabby Card' }[t.paid] || 'Cash') + (t.sms ? ' · from bank SMS' : String(t.id).startsWith('sc') ? ' · from your shortcut' : ' · typed in Pocket') + ' · waiting for the statement' : t.fromExport ? 'Account · from the ENBD app export' : 'Account · from the statement'}${t.mm && Object.keys(t.mm).length ? ' · also reported by ' + Object.keys(t.mm).map(k => ({ hand: 'you', sms: 'SMS', sc: 'shortcut' })[k]).join(' and ') + ', counted once' : ''}`;
   $('txdRaw').textContent = t.desc !== t.label ? t.desc : '';
   $('txdCat').innerHTML = catOptions(t.cat);
   $('txdDel').classList.toggle('hide', t.src !== 'Manual');
@@ -3486,7 +3517,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
   } else {
     // Cash, or an Emirates NBD card/account entry held until the statement shows it
     const amount = inc ? amt : -amt, d = describe(note.toUpperCase(), amount);
-    tx.push({ id: id || 'm' + Date.now().toString(36), at: Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+    tx.push({ id: id || 'm' + Date.now().toString(36), at: Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (e) {} }
@@ -3634,7 +3665,8 @@ function importInbox(e) {
   if (!(parseFloat(amt.replace(/[^\d.]/g, '')) > 0)) { const m = note.match(/(\d+(?:[.,]\d+)?)/); if (m) { amt = m[1].replace(',', '.'); note = note.replace(m[0], ' ').replace(/\s+/g, ' ').trim(); } }
   e = { ...e, note, amt };
   const inc = e.inc === true || /^(1|true|yes|in)$/i.test(String(e.inc || ''));
-  const err = quickSave(e.amt, e.note, where, inc, { id, date, via: true });
+  const pay = String(e.pay || '').toLowerCase(), payOk = ['cash', 'card', 'acct', 'tabby'].includes(pay);
+  const err = quickSave(e.amt, e.note, where, inc, { id, date, via: true, ...(payOk ? { pay, payChosen: true } : {}) });
   if (err) { console.warn('shortcut entry skipped:', err, e); }
   return true;
 }
