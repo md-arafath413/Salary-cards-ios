@@ -340,6 +340,22 @@ function intlTotals() {
   const bnpl = C.settings.plans.filter(p => !p.viaCard && planLeft(p)).reduce((a, p) => a + planLeft(p) * p.amt, 0);
   return { bal, has: Object.keys(last).length > 0 || (C.settings.banks || []).length > 0, cards, bnpl, net: bal - cards - bnpl };
 }
+/* One ledger: every page takes its account figures and net worth from here, so the same number shows everywhere.
+   Assets count plus, debts count minus. Card instalments are already inside the card balance, so they are not counted again. */
+function ledger() {
+  const I = intlTotals(), D = domTotals(), W = C.dom.wallet || {};
+  const TB = (C.tabbyNow && C.tabbyNow()) || {};
+  const cardOwed = C.settings.cards.reduce((a, c) => a + (+C.cardTotal(c).out || 0), 0) + C.bankTotals().owed;
+  const aeCash = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);
+  const inCash = C.dtx.filter(t => t.acct === 'cash').reduce((a, t) => a + t.amount, 0);
+  const AE = { bank: I.bal, cash: aeCash, tabbyCash: +W.tbCash || 0, card: cardOwed, tabbyOwed: +TB.owed || 0, bnpl: I.bnpl };
+  AE.net = AE.bank + AE.cash + AE.tabbyCash - AE.card - AE.tabbyOwed - AE.bnpl;
+  const IN = { bank: D.bal, deposits: D.dep, cash: inCash, loans: D.loans };
+  IN.net = IN.bank + IN.deposits + IN.cash - IN.loans;
+  for (const L of [AE, IN]) for (const k in L) L[k] = Math.round(L[k] * 100) / 100;
+  return { AE, IN };
+}
+C.ledger = ledger;
 function autoFx() {
   for (const t of C.tx) { if (t.cat !== 'remit' || t.amount >= 0) continue; const m = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); if (m) { const inr = +m[1].replace(/,/g, ''); if (inr > 0) return { rate: inr / -t.amount, date: t.date }; } }
   return null;
@@ -388,7 +404,7 @@ function renderHub() {
   const TB = (C.tabbyNow && C.tabbyNow()) || { avail: W.tbAvail ?? W.tbLimit };
   walletCards = [
     // Every card: one way to record money on it, one way to open it
-    { id: 'ae', name: 'Current Account – Emirates NBD Bank', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['!q:uae:acct', 'plus', 'Add spend'], ['!ovacc', 'send', 'Open']] },
+    I.has ? { id: 'ae', name: 'Current Account – Emirates NBD Bank', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? '' : 'Add your Emirates NBD statement', acts: [['!q:uae:acct', 'plus', 'Add spend'], ['!ovacc', 'send', 'Open']] } : { id: 'ae', name: 'Current Account – Emirates NBD Bank', setup: 'Add your Emirates NBD statement', acts: [['statements', 'doc', 'Add statement']] },
     !cs.length ? { id: 'cc', name: 'Credit Card – Emirates NBD Bank', setup: 'Add your card statement', acts: [['statements', 'doc', 'Add statement']] }
       : ccAv != null ? { id: 'cc', name: 'Credit Card – Emirates NBD Bank', v: ccAv, cur: 'AED', lab: 'Available', meta: `Owes ${hid ? '••••' : fmt(ccOut)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)} limit` : ''}`, acts: [['!q:uae:card', 'plus', 'Add spend'], ['!ovcrd', 'send', 'Open']] }
       : { id: 'cc', name: 'Credit Card – Emirates NBD Bank', v: ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'send', 'Open']] },
@@ -399,6 +415,9 @@ function renderHub() {
     C.dom.accounts.length ? { id: 'in', name: `${acctType(acctById(dSel) || C.dom.accounts[0]).replace(/\baccount\b/, 'Account')} – ${(acctById(dSel) || C.dom.accounts[0]).bank || 'Bank'}`, v: D.bal, cur: 'INR', lab: 'Available', meta: '', acts: [['!q:india:' + ((acctById(dSel) || C.dom.accounts[0]).id), 'plus', 'Add spend'], ['!dgo', 'send', 'Open']] }
       : { id: 'in', name: 'Savings Account', setup: 'Add your bank in India', acts: [['statements', 'doc', 'Add statement']] },
   ];
+  // Only accounts and cards you have added appear in the stack, all shown the same way
+  walletCards = walletCards.filter(c => !c.setup);
+  if (!walletCards.length) walletCards = [{ id: 'ae', name: 'Add your first account', setup: 'Add a statement to start', acts: [['statements', 'doc', 'Add statement']] }];
   renderWallet();
   // Bank pages: the real card designs
   const amtT = (v, cur) => `${v < 0 ? '−' : ''}${fmt(Math.abs(v))}<small>${cur}</small>`;
@@ -450,8 +469,8 @@ function renderHub() {
   // UAE net worth, shown on the Emirates NBD page
   const showAe = I.has || C.settings.cards.length || plans.length;
   $('uaeNet').classList.toggle('hide', !showAe);
-  const aeNet = I.bal - I.cards;
-  if (showAe) $('uaeNet').innerHTML = `<span>UAE net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '\u2212' : ''}AED ${fmt0(Math.abs(aeNet))}</b></span><span>In accounts <b>${fmt0(I.bal)}</b></span><span>Cards owed <b>${fmt0(I.cards)}</b></span>`;
+  const LG = ledger(), aeNet = LG.AE.net;
+  if (showAe) $('uaeNet').innerHTML = `<span>UAE net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '\u2212' : ''}AED ${fmt0(Math.abs(aeNet))}</b></span><span>In accounts <b>${fmt0(I.bal)}</b></span><span>Cards owed <b>${fmt0(LG.AE.card + LG.AE.tabbyOwed)}</b></span>`;
   // Converter
   paintFx();
 }
@@ -461,7 +480,7 @@ const WART = { ae: 'cards/enbd-debit.webp', cc: 'cards/enbd-credit.webp', tc: 'c
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
   const amt = c => c.setup ? 'Set up' : hid ? '••••' : `${c.v < 0 ? '−' : ''}${fmt(Math.abs(c.v))} ${c.cur}`;
-  if (!walletCards.some(c => c.id === wSel)) wSel = 'ae';
+  if (!walletCards.some(c => c.id === wSel)) wSel = walletCards[0].id;
   const inA = acctById(dSel) || C.dom.accounts[0];
   const html = walletCards.map(c => {
     const art = c.id === 'in' ? (inA && INCARD[inA.bank]) : WART[c.id];
@@ -1071,7 +1090,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
   const box = $('accBody'); if (!box) return;
   const cards = C.settings.cards;
   const ccRow = cards.length ? row('data-ovgo="crd"', 'EN', 'Emirates NBD', `Credit card${cards[0].last4 ? ' ••' + esc(cards[0].last4) : ''}${ccAv != null ? ' · ' + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
-  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', 'T', 'Tabby Card', TB.owed ? `Owes ${fmt(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(TB.avail ?? 0))
+  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', 'T', 'Tabby Card', TB.owed ? `Owes ${fmt(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(-(TB.owed || 0)))
     : row('data-go="tabby" data-tbmode="card"', 'T', 'Tabby Card', 'Add your limit from the Tabby app', '<small>Set up</small>');
   const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', 'T', 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
   const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
@@ -1079,7 +1098,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
   const inHand = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);
   const cashRow = row('data-act="cash"', icon('wallet'), 'Cash in hand', C.tx.some(isCash) ? `Spent ${fmt(cashOut)} this month` : 'Tap + to add cash in or out', aed(inHand));
   const enbd = aeRows || row('data-go="import"', 'EN', 'Emirates NBD', 'Add your account statement', '<small>Set up</small>');
-  const aeNet = I.bal - I.cards;
+  const LG = ledger(), aeNet = LG.AE.net;
   const deps = C.dom.deposits.filter(d => !d.closed);
   const depRow = deps.length ? row('data-go="d-deposits"', icon('bank'), 'Fixed deposits', `${deps.length} running`, inr(D.dep)) : '';
   const inBody = inRows || row('data-go="d-import"', '₹', 'Bank in India', 'Add your bank statement', '<small>Set up</small>');
@@ -1090,14 +1109,14 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
       <h3 class="acc-sub">Bank</h3>${enbd}${ccRow}${obRows}
       <h3 class="acc-sub">Tabby</h3>${tbRow}${tkRow}
       <h3 class="acc-sub">Cash</h3>${cashRow}</div>`;
-  const ind = `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">Net worth <b class="${D.net < 0 ? 'neg' : ''}">${fRs(D.net)}</b></span></div>
+  const ind = `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇮🇳</span> India</span><span class="acc-net">Net worth <b class="${LG.IN.net < 0 ? 'neg' : ''}">${fRs(LG.IN.net)}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${inBody}${depRow}
       <h3 class="acc-sub">Cash</h3>${inCash}</div>`;
   // One set of categories everywhere: Banks · Cards · Wallet · Bank EMI · Pay later · Cash
   const loanRows = C.dom.loans.filter(l => !l.closed).map(L => { const c = loanCalc(L); return c.done ? '' : row('data-go="d-loans"', icon('loan'), loanName(L), c.bullet ? 'Repay by ' + nice(c.due) : `EMI ${fR(c.emi)} · ${c.k} of ${c.n} paid`, inr(-c.out)); }).join('');
   const parts = {
     AE: { banks: enbd + obBank, cards: ccRow + (tbOk || C.settings.tabby ? tbRow : '') + obCard, wallet: tkRow, cash: cashRow, net: aeNet, cur: 'AED' },
-    IN: { banks: inBody + depRow, emiExtra: loanRows, cash: inCash, net: D.net, cur: 'INR' }
+    IN: { banks: inBody + depRow, emiExtra: loanRows, cash: inCash, net: LG.IN.net, cur: 'INR' }
   };
   if (C.worldAccounts) { C.worldAccounts({ ae, ind, parts }); return; }
   box.innerHTML = `<div class="seg acc-reg" role="radiogroup" aria-label="Country"><span class="acc-knob" aria-hidden="true"></span><button type="button" role="radio" data-accreg="uae">🇦🇪 UAE</button><button type="button" role="radio" data-accreg="india">🇮🇳 India</button></div>
