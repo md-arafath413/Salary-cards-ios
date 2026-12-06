@@ -23,7 +23,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .xs-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.xs-row:first-child{border-top:0}
 .xs-row .bi{flex:none}.xs-n{flex:1;min-width:0}.xs-n b{display:block;font:600 16px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xs-n span{font-size:14px;color:var(--mute)}
 .xs-a{font:600 16px var(--font);white-space:nowrap}.xs-x{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--fill);color:var(--mute);font-size:17px;flex:none}
-.xs-row.off{opacity:.5}
+.xs-row.off{opacity:.55}.xs-st{font-style:normal;font-weight:600}.xs-st.on{color:var(--good)}.xs-st.off{color:var(--mute)}
 .xw{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border-radius:24px;padding:16px 18px;margin-bottom:12px;min-height:0;box-shadow:inset 0 0 0 2px var(--pink,#e5484d)}
 .xw b{display:block;font:700 16px var(--font)}.xw span{display:block;font-size:14px;color:var(--mute);margin-top:3px}
 .xc svg{width:22px;height:22px;flex:none}.xc{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;min-height:44px;border-radius:16px;background:var(--fill);color:var(--ink);font:600 15px var(--font);padding:10px 14px;text-align:left}
@@ -138,25 +138,30 @@ function findSubs() {
   const groups = new Map();
   for (const x of all) { if (NOT_SUB.has(x.t.cat)) continue; const k = keyOf(x.t); if (!k) continue; const g = x.cur + '|' + k; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
   const out = [], now = today();
-  for (const [g, L] of groups) {
-    if (hide.has(g)) continue;
+  for (const [g0, L] of groups) {
+    if (hide.has(g0)) continue;
     // one charge per day (an SMS and the statement row for the same charge count once)
-    const byDay = new Map(); for (const x of L) if (!byDay.has(x.t.date)) byDay.set(x.t.date, x);
-    const rows = [...byDay.values()].sort((a, b) => a.t.date.localeCompare(b.t.date));
-    const isSubCat = rows.some(x => x.t.cat === 'subs');
-    if (rows.length < 2 && !isSubCat) continue;
-    const amts = rows.map(x => -x.t.amount), m = med(amts);
-    const same = rows.filter(x => Math.abs(-x.t.amount - m) <= Math.max(1, m * .15));
-    if (same.length < 2 && !isSubCat) continue;
-    const gaps = []; for (let i = 1; i < same.length; i++) gaps.push((pd(same[i].t.date) - pd(same[i - 1].t.date)) / DAY);
-    const gp = gaps.length ? med(gaps) : 30;
-    const cad = gp >= 5 && gp <= 9 ? ['Weekly', 7] : gp >= 24 && gp <= 37 ? ['Monthly', 30.4] : gp >= 80 && gp <= 100 ? ['Every 3 months', 91] : gp >= 340 && gp <= 390 ? ['Yearly', 365] : null;
-    if (!cad && !isSubCat) continue;
-    const [label, every] = cad || ['Monthly', 30.4];
-    const last = same[same.length - 1] || rows[rows.length - 1];
-    const nd = pd(last.t.date); nd.setDate(nd.getDate() + Math.round(every)); const next = iso(nd);
-    const stopped = (now - pd(last.t.date)) / DAY > every * 1.6;
-    out.push({ g, ids: same.map(x => x.t.id), tid: last.t.id, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, stopped, monthly: -last.t.amount * 30.4 / every });
+    const byDay = new Map(); for (const x of L) { const k = x.t.date + '|' + Math.round(x.t.amount * 100); if (!byDay.has(k)) byDay.set(k, x); }
+    const all = [...byDay.values()].sort((a, b) => a.t.date.localeCompare(b.t.date));
+    const isSubCat = all.some(x => x.t.cat === 'subs');
+    // one subscription = one shop AND one price: ₹99, ₹75 and ₹5 from the same shop are separate lines
+    const tiers = [];
+    for (const x of all) { const v = -x.t.amount, t = tiers.find(T => Math.abs(T.v - v) <= Math.max(1, T.v * .05)); if (t) t.rows.push(x); else tiers.push({ v, rows: [x] }); }
+    const newest = all[all.length - 1];
+    for (const T of tiers) {
+      const rows = T.rows, g = tiers.length > 1 ? `${g0}|${Math.round(T.v)}` : g0;
+      if (hide.has(g)) continue;
+      const gaps = []; for (let i = 1; i < rows.length; i++) gaps.push((pd(rows[i].t.date) - pd(rows[i - 1].t.date)) / DAY);
+      const gp = gaps.length ? med(gaps) : null;
+      const cad = gp == null ? null : gp >= 5 && gp <= 9 ? ['Weekly', 7] : gp >= 24 && gp <= 37 ? ['Monthly', 30.4] : gp >= 80 && gp <= 100 ? ['Every 3 months', 91] : gp >= 340 && gp <= 390 ? ['Yearly', 365] : null;
+      // a repeat price needs a repeat rhythm; one charge only counts when it's the shop's newest and it's a subscription
+      if (!cad && !(isSubCat && rows.includes(newest) && rows.length === 1)) continue;
+      const [label, every] = cad || ['Monthly', 30.4];
+      const last = rows[rows.length - 1];
+      const nd = pd(last.t.date); nd.setDate(nd.getDate() + Math.round(every)); const next = iso(nd);
+      const stopped = (now - pd(last.t.date)) / DAY > every * 1.6;
+      out.push({ g, ids: rows.map(x => x.t.id), lastD: last.t.date, tid: last.t.id, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, stopped, monthly: -last.t.amount * 30.4 / every });
+    }
   }
   return out.sort((a, b) => (a.stopped - b.stopped) || b.monthly - a.monthly);
 }
@@ -168,7 +173,7 @@ function renderSubs() {
   vSubs.innerHTML = `<div class="hcard">
       <div class="xs-sum">${a || !r ? `<div><div class="xb-big">${money(a, 'AED')}</div><div class="xb-cap">a month in the UAE</div></div>` : ''}${r ? `<div><div class="xb-big">${inr(r)}</div><div class="xb-cap">a month in India</div></div>` : ''}</div>
       <div class="xb-cap" style="margin-top:8px">${on.length} active</div></div>
-    <div class="hcard">${L.length ? L.map(x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span>${x.stopped ? 'Stopped?' : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`).join('')
+    <div class="hcard">${L.length ? L.map(x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span><em class="xs-st ${x.stopped ? 'off' : 'on'}">${x.stopped ? 'Ended' : 'Active'}</em> · ${x.stopped ? 'last ' + nice(x.lastD) : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`).join('')
       : '<p class="empty" style="text-align:left;padding:6px 0">No repeat charges found yet. They show up after the second charge.</p>'}</div>`;
 }
 vSubs.addEventListener('click', e => {

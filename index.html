@@ -136,7 +136,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .acc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acc-acts .ghost{margin:0}
 .acc-closed{margin-top:10px;font-size:14px;color:var(--mute)}.acc-closed summary{cursor:pointer;padding:6px 2px}
 .qk-where{margin-bottom:12px}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
-.sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.wcard[data-wid=new] .gcard{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:4px;padding:22px}.wcard[data-wid=new] .gcard b{font-size:24px}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--lg-bg,var(--fill));-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim,rgba(255,255,255,.2)),0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
+.sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
 .st-intro{margin:0 0 6px}.st-src .bn .st-span{font-size:12px;color:var(--mute);opacity:.85}
 .st-row2{cursor:default;grid-template-columns:44px minmax(0,1fr)}.st-acts{grid-column:2;display:flex;gap:8px;margin-top:-2px}.st-acts .st-btn{border:0;min-height:0;font-size:13px;padding:7px 12px}
 .wd-range{margin:12px 0}.wd-range .gsw button{font-size:12.5px}
@@ -635,7 +635,10 @@ label{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
 input::placeholder,textarea::placeholder{color:#8E8A83}
 .pill{font-weight:600;font-size:13px;padding:3px 10px;background:var(--fill)}
 .pill.p{background:var(--mint)}
-details>summary{min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:none}
+details>summary{min-height:48px;display:flex;align-items:center;gap:10px;font-weight:600;text-decoration:none}
+details>summary::after{content:"";margin-left:auto;flex:none;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .2s}
+details[open]>summary::after{transform:rotate(45deg)}
+.sheet-in .card,.sheet-in .hcard{background:var(--fill);box-shadow:none}.opt-group{padding-top:4px;padding-bottom:4px}.opt-group>*+*{border-top:.5px solid var(--line)}.opt-group details{padding:0}.opt-group>details[open]{padding-bottom:12px}.opt-group .sw-row{min-height:48px;margin:0!important}
 /* page header */
 .lt{padding:var(--s2) var(--s1) var(--s4)}.lt h1{font-size:32px}.save{font-size:12px;color:var(--mute)}
 /* home */
@@ -783,8 +786,8 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 .wstack{position:relative;display:block;margin-bottom:var(--s5);overflow:hidden;border-radius:16px 16px 0 0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
 .wstack.noanim,.wstack.noanim .wcard{transition:none!important}
 .wcard{position:absolute;left:0;right:0;top:0;display:block;width:100%;aspect-ratio:1.594;padding:0;min-height:0;border-radius:16px;overflow:hidden;background:#222;transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,.85,.25,1),box-shadow .3s;box-shadow:0 -1px 0 rgba(255,255,255,.12) inset,0 -6px 18px -10px rgba(0,0,0,.45)}
-.wcard:active{transform:none}
-.wcard img,.wcard .gcard{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none}
+.wcard{-webkit-touch-callout:none}.wstack.drag .wcard{transition:none!important}
+.wcard img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none}.wcard .gcard{display:grid;width:100%;height:100%;border-radius:0;box-shadow:none;text-align:left}.gcard b{font-size:22px;font-weight:700}.gcard span{opacity:.8;font-size:14px}.gcard em{font-style:normal;align-self:end;letter-spacing:.12em;opacity:.9}
 .wcard.sel{box-shadow:0 22px 40px -20px rgba(0,0,0,.6)}
 .wtag{position:absolute;right:12px;top:12px;padding:5px 10px;border-radius:999px;font:700 13px var(--font);font-variant-numeric:tabular-nums;color:#fff;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25)}
 .wcard[data-wid=tk] .wtag{color:#111;background:rgba(255,255,255,.55)}
@@ -1212,8 +1215,9 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h2>Bank SMS</h2>
     <p class="sms-stat" id="smsStat"></p>
     <div class="hcard sms-list" id="smsLog"></div>
-    <label class="sw-row" style="margin:4px 0 14px"><span><b>Show skipped</b></span><input type="checkbox" class="sw" id="smsAll" role="switch"></label>
-    <details class="card"><summary>Set up again</summary>
+    <div class="card opt-group">
+    <label class="sw-row"><span><b>Show skipped</b></span><input type="checkbox" class="sw" id="smsAll" role="switch"></label>
+    <details><summary>Set up again</summary>
     <ol class="steps">
       <li>In <b>Shortcuts › Automation</b>, tap <b>+</b> › <b>Message</b>. Set <b>Message Contains</b> to <b>AED</b> (make a second automation with <b>Rs</b> or <b>INR</b> for Indian Bank), choose <b>Run Immediately</b>, then <b>New Blank Automation</b>.</li>
       <li>Add <b>Replace Text</b>: find <b>"</b> in <b>Shortcut Input › Content</b> and replace it with <b>'</b>. Add a second <b>Replace Text</b> on the result: find a new line (turn on Regular Expression and type <b>\n</b>) and replace it with a space.</li>
@@ -1227,7 +1231,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <button type="button" class="ghost" id="smsFlush" style="width:100%;margin-top:10px">Copy the catch-up shortcut (sends waiting SMS 3× a day)</button>
     <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:10px">Download the ready-made shortcut (for your Mac)</button>
     </details>
-    <details class="card"><summary>Advanced</summary>
+    <details><summary>Advanced</summary>
     <h3 class="acc-sub">Check connection</h3>
     <button type="button" id="smsCheck" style="width:100%">Check that SMS can reach Pocket</button>
     <div id="smsCheckOut" class="sub" style="margin-top:8px"></div>
@@ -1239,6 +1243,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <p class="sub" id="smsOut" style="margin:6px 0 0"></p>
     <button type="button" class="hide" id="smsAdd" style="width:100%;margin-top:8px">Add to Pocket</button>
     </details>
+    </div>
     <div class="row" style="margin-top:10px"><button value="cancel" formnovalidate>Done</button></div>
   </form>
 </dialog>
@@ -1485,7 +1490,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="rail hide" id="cardsRail" role="list" aria-label="Your cards"></div>
     <div id="cardAlerts"></div>
     <div class="grid g3" id="cardList"></div>
-    <div class="row" style="margin:14px 0 22px"><button class="ghost" id="addCard">Add a credit card</button></div>
+    <button class="hide" id="addCard" hidden></button><!-- a credit card is added from Accounts › Add an account, like every account -->
     <div class="grid g2">
       <div class="card"><h2>Fees you paid</h2><div class="list" id="chargeList"></div><div class="list hide" id="feeList"></div></div>
     </div>
@@ -1620,7 +1625,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h3 class="gh" id="stAddedH">Statements added</h3>
     <div class="card" id="stAdded"><h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
       <h3 class="acc-sub">India</h3><div class="list" id="dImports"></div></div>
-    <details class="card st-wipe"><summary>Start over</summary><p class="sub" style="margin-top:8px"><b>UAE</b></p><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost danger-hold" id="wipe" data-hold="Keep holding to delete">Delete everything</button><p class="sub" style="margin-top:14px"><b>India</b></p><p class="sub" style="margin-top:8px">Deletes all India data. UAE stays.</p><button class="ghost danger-hold" data-hold="Keep holding to delete" id="dWipe">Delete Indian bank data</button></details>
+
   </section>
 
   <!-- SETTINGS -->
@@ -1631,20 +1636,20 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-app" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg></span><span class="me-t"><b>Backup</b><span id="setBkV">Automatic, every day</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Automatic</h3>
-    <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span id="setSmsV">Bank texts add themselves</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span>Double-tap to add a spend</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span id="setSmsV">Bank texts add themselves</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span id="setBtV">Double-tap to add a spend</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <h3 class="gh">App</h3>
     <div class="card menu set-menu">
       <button type="button" data-go="set-look" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></span><span class="me-t"><b>Appearance</b></span><span class=set-v id=setLookV>Light</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-notify" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b><span>Due dates and reminders</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-notify" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b><span id="setNtV">Due dates and reminders</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-lang" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="me-t"><b>Language</b></span><span class=set-v id=setLangV>English</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-privacy" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>Privacy settings</b><span>App lock, hidden amounts, your data</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-privacy" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>Privacy</b><span id="setPvV">App lock, hidden amounts</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Help</h3>
     <div class="card menu set-menu">
-      <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 114</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 115</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1654,7 +1659,11 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <div class="ab-head"><b>Automatic backup</b><span class="sub" id="abInfo">Sign in to turn on</span></div>
       <div class="row"><button type="button" id="abNow">Back up now</button><button type="button" class="ghost" id="abList">Restore a day</button></div>
       <div id="abDays" class="hide" style="margin-top:10px"></div>
-      <details style="margin-top:14px" id="abIcloud"><summary>Also to iCloud Drive</summary>
+
+      <div id="abLog" style="margin-top:10px"></div>
+    </div>
+    <div class="card opt-group">
+      <details id="abIcloud"><summary>Also to iCloud Drive</summary>
         <ol class="ab-steps">
           <li><button type="button" class="ghost small" data-rulescopy>Copy Firebase rules</button> and paste them in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Firestore › Rules</a> once (select all, paste, Publish).</li>
           <li>Shortcuts › Automation › <b>+</b> › <b>Time of Day</b> › 11:30 PM, Daily › <b>Run Immediately</b>.</li>
@@ -1664,9 +1673,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
         </ol>
         <p class="sub" style="font-size:13px">Your link contains your private shortcut key. Don’t share it.</p>
       </details>
-      <div id="abLog" style="margin-top:10px"></div>
-    </div>
-    <details class="card st-more"><summary>More</summary>
+    <details class="st-more"><summary>More</summary>
       <h3 class="acc-sub">Backup file</h3>
     <div>
       <p class="sub hide" id="backupInfo"></p>
@@ -1684,6 +1691,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <div class="row" style="margin-top:8px"><button id="clGo">Add to Pocket</button></div><p class="sub" id="clMsg" style="margin-top:8px"></p>
     </details>
     </details>
+    </div>
   </section>
 
   <!-- SETTINGS › Appearance -->
@@ -1717,10 +1725,11 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h3 class="gh">App lock</h3>
     <div class="card" id="secBox"></div>
     <h3 class="gh">On screen</h3>
-    <div class="card"><label class="sw-row"><span><b>Hide amounts</b><small>Show •••• instead of balances. The eye on Home does the same.</small></span><input type="checkbox" class="sw" id="pvHide" role="switch"></label></div>
+    <div class="card"><label class="sw-row"><span><b>Hide amounts</b></span><input type="checkbox" class="sw" id="pvHide" role="switch"></label></div>
     <h3 class="gh">Your data</h3>
-    <div class="card"><p class="sub" id="pvData" style="margin:0 0 10px"></p><p class="sub" style="margin:0">Statement files never leave your iPhone.</p></div>
-    <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Delete data</b><span>Statements › Start over</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <div class="card opt-group"><div class="sw-row"><span><b>Sync</b></span><span class="set-v" id="pvData"></span></div>
+    <details class="st-wipe"><summary>Delete data</summary><p class="sub" style="margin-top:8px"><b>UAE</b></p><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost danger-hold" id="wipe" data-hold="Keep holding to delete">Delete everything</button><p class="sub" style="margin-top:14px"><b>India</b></p><p class="sub" style="margin-top:8px">Deletes all India data. UAE stays.</p><button class="ghost danger-hold" data-hold="Keep holding to delete" id="dWipe">Delete Indian bank data</button></details>
+    </div>
   </section>
 
   <!-- SETTINGS › Help center -->
@@ -3692,7 +3701,7 @@ setInterval(() => autoBackup('daily'), 3 * 3600e3);
 setTimeout(async () => { const B = window.__auth && window.__auth.backups; if (B && B.ready()) paintAb(await B.list()); }, 10000);
 function renderBackupInfo() {
   const lb = settings.lastBackup;
-  if ($('pvData')) $('pvData').textContent = mode === 'cloud' ? 'You’re signed in, so your Pocket data syncs to your account and appears on every device where you sign in.' : 'Your Pocket data is saved only on this device.';
+  if ($('pvData')) $('pvData').textContent = mode === 'cloud' ? 'On · every device' : 'This iPhone only';
   $('backupInfo').textContent = (mode === 'cloud' ? 'Your data syncs to your account. A backup file is an extra copy you control. ' : 'Your data is saved on this device. ') + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup file yet.');
 }
 function paintHide() { const on = document.documentElement.classList.contains('hideamt'); if ($('pvHide')) $('pvHide').checked = on; for (const u of document.querySelectorAll('#hideAmt use, [data-eye] use')) u.setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
@@ -3923,7 +3932,11 @@ function smsItems(withSkipped) {
     else if (tx.some(t => t.id === rid) || dtx.some(t => t.id === rid)) st = 'wait';  // still waiting for it
     else st = now - x.at < 3 * DAY ? 'added' : 'done';                                 // Tabby, or an older Pocket's entry
     if (st === 'done' || (st === 'skip' && !withSkipped)) return;
-    const head = p ? `${p.inc ? '+' : '−'}${MH(p.amt, p.cur)} · ${p.who}` : pl ? `${pl.lname} plan · ${MH(pl.amt, pl.cur)}` : x.t.slice(0, 44) + (x.t.length > 44 ? '…' : '');
+    // the same name Activity shows: "Indian Bank · H Alla Bakeer"
+    const ent = tx.find(t => t.id === rid || (t.abs || []).some(a => a.id === rid)) || dtx.find(t => t.id === rid || Object.values(t.mm || {}).includes(rid));
+    const where = !p ? '' : p.tabby ? 'Tabby Card' : p.where === 'india' ? ((dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0] || {}).bank || 'India') : (p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) ? 'ENBD Credit Card' : 'ENBD Bank';
+    const name = ent ? ent.label || ent.desc : /card \/ bank payment|money in/i.test(p ? p.who : '') ? '' : p ? p.who : '';
+    const head = p ? `${where}${name ? ' · ' + name : ''} · ${p.inc ? '+' : '−'}${MH(p.amt, p.cur)}` : pl ? `${pl.lname} plan · ${MH(pl.amt, pl.cur)}` : x.t.slice(0, 44) + (x.t.length > 44 ? '…' : '');
     out.push({ i, at: x.at, st, head, t: x.t });
   });
   return out;
@@ -4372,7 +4385,19 @@ function fixAcctLive() {
 function fixSmsLive() { fixAcctLive(); try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
 // One page failing to draw must never blank the others: each part draws on its own.
 const safely = (name, f) => { try { f(); } catch (e) { console.error('draw ' + name, e); } };
+// Settings shows where each thing stands, not what it is
+function paintSettingValues() {
+  const set = (id, t) => { const el = $(id); if (el && t) el.textContent = t; };
+  set('setSmsV', smsStatus()[1]);
+  const bt = tx.filter(t => String(t.id).startsWith('sc')).concat(dtx.filter(t => String(t.id).startsWith('sc'))).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+  set('setBtV', bt ? `Last used ${nice(iso(new Date(bt.at || pd(bt.date))))}` : 'Not used yet');
+  set('setNtV', `${remDays()} day${remDays() === 1 ? '' : 's'} before`);
+  let lk = null; try { lk = JSON.parse(localStorage.getItem('sc.lock') || 'null'); } catch (e) {}
+  const after = +(localStorage.getItem('sc.lockafter') ?? 3e5), mins = Math.round(after / 6e4);
+  set('setPvV', lk ? `${lk.cred ? 'Face ID' : 'PIN'} · ${after <= 0 ? 'always' : mins >= 60 ? Math.round(mins / 60) + ' h' : mins + ' min'}${ui.hidden() ? ' · amounts hidden' : ''}` : ui.hidden() ? 'Amounts hidden' : 'No lock');
+}
 function renderAll() {
+  safely('settings', paintSettingValues);
   safely('sms', fixSmsLive);
   if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }
   if (window.__core.applyNames) safely('names', window.__core.applyNames);
