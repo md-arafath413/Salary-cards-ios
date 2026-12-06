@@ -1222,7 +1222,7 @@ const wLabel = w => {
   return card ? `${t} Credit Card` : /\bbank$/i.test(t) ? t : `${t} Bank`;
 };
 C.wLabel = wLabel;
-let actKind = 'all', actAcct = '', actLimit = 60;
+let actKind = 'all', actAcct = '', actMonth = '', actLimit = 60;
 // one icon per category, for every country
 const ICON = k => ({ ...DCI, ...C.CI })[k] || 'card';
 function actItems() {
@@ -1260,10 +1260,17 @@ function renderActivity() {
   let pick = $('actAcct'); if (!pick) { pick = document.createElement('select'); pick.id = 'actAcct'; pick.className = 'act-acct'; pick.setAttribute('aria-label', 'Account'); box.before(pick); pick.addEventListener('change', () => { actAcct = pick.value; actLimit = 60; renderActivity(); }); }
   pick.innerHTML = `<option value="">All accounts</option>` + accts.map(([k, n]) => `<option value="${esc(k)}"${k === actAcct ? ' selected' : ''}>${esc(n)}</option>`).join('');
   pick.hidden = accts.length < 2;
-  let list = byKind.filter(x => !actAcct || x.acct === actAcct);
+  // month, and money in / out for what's shown
+  let mp = $('actMonth'); if (!mp) { mp = document.createElement('select'); mp.id = 'actMonth'; mp.className = 'act-acct'; mp.setAttribute('aria-label', 'Month'); pick.after(mp); mp.addEventListener('change', () => { actMonth = mp.value; actLimit = 60; renderActivity(); }); }
+  const months = [...new Set(byKind.map(x => x.d.slice(0, 7)))].sort().reverse();
+  mp.innerHTML = `<option value="">All months</option>` + months.map(m => `<option value="${m}"${m === actMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('');
+  let list = byKind.filter(x => (!actAcct || x.acct === actAcct) && (!actMonth || x.d.startsWith(actMonth)));
   if (!actAcct) list = pairHome(list);
   list = list.filter(x => !q || (x.t + ' ' + x.c + ' ' + x.w).toLowerCase().includes(q));
-  if (!list.length) { box.innerHTML = `<div class="hcard"><p class="empty" style="text-align:left;padding:4px 0">${q ? 'Nothing matches that search.' : actKind === 'cash' ? 'No cash spends yet. Tap + to add one.' : 'No transactions yet.'}</p></div>`; return; }
+  if (!list.length) { box.innerHTML = `<div class="hcard"><p class="empty" style="text-align:left;padding:4px 0">${q ? 'Nothing matches' : 'No transactions yet'}</p></div>`; return; }
+  // totals count both sides of money sent home (the list shows them as one line)
+  const tot = {}; for (const x of byKind.filter(x => (!actAcct || x.acct === actAcct) && (!actMonth || x.d.startsWith(actMonth)) && (!q || (x.t + ' ' + x.c + ' ' + x.w).toLowerCase().includes(q)))) { const T = (tot[x.cur] ||= { i: 0, o: 0 }); if (x.a > 0) T.i += x.a; else T.o -= x.a; }
+  const totals = `<div class="act-tot">${Object.entries(tot).map(([c, T]) => `<span>In <b class="pos">${C.ui.money(T.i, c)}</b></span><span>Out <b>${C.ui.money(T.o, c)}</b></span>`).join('')}</div>`;
   const t0 = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const t1 = iso(y);
   const dayName = d => d === t0 ? 'Today' : d === t1 ? 'Yesterday' : nice(d) + (d.slice(0, 4) !== t0.slice(0, 4) ? ' ' + d.slice(0, 4) : '');
   let html = '', last = '';
@@ -1272,7 +1279,7 @@ function renderActivity() {
     // the same row as every other list in Pocket; on one account's list the line under shows the category instead
     html += C.ui.tx({ attr: x.attr, ic: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${x.a > 0 ? 'in' : x.ic}"/></svg>`, color: x.col, title: String(x.t || ''), sub: esc(actAcct ? x.c : x.sub || wLabel(x.w)), v: x.a, cur: x.cur, inn: x.a > 0 });
   }
-  html += '</div>';
+  html = totals + html + '</div>';
   if (list.length > actLimit) html += `<button class="ghost act-more" id="actMore">Show more (${list.length - actLimit} left)</button>`;
   box.innerHTML = html;
 }
@@ -1291,8 +1298,10 @@ document.addEventListener('click', e => {
   const w = e.target.closest('[data-wallet]'); if (!w || e.target.closest('[data-eye]')) return;
   const W = C.dom.wallet || {};
   $('tbLimit').value = W.tbLimit ?? ''; $('tbAvail').value = W.tbAvail ?? ''; $('tbCash').value = W.tbCash ?? '';
+  // one thing at a time: the card's figures, or Tabby Cash's balance
+  const m = w.dataset.wallet === 'cash' ? 'cash' : 'card'; $('walletDlg').dataset.m = m; $('tbWT').textContent = m === 'cash' ? 'Tabby Cash' : 'Tabby Card';
   $('walletDlg').showModal();
-  setTimeout(() => (w.dataset.wallet === 'cash' ? $('tbCash') : $('tbLimit')).focus(), 50);
+  setTimeout(() => (m === 'cash' ? $('tbCash') : $('tbLimit')).focus(), 50);
 });
 $('walletDlg').addEventListener('close', () => {
   if ($('walletDlg').returnValue !== 'save') return;
