@@ -1649,7 +1649,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 107</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 108</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3926,6 +3926,25 @@ function smsToEntry(sms, opt) {
   }
   return '';
 }
+// Read skipped messages again with today's reader: any that is now a bank payment is added once.
+function retrySkippedSms() {
+  const S = settings.smsSkipped || [], seen = (settings.smsSeen ||= []);
+  // older Pocket kept skipped messages only in this phone's log: take those in too
+  try { for (const x of JSON.parse(localStorage.getItem('sc.smslog') || '[]')) if (x.r === 'skipped' && x.t) { const k = hashId(x.t.replace(/\s+/g, ' ')); if (!seen.includes(k) && !S.some(y => y.k === k)) S.push({ k, t: x.t, d: iso(new Date(x.at)), at: x.at }); } } catch (e) {}
+  let n = 0;
+  for (const x of S.slice().sort((a, b) => a.at - b.at)) {
+    const rid = 'rs' + x.k, have = tx.some(t => t.id === rid || (t.abs || []).some(a => a.id === rid)) || dtx.some(t => t.id === rid) || ((settings.tabby || {}).tx || []).some(t => t.id === rid);
+    if (seen.includes(x.k) || have) { if (!seen.includes(x.k)) seen.push(x.k); S.splice(S.indexOf(x), 1); continue; }
+    if (!parseSms(x.t)) continue;
+    const r = smsToEntry(x.t, { id: 'rs' + x.k, date: x.d, via: true });
+    if (r !== 'skip') { seen.push(x.k); S.splice(S.indexOf(x), 1); n++;
+      try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: x.t.slice(0, 160), r: !r ? 'added' : String(r) }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (e) {} }
+  }
+  settings.smsSkipped = S;
+  if (n) { persist([], true); paintSmsLog(); }
+  return n;
+}
+window.__retrySms = retrySkippedSms;
 function importInbox(e) {
   const id = 'sc' + e.id;
   if (tx.some(t => t.id === id) || dtx.some(t => t.id === id)) return true;
@@ -3941,8 +3960,12 @@ function importInbox(e) {
     parts.forEach((part, i) => {
       const key = hashId(part.replace(/\s+/g, ' '));
       if (seen.includes(key)) return;
-      seen.push(key); changed = true;
+      changed = true;
       const r = smsToEntry(part, { id: parts.length > 1 ? `${id}-${i}` : id, date, via: true });
+      // Only a message Pocket took counts as seen. A skipped one is kept (full text) and read again whenever the
+      // reader learns more, so a bank message is never lost to an older version of Pocket.
+      if (r !== 'skip') seen.push(key);
+      else { const S = (settings.smsSkipped ||= []); if (!S.some(x => x.k === key)) { S.push({ k: key, t: part, d: date, at: Date.now() }); if (S.length > 80) S.splice(0, S.length - 80); } }
       try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: part.slice(0, 160), r: !r ? 'added' : r === 'skip' ? 'skipped' : String(r) }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (er) {}
     });
     if (changed) { if (seen.length > 800) settings.smsSeen = seen.slice(-800); persist([], true); }

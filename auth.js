@@ -243,6 +243,8 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
             const ok = window.__core?.importInbox?.({ id: d.id, amt: v.amt, note: v.note, where: v.where, inc: v.in, when: v.when, pay: v.pay });
             if (ok !== false) F.deleteDoc(d.ref).catch(() => {});
           }
+          // your data is loaded by now: read skipped messages again with today's reader (once each time Pocket opens)
+          if (!window.__smsRetried && window.__retrySms) { window.__smsRetried = true; try { window.__retrySms(); } catch (er) { console.warn('sms retry', er); } }
         });
       } catch (er) { console.error('inbox', er); }
     };
