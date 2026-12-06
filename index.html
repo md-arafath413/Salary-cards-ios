@@ -185,6 +185,12 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 
 .ip-lh,.acc-sub,.u-lab,.tps,.pass-k{text-transform:none!important;letter-spacing:0!important}
 .ip-lh,.acc-sub{font-size:15px!important}
+
+/* shared amount cell: number, currency small underneath */
+.u-n small,.wd-n small,.ip-big small,.kpi .n small,.cc2-n small,.xb-big small{font-size:.5em;font-weight:600;color:var(--mute);margin-left:5px;letter-spacing:0}
+.amt{display:inline-flex;flex-direction:column;align-items:flex-end;font:600 16px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.amt small{font-size:12px;font-weight:500;color:var(--mute);margin-top:1px}.amt.pos{color:var(--pos,#16a34a)}
+.bv .amt{font-size:inherit}.bv>.amt+small{display:none}
 #accBody .brow .bn>span{display:none}
 .in-card{display:flex;flex-direction:column;align-items:flex-end;color:var(--mute)}.in-card small{font-size:12px;font-weight:500;margin-top:2px}
 #accBody .brow{min-height:60px}
@@ -413,7 +419,7 @@ body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))
 .et-h{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.14em;color:var(--navy);font-weight:500}
 .et-h svg{width:22px;height:22px}
 .et-n{font:600 clamp(24px,7vw,30px)/1.15 var(--font);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
-.et-n .cur{font-size:.55em;font-weight:600;color:var(--mute);margin-right:4px}.et-n .dec{color:var(--mute);font-weight:400}
+.et-n .cur{font-size:.5em;font-weight:600;color:var(--mute);margin-left:5px;letter-spacing:0}.et-n .dec{color:var(--mute);font-weight:400}
 .et-bar{height:5px;border-radius:3px;background:var(--fill);overflow:hidden}.et-bar b{display:block;height:100%;background:var(--navy)}
 .et-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
 .iban{display:flex;align-items:center;gap:6px;font-size:14px;letter-spacing:.08em;color:var(--mute);font-variant-numeric:tabular-nums;flex-wrap:wrap}
@@ -1618,36 +1624,36 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <section id="v-settings" role="tabpanel" hidden>
     <h3 class="gh">Account</h3>
     <div class="card menu set-menu">
-      <button type="button" data-go="profile" class="acct-row"><span class="avatar" data-avatar></span><span class="me-t"><b id="stName">Your profile</b><span id="stMail">Name, picture, sign-in</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="profile" class="acct-row"><span class="avatar" data-avatar></span><span class="me-t"><b id="stName">Your profile</b><span id="stMail">Name, picture, sign-in</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Preferences</h3>
     <div class="card menu set-menu">
-      <button type="button" data-go="set-app" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="me-t"><b>App settings</b><span>Statements, backup and data</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-look" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></span><span class="me-t"><b>Appearance</b></span><span class=set-v id=setLookV>Light</span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-notify" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b><span>Due dates and reminders</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-app" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="me-t"><b>App settings</b><span>Statements, backup and data</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-look" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></span><span class="me-t"><b>Appearance</b></span><span class=set-v id=setLookV>Light</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-notify" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b><span>Due dates and reminders</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Language</h3>
     <div class="card menu set-menu">
-      <button type="button" data-go="set-lang" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="me-t"><b>Language</b></span><span class=set-v id=setLangV>English</span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-lang" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="me-t"><b>Language</b></span><span class=set-v id=setLangV>English</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Privacy</h3>
     <div class="card menu set-menu">
-      <button type="button" data-go="set-privacy" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>Privacy settings</b><span>App lock, hidden amounts, your data</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-privacy" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>Privacy settings</b><span>App lock, hidden amounts, your data</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Support</h3>
     <div class="card menu set-menu">
-      <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 102</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 103</p>
   </section>
 
   <!-- SETTINGS › App settings -->
   <section id="v-set-app" role="tabpanel" hidden>
     <h3 class="gh">Statements</h3>
-    <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Statements</b><span>Upload and download for every account</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Statements</b><span>Upload and download for every account</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <h3 class="gh">Automatic entries</h3>
-    <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span>Spends from ENBD and Indian Bank texts, added by themselves</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span>Double-tap your iPhone to add a spend</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span>Spends from ENBD and Indian Bank texts, added by themselves</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span>Double-tap your iPhone to add a spend</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <h3 class="gh">Backup</h3>
     <div class="card" id="abCard">
       <div class="ab-head"><b>Automatic backups</b><span class="sub" id="abInfo">Sign in to turn on automatic backups.</span></div>
@@ -1700,7 +1706,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h3 class="gh">In the app</h3>
     <div class="card"><label class="sw-row"><span><b>Due-date pop-up</b><small>When you open Pocket, show payments due in the next few days</small></span><input type="checkbox" class="sw" id="nfToast" role="switch"></label></div>
     <h3 class="gh">On your iPhone</h3>
-    <div class="card menu set-menu"><button type="button" data-go="reminders" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="me-t"><b>Reminders and Calendar</b><span>Choose how early, and add alerts to iPhone Calendar</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <div class="card menu set-menu"><button type="button" data-go="reminders" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="me-t"><b>Reminders and Calendar</b><span>Choose how early, and add alerts to iPhone Calendar</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <p class="note">Pocket is a home-screen web app, so iPhone alerts come from Calendar. Add your reminders there after each new statement.</p>
   </section>
 
@@ -1718,7 +1724,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="card"><label class="sw-row"><span><b>Hide amounts</b><small>Show •••• instead of balances. The eye on Home does the same.</small></span><input type="checkbox" class="sw" id="pvHide" role="switch"></label></div>
     <h3 class="gh">Your data</h3>
     <div class="card"><p class="sub" id="pvData" style="margin:0 0 10px"></p><p class="sub" style="margin:0">Statement files are read on your iPhone and never uploaded. Only the transactions they contain are saved.</p></div>
-    <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Delete data</b><span>Statements › Start over</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Delete data</b><span>Statements › Start over</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
   </section>
 
   <!-- SETTINGS › Help center -->
@@ -1737,9 +1743,9 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <!-- SETTINGS › Contact us -->
   <section id="v-set-contact" role="tabpanel" hidden>
     <div class="card menu set-menu">
-      <a class="set-row" href="mailto:arafath.mohamed413@gmail.com?subject=Pocket%20app" id="ctMail"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Email us</b><span>arafath.mohamed413@gmail.com</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
-      <a class="set-row" href="https://github.com/md-arafath413/Salary-cards-ios/issues/new?labels=bug&title=Problem:%20" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.1M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><span class="me-t"><b>Report a problem</b><span>Opens a new issue on GitHub</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
-      <a class="set-row" href="https://github.com/md-arafath413/Salary-cards-ios/issues/new?labels=idea&title=Idea:%20" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></span><span class="me-t"><b>Suggest an idea</b><span>Something Pocket should do</span></span><svg class="i chev" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
+      <a class="set-row" href="mailto:arafath.mohamed413@gmail.com?subject=Pocket%20app" id="ctMail"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Email us</b><span>arafath.mohamed413@gmail.com</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
+      <a class="set-row" href="https://github.com/md-arafath413/Salary-cards-ios/issues/new?labels=bug&title=Problem:%20" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.1M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><span class="me-t"><b>Report a problem</b><span>Opens a new issue on GitHub</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
+      <a class="set-row" href="https://github.com/md-arafath413/Salary-cards-ios/issues/new?labels=idea&title=Idea:%20" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></span><span class="me-t"><b>Suggest an idea</b><span>Something Pocket should do</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
     </div>
   </section>
 
@@ -1944,6 +1950,24 @@ function describe(desc, amount) {
 
 // Transfers that only show your own name (e.g. money moved between your accounts) aren't a person to label
 const isMyName = t => { try { const me = String((window.__auth && window.__auth.profile && window.__auth.profile().name) || '').toLowerCase().split(/\s+/).filter(w => w.length > 2); const w = String(t || '').toLowerCase().split(/\s+/); return me.length > 0 && me.every(x => w.includes(x)); } catch (e) { return false; } };
+/* ---------- shared parts: every page shows money and rows the same way ----------
+   money()  in a sentence or a tag:  −AED 1,234.56 · ₹1,234.56
+   amount() at the right of a list row: −1,234.56 with the currency small underneath
+   hero()   a big figure: 1,234 with the currency small after it
+   Hidden amounts show •••• everywhere (the eye button). */
+const ui = (() => {
+  const hidden = () => document.documentElement.classList.contains('hideamt');
+  const num = (v, cur, dec = 2) => Math.abs(+v || 0).toLocaleString(cur === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const sym = cur => cur === 'INR' ? '₹' : (cur || 'AED') + ' ';
+  const sg = (v, s) => s === 'always' ? (v > 0 ? '+' : v < 0 ? '−' : '') : (v < 0 ? '−' : '');
+  const money = (v, cur = 'AED', o = {}) => hidden() && !o.show ? `${sym(cur)}••••` : `${sg(v, o.sign)}${sym(cur)}${num(v, cur, o.dec ?? 2)}`;
+  const amount = (v, cur = 'AED', o = {}) => `<span class="amt${o.sign === 'always' && v > 0 ? ' pos' : ''}">${hidden() ? '••••' : sg(v, o.sign) + num(v, cur, o.dec ?? 2)}<small>${esc(cur)}</small></span>`;
+  const hero = (v, cur = 'AED', o = {}) => `${hidden() ? '••••' : sg(v, o.sign) + num(v, cur, o.dec ?? 2)}<small>${esc(cur)}</small>`;
+  const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
+  const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
+  const tx = ({ attr, ic, color, title, sub, v, cur = 'AED', inn }) => `<button class="tbx" ${attr}><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${color || 'var(--mute)'}">${ic}</span><span class="tbx-t"><b>${esc(title)}</b><span>${sub}</span></span><span class="tbx-r">${amount(v, cur, { sign: 'always' })}</span></button>`;
+  return { hidden, num, money, amount, hero, row, tx, chev };
+})();
 /* ---------- state + storage ---------- */
 const blank = () => ({ rules: {}, cards: [], plans: [], imports: [], budget: null, method: 'avalanche', salary: null });
 let tx = [], settings = blank();
@@ -2770,7 +2794,7 @@ function renderOverview() {
   k.push(['Money out', s.out, '', `Spent ${fmt0(s.spend)} · sent home ${fmt0(s.remit)} · cards & EMIs ${fmt0(s.debt)}${s.fees ? ' · fees ' + fmt0(s.fees) : ''}`]);
   if (s.closing != null) k.push(['Balance now', s.closing, s.closing < 0 ? 'neg' : '', 'Matches the balance on your statement']);
   else k.push(['Money in minus out', net, net < 0 ? 'neg' : 'pos', '']);
-  $('kpis').innerHTML = k.map(([l, v, c, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${c}"><span data-to="${v}">${fmt(v)}</span> <small>AED</small></div>${n ? `<div class="sub" style="font-size:12px;margin-top:2px">${esc(n)}</div>` : ''}</div>`).join('');
+  $('kpis').innerHTML = k.map(([l, v, c, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${c}">${ui.hero(v, 'AED')}</div>${n ? `<div class="sub" style="font-size:12px;margin-top:2px">${esc(n)}</div>` : ''}</div>`).join('');
   if (ovMonth !== lastAnim) { lastAnim = ovMonth; countUp($('kpis')); }
   const parts = [['remit', s.remit], ['ccpay', -(s.by.ccpay || 0)], ['bnpl', -(s.by.bnpl || 0)], ['loan', -(s.by.loan || 0)], ['charges', s.fees]]
     .concat(Object.entries(s.by).filter(([c, v]) => (CAT[c] || CAT.other).group === 'spend' && v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]));
@@ -2810,7 +2834,8 @@ const ICO = {
   out: '<svg class="i" viewBox="0 0 24 24"><use href="#i-out"/></svg>',
 };
 const fmtIban = s => String(s || '').replace(/(.{4})/g, '$1 ').trim();
-const moneyH = v => { const [i, d] = fmt(v).split('.'); return `<span class="cur">AED</span>${i}<span class="dec">.${d}</span>`; };
+// big balance on a bank page: the same shape as every other big figure (number, then the currency small)
+const moneyH = v => { if (ui.hidden()) return `••••<span class="cur">AED</span>`; const [i, d] = fmt(Math.abs(v)).split('.'); return `${v < 0 ? '−' : ''}${i}<span class="dec">.${d}</span><span class="cur">AED</span>`; };
 const fmtK = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'K' : String(Math.round(v));
 const cpBtn = (v, label) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(label)}">${ICO.copy}</button>` : '';
 /* Newest first. Inside one day, rows of the same account follow the running balance (each row's balance minus
@@ -2918,7 +2943,7 @@ function txListHTML(list, opt = {}) {
     const c = CAT[t.cat] || CAT.other, inn = t.amount > 0;
     const head = t.date !== lastD ? `<div class="tbx-d">${nice(t.date)}${t.date.slice(0, 4) !== y ? ' ' + t.date.slice(0, 4) : ''}</div>` : ''; lastD = t.date;
     const sub = [c.name, opt.both && t.onCard ? 'ENBD Credit Card' : '', t.pending && (t.onCard || isHeld(t, acctAnchor().date)) ? 'Pending' : ''].filter(Boolean).map(esc).join(' · '); // short: no notes on the list
-    return head + `<button class="tbx" data-txid="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${catColor(t.cat)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${CI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r"><span class="tbx-a ${inn ? 'pos' : ''}">${inn ? '+' : '−'}${fmt(Math.abs(t.amount))}</span></span></button>`;
+    return head + `<button class="tbx" data-txid="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${catColor(t.cat)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${CI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r">${ui.amount(t.amount, 'AED', { sign: 'always' })}</span></button>`;
   }).join('');
 }
 /* ---------- other UAE banks (typed in) ---------- */
@@ -3205,7 +3230,7 @@ function renderCards() {
     return `<div class="card cc2" data-card="${esc(c.id)}">
       <div class="cc2-top"><span>${esc(c.name || 'Credit card')}${c.last4 && !String(c.name || '').includes(c.last4) ? ' ••' + esc(c.last4) : ''}</span>${lim ? `<span>${Math.round(pct)}% used</span>` : ''}</div>
       <div class="cc2-l">Outstanding</div>
-      <div class="cc2-n">AED ${fmt(total)}</div>
+      <div class="cc2-n">${ui.hero(total, 'AED')}</div>
       ${lim ? `<div class="cc2-bar"><b style="width:${pct.toFixed(1)}%"></b></div><div class="cc2-row"><span>Available <b>AED ${fmt(avail)}</b></span><span>of ${fmt0(lim)}</span></div>` : ''}
       <div class="cc2-src"><span>${live ? `Matched to the ENBD app on ${nice(c.live.asOf)}` : I.stmtDate ? `Estimated from the ${nice(I.stmtDate)} statement and spends since` : 'Not matched yet'}</span><button type="button" class="ghost small" data-cclive="${esc(c.last4 || '')}">Match ENBD app</button></div>
       ${emi ? `<div class="cc2-split"><span>Card spending <b>AED ${fmt(Math.round((total - emi) * 100) / 100)}</b></span><span>Instalment plans <b>AED ${fmt(emi)}</b></span></div>` : ''}
@@ -3303,7 +3328,8 @@ function simulate(cards, budget, method, minOnly) {
 }
 function renderPayoff() {
   refreshCards();
-  const cards = settings.cards.filter(c => c.balance > 0);
+  // Plans start from today's card balance (the same figure as every other page), less instalments, which are paid separately
+  const cards = settings.cards.map(c => ({ ...c, balance: Math.max(0, Math.round((cardTotal(c).out - emiLeft(c)) * 100) / 100) })).filter(c => c.balance > 0);
   const a = avgMonth(), instal = settings.plans.reduce((s, p) => s + planMonthly(p), 0);
   const mins = cards.reduce((s, c) => s + minPay(c.balance), 0);
   const cardSpend = settings.cards.reduce((s, c) => s + (c.info ? Math.max(0, (c.info.purchases || 0) - (c.emiMonthly || 0)) : 0), 0);
@@ -3322,9 +3348,10 @@ function renderPayoff() {
   const end = new Date(); end.setMonth(end.getMonth() + plan.months);
   res.innerHTML = `<div class="kpis">
     <div class="kpi"><div class="l">Card-free by</div><div class="n">${plan.done ? MNAME[end.getMonth()] + ' ' + end.getFullYear() : '30y+'}</div></div>
-    <div class="kpi"><div class="l">Interest you'll pay</div><div class="n neg">${fmt0(plan.interest)} <small>AED</small></div></div>
-    <div class="kpi"><div class="l">Saved vs minimums only</div><div class="n pos">${fmt0(Math.max(0, slow.interest - plan.interest))} <small>AED</small></div></div></div>
-    <p class="sub" style="margin-top:10px">Minimum payments only would take ${slow.done ? Math.floor(slow.months / 12) + ' years ' + (slow.months % 12) + ' months' : 'over 30 years'}. Order: ${esc(cards.slice().sort((x, y) => settings.method === 'snowball' ? x.balance - y.balance : (y.rate - x.rate)).map(c => c.name).join(' → '))}. Assumes new card spending each month is paid in full on top of this, and the instalment plan is paid as scheduled.</p>`;
+    <div class="kpi"><div class="l">Interest you'll pay</div><div class="n neg">${ui.hero(plan.interest, 'AED', { dec: 0 })}</div></div>
+    <div class="kpi"><div class="l">Saved vs minimums only</div><div class="n pos">${ui.hero(Math.max(0, slow.interest - plan.interest), 'AED', { dec: 0 })}</div></div></div>
+    <p class="sub" style="margin-top:10px">Starts from today's card balance, ${ui.money(settings.cards.reduce((x, c) => x + cardTotal(c).out, 0))}${settings.cards.some(c => emiLeft(c) > 0) ? ` (${ui.money(settings.cards.reduce((x, c) => x + emiLeft(c), 0))} of it is instalments, paid with the EMIs)` : ''}.</p>
+    <p class="sub" style="margin-top:6px">Minimum payments only would take ${slow.done ? Math.floor(slow.months / 12) + ' years ' + (slow.months % 12) + ' months' : 'over 30 years'}. Order: ${esc(cards.slice().sort((x, y) => settings.method === 'snowball' ? x.balance - y.balance : (y.rate - x.rate)).map(c => c.name).join(' → '))}. Assumes new card spending each month is paid in full on top of this, and the instalment plan is paid as scheduled.</p>`;
   $('poHead').innerHTML = `<tr><th>Month</th>${cards.map(c => `<th class="num">Pay ${esc(c.name)}</th><th class="num">Left</th>`).join('')}</tr>`;
   const now = new Date();
   $('poTable').innerHTML = plan.rows.slice(0, 24).map(r => { const d = new Date(now.getFullYear(), now.getMonth() + r.m, 1); return `<tr><td>${MNAME[d.getMonth()]} ${d.getFullYear()}</td>${r.pays.map((p, i) => `<td class="num">${fmt0(p)}</td><td class="num">${fmt0(r.bals[i])}</td>`).join('')}</tr>`; }).join('');
@@ -3635,7 +3662,7 @@ function renderBackupInfo() {
   $('backupInfo').textContent = (mode === 'cloud' ? 'Your data syncs to your account. A backup file is an extra copy you control. ' : 'Your data is saved on this device. ') + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup file yet.');
 }
 function paintHide() { const on = document.documentElement.classList.contains('hideamt'); if ($('pvHide')) $('pvHide').checked = on; for (const u of document.querySelectorAll('#hideAmt use, [data-eye] use')) u.setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
-function toggleHide() { const on = document.documentElement.classList.toggle('hideamt'); try { localStorage.setItem('sc.hide', on ? '1' : '0'); } catch (e) {} if (window.__core.renderHub) window.__core.renderHub(); paintHide(); }
+function toggleHide() { const on = document.documentElement.classList.toggle('hideamt'); try { localStorage.setItem('sc.hide', on ? '1' : '0'); } catch (e) {} renderAll(); paintHide(); }
 $('hideAmt').addEventListener('click', toggleHide);
 { const L = (window.__i18n || {}).lang || 'en';
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === L));
@@ -4132,7 +4159,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
