@@ -31,6 +31,7 @@ let smsShow = 10;
 
 function attention() {
   const out = [];
+  for (const d of C.settings.planDrafts || []) out.push({ k: 'pd:' + d.id, t: `New ${d.lname} plan: ${d.mer}`, s: `${C.ui.money(d.amt, d.cur)} · add the payments`, pd: d.id });
   const p = C.smsProblem && C.smsProblem(); if (p) out.push({ k: 'sms', t: p.t, s: p.s, go: 'set-app', sms: true });
   for (const x of (C.toPay ? C.toPay() : []).filter(x => x.late)) out.push({ k: 'late:' + x.what, t: `Overdue: ${x.what}`, s: `Was due ${nice(x.date)}`, go: '' });
   try { const R = C.budgetMonth && C.budgetMonth(C.iso(new Date()).slice(0, 7)); if (R && R.cfg.total && R.left < 0) out.push({ k: 'budget', t: 'India budget is over', s: `${C.ui.money(-R.left, 'INR', { dec: 0 })} over this month`, go: 'd-budget' }); } catch (e) {}
@@ -49,10 +50,10 @@ function attention() {
 function render() {
   relabel();
   const A = attention(), seen = seenAt(), log = smsLog();
-  box.innerHTML = A.length ? `<h3 class="gh">Needs attention</h3><div class="hcard">${A.map(x => `<div class="nf-i" ${x.go ? `data-go="${x.go}"` : ''} ${x.sms ? 'data-nfsms' : ''} role="${x.go ? 'button' : 'listitem'}"><span class="nf-ic bad">!</span><span class="nf-t"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></div>`).join('')}</div>` : '';
+  box.innerHTML = A.length ? `<h3 class="gh">Needs attention</h3><div class="hcard">${A.map(x => `<div class="nf-i" ${x.go ? `data-go="${x.go}"` : ''} ${x.sms ? 'data-nfsms' : ''} ${x.pd ? `data-pdraft="${esc(x.pd)}"` : ''} role="${x.go || x.pd ? 'button' : 'listitem'}"><span class="nf-ic bad">!</span><span class="nf-t"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></div>`).join('')}</div>` : '';
   smsBox.innerHTML = `<h3 class="gh">Bank SMS</h3><div class="hcard">${log.length ? log.slice(0, smsShow).map(x => {
-    const ok = x.r === 'added', skip = x.r === 'skipped';
-    return `<div class="nf-i"><span class="nf-ic ${ok ? 'ok' : skip ? '' : 'bad'}">${ok ? '✓' : skip ? '–' : '!'}</span><span class="nf-t"><b>${ok ? 'Added to Pocket' : skip ? 'Not a bank payment' : 'Not added'}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${!ok && !skip ? ' · ' + esc(x.r) : ''}</span><p>${esc(x.t || '')}</p></span>${x.at > seen ? '<span class="nf-new" aria-label="New"></span>' : ''}</div>`;
+    const ok = x.r === 'added' || x.r === 'plan', skip = x.r === 'skipped';
+    return `<div class="nf-i"><span class="nf-ic ${ok ? 'ok' : skip ? '' : 'bad'}">${ok ? '✓' : skip ? '–' : '!'}</span><span class="nf-t"><b>${x.r === 'plan' ? 'Plan waiting for you' : ok ? 'Added to Pocket' : skip ? 'Not a bank payment' : 'Not added'}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${!ok && !skip ? ' · ' + esc(x.r) : ''}</span><p>${esc(x.t || '')}</p></span>${x.at > seen ? '<span class="nf-new" aria-label="New"></span>' : ''}</div>`;
   }).join('') + (log.length > smsShow ? `<button type="button" class="ghost small nf-more" data-nfmore>Show more</button>` : '')
     : '<p class="empty" style="text-align:left;padding:6px 0">No bank SMS yet. They show here as they arrive.</p>'}</div>`;
   badge(A, log, seen);
