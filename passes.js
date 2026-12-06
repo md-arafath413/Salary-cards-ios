@@ -26,18 +26,18 @@ C.code128 = barcode;
 const tile = p => {
   const exp = p.expiry ? daysTo(p.expiry) : null;
   const warn = exp != null && exp <= 60 ? `<span class="pass-warn ${exp < 0 ? 'neg' : ''}">${exp < 0 ? 'Expired' : `Expires in ${exp} day${exp === 1 ? '' : 's'}`}</span>` : '';
-  return `<button type="button" class="pass-tile k-${esc(p.kind)}" data-pass="${esc(p.id)}" style="--pc:${esc(p.color || '#2a2f3a')}"><span class="pass-k">${esc(KINDS[p.kind] || 'Card')}</span><b>${esc(p.name)}</b><span class="pass-n">${esc(mask(p.number))}</span>${p.balance != null ? `<span class="pass-bal">${esc(p.cur || curOf(p.country))} ${fmt(p.balance)}</span>` : warn}</button>`;
+  return `<button type="button" class="pass-tile k-${esc(p.kind)}" data-pass="${esc(p.id)}" style="--pc:${esc(p.color || '#2a2f3a')}"><span class="pass-k">${esc(KINDS[p.kind] || 'Card')}</span><b>${esc(p.name)}</b><span class="pass-n">${esc(mask(p.number))}</span>${p.balance != null ? `<span class="pass-bal">${esc(p.cur || curOf(p.country))} ${C.fmtH(p.balance)}</span>` : warn}</button>`;
 };
 function renderPasses() {
   const list = $('cardList'); if (!list) return;
   let box = $('passBlock'); if (!box) { box = document.createElement('div'); box.id = 'passBlock'; const after = $('tbCardBlock') || list; after.after(box); }
   const L = P();
   const grp = k => { const g = L.filter(p => p.kind === k); return g.length ? `<h3 class="acc-sub">${KINDS[k]}</h3><div class="pass-grid">${g.map(tile).join('')}</div>` : ''; };
-  box.innerHTML = `<h3 class="gh" style="margin-top:22px">Wallet</h3>${L.length ? Object.keys(KINDS).map(grp).join('') : '<p class="sub">Keep your nol card, shopping and loyalty cards, and IDs like your Emirates ID or passport here, with expiry reminders.</p>'}
+  box.innerHTML = `<h3 class="gh" style="margin-top:22px">Wallet</h3>${L.length ? Object.keys(KINDS).map(grp).join('') : '<p class="sub">Nol, loyalty cards and IDs</p>'}
     <div class="row" style="margin-top:10px"><button type="button" class="ghost" data-passadd="">Add to wallet</button></div>`;
 }
 // Accounts › Wallet: cards that hold money
-C.passRows = c => P().filter(p => (p.country || 'AE') === c && p.balance != null).map(p => `<button class="brow" data-pass="${esc(p.id)}"><span class="bi">${esc((p.name || '?')[0].toUpperCase())}</span><span class="bn"><b>${esc(p.name)}</b><span>${esc(KINDS[p.kind] || 'Card')}${p.balAsOf ? ' · updated ' + nice(p.balAsOf) : ''}</span></span><span class="bv">${fmt(p.balance)}<small>${esc(p.cur || curOf(c))}</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+C.passRows = c => P().filter(p => (p.country || 'AE') === c && p.balance != null).map(p => `<button class="brow" data-pass="${esc(p.id)}"><span class="bi">${esc((p.name || '?')[0].toUpperCase())}</span><span class="bn"><b>${esc(p.name)}</b><span>${esc(KINDS[p.kind] || 'Card')}${p.balAsOf ? ' · updated ' + nice(p.balAsOf) : ''}</span></span><span class="bv">${C.fmtH(p.balance)}<small>${esc(p.cur || curOf(c))}</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
 // Home › Coming up: IDs and cards expiring soon
 C.passDue = days => P().filter(p => p.expiry && daysTo(p.expiry) <= days).map(p => ({ pass: p.id, date: p.expiry, what: `${p.name} ${daysTo(p.expiry) < 0 ? 'expired' : 'expires'}`, late: daysTo(p.expiry) < 0, cur: 'AED' }));
 
@@ -52,7 +52,7 @@ function paintPass() {
   $('passBody').innerHTML = `<div class="pass-big" style="--pc:${esc(p.color || '#2a2f3a')}"><span class="pass-k">${esc(KINDS[p.kind] || 'Card')}${p.country ? ' · ' + flag(p.country) : ''}</span><b>${esc(p.name)}</b>${p.holder ? `<span>${esc(p.holder)}</span>` : ''}</div>
     ${p.number ? `<div class="pass-num"><span id="passNum">${esc(shown ? p.number : mask(p.number))}</span><button type="button" class="ib" id="passEye" aria-label="${shown ? 'Hide' : 'Show'} number"><svg class="i" viewBox="0 0 24 24"><use href="#i-eye"/></svg></button><button type="button" class="ib" id="passCopy" aria-label="Copy number"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button></div>` : ''}
     ${p.code === 'code128' && p.number && shown ? barcode(p.number) : p.code === 'code128' && p.number ? '<p class="sub">Tap the eye to show the barcode.</p>' : ''}
-    ${p.balance != null ? `<div class="cc2-l">Balance</div><div class="cc2-n">${esc(p.cur || curOf(p.country))} ${fmt(p.balance)}</div><div class="row2"><div><input id="passBalIn" type="text" inputmode="decimal" placeholder="New balance"></div><div><button type="button" id="passBalSet">Update</button></div></div>` : ''}
+    ${p.balance != null ? `<div class="cc2-l">Balance</div><div class="cc2-n">${esc(p.cur || curOf(p.country))} ${C.fmtH(p.balance)}</div><div class="row2"><div><input id="passBalIn" type="text" inputmode="decimal" placeholder="New balance"></div><div><button type="button" id="passBalSet">Update</button></div></div>` : ''}
     ${p.expiry ? `<p class="${exp != null && exp <= 30 ? 'neg' : 'sub'}" style="margin:10px 0 0">${exp < 0 ? 'Expired on' : 'Expires on'} ${nice(p.expiry)} ${p.expiry.slice(0, 4)}${exp >= 0 ? ` · in ${exp} day${exp === 1 ? '' : 's'}` : ''}</p>` : ''}
     ${p.note ? `<p class="sub">${esc(p.note)}</p>` : ''}
     <div class="row" style="margin-top:14px"><button type="button" class="ghost small" data-passedit="${esc(p.id)}">Edit</button><button type="button" class="ghost small" id="passDel">Delete</button></div>`;
