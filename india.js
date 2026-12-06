@@ -1004,11 +1004,18 @@ async function dImportFile(file, password) {
   }
   if (!acct) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't tell which account this is. Add the account on the Home tab, choose it above and add the file again.`; return; }
   const have = new Set(C.dtx.map(t => t.id)), seen = {}, ms = new Set(); let added = 0;
+  // The same statement as PDF and as Excel (or two that overlap) reads a little differently: one movement is still kept once (same.js)
+  const bankRows = C.dtx.filter(t => !t.manual && t.acct === acct.id), imp = hashId(file.name + '|' + Date.now());
   parsed.rows.forEach((r, i) => {
     const k = ['D', acct.id, r.date, r.amount, r.balance, r.desc].join('|'); seen[k] = (seen[k] || 0) + 1;
     const id = hashId(k + '|' + seen[k]); if (have.has(id)) return;
+    const twin = bankRows.find(t => t.imp !== imp && window.__same.sameMove(t, r));
+    if (twin) { // already saved from the other file: keep the fuller wording of the two
+      if (String(r.desc).length > String(twin.desc).length) { const d = dDescribe(r.desc, r.amount); Object.assign(twin, { desc: r.desc, label: d.label, key: d.key }); ms.add(twin.date.slice(0, 7)); }
+      return;
+    }
     const d = dDescribe(r.desc, r.amount);
-    C.dtx.push({ id, acct: acct.id, date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, seq: i, label: d.label, key: d.key, cat: C.dom.rules[d.key] || d.cat });
+    C.dtx.push({ id, imp, acct: acct.id, date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, seq: i, label: d.label, key: d.key, cat: C.dom.rules[d.key] || d.cat });
     have.add(id); added++; ms.add(r.date.slice(0, 7));
   });
   C.dtx.sort((a, b) => -dChron(a, b));

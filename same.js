@@ -1,0 +1,68 @@
+// One bank movement, counted once — the single rule every part of Pocket uses, for every bank and country.
+// The same movement can arrive twice: a PDF and an Excel copy of one statement, a statement and the bank app's export,
+// or two statements that overlap. The files write it differently (a day apart, a name cut across lines), so rows are
+// matched on what the bank itself fixes: its reference number, or the amount with the balance left after it.
+(() => {
+  const day = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+  const cents = v => Math.round((+v || 0) * 100);
+
+  // The bank's own reference for a movement, read the same way from any file (spaces from line breaks removed).
+  function ref(desc) {
+    const D = String(desc || '').toUpperCase().replace(/\s+/g, '');
+    let m;
+    if ((m = D.match(/UPI\/(?:CR\/|DR\/)?(\d{9,14})(?!\d)/))) return 'U' + m[1];          // UPI reference (India)
+    if ((m = D.match(/IMPS\/(?:P2[AM]\/)?(\d{9,14})(?!\d)/))) return 'I' + m[1];          // IMPS reference
+    if ((m = D.match(/(?:^|[^A-Z])([A-Z]{4}[NRH]\d{12,})/))) return 'N' + m[1];           // NEFT / RTGS UTR
+    if ((m = D.match(/SEQNO(\d{8,})/))) return 'A' + m[1];                                 // ATM withdrawal
+    if ((m = D.match(/(?:RMAREFNO\.?-?|RMAREF:?|BNKREF\.?-?|REF(?:NO)?\.?[-:]?)([A-Z0-9]{8,})/))) return 'R' + m[1]; // Emirates NBD
+    return '';
+  }
+
+  // Are a and b the same movement on one account? Same amount, within a few days, and the bank's reference
+  // agrees — or, when either has none, the balance left after it agrees.
+  function sameMove(a, b, days = 4) {
+    if (cents(a.amount) !== cents(b.amount)) return false;
+    if (Math.abs(day(a.date) - day(b.date)) > days * 864e5) return false;
+    const ra = ref(a.desc), rb = ref(b.desc);
+    if (ra && rb) return ra === rb;
+    return a.balance != null && b.balance != null && cents(a.balance) === cents(b.balance);
+  }
+
+  // Of two copies, keep the one that says more (a PDF often cuts the description across lines).
+  const better = (a, b) => (String(b.desc || '').length > String(a.desc || '').length ? b : a);
+
+  // Fold duplicate bank rows. rows: bank rows (not hand/SMS entries). group: which account a row belongs to.
+  // Returns [{ keep, gone }] — the caller removes each gone row; what you added to it (a note, merged entries) is kept.
+  function fold(rows, group) {
+    const out = [], gone = new Set(), buckets = new Map();
+    for (const t of rows) { const k = group(t) + '|' + cents(t.amount); if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(t); }
+    for (const list of buckets.values()) {
+      if (list.length < 2) continue;
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j];
+        if (gone.has(a.id) || gone.has(b.id) || !sameMove(a, b)) continue;
+        const keep = better(a, b), drop = keep === a ? b : a;
+        if (drop.note && !keep.note) keep.note = drop.note;
+        if (drop.mm) keep.mm = { ...drop.mm, ...(keep.mm || {}) };
+        if (drop.abs) keep.abs = [...(keep.abs || []), ...drop.abs];
+        gone.add(drop.id); out.push({ keep, gone: drop });
+      }
+    }
+    return out;
+  }
+
+  // Rows whose balance doesn't follow from an earlier row (order-free, so rows from different files can mix).
+  function breaks(rows) {
+    const out = [], byBal = new Map();
+    const oldest = rows.reduce((a, t) => (t.date < a ? t.date : a), '9999');
+    for (const t of rows) { const k = cents(t.balance); if (!byBal.has(k)) byBal.set(k, []); byBal.get(k).push(t); }
+    for (const t of rows) {
+      if (t.date <= oldest) continue;
+      const ok = (byBal.get(cents(t.balance - t.amount)) || []).some(p => p !== t && day(p.date) - day(t.date) <= 7 * 864e5);
+      if (!ok) out.push({ row: t, before: Math.round((t.balance - t.amount) * 100) / 100 });
+    }
+    return out;
+  }
+
+  window.__same = { ref, sameMove, fold, breaks };
+})();
