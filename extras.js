@@ -156,7 +156,7 @@ function findSubs() {
     const last = same[same.length - 1] || rows[rows.length - 1];
     const nd = pd(last.t.date); nd.setDate(nd.getDate() + Math.round(every)); const next = iso(nd);
     const stopped = (now - pd(last.t.date)) / DAY > every * 1.6;
-    out.push({ g, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, stopped, monthly: -last.t.amount * 30.4 / every });
+    out.push({ g, ids: same.map(x => x.t.id), tid: last.t.id, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, stopped, monthly: -last.t.amount * 30.4 / every });
   }
   return out.sort((a, b) => (a.stopped - b.stopped) || b.monthly - a.monthly);
 }
@@ -168,10 +168,13 @@ function renderSubs() {
   vSubs.innerHTML = `<div class="hcard">
       <div class="xs-sum">${a || !r ? `<div><div class="xb-big">${money(a, 'AED')}</div><div class="xb-cap">a month in the UAE</div></div>` : ''}${r ? `<div><div class="xb-big">${inr(r)}</div><div class="xb-cap">a month in India</div></div>` : ''}</div>
       <div class="xb-cap" style="margin-top:8px">${on.length} active</div></div>
-    <div class="hcard">${L.length ? L.map(x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n"><b>${esc(x.name)}</b><span>${x.stopped ? 'Stopped?' : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`).join('')
+    <div class="hcard">${L.length ? L.map(x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span>${x.stopped ? 'Stopped?' : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`).join('')
       : '<p class="empty" style="text-align:left;padding:6px 0">No repeat charges found yet. They show up after the second charge.</p>'}</div>`;
 }
-vSubs.addEventListener('click', e => { const b = e.target.closest('[data-subhide]'); if (!b) return; (C.settings.subsHide ||= []).push(b.dataset.subhide); C.persist([], true); renderAll(); });
+vSubs.addEventListener('click', e => {
+  const rn = e.target.closest('[data-subren]');
+  if (rn && C.openRename) { const L = rn.dataset.subc === 'IN' ? C.dtx : C.tx, t = L.find(x => x.id === rn.dataset.subren); if (t) C.openRename(t, rn.dataset.subc); return; }
+  const b = e.target.closest('[data-subhide]'); if (!b) return; (C.settings.subsHide ||= []).push(b.dataset.subhide); C.persist([], true); renderAll(); });
 function subsCard() {
   const owe = $('hubOwe'); if (!owe) return;
   let box = $('xSubsCard'); if (!box) { box = document.createElement('button'); box.id = 'xSubsCard'; box.className = 'ucard'; box.dataset.go = 'subs'; owe.after(box); }
@@ -235,3 +238,5 @@ window.addEventListener('hashchange', () => { if (location.hash === '#subs') ren
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'subs') setTimeout(renderSubs); if (g.dataset.go === 'd-budget') setTimeout(renderBudget); }, true);
 draw();
 C.budgetMonth = budgetMonth; C.findSubs = findSubs; C.smsProblem = smsProblem;
+// every payment of the repeat charge this payment belongs to (used by Rename)
+C.subMembers = (t, c) => { const g = findSubs().find(x => (x.cur === 'INR') === (c === 'IN') && x.ids.includes(t.id)); return g ? g.ids : []; };
