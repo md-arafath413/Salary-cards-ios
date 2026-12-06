@@ -774,7 +774,7 @@ let dtxEdit = null;
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-dtx]'); if (!r) return;
   const t = C.dtx.find(x => x.id === r.dataset.dtx); if (!t) return;
-  dtxEdit = t.id;
+  dtxEdit = t.id; $('dtxDlg').dataset.tid = t.id; $('dtxDlg').dataset.c = 'IN';
   $('dtdT').textContent = t.label || t.desc;
   $('dtdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}${fR2(Math.abs(t.amount))} · ${acctName(acctById(t.acct))}`;
   $('dtdRaw').textContent = t.desc !== t.label ? t.desc : '';
