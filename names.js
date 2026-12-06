@@ -48,9 +48,24 @@ C.applyNames = () => {
     const r = ruleFor(t, c);
     if (r) { if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; }
     else if (t.label0 !== undefined) { t.label = t.label0; delete t.label0; }
+    // a name Pocket made from the bank's text (not one you typed) is made again by the one cleaner
+    if (!r) { const own = t.label && t.desc && t.label.toLowerCase().replace(/\s+/g, ' ') !== t.desc.toLowerCase().replace(/\s+/g, ' '); const n = tidy(own ? t.label : t.desc || t.label); if (n && n !== t.label) t.label = n; }
   }
+  for (const t of (C.settings.tabby && C.settings.tabby.tx) || []) { const n = tidy(t.mer); if (n && n !== t.mer) t.mer = n; }
 };
 C.nameOf = t => t.label || t.desc;
+// One name cleaner for every bank and every source (statement, SMS, typed): bank channel words glued to the name
+// come off, and names written in capitals get proper casing. Short words like DEWA or ATM stay as they are.
+const CHAN = /^(AUTOPAY|NACH|ACH|ECOM|POS|NEFT|IMPS|RTGS|UPI|MB|IB|BIL|BILLPAY)[\s\/:-]*(?=[A-Z])/;
+const KEEP = /^(ATM|UPI|NEFT|IMPS|DEWA|SEWA|ADDC|ENOC|ADNOC|EPPCO|LIC|SBI|HDFC|ICICI|IOB|BSNL|JIO|DU|RTA|AED|INR|USD|VAT|TT|EMI|FD|RD|ID|UAE|LLC|FZ|FZE|KFC|IKEA)$/;
+const tidy = s => {
+  let n = String(s || '').replace(/\s+/g, ' ').trim(); if (!n) return n;
+  const caps = n === n.toUpperCase() && /[A-Z]{3}/.test(n);
+  if (caps) n = n.replace(CHAN, '').trim() || n;
+  if (caps) n = n.toLowerCase().replace(/[a-z0-9][a-z0-9'.&]*/g, w => KEEP.test(w.toUpperCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1));
+  return n;
+};
+C.tidyName = tidy;
 
 /* ---------- the rename sheet: one for the whole app ---------- */
 document.head.insertAdjacentHTML('beforeend', `<style>

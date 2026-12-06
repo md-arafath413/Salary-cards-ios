@@ -1,4 +1,4 @@
-// India budget planner, subscription tracker, new due dates for Calendar, and the SMS shortcut check.
+// Budget (every country), subscription tracker, new due dates for Calendar, and the SMS shortcut check.
 const C = window.__core;
 const { $, esc, fmt, nice, pd, today, iso, hashId } = C;
 const hid = () => document.documentElement.classList.contains('hideamt');
@@ -30,6 +30,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .xe-b{display:grid;grid-template-columns:1fr 110px 34px;gap:8px;align-items:center;margin-bottom:8px}.xe-b select{grid-column:1/3}
 .xe-b input,.xe-b select{min-width:0}
 .xs-sum{display:flex;gap:18px;flex-wrap:wrap}
+.xb-sw{margin-bottom:12px}.xb-pen{width:40px;height:40px;min-height:0;border-radius:50%;padding:0;background:var(--fill);color:var(--ink);display:grid;place-items:center}
+button.xb-row{display:block;width:100%;text-align:left;background:none;color:var(--ink);font:inherit;min-height:0;border-radius:0}
+.xb-rest{border-top:1px solid var(--line);padding:6px 0}.xb-ri{display:flex;align-items:center;gap:10px;padding:8px 0}.xb-ri span{flex:1;min-width:0}.xb-ri b{display:block;font:600 15px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xb-ri small{color:var(--mute);font-size:13px}.xb-ri select{width:auto;max-width:44%;margin:0;min-height:36px}
+.xe-g{padding:0 14px;margin-bottom:8px}.xe-g[open]{padding-bottom:12px}
+.xe-cats,.xe-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;background:var(--fill);font-size:13px;cursor:pointer}.chip.on{background:var(--ink);color:var(--on,#fff)}.chip input{display:none}.chip button{background:none;color:inherit;min-height:0;padding:0 0 0 4px;font-size:15px}
 </style>`);
 
 /* ---------- pages ---------- */
@@ -44,92 +50,124 @@ const vSubs = addView('subs', 'Subscriptions', true);
 if (location.hash === '#subs' || location.hash === '#d-budget') C.show(location.hash.slice(1));
 const bar = (k, over) => `<div class="xb-bar ${over ? 'over' : ''}"><i style="width:${Math.round(Math.min(1, Math.max(0, k)) * 100)}%"></i></div>`;
 
-/* ---------- India budget planner ---------- */
-const RULES = [['cash', 'ATM cash'], ['cat:transfer', 'Transfers to people'], ['cat:health', 'Health'], ['cat:groceries', 'Groceries'], ['cat:food', 'Food & dining'], ['cat:bills', 'Bills & phone'], ['cat:education', 'Education'], ['cat:shopping', 'Shopping'], ['cat:loan', 'Loan / EMI'], ['word', 'Words in the name…']];
-const B = () => {
-  const d = C.dom;
-  if (!d.budget) d.budget = { total: 50000, buckets: [{ id: 'b1', name: 'Family daily', plan: 10000, rule: 'cash' }, { id: 'b2', name: 'Dad', plan: 10000, rule: 'cat:transfer' }] };
-  return d.budget;
+/* ---------- Budget: one planner for every country ---------- */
+// A budget per country: a monthly total and groups. A group holds categories and named payments,
+// e.g. "Family monthly" = ATM cash + Bills & telecom + "Bharat Connect Broadband". Nothing is preset for a new user.
+const curOfC = c => c === 'AE' ? 'AED' : c === 'IN' ? 'INR' : (C.worldCurOf ? C.worldCurOf(c) : 'AED');
+const cName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : (C.worldName ? C.worldName(c) : c);
+const BS = () => {
+  const s = C.settings; s.budgets ||= {};
+  // an India budget from before this version becomes the India budget here, groups kept
+  const old = C.dom && C.dom.budget;
+  if (old && !s.budgets.IN && old.buckets) s.budgets.IN = { total: +old.total || 0, groups: old.buckets.map(b => ({ id: b.id, name: b.name, plan: +b.plan || 0, cats: b.rule === 'cash' ? ['cash'] : String(b.rule || '').startsWith('cat:') ? [b.rule.slice(4)] : [], names: b.rule === 'word' && b.word ? [b.word] : [] })) };
+  return s.budgets;
 };
-let bMonth = iso(new Date()).slice(0, 7);
+let bC = (() => { try { return localStorage.getItem('sc.budc') || ''; } catch (e) { return ''; } })(), bMonth = iso(new Date()).slice(0, 7);
 const ownAcct = t => (C.dom.accounts || []).some(a => a.id === t.acct);
-function fits(t, b) {
-  const r = b.rule || '';
-  if (r === 'cash') return t.cat === 'cash' || /\bATM\b|CASH ?W/i.test(t.desc || '');
-  if (r.startsWith('cat:')) return t.cat === r.slice(4);
-  if (r === 'word') { const w = String(b.word || '').trim().toLowerCase(); return !!w && `${t.desc || ''} ${t.label || ''}`.toLowerCase().includes(w); }
-  return false;
+const nm = t => String(t.label || t.desc || t.mer || '').trim();
+function spendsOf(c, m) {
+  const inM = t => String(t.date).startsWith(m);
+  if (c === 'IN') return (C.dtx || []).filter(t => (ownAcct(t) || t.acct === 'cash') && inM(t) && t.amount < 0 && !['cc', 'fd', 'invest'].includes(t.cat));
+  if (c === 'AE') return (C.tx || []).filter(t => inM(t) && t.amount < 0 && t.cat !== 'ccpay' && !t.pending)
+    .concat(((C.settings.tabby || {}).tx || []).filter(t => inM(t) && !t.refund).map(t => ({ ...t, amount: -t.amt, label: t.mer })));
+  return (C.settings.wtx || []).filter(t => t.country === c && inM(t) && t.amount < 0);
 }
-function budgetMonth(m) {
-  const cfg = B(), rows = (C.dtx || []).filter(t => ownAcct(t) && String(t.date).startsWith(m));
-  const spends = rows.filter(t => t.amount < 0), ins = rows.filter(t => t.amount > 0 && t.cat !== 'refund');
-  const per = cfg.buckets.map(b => ({ b, spent: 0 })); let rest = 0;
-  for (const t of spends) { const x = per.find(p => fits(t, p.b)); if (x) x.spent += -t.amount; else rest += -t.amount; }
-  const spent = spends.reduce((a, t) => a - t.amount, 0), planned = cfg.buckets.reduce((a, b) => a + (+b.plan || 0), 0);
-  return { cfg, per, rest, spent, inn: ins.reduce((a, t) => a + t.amount, 0), planned, left: (+cfg.total || 0) - spent };
+const inGroup = (t, g) => (g.names || []).some(n => n && nm(t).toLowerCase() === String(n).toLowerCase()) || (g.cats || []).includes(t.cat);
+function budgetMonth(m, c = 'IN') {
+  const cfg = BS()[c] || { total: 0, groups: [] }, rows = spendsOf(c, m);
+  // a named payment wins over a category, so moving one payment always works
+  const per = cfg.groups.map(g => ({ g, spent: 0, rows: [] })), rest = [];
+  for (const t of rows) { const x = per.find(p => (p.g.names || []).some(n => nm(t).toLowerCase() === String(n).toLowerCase())) || per.find(p => (p.g.cats || []).includes(t.cat)); if (x) { x.spent += -t.amount; x.rows.push(t); } else rest.push(t); }
+  const spent = rows.reduce((a, t) => a - t.amount, 0), planned = cfg.groups.reduce((a, g) => a + (+g.plan || 0), 0);
+  return { cfg, per, rest, restSum: rest.reduce((a, t) => a - t.amount, 0), spent, planned, left: (+cfg.total || 0) - spent, cur: curOfC(c) };
 }
+const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() : ['AE', 'IN']; return L.length ? L : ['AE']; };
 const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+let openRest = false;
 function renderBudget() {
-  const R = budgetMonth(bMonth), T = +R.cfg.total || 0, restPlan = Math.max(0, T - R.planned);
-  vBudget.innerHTML = `
-    <div class="xb-top"><div class="xb-mon"><button class="xb-arr" data-bm="-1" aria-label="Previous month">‹</button><b>${mLabel(bMonth)}</b><button class="xb-arr" data-bm="1" aria-label="Next month">›</button></div></div>
+  const L = budgetCountries(); if (!L.includes(bC)) bC = BS().IN ? 'IN' : L[0];
+  const R = budgetMonth(bMonth, bC), T = +R.cfg.total || 0, cur = R.cur, M = v => C.ui.money(Math.abs(v), cur);
+  const now = iso(new Date()).slice(0, 7), sw = L.length > 1 ? `<div class="xb-sw">${C.gsw(L.map(c => ({ v: c, label: cName(c) })), bC, 'data-budc')}</div>` : '';
+  const head = `<div class="xb-top"><div class="xb-mon"><button class="xb-arr" data-bm="-1" aria-label="Previous month">‹</button><b>${mLabel(bMonth)}</b><button class="xb-arr" data-bm="1" aria-label="Next month" ${bMonth >= now ? 'disabled' : ''}>›</button></div><button class="xb-pen" data-bedit aria-label="Edit budget"><svg class="i" viewBox="0 0 24 24"><use href="#i-pen"/></svg></button></div>`;
+  if (!T && !R.cfg.groups.length) { vBudget.innerHTML = sw + `<div class="hcard"><b>No budget for ${esc(cName(bC))} yet</b><p class="sub" style="margin:4px 0 12px">Set a monthly amount and groups.</p><button data-bedit>Set a budget</button></div>`; return; }
+  const restPlan = Math.max(0, T - R.planned);
+  vBudget.innerHTML = sw + head + `
     <div class="hcard">
-      <div class="xb-big ${R.left < 0 ? 'neg' : ''}">${R.left < 0 ? '−' : ''}${inr(R.left)}</div>
-      <div class="xb-cap">${R.left < 0 ? 'Over budget' : 'Left this month'} · budget ${inr(T)}</div>
+      <div class="xb-big ${R.left < 0 ? 'neg' : ''}">${R.left < 0 ? '−' : ''}${M(R.left)}</div>
+      <div class="xb-cap">${R.left < 0 ? 'Over budget' : 'Left this month'} · budget ${M(T)}</div>
       ${bar(T ? R.spent / T : 0, R.left < 0)}
-      <div class="xb-stats"><div><span>Money in</span><b>${inr(R.inn)}</b></div><div><span>Spent</span><b>${inr(R.spent)}</b></div></div>
     </div>
     <div class="hcard">
-      ${R.per.map(({ b, spent }) => `<div class="xb-row"><div class="xb-rh"><b>${esc(b.name)}</b><span>${inr(spent)} of ${inr(+b.plan || 0)}</span></div>${bar(b.plan ? spent / b.plan : 0, spent > (+b.plan || 0))}</div>`).join('')}
-      <div class="xb-row"><div class="xb-rh"><b>Everything else</b><span>${inr(R.rest)}${restPlan ? ` of ${inr(restPlan)}` : ''}</span></div>${bar(restPlan ? R.rest / restPlan : (R.rest ? 1 : 0), R.rest > restPlan)}</div>
-    </div>
-    <button class="ghost xb-edit" data-bedit>Edit budget</button>`;
+      ${R.per.map(({ g, spent }, i) => `<button type="button" class="xb-row" data-bgrp="${i}"><div class="xb-rh"><b>${esc(g.name)}</b><span>${M(spent)} of ${M(+g.plan || 0)}</span></div>${bar(g.plan ? spent / g.plan : 0, spent > (+g.plan || 0))}</button>`).join('')}
+      <button type="button" class="xb-row" data-brest><div class="xb-rh"><b>Everything else</b><span>${M(R.restSum)}${restPlan ? ` of ${M(restPlan)}` : ''}</span></div>${bar(restPlan ? R.restSum / restPlan : (R.restSum ? 1 : 0), R.restSum > restPlan)}</button>
+      ${openRest ? `<div class="xb-rest">${R.rest.length ? R.rest.sort((a, b) => a.amount - b.amount).map(t => `<div class="xb-ri"><span><b>${esc(nm(t))}</b><small>${nice(t.date)} · ${M(t.amount)}</small></span>${R.cfg.groups.length ? `<select data-bmove="${esc(nm(t))}" aria-label="Move to"><option value="">Move to…</option>${R.cfg.groups.map((g, i) => `<option value="${i}">${esc(g.name)}</option>`).join('')}</select>` : ''}</div>`).join('') : '<p class="empty">Nothing here</p>'}</div>` : ''}
+    </div>`;
 }
 vBudget.addEventListener('click', e => {
   const a = e.target.closest('[data-bm]');
-  if (a) { const d = new Date(bMonth + '-01T00:00:00'); d.setMonth(d.getMonth() + +a.dataset.bm); bMonth = iso(d).slice(0, 7); renderBudget(); return; }
+  if (a) { const d = new Date(bMonth + '-01T00:00:00'); d.setMonth(d.getMonth() + +a.dataset.bm); const m = iso(d).slice(0, 7); if (m <= iso(new Date()).slice(0, 7)) bMonth = m; renderBudget(); return; }
+  const c = e.target.closest('[data-budc]'); if (c) { bC = c.dataset.budc; try { localStorage.setItem('sc.budc', bC); } catch (er) {} renderBudget(); return; }
+  if (e.target.closest('[data-brest]')) { openRest = !openRest; renderBudget(); return; }
+  const g = e.target.closest('[data-bgrp]'); if (g) { openBudgetEdit(+g.dataset.bgrp); return; }
   if (e.target.closest('[data-bedit]')) openBudgetEdit();
 });
-// small card on the India page
+// "Move to…": this payment, and the same payment next month, count in that group
+vBudget.addEventListener('change', e => {
+  const s = e.target.closest('[data-bmove]'); if (!s || s.value === '') return;
+  const B = BS()[bC], g = B.groups[+s.value]; (g.names ||= []).push(s.dataset.bmove); C.persist([], true); renderBudget(); budgetCard();
+});
+// on Home, under Coming up: what's left in each budget
 function budgetCard() {
-  const home = $('v-d-home'); if (!home) return;
-  let box = $('xBudgetCard'); if (!box) { box = document.createElement('button'); box.id = 'xBudgetCard'; box.className = 'ucard'; box.dataset.go = 'd-budget'; ($('dHero') || home.firstChild).after(box); }
-  if (!(C.dom.accounts || []).length) { box.hidden = true; return; } box.hidden = false;
-  const R = budgetMonth(iso(new Date()).slice(0, 7)), T = +R.cfg.total || 0;
-  box.innerHTML = `<div class="u-top"><span class="u-lab">Budget this month</span></div><div class="u-n">${C.ui.hero(R.left, 'INR', { dec: 0 })}</div><div class="u-sub">${R.left < 0 ? 'Over budget' : 'Left to spend'}</div>${bar(T ? R.spent / T : 0, R.left < 0)}`;
+  const due = $('hubDue') && $('hubDue').closest('.hcard'); if (!due) return;
+  let box = $('xBudgetCard'); if (!box) { box = document.createElement('div'); box.id = 'xBudgetCard'; box.className = 'hcard'; due.after(box); }
+  const old = $('xBudgetCardIn'); if (old) old.remove();
+  const B = BS(), L = budgetCountries().filter(c => B[c] && (+B[c].total || B[c].groups.length)), m = iso(new Date()).slice(0, 7);
+  box.innerHTML = `<button class="hc-h" data-go="d-budget">Budget<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>` + (L.length ? L.map(c => { const R = budgetMonth(m, c), T = +R.cfg.total || 0;
+    return `<button type="button" class="xb-row" data-go="d-budget" data-budc="${c}"><div class="xb-rh"><b>${esc(cName(c))}</b><span>${C.ui.money(Math.abs(R.left), R.cur)} ${R.left < 0 ? 'over' : 'left'}</span></div>${bar(T ? R.spent / T : 0, R.left < 0)}</button>`; }).join('')
+    : `<p class="empty" style="text-align:left;padding:4px 0">No budget yet</p><button type="button" class="ghost small" data-go="d-budget">Set a budget</button>`);
 }
-// edit sheet
+document.addEventListener('click', e => { const b = e.target.closest('#xBudgetCard [data-budc]'); if (b) { bC = b.dataset.budc; try { localStorage.setItem('sc.budc', bC); } catch (er) {} } }, true);
+// edit sheet: total, and each group's amount, categories and named payments
 document.body.insertAdjacentHTML('beforeend', `<dialog id="xBudDlg" class="sheet-dlg"><form method="dialog" class="sheet-in" id="xBudForm">
-  <h2>Budget for India</h2>
-  <div class="form"><div><label for="xbTotal">Each month (₹)</label><input id="xbTotal" type="text" inputmode="numeric" autocomplete="off"></div></div>
-  <h3 class="gh" style="margin:16px 0 8px">Spending groups</h3><div id="xbList"></div>
+  <h2 id="xbT">Budget</h2>
+  <div class="form"><div><label for="xbTotal">Each month</label><input id="xbTotal" type="text" inputmode="numeric" autocomplete="off"></div></div>
+  <h3 class="gh" style="margin:16px 0 8px">Groups</h3><div id="xbList"></div>
   <button type="button" class="ghost" id="xbAdd" style="width:100%">Add a group</button>
   <div class="row" style="margin-top:14px"><button value="save" id="xbSave">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
 </form></dialog>`);
 let draft = null;
 const num = v => +String(v || '').replace(/[^\d.]/g, '') || 0;
-function paintDraft() {
-  $('xbList').innerHTML = draft.buckets.map((b, i) => `<div class="xe-b" data-i="${i}">
-    <input data-f="name" value="${esc(b.name)}" placeholder="Name" aria-label="Group name">
-    <input data-f="plan" value="${b.plan ? Math.round(b.plan) : ''}" inputmode="numeric" placeholder="₹" aria-label="Amount">
-    <button type="button" class="xs-x" data-del="${i}" aria-label="Remove ${esc(b.name)}">×</button>
-    <select data-f="rule" aria-label="What counts">${RULES.map(([v, n]) => `<option value="${v}" ${b.rule === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
-    ${b.rule === 'word' ? `<input data-f="word" value="${esc(b.word || '')}" placeholder="e.g. a name in the transfer" style="grid-column:1/3" aria-label="Words">` : ''}
-  </div>`).join('');
+const catChoices = () => (bC === 'IN' ? C.CATM && Object.keys(C.CATM) : Object.keys(C.CATM)).filter(k => C.CATM[k][1] === 'spend' || ['emi', 'loan', 'remit', 'bnpl'].includes(k));
+function paintDraft(focus) {
+  $('xbList').innerHTML = draft.groups.map((g, i) => `<details class="card xe-g" data-i="${i}" ${focus === i ? 'open' : ''}><summary>${esc(g.name || 'New group')}<span class="set-v">${g.plan ? C.ui.money(g.plan, curOfC(bC), { dec: 0 }) : ''}</span></summary>
+    <div class="xe-b"><input data-f="name" value="${esc(g.name)}" placeholder="Name" aria-label="Group name"><input data-f="plan" value="${g.plan ? Math.round(g.plan) : ''}" inputmode="numeric" placeholder="Amount" aria-label="Amount"><button type="button" class="xs-x" data-del="${i}" aria-label="Remove ${esc(g.name)}">×</button></div>
+    <div class="xe-cats">${catChoices().map(k => `<label class="chip ${(g.cats || []).includes(k) ? 'on' : ''}"><input type="checkbox" data-cat="${k}" ${(g.cats || []).includes(k) ? 'checked' : ''}>${esc(C.CATM[k][0])}</label>`).join('')}</div>
+    ${(g.names || []).length ? `<div class="xe-names">${g.names.map((n, j) => `<span class="chip on">${esc(n)}<button type="button" data-unname="${j}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')}</div>` : ''}
+  </details>`).join('');
 }
-function openBudgetEdit() { const c = B(); draft = JSON.parse(JSON.stringify(c)); $('xbTotal').value = Math.round(c.total || 0); paintDraft(); $('xBudDlg').showModal(); }
-$('xbList').addEventListener('input', e => { const row = e.target.closest('[data-i]'), f = e.target.dataset.f; if (!row || !f) return; const b = draft.buckets[+row.dataset.i]; b[f] = f === 'plan' ? num(e.target.value) : e.target.value; if (f === 'rule') paintDraft(); });
-$('xbList').addEventListener('change', e => { if (e.target.dataset.f === 'rule') { const row = e.target.closest('[data-i]'); draft.buckets[+row.dataset.i].rule = e.target.value; paintDraft(); } });
-$('xbList').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { draft.buckets.splice(+d.dataset.del, 1); paintDraft(); } });
-$('xbAdd').addEventListener('click', () => { draft.buckets.push({ id: 'b' + Date.now().toString(36), name: '', plan: 0, rule: 'cat:health' }); paintDraft(); });
+function openBudgetEdit(focus) {
+  const c = BS()[bC] || { total: 0, groups: [] }; draft = JSON.parse(JSON.stringify(c));
+  if (!draft.groups.length && focus == null) draft.groups.push({ id: 'g' + Date.now().toString(36), name: '', plan: 0, cats: [], names: [] });
+  $('xbT').textContent = `Budget · ${cName(bC)}`; $('xbTotal').value = draft.total ? Math.round(draft.total) : ''; paintDraft(focus ?? (draft.groups.length === 1 ? 0 : null)); $('xBudDlg').showModal();
+}
+$('xbList').addEventListener('input', e => { const row = e.target.closest('[data-i]'), f = e.target.dataset.f; if (!row || !f) return; const g = draft.groups[+row.dataset.i]; g[f] = f === 'plan' ? num(e.target.value) : e.target.value; });
+$('xbList').addEventListener('change', e => { const k = e.target.dataset.cat; if (!k) return; const g = draft.groups[+e.target.closest('[data-i]').dataset.i]; g.cats = e.target.checked ? [...new Set([...(g.cats || []), k])] : (g.cats || []).filter(x => x !== k); e.target.closest('label').classList.toggle('on', e.target.checked); });
+$('xbList').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]'); if (d) { draft.groups.splice(+d.dataset.del, 1); paintDraft(); return; }
+  const u = e.target.closest('[data-unname]'); if (u) { const i = +u.closest('[data-i]').dataset.i; draft.groups[i].names.splice(+u.dataset.unname, 1); paintDraft(i); }
+});
+$('xbAdd').addEventListener('click', () => { draft.groups.push({ id: 'g' + Date.now().toString(36), name: '', plan: 0, cats: [], names: [] }); paintDraft(draft.groups.length - 1); });
 $('xBudForm').addEventListener('submit', e => {
   if (e.submitter && e.submitter.value !== 'save') return;
-  draft.total = num($('xbTotal').value); draft.buckets = draft.buckets.filter(b => String(b.name).trim()).map(b => ({ ...b, name: String(b.name).trim() }));
-  C.dom.budget = draft; C.dpersist([], true); renderAll();
+  draft.total = num($('xbTotal').value); draft.groups = draft.groups.filter(g => String(g.name).trim()).map(g => ({ ...g, name: String(g.name).trim() }));
+  BS()[bC] = draft; C.persist([], true); renderAll();
 });
 
 /* ---------- subscriptions ---------- */
-const NOT_SUB = new Set(['transfer', 'ccpay', 'bnpl', 'loan', 'remit', 'cash', 'salary', 'received', 'refund', 'rent']);
+// A subscription is a fixed charge for a service: apps, phone, internet, insurance, memberships.
+// Shopping, food, groceries, fuel, transfers to people and utility bills that change each month are not.
+const SUB_CATS = new Set(['subs', 'bills', 'mobile', 'insurance', 'fun', 'education', 'health', 'other']);
+const NOT_SUB = { has: c => !SUB_CATS.has(c) };
 const keyOf = t => String(t.key || t.label || t.desc || '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(w => w.length > 1).slice(0, 2).join(' ');
 const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 function findSubs() {
@@ -146,7 +184,7 @@ function findSubs() {
     const isSubCat = all.some(x => x.t.cat === 'subs');
     // one subscription = one shop AND one price: ₹99, ₹75 and ₹5 from the same shop are separate lines
     const tiers = [];
-    for (const x of all) { const v = -x.t.amount, t = tiers.find(T => Math.abs(T.v - v) <= Math.max(1, T.v * .05)); if (t) t.rows.push(x); else tiers.push({ v, rows: [x] }); }
+    for (const x of all) { const v = -x.t.amount, t = tiers.find(T => Math.abs(T.v - v) <= Math.max(0.5, T.v * .01)); if (t) t.rows.push(x); else tiers.push({ v, rows: [x] }); } // the same price, to the fil
     const newest = all[all.length - 1];
     for (const T of tiers) {
       const rows = T.rows, g = tiers.length > 1 ? `${g0}|${Math.round(T.v)}` : g0;
@@ -163,6 +201,11 @@ function findSubs() {
       out.push({ g, ids: rows.map(x => x.t.id), lastD: last.t.date, tid: last.t.id, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, stopped, monthly: -last.t.amount * 30.4 / every });
     }
   }
+  // ones you added by hand: same row, same rules
+  for (const m of C.settings.subsManual || []) {
+    const every = m.every || 30.4, d = pd(m.first); while (d < now) d.setDate(d.getDate() + Math.round(every));
+    out.push({ g: 'm:' + m.id, manual: m.id, ids: [], lastD: m.first, tid: null, name: m.name, cur: m.cur, amt: m.amt, label: every < 10 ? 'Weekly' : every > 300 ? 'Yearly' : 'Monthly', next: iso(d), stopped: false, monthly: m.amt * 30.4 / every });
+  }
   return out.sort((a, b) => (a.stopped - b.stopped) || b.monthly - a.monthly);
 }
 const ini = n => esc((String(n || '?').trim()[0] || '?').toUpperCase());
@@ -174,12 +217,24 @@ function renderSubs() {
       <div class="xs-sum">${a || !r ? `<div><div class="xb-big">${money(a, 'AED')}</div><div class="xb-cap">a month in the UAE</div></div>` : ''}${r ? `<div><div class="xb-big">${inr(r)}</div><div class="xb-cap">a month in India</div></div>` : ''}</div>
       <div class="xb-cap" style="margin-top:8px">${on.length} active</div></div>
     <div class="hcard">${L.length ? L.map(x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span><em class="xs-st ${x.stopped ? 'off' : 'on'}">${x.stopped ? 'Ended' : 'Active'}</em> · ${x.stopped ? 'last ' + nice(x.lastD) : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`).join('')
-      : '<p class="empty" style="text-align:left;padding:6px 0">No repeat charges found yet. They show up after the second charge.</p>'}</div>`;
+      : '<p class="empty" style="text-align:left;padding:6px 0">None found yet</p>'}</div>
+    <button type="button" class="ghost" data-subadd style="width:100%">Add a subscription</button>
+    ${(C.settings.subsHide || []).length ? `<details class="card opt-group" style="margin-top:12px"><summary>Hidden (${C.settings.subsHide.length})</summary>${C.settings.subsHide.map((g, i) => `<div class="sw-row"><span><b>${esc(String(g).split('|')[1] || g)}</b></span><button type="button" class="ghost small" data-subshow="${i}">Show</button></div>`).join('')}</details>` : ''}`;
 }
 vSubs.addEventListener('click', e => {
   const rn = e.target.closest('[data-subren]');
   if (rn && C.openRename) { const L = rn.dataset.subc === 'IN' ? C.dtx : C.tx, t = L.find(x => x.id === rn.dataset.subren); if (t) C.openRename(t, rn.dataset.subc); return; }
-  const b = e.target.closest('[data-subhide]'); if (!b) return; (C.settings.subsHide ||= []).push(b.dataset.subhide); C.persist([], true); renderAll(); });
+  const sh = e.target.closest('[data-subshow]'); if (sh) { C.settings.subsHide.splice(+sh.dataset.subshow, 1); C.persist([], true); renderAll(); return; }
+  if (e.target.closest('[data-subadd]')) { addSub(); return; }
+  const b = e.target.closest('[data-subhide]'); if (!b) return;
+  if (b.dataset.subhide.startsWith('m:')) C.settings.subsManual = (C.settings.subsManual || []).filter(m => 'm:' + m.id !== b.dataset.subhide); else (C.settings.subsHide ||= []).push(b.dataset.subhide);
+  C.persist([], true); renderAll(); });
+async function addSub() {
+  const L = budgetCountries(), v = await C.sheet({ title: 'Add a subscription', fields: [{ id: 'n', label: 'Name' }, { id: 'a', label: 'Amount', type: 'number' }, { id: 'c', label: 'Country', options: L.map(c => [c, cName(c)]), value: L[0] }, { id: 'e', label: 'How often', options: [['30.4', 'Monthly'], ['7', 'Weekly'], ['365', 'Yearly']], value: '30.4' }, { id: 'd', label: 'Next payment', type: 'date', value: iso(new Date()) }], ok: 'Add' });
+  if (!v || !v.n.trim() || !(+v.a > 0)) return;
+  (C.settings.subsManual ||= []).push({ id: Date.now().toString(36), name: v.n.trim(), amt: +v.a, cur: curOfC(v.c), every: +v.e, first: v.d });
+  C.persist([], true); renderAll();
+}
 function subsCard() {
   const owe = $('hubOwe'); if (!owe) return;
   let box = $('xSubsCard'); if (!box) { box = document.createElement('button'); box.id = 'xSubsCard'; box.className = 'ucard'; box.dataset.go = 'subs'; owe.after(box); }
@@ -231,8 +286,8 @@ document.addEventListener('click', e => {
 /* ---------- draw with the rest of the app ---------- */
 function renderAll() { if (C.renderAll) C.renderAll(); else draw(); }
 function draw() {
-  try { budgetCard(); if (!vBudget.hidden || !vBudget.innerHTML) renderBudget(); } catch (e) { console.warn('budget', e); }
-  try { subsCard(); if (!vSubs.hidden || !vSubs.innerHTML) renderSubs(); } catch (e) { console.warn('subs', e); }
+  try { budgetCard(); renderBudget(); } catch (e) { console.warn('budget', e); }
+  try { subsCard(); renderSubs(); } catch (e) { console.warn('subs', e); }
   try { calChip(); } catch (e) { console.warn('calendar', e); }
   try { smsWarn(); } catch (e) { console.warn('sms check', e); }
 }
