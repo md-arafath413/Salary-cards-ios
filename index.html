@@ -1644,7 +1644,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 111</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 112</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3880,8 +3880,8 @@ function parseSms(raw) {
   if (!cur) cur = india ? 'INR' : 'AED';
   if (cur !== 'AED' && cur !== 'INR') return null; // foreign-currency card spends show up on the statement in AED
   // "Avl Bal Rs.448.00" / "Available balance AED 4,787.42" – the account balance right after this payment (not a card's available limit)
-  const bm = t.match(/\b(?:avl\.?|available|avail\.?|a\/c|current|closing|ledger)\s*(?:bal(?:ance)?|bal\.)\s*(?:is|:)?\s*(?:Rs\.?|INR|AED|₹)\s?(-?[\d,]+(?:\.\d{1,2})?)/i);
-  const bal = bm ? parseFloat(bm[1].replace(/,/g, '')) : null;
+  const bm = t.match(/\b(?:avl\.?|available|avail\.?|a\/c|current|closing|ledger)\s*(?:bal(?:ance)?|bal\.)\s*(?:is|:|-)?\s*(?:Rs\.?|INR|AED|₹)\s?(-?[\d,]+(?:\.\d{1,2})?)(\s*DR\b)?/i); // "Avl Bal- Rs. 39,740.00 CR"
+  const bal = bm ? parseFloat(bm[1].replace(/,/g, '')) * (bm[2] ? -1 : 1) : null;
   if (!who && /\bsalary\b/i.test(t)) who = 'Salary';
   if (cardPaid) who = 'Card payment';
   if (/telegraphic transfer|\bTT\b|remittance/i.test(t) && (!who || /^issuance/i.test(who))) who = 'Telegraphic transfer';
@@ -3901,7 +3901,8 @@ function smsItems(withSkipped) {
     if (!x.t || x.t === 'Connection test') return;
     const rid = 'rs' + hashId(x.t.replace(/\s+/g, ' ')), p = parseSms(x.t), pl = !p && parsePlanSms(x.t);
     let st;
-    if (x.r === 'plan') st = (settings.planDrafts || []).some(d => d.id === rid) ? 'plan' : 'done';
+    if (x.r === 'twin') st = 'done'; // second SMS about a payment already in
+    else if (x.r === 'plan') st = (settings.planDrafts || []).some(d => d.id === rid) ? 'plan' : 'done';
     else if (x.r === 'skipped') st = smsKnown(x.t) ? 'retry' : 'skip';
     else if (x.r !== 'added') st = 'fail';
     else if (absHas(tx, rid) || absHas(dtx, rid)) st = 'done';                        // matched to a statement
@@ -3967,8 +3968,12 @@ function smsToEntry(sms, opt) {
   else {
     pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
   }
-  const r = quickSave(String(p.amt), p.who, p.where, p.inc, { ...opt, pay, card: pay === 'card' ? p.last4 : '', date: p.date || opt.date, sms: true });
-  if (r) return r;
+  // one movement, one entry: a second SMS about the same payment (see __same.smsTwin) adds nothing
+  const mv = smsMove(p, pay, sms, p.date || opt.date || iso(new Date()), opt.id), M = (settings.smsMoves ||= []);
+  const twin = M.find(x => x.id !== mv.id && window.__same.smsTwin(x, mv));
+  if (!M.some(x => x.id === mv.id)) { M.push(mv); if (M.length > 120) M.splice(0, M.length - 120); }
+  if (!twin) { const r = quickSave(String(p.amt), p.who, p.where, p.inc, { ...opt, pay, card: pay === 'card' ? p.last4 : '', date: p.date || opt.date, sms: true }); if (r) return r; }
+  else persist([], true);
   // The SMS balance already includes this payment: it becomes the account's figure, taken after the entry was saved
   if (opt.setBal) { const { a, bal, d } = opt.setBal; a.balance = bal; a.asOf = d; a.balAt = Date.now(); dpersist([], true); renderAll(); }
   // Emirates NBD account: "Available balance AED …" already includes this payment, so it becomes the account's figure
@@ -3982,8 +3987,40 @@ function smsToEntry(sms, opt) {
     const d = p.date || opt.date || iso(new Date()), lim = c && ((c.info && c.info.limit) || c.limit);
     if (c && lim && !(c.live && c.live.asOf && d < c.live.asOf)) { c.live = { available: p.avail, outstanding: Math.round((lim - p.avail) * 100) / 100, asOf: d, at: Date.now(), fromSms: true }; persist([], true); renderAll(); }
   }
-  return '';
+  return twin ? 'twin' : '';
 }
+// what an SMS says about the movement, for matching a second SMS about it
+function smsMove(p, pay, text, date, id) {
+  return { id, acct: p.where === 'india' ? 'in:' + pay : pay === 'card' ? 'card:' + (p.last4 || '') : p.where + ':' + pay, amount: p.inc ? p.amt : -p.amt, date, bal: p.bal ?? p.avail ?? null, time: window.__same.smsClock(text) };
+}
+// Pairs that came in before this rule: the confirmation SMS's entry goes, the balance SMS's entry stays.
+function foldSmsTwins() {
+  let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) { return 0; }
+  const seen = [], acctOf = p => p.where === 'india' ? ((dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0] || {}).id || 'cash')
+    : p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
+  let n = 0; const M = (settings.smsMoves ||= []);
+  for (const x of L.slice().reverse()) {
+    if (x.r !== 'added' || !x.t) continue; const p = parseSms(x.t); if (!p || p.tabby) continue;
+    const id = 'rs' + hashId(x.t.replace(/\s+/g, ' ')), mv = smsMove(p, acctOf(p), x.t, p.date || iso(new Date(x.at)), id);
+    if (!M.some(y => y.id === id)) M.push(mv);
+    const tw = seen.find(y => window.__same.smsTwin(y.mv, mv)); seen.push({ mv, x });
+    if (!tw) continue;
+    const drop = mv.bal == null ? mv : tw.mv.bal == null ? tw.mv : mv; // keep the balance SMS
+    const inD = dtx.findIndex(t => t.id === drop.id), inT = tx.findIndex(t => t.id === drop.id);
+    if (inD >= 0) { const m = dtx[inD].date.slice(0, 7); dtx.splice(inD, 1); dpersist([m], true); n++; }
+    else if (inT >= 0) { const m = tx[inT].date.slice(0, 7); tx.splice(inT, 1); persist([m], true); n++; }
+    else continue;
+    (drop === mv ? x : tw.x).r = 'twin';
+  }
+  // a balance an older reader missed ("Avl Bal- Rs …"): the newest one per account becomes its figure
+  for (const x of L) { if (!x.t || (x.r !== 'added' && x.r !== 'twin')) continue; const p = parseSms(x.t); if (!p || p.where !== 'india' || p.bal == null) continue;
+    const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))); const d = p.date || iso(new Date(x.at));
+    if (a && (!a.asOf || d >= a.asOf) && (!a.balAt || a.balAt < x.at)) { a.balance = p.bal; a.asOf = d; a.balAt = x.at; dpersist([], true); n++; }
+    break; }
+  if (n) { try { localStorage.setItem('sc.smslog', JSON.stringify(L)); } catch (e) {} persist([], true); renderAll(); }
+  return n;
+}
+window.__foldSms = foldSmsTwins;
 // ONE door for every bank SMS (shortcut, queue, retry, "Add to Pocket again"): same id, same seen-list, same log line.
 // A message is marked seen only once Pocket takes it; a skipped one is kept and read again by every newer reader.
 const smsKnown = t => !!(parsePlanSms(t) || parseSms(t));
@@ -4015,6 +4052,7 @@ function retrySkippedSms() {
   try { for (const x of JSON.parse(localStorage.getItem('sc.smslog') || '[]')) if (x.r === 'skipped' && x.t) { const k = hashId(x.t.replace(/\s+/g, ' ')); if (!S.some(y => y.k === k)) S.push({ k, t: x.t, at: x.at }); } } catch (e) {}
   let n = 0;
   for (const x of S.slice().sort((a, b) => a.at - b.at)) if (smsKnown(x.t)) { const r = takeSms(x.t, x.at, true); if (r !== 'skip' && r !== 'have') n++; }
+  try { foldSmsTwins(); } catch (e) { console.warn('sms twins', e); }
   persist([], true); paintSmsLog();
   return n;
 }
