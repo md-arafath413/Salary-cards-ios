@@ -50,10 +50,10 @@ C.renderInstalments = box => {
   const wait = D.length ? `<div class="ip-group"><h3 class="ip-lh">Waiting for you</h3><div class="hcard ip-list">${D.map(d => `<button type="button" class="ip-row" data-pdraft="${esc(d.id)}"><span class="ip-rt"><b>${esc(d.mer)}</b><span class="ip-meta"><span>${esc(d.lname)}</span><span class="neg">Add the payments</span></span></span><span class="ip-ra">${C.ui.amount(-d.amt, d.cur)}</span></button>`).join('')}</div></div>` : '';
   box.className = 'ip-page';
   box.innerHTML = `${sw ? `<div class="ip-sw">${sw}</div>` : ''}${wait}
-    <div class="hcard ip-sum"><div class="ip-big">${C.ui.hero(tot[main] || 0, main, { dec: 0 })}</div><div class="ip-cap">Left to pay</div>
+    ${!body ? '' : `<div class="hcard ip-sum"><div class="ip-big">${C.ui.hero(tot[main] || 0, main, { dec: 0 })}</div><div class="ip-cap">Left to pay</div>
       <div class="ip-stats"><div><span>Each month</span><b>${per[main] ? C.ui.money(per[main], main, { dec: 0 }) : '–'}</b></div><div><span>Next payment</span><b>${next ? nice(next) : '–'}</b></div></div>
-      ${curs.slice(1).map(c => `<div class="ip-stats"><div><span>Left (${c})</span><b>${C.ui.money(tot[c], c, { dec: 0 })}</b></div><div><span>Each month</span><b>${C.ui.money(per[c], c, { dec: 0 })}</b></div></div>`).join('')}</div>
-    ${body || '<div class="card"><p class="empty">No plans yet.</p></div>'}
+      ${curs.slice(1).map(c => `<div class="ip-stats"><div><span>Left (${c})</span><b>${C.ui.money(tot[c], c, { dec: 0 })}</b></div><div><span>Each month</span><b>${C.ui.money(per[c], c, { dec: 0 })}</b></div></div>`).join('')}</div>`}
+    ${body || '<div class="card"><p class="empty">No plans yet</p></div>'}
     <button type="button" class="st-go" data-iadd="">+ Add plan</button>`;
 };
 // Details sheet: the numbers, one per line
