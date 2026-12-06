@@ -191,6 +191,8 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .amt{display:inline-flex;flex-direction:column;align-items:flex-end;font:600 16px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
 .amt small{font-size:12px;font-weight:500;color:var(--mute);margin-top:1px}.amt.pos{color:var(--pos,#16a34a)}
 .bv .amt{font-size:inherit}.bv>.amt+small{display:none}
+/* anything marked hidden stays hidden, whatever its own style says */
+[hidden]{display:none!important}
 #accBody .brow .bn>span{display:none}
 .in-card{display:flex;flex-direction:column;align-items:flex-end;color:var(--mute)}.in-card small{font-size:12px;font-weight:500;margin-top:2px}
 #accBody .brow{min-height:60px}
@@ -1645,7 +1647,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 103</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 104</p>
   </section>
 
   <!-- SETTINGS › App settings -->
