@@ -1275,7 +1275,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 </dialog>
 <dialog id="txDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
-    <h2 id="txdT">Transaction</h2>
+    <div class="nm-head"><h2 id="txdT">Transaction</h2><button type="button" class="ghost small" data-rename>Rename</button></div>
     <p class="sub" id="txdSub" style="margin:0"></p>
     <p class="sub" id="txdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="txdCat">Category</label><select id="txdCat"></select>
@@ -1359,7 +1359,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 </dialog>
 <dialog id="dtxDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
-    <h2 id="dtdT">Transaction</h2>
+    <div class="nm-head"><h2 id="dtdT">Transaction</h2><button type="button" class="ghost small" data-rename>Rename</button></div>
     <p class="sub" id="dtdSub" style="margin:0"></p>
     <p class="sub" id="dtdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="dtdCat">Category</label><select id="dtdCat"></select>
@@ -1647,7 +1647,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 104</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 105</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3126,7 +3126,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-txmore]')) { txShow += 200; renderTx(); return; }
   const r = e.target.closest('[data-txid]'); if (!r) return;
   const t = tx.find(x => x.id === r.dataset.txid); if (!t) return;
-  txEdit = t.id;
+  txEdit = t.id; $('txDlg').dataset.tid = t.id; $('txDlg').dataset.c = 'AE';
   $('txdT').textContent = t.label || t.desc;
   $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}AED ${fmt(Math.abs(t.amount))} · ${t.onCard ? 'Credit card' + (t.card ? ' ••' + t.card : '') : t.src === 'Manual' ? ({ cash: 'Cash', card: 'ENBD card', acct: 'ENBD account', tabby: 'Tabby Card' }[t.paid] || 'Cash') + (t.sms ? ' · from bank SMS' : String(t.id).startsWith('sc') ? ' · from your shortcut' : ' · typed in Pocket') + ' · waiting for the statement' : t.fromExport ? 'Account · from the ENBD app export' : 'Account · from the statement'}${t.mm && Object.keys(t.mm).length ? ' · also reported by ' + Object.keys(t.mm).map(k => ({ hand: 'you', sms: 'SMS', sc: 'shortcut' })[k]).join(' and ') + ', counted once' : ''}`;
   $('txdRaw').textContent = t.desc !== t.label ? t.desc : '';
@@ -3531,7 +3531,7 @@ function renderReminders() {
   const u = toPay();
   const groups = [['Overdue', x => x.late], ['Next 7 days', x => !x.late && daysTo(x) <= 7], ['Later', x => !x.late && daysTo(x) > 7]];
   $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${x.cur === 'INR' ? amtTxt(x) : fmt(x.amt)}</span></div>`).join('')}</div>` : ''; }).join('')
-    : '<h3 class="gh">Upcoming</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
+    : '<h3 class="gh">Due soon</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
   $('remDays').value = String(remDays());
   const n = dueSoon().length;
   $('badge').textContent = n; $('badge').classList.toggle('hide', !n); $('hubBadge').classList.toggle('hide', !n);
@@ -3823,7 +3823,14 @@ function parseSms(raw) {
   const inc = ii >= 0 && (io < 0 || ii < io);
   const l4 = (t.match(/(?:ending(?: with)?|ending in|a\/c(?: no\.?)?|acct|account|card)\s*(?:no\.?\s*)?[x*X•.]*\s*(\d{3,4})\b/i) || t.match(/[xX*•]{2,}(\d{3,4})\b/) || [])[1] || '';
   const card = /credit card|cr\.? limit|available limit|avl\.? limit/i.test(t) ? 'credit' : /debit card|\bcard\b/i.test(t) ? 'debit' : '';
-  let who = (t.match(/\b(?:at|to|towards|from|by)\s+(?:VPA\s+)?([A-Za-z0-9@&.'\- ]{2,40}?)(?=\s+(?:on|at|for|via|using|ref|txn|upi|avl|available|is|was|has|have|been|with|\d{1,2}[-/]|\.)|[.,;]|$)/i) || [])[1] || '';
+  // Who was paid: the first "at / to / towards / from / by …" that names someone (not an amount like "by Rs.707.00")
+  let who = '';
+  for (const mm of t.matchAll(/\b(?:at|to|towards|from|by)\s+(?:VPA\s+)?([A-Za-z0-9@&.'\- ]{2,40}?)(?=\s+(?:on|at|for|via|using|ref|txn|upi|avl|available|is|was|has|have|been|with|\d{1,2}[-/]|\.)|[.,;]|$)/gi)) {
+    const w = mm[1].trim(); if (!w || /^(rs\.?|inr|aed|usd|₹)\b|^[\d.,]+$|^(mandate|your|a\/c|account|card)\b/i.test(w)) continue; who = w; break;
+  }
+  // Standing instructions: "towards mandate for AutoPay Bha…" names the biller after "AutoPay"
+  const ap = t.match(/\bmandate\s+for\s+(?:auto\s?pay\s+)?([A-Za-z0-9&.'\- ]{2,30}?)(?=\s+on\b|[.,;]|$)/i);
+  if (ap) who = 'AutoPay · ' + ap[1].trim();
   who = who.replace(/\s+from\s+(a\/c|acc|account|your).*$/i, '').replace(/^(NEFT|IMPS|RTGS|UPI)\s+from\s+/i, '').replace(/\s+(DUBAI|ABU DHABI|SHARJAH|AE|ARE|UAE|IN|IND)$/i, '').trim();
   if (/^(your|a\/c|account|card)\b/i.test(who)) who = '';
   const dm = t.match(/\b(\d{1,2})[-/ ](\d{1,2}|[A-Za-z]{3})[-/ ](\d{2,4})\b/); let date = '';
@@ -4182,6 +4189,7 @@ const safely = (name, f) => { try { f(); } catch (e) { console.error('draw ' + n
 function renderAll() {
   safely('sms', fixSmsLive);
   if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }
+  if (window.__core.applyNames) safely('names', window.__core.applyNames);
   safely('cards', refreshCards);
   for (const [n, f] of [['overview', renderOverview], ['banks', renderBanks], ['enbd', renderEnbdTop], ['tx', renderTx], ['cards', renderCards], ['payoff', renderPayoff], ['imports', renderImports], ['reminders', renderReminders], ['backup', renderBackupInfo]]) safely(n, f);
   const X = window.__core;
@@ -4216,5 +4224,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script type="module" src="auth.js"></script>
 <script type="module" src="lock.js"></script>
 <script type="module" src="extras.js"></script>
+<script type="module" src="names.js"></script>
+<script type="module" src="notify.js"></script>
 </body>
 </html>
