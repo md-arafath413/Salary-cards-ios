@@ -385,7 +385,7 @@ function dUpcoming(days) {
   for (const d of C.dom.deposits) { if (d.closed) continue; const c = depCalc(d), e = pd(c.end); if (e <= end && (e >= t0 || !d.closed)) out.push({ date: c.end, what: `${depName(d)} ${e < t0 ? 'matured – renew or close it' : 'matures'}`, amt: c.maturity, income: true }); }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
-const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}, ${cur === 'INR' ? 'India' : 'UAE'}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
+const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
 const dueRowAny = (x, cur) => x.pass ? `<div class="mrow" data-pass="${esc(x.pass)}"><span class="mic ${x.late ? 'late' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Expired ' : 'Expires '}${nice(x.date)}</span></span><span class="ma">Renew</span></div>` : dueRow(x, cur);
 const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
@@ -449,12 +449,13 @@ function renderHub() {
   // Accounts
   const SHORT = { 'state bank of india': 'SBI', 'indian bank': 'IB', 'indian overseas bank': 'IOB', 'canara bank': 'CB', 'bank of baroda': 'BOB', 'punjab national bank': 'PNB', 'hdfc bank': 'HDFC', 'icici bank': 'ICICI', 'axis bank': 'AXIS', 'kotak mahindra bank': 'KMB', 'city union bank': 'CUB', 'karur vysya bank': 'KVB', 'tamilnad mercantile bank': 'TMB', 'federal bank': 'FED' };
   const ini = n => { const k = String(n || '').trim().toLowerCase(); return esc(SHORT[k] || k.split(/\s+/).filter(w => w && w !== 'bank' && w !== 'of').map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'); };
+  C.bankIni = ini; // the same initials everywhere
   const last = {};
   for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; }
   // the same up-to-date figure as the account page and Home: newest statement or SMS balance, plus entries since
   { const L = Object.values(last).sort((x, y) => y.d.localeCompare(x.d))[0]; if (L && C.acctPending) L.b = Math.round((L.b + C.acctPending()) * 100) / 100; }
-  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${C.ui.amount(x.b, 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
-  const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${C.ui.amount(acctBalNow(a) || 0, 'INR')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">${C.cardIcon('ae')}</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${C.ui.amount(x.b, 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
+  const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${INCARD[a.bank] ? `<img src="${INCARD[a.bank]}" alt="">` : ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${C.ui.amount(acctBalNow(a) || 0, 'INR')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
   const obRow = b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${C.ui.amount(b.type === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
   const obL = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE');
   const obRows = obL.map(obRow).join(''), obBank = obL.filter(b => b.type !== 'card').map(obRow).join(''), obCard = obL.filter(b => b.type === 'card').map(obRow).join('');
@@ -499,6 +500,8 @@ function cardFace(c, inA) {
   return `<span class="gcard" style="--bc:${f.color || hueOf(f.bank)}"><b>${esc(f.bank || '')}</b><span>${esc(f.type || '')}</span><em>${f.last4 ? '•••• ' + esc(String(f.last4).slice(-4)) : ''}</em></span>`;
 }
 C.cardFace = cardFace;
+// a row in a list shows the card's own picture when Pocket has one, the same face as the stack
+C.cardIcon = id => { const a = (C.settings.cardArt || {})[id] || WART[id]; return a ? `<img src="${a}" alt="">` : 'EN'; };
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
   const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.fig(c.v, c.cur);
@@ -747,14 +750,14 @@ function renderDHome() {
         ${img ? `<img class="et-card" src="${img}" alt="${esc(a.bank)} debit card" width="365" height="235">` : `<div class="gcard" style="--bc:${INCOL[a.bank] || '#3d3a36'}"><b>${esc(a.bank || 'Bank')}</b><span>${esc(acctType(a))}</span><em>${a.last4 ? '•••• ' + esc(a.last4) : ''}</em></div>`}
         <span class="et-row"><span>${esc(acctType(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
         <span class="et-n">${C.ui.hidden() ? '••••' : (acctBalNow(a) < 0 ? '−' : '') + Math.abs(acctBalNow(a) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>')}<span class="cur">INR</span></span>
-        <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
+        <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details">Account details</button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Month-end balance</p>
         ${a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : ''}
       </div>
       <div class="qa sq" style="margin:4px 0 0">
         <button data-go="d-import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-docplus"/></svg></span>Add statement</button>
-        <button data-dq="tx"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></span>Add entry</button>
+        <button data-dsee="${esc(a.id)}"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
         <button data-go="d-deposits"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg></span>Deposits</button>
         <button data-go="d-loans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg></span>Loans</button>
       </div>
@@ -1161,9 +1164,9 @@ const isCash = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
 function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank = '', obCard = '', inRows }) {
   const box = $('accBody'); if (!box) return;
   const cards = C.settings.cards;
-  const ccRow = cards.length ? row('data-ovgo="crd"', 'EN', 'Emirates NBD', `Credit card${cards[0].last4 ? ' ••' + esc(cards[0].last4) : ''}${ccAv != null ? ' · ' + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
-  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', 'T', 'Tabby Card', TB.owed ? `Owes ${C.fmtH(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(-(TB.owed || 0)))
-    : row('data-go="tabby" data-tbmode="card"', 'T', 'Tabby Card', 'Add your limit from the Tabby app', '<small>Set up</small>');
+  const ccRow = cards.length ? row('data-ovgo="crd"', C.cardIcon('cc'), 'Emirates NBD', `Credit card${cards[0].last4 ? ' ••' + esc(cards[0].last4) : ''}${ccAv != null ? ' · ' + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
+  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', C.cardIcon('tc'), 'Tabby Card', TB.owed ? `Owes ${C.fmtH(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(-(TB.owed || 0)))
+    : row('data-go="tabby" data-tbmode="card"', C.cardIcon('tc'), 'Tabby Card', 'Add your limit from the Tabby app', '<small>Set up</small>');
   const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', 'T', 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
   const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
   const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);

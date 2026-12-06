@@ -133,12 +133,12 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .acc-plus{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
 .acc-track[style*="--n"]{transform:translateX(calc(var(--i)*-100%))}
 .acc-add{display:inline-flex;align-items:center;gap:6px}.acc-add svg,.acc-acts svg{width:18px;height:18px}.acc-plus svg{width:22px;height:22px}
-.acc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acc-acts .ghost{margin:0}
+.acc-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.acc-acts .ghost{margin:0;justify-content:center;padding:0 8px;white-space:nowrap}
 .acc-closed{margin-top:10px;font-size:14px;color:var(--mute)}.acc-closed summary{cursor:pointer;padding:6px 2px}
 .qk-where{margin-bottom:12px}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
-.sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.cc2-link{display:block;width:100%;text-align:left;font:inherit;color:inherit}#walletDlg[data-m=card] .tbw-cash,#walletDlg[data-m=cash] .tbw-card{display:none}.act-acct#actAcct,.act-acct#actMonth{display:inline-block;width:calc(50% - 4px);vertical-align:top}.act-acct#actAcct{margin-right:8px}.act-tot{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:14px;color:var(--mute)}.act-tot b{color:var(--ink);font-weight:600}.act-tot b.pos{color:var(--good)}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
+.sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.cc2-link{display:block;width:100%;text-align:left;font:inherit;color:inherit}#walletDlg[data-m=card] .tbw-cash,#walletDlg[data-m=cash] .tbw-card{display:none}.act-acct#actAcct,.act-acct#actMonth{display:inline-block;width:calc(50% - 4px);vertical-align:top}.act-acct#actAcct{margin-right:8px}.act-tot{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:14px;color:var(--mute)}.act-tot b{color:var(--ink);font-weight:600}.act-tot b.pos{color:var(--good)}.mrow .mt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}button.small,.ghost.small,.fx-info{min-height:40px}.sub a,.note a{display:inline-block;padding:8px 0}section[role=tabpanel]{padding-bottom:calc(120px + env(safe-area-inset-bottom))}.iban .cp[data-enbdinfo],.iban .cp[data-dinfo]{width:auto;padding:0 12px;border-radius:999px;font:600 13px var(--font);min-height:34px}.bi:has(img){width:46px;height:30px;border-radius:6px;overflow:hidden;background:none;padding:0}.bi img{width:100%;height:100%;object-fit:cover;display:block}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
 .st-intro{margin:0 0 6px}.st-src .bn .st-span{font-size:12px;color:var(--mute);opacity:.85}
-.st-row2{cursor:default;grid-template-columns:44px minmax(0,1fr)}.st-acts{grid-column:2;display:flex;gap:8px;margin-top:-2px}.st-acts .st-btn{border:0;min-height:0;font-size:13px;padding:7px 12px}
+.st-row2{cursor:default;grid-template-columns:44px minmax(0,1fr)}.st-acts{grid-column:2;display:flex;gap:8px;margin-top:-2px}.st-acts .st-btn{border:0;min-height:40px;font-size:14px;padding:0 16px}
 .wd-range{margin:12px 0}.wd-range .gsw button{font-size:12.5px}
 .wd-count{font:600 15px var(--font);margin:6px 0 12px}
 .ghost-link{display:flex;margin-top:8px;padding:12px;border-radius:999px;background:var(--fill);color:var(--ink);text-decoration:none;font:600 15px var(--font)}
@@ -388,7 +388,7 @@ a{color:var(--tint)}
 .toast b{display:block;font-weight:600}
 body:not([data-sec=intl]) .intl-only{display:none!important}
 body:not([data-sec=dom]) .dom-only{display:none!important}
-body[data-sec=hub] .lt{display:none}
+body[data-view=hub] .lt,body[data-view=profile] .lt{display:none} /* every page has its title, the same way */
 body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 
 .tile{display:block;position:relative;overflow:hidden;border-radius:24px;padding:20px;margin-bottom:14px;color:#fff;cursor:pointer;box-shadow:0 14px 34px -16px rgba(6,23,58,.7);transition:transform .2s var(--ease)}
@@ -1222,17 +1222,17 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <label class="sw-row"><span><b>Show skipped</b></span><input type="checkbox" class="sw" id="smsAll" role="switch"></label>
     <details><summary>Set up again</summary>
     <ol class="steps">
-      <li>In <b>Shortcuts › Automation</b>, tap <b>+</b> › <b>Message</b>. Set <b>Message Contains</b> to <b>AED</b> (make a second automation with <b>Rs</b> or <b>INR</b> for Indian Bank), choose <b>Run Immediately</b>, then <b>New Blank Automation</b>.</li>
-      <li>Add <b>Replace Text</b>: find <b>"</b> in <b>Shortcut Input › Content</b> and replace it with <b>'</b>. Add a second <b>Replace Text</b> on the result: find a new line (turn on Regular Expression and type <b>\n</b>) and replace it with a space.</li>
-      <li>Add <b>Append to Text File</b>: the Updated Text followed by <b>&lt;&lt;&lt;SMS&gt;&gt;&gt;</b>, file <b>Pocket SMS queue.txt</b> in the Shortcuts folder, <b>Make New Line</b> off. The message is now safe on your iPhone, even offline.</li>
-      <li>Add <b>Get File</b> (Pocket SMS queue.txt), then <b>Get Contents of URL</b>: method <b>POST</b>, request body <b>File</b>, the URL below, and the text below with <b>SMS</b> replaced by the file’s text.</li>
-      <li>Add <b>Save File</b>: a Text with one space, to Pocket SMS queue.txt, overwrite. (Only runs when the send worked.)</li>
+      <li><b>Shortcuts › Automation › + › Message</b>: Message Contains <b>AED</b> (one more for <b>Rs</b>), Run Immediately.</li>
+      <li><b>Replace Text</b>: <b>"</b> → <b>'</b>, then new lines (<b>\n</b>, Regular Expression) → space.</li>
+      <li><b>Append to Text File</b>: the text + <b>&lt;&lt;&lt;SMS&gt;&gt;&gt;</b> → <b>Pocket SMS queue.txt</b>, Make New Line off.</li>
+      <li><b>Get File</b> (that file) → <b>Get Contents of URL</b>: POST, File, with the URL and text below.</li>
+      <li><b>Save File</b>: one space → Pocket SMS queue.txt, overwrite.</li>
     </ol>
     <div id="smsBox"></div>
     <button type="button" id="smsDesc" style="width:100%;margin-top:6px">Copy the description for Shortcuts</button>
     <p class="sub" style="font-size:13px;margin:6px 0 0">Private – don’t share.</p>
-    <button type="button" class="ghost" id="smsFlush" style="width:100%;margin-top:10px">Copy the catch-up shortcut (sends waiting SMS 3× a day)</button>
-    <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:10px">Download the ready-made shortcut (for your Mac)</button>
+    <button type="button" class="ghost" id="smsFlush" style="width:100%;margin-top:10px">Copy the catch-up shortcut</button>
+    <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:10px">Download the shortcut (Mac)</button>
     </details>
     <details><summary>Advanced</summary>
     <h3 class="acc-sub">Check connection</h3>
@@ -1247,20 +1247,20 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <button type="button" class="hide" id="smsAdd" style="width:100%;margin-top:8px">Add to Pocket</button>
     </details>
     </div>
-    <div class="row" style="margin-top:10px"><button value="cancel" formnovalidate>Done</button></div>
+    <div class="row" style="margin-top:10px"><button value="cancel" formnovalidate>Close</button></div>
   </form>
 </dialog>
 <dialog id="btDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>Back Tap</h2>
-    <p class="sub">Double-tap the back of your iPhone, type the amount and what it was for, and it lands in Pocket – even when the app is closed.</p>
-    <ol class="steps">
-      <li>In <b>Shortcuts</b>, make a shortcut with <b>Ask for Input</b> (amount, then note) and <b>Get Contents of URL</b>: method POST, request body “File”, and the URL and text below. Replace AMOUNT, NOTE and WHERE (uae or india) with the inputs.</li>
+    <p class="sub">Double-tap your iPhone to add a spend</p>
+    <details class="card opt-group"><summary>Set up</summary><ol class="steps">
+      <li><b>Shortcuts</b> › new shortcut: <b>Ask for Input</b> (amount, note), then <b>Get Contents of URL</b> (POST, File) with the URL and text below.</li>
       <li>In <b>Settings › Accessibility › Touch › Back Tap › Double Tap</b>, choose that shortcut.</li>
     </ol>
     <div id="scBox"></div>
-    <p class="sub" style="font-size:13px;margin-top:4px">Keep these private – anyone with them can add entries to your Pocket. If you shared them by mistake, make a new key and paste the new text into your shortcut.</p>
-    <div class="row" style="margin-top:6px"><button type="button" class="ghost" id="scNewKey">Make a new key</button><button value="cancel" formnovalidate>Done</button></div>
+    <p class="sub" style="font-size:13px;margin-top:4px">Private – don’t share</p></details>
+    <div class="row" style="margin-top:6px"><button type="button" class="ghost" id="scNewKey">Make a new key</button><button value="cancel" formnovalidate>Close</button></div>
   </form>
 </dialog>
 <dialog id="tbTxDlg" class="sheet-dlg">
@@ -1349,7 +1349,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="row2"><div><label for="ipAmt" id="ipAmtL">Each instalment</label><input id="ipAmt" type="text" inputmode="decimal"></div><div><label for="ipN">Number of instalments</label><input id="ipN" type="number" min="1" inputmode="numeric"></div></div>
     <div class="row2"><div><label for="ipPaid">Already paid</label><input id="ipPaid" type="number" min="0" inputmode="numeric"></div><div><label for="ipFirst">First instalment</label><input id="ipFirst" type="date"></div></div>
     <div class="row2"><div><label for="ipFee">Fee or interest in each</label><input id="ipFee" type="text" inputmode="decimal"></div><div id="ipRemBox"><label for="ipRem">Principal left (optional)</label><input id="ipRem" type="text" inputmode="decimal"></div></div>
-    <div id="ipFpBox" class="hide"><div class="row2"><div><label for="ipFpPay">First payment paid with</label><select id="ipFpPay"></select></div><div><label>First payment</label><input id="ipFpAmt" type="text" readonly tabindex="-1"></div></div></div>
+    <div id="ipFpBox" class="hide"><div class="row2"><div><label for="ipFpPay">First payment paid with</label><select id="ipFpPay"></select></div><div><label for="ipFpAmt">First payment</label><input id="ipFpAmt" type="text" readonly tabindex="-1"></div></div></div>
     <p class="amsg" id="ipMsg"></p>
     <div class="row"><button type="button" id="ipSave">Save plan</button><button type="button" class="ghost hide" id="ipNo">Not a plan</button></div>
   </div>
@@ -1446,7 +1446,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div id="otherBank" class="hide"></div>
     <div id="enbdTop" class="enbd hide"></div>
     <div class="month"><select id="ovMonth" aria-label="Month"></select></div>
-    <div id="ovEmpty" class="card hide"><h2>Start with a statement</h2><p>Add your Emirates NBD account statement PDF and the app will sort every transaction for you.</p><button data-go="import">Add statements</button></div>
+    <div id="ovEmpty" class="card hide"><h2>Start with a statement</h2><p>Add a statement to start</p><button data-go="import">Add statements</button></div>
     <div id="ovBody">
       <div class="alert warn hide ov-acc" id="noAcct"><b>No account statement for this month</b>Add the Emirates NBD account statement for this month to see salary, balances and money out.</div>
       <div class="card ov-acc" id="acctBlock"><div class="kpis" id="kpis"></div>
@@ -1512,8 +1512,8 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <div class="card">
         <h2>How to clear your cards</h2>
         <div class="form">
-          <div><label for="poBudget">I can pay towards cards each month (AED)</label><input id="poBudget" type="number" min="0" step="50"></div>
-          <div><label for="poMethod">Pay extra to</label><select id="poMethod"><option value="avalanche">Highest interest first (saves most)</option><option value="snowball">Smallest balance first (quick wins)</option></select></div>
+          <div><label for="poBudget">Pay to cards each month (AED)</label><input id="poBudget" type="number" min="0" step="50"></div>
+          <div><label for="poMethod">Pay extra to</label><select id="poMethod"><option value="avalanche">Highest interest</option><option value="snowball">Smallest balance</option></select></div>
         </div>
         <p class="sub" id="poHint" style="margin-top:8px"></p>
         <div id="poResult" style="margin-top:12px"></div>
@@ -1540,7 +1540,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <h1 id="pfName">Your profile</h1>
       <p class="sub" id="pfEmail"></p>
     </div>
-    <div class="alert warn hide" id="pfOff"><b>Sign-in isn’t switched on yet</b>Your name and picture are saved on this iPhone. Login with Google or email turns on once the Firebase settings are added.</div>
+    <div class="alert warn hide" id="pfOff"><b>Sign-in is off on this copy of Pocket</b></div>
     <h3 class="gh">Details</h3>
     <div class="card dl">
       <div><span>Name</span><span><input id="pfNameIn" class="inl" placeholder="Your name" autocomplete="name"></span></div>
@@ -1653,7 +1653,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 117</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 118</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1739,13 +1739,17 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <!-- SETTINGS › Help center -->
   <section id="v-set-help" role="tabpanel" hidden>
     <div class="card help">
-      <details><summary>How do I add a bank statement?</summary><p>Settings › App settings › Statements, or Statements on any bank page. Tap Upload next to Emirates NBD or your bank in India and pick the PDF or Excel file from Files.</p></details>
-      <details><summary>How do I log a cash or card spend?</summary><p>Tap + on Home, type the amount and a note, and choose what you paid with. Tabby Card spends go onto your Tabby bill; Emirates NBD card or account spends wait for the statement, so nothing is counted twice.</p></details>
-      <details><summary>Why does Pocket ask for my PIN or Face ID?</summary><p>App lock is on. It asks again only after Pocket has been away for the time you choose in Privacy settings › App lock.</p></details>
-      <details><summary>Where do exchange rates come from?</summary><p>A daily market rate from ExchangeRate-API. Banks pay a little less after their margin. Tap the rate in the converter to type the rate your bank gave you.</p></details>
-      <details><summary>Is my data synced?</summary><p>When you sign in, your transactions, accounts and plans sync to your account and appear on every device where you sign in. Statement files themselves are never uploaded.</p></details>
-      <details><summary>How do I get reminders?</summary><p>Notifications › Reminders and Calendar › Add reminders to iPhone Calendar. Each payment gets an alert before it’s due.</p></details>
-      <details><summary>How do I download my statements?</summary><p>Statements › Download. Choose the period and accounts and tap Download Excel. You get one tab per account and a summary.</p></details>
+      <details><summary>Add a statement</summary><p>Accounts › Statements › Upload.</p></details>
+      <details><summary>Add a spend</summary><p>Tap + at the bottom. Choose what you paid with.</p></details>
+      <details><summary>Add a bank or card</summary><p>Accounts › Add an account.</p></details>
+      <details><summary>Cash in hand</summary><p>Accounts › Cash in hand › type what you have.</p></details>
+      <details><summary>Budget</summary><p>Home › Budget › pencil.</p></details>
+      <details><summary>Bank SMS</summary><p>Settings › Bank SMS. Each bank text adds itself.</p></details>
+      <details><summary>Face ID or PIN</summary><p>Settings › Privacy › App lock.</p></details>
+      <details><summary>Exchange rate</summary><p>Daily market rate. Tap it to use your bank’s rate.</p></details>
+      <details><summary>Sync</summary><p>Signed in: every device. Statement files stay on your phone.</p></details>
+      <details><summary>Reminders</summary><p>Notifications › Add to Calendar.</p></details>
+      <details><summary>Download</summary><p>Accounts › Statements › Download.</p></details>
     </div>
     <p class="note">For planning only, not financial advice. Your bank's statement is always right.</p>
   </section>
@@ -1821,7 +1825,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <!-- DOMESTIC INSIGHTS -->
   <section id="v-d-insights" role="tabpanel" hidden>
     <div class="row month"><select id="diMonth" aria-label="Month"></select><select id="diAcct" aria-label="Account"></select></div>
-    <div id="diEmpty" class="card hide"><h2>No statements yet</h2><p>Add a statement from your Indian bank to see graphs, monthly averages and your average balance.</p><button data-go="d-import">Add statement</button></div>
+    <div id="diEmpty" class="card hide"><h2>No statements yet</h2><p>Add a statement to see where your money goes</p><button data-go="d-import">Add statement</button></div>
     <div id="diBody">
       <div class="card"><div class="kpis" id="diKpis"></div></div>
       <div class="card" style="margin-top:16px"><h2>Money in and spent, last 12 months</h2><div class="legend" id="diLeg"></div><div class="fig"><svg id="diBars" role="img" aria-label="Money in and spent by month"></svg></div></div>
@@ -2000,7 +2004,8 @@ const dDirtyMonths = new Set(); let dSettDirty = false;
 const writeChain = {};
 function lsLoad() { try { const s = JSON.parse(localStorage.getItem('salaryCards') || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {} }
 function lsSave() { try { localStorage.setItem('salaryCards', JSON.stringify({ tx, settings, dom, dtx })); } catch (e) {} }
-function setSave(t) { $('saveState').textContent = t; }
+// the save line only speaks up when something needs you (offline, full); routine saving is silent
+function setSave(t) { $('saveState').textContent = t; $('saveState').hidden = !t || /^(Saved on this device|Synced to your account|Saving…|Syncing…|Saved to your Claude account|Loading…)$/.test(t); }
 // Exploring without an account (sample data): nothing is saved, and any change asks you to sign in first (guest.js)
 function persist(months, sett) {
   if (mode === 'demo') { window.__guest?.blocked?.(); return; }
@@ -2969,7 +2974,7 @@ function renderEnbdTop() {
         <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" width="880" height="552">
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
         <span class="et-n">${moneyH(Math.round((a.b + acctPending()) * 100) / 100)}</span>${acctPending() ? `<span class="et-row" style="font-size:12px;opacity:.8"><span>Statement ${nice(a.d)} ${fmtH(a.b)}, plus entries since</span></span>` : ''}
-        <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : ''}<button class="cp" data-enbdinfo aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
+        <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : ''}<button class="cp" data-enbdinfo aria-label="Account details">Account details</button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((m, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(m)}: ${v == null ? 'no statement' : MH(v, 'AED')}"><span class="vv">${v == null ? '' : fmtK(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+m.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Month-end balance</p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
       </div>`;
@@ -2993,7 +2998,7 @@ function renderEnbdTop() {
     ${acc ? accTile : crdTile}
     <div class="qa sq" style="margin:4px 0 0">${qa}</div>
     <div class="card"><div class="sec-h"><span>${acc ? 'Account transactions' : 'Card transactions'}</span><button data-ovsee="${ovMode}">See all</button></div>
-      ${recent.length ? txListHTML(recent) : `<p class="empty">${acc ? 'Add your account statement to see transactions.' : 'Add your card statement or the card export from the ENBD app.'}</p>`}</div>
+      ${recent.length ? txListHTML(recent) : `<p class="empty">${acc ? 'Add a statement to see transactions' : 'Add a card statement to see transactions'}</p>`}</div>
 `;
 }
 /* Transactions, Tabby-style: grouped by day, a round category icon, who it was paid to, and the amount. */
@@ -3585,7 +3590,7 @@ const dueSoon = () => toPay().filter(x => x.late || daysTo(x) <= remDays());
 function renderReminders() {
   const u = toPay();
   const groups = [['Overdue', x => x.late], ['Next 7 days', x => !x.late && daysTo(x) <= 7], ['Later', x => !x.late && daysTo(x) > 7]];
-  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${x.amt == null ? '' : x.cur === 'INR' ? amtTxt(x) : fmtH(x.amt)}</span></div>`).join('')}</div>` : ''; }).join('')
+  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${x.amt == null ? '' : ui.amount(-x.amt, x.cur || 'AED')}</span></div>`).join('')}</div>` : ''; }).join('')
     : '<h3 class="gh">Due soon</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
   $('remDays').value = String(remDays());
   const n = dueSoon().length;
