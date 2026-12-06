@@ -23,7 +23,7 @@ const matches = (t, c, onlyThis) => {
 
 /* ---------- old entries named after the currency ("Rs") get their real name back from the SMS they came from ---------- */
 function repairCurrencyNames() {
-  let log = []; try { log = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) { return false; }
+  const log = C.smsLogGet ? C.smsLogGet() : [];
   if (!log.length || !window.__parseSms) return false;
   let changed = false;
   for (const [c, L] of [['AE', C.tx], ['IN', C.dtx]]) for (const t of L) {
