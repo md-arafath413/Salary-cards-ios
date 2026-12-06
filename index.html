@@ -1649,7 +1649,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 106</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 107</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3744,7 +3744,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
     // Tabby Card: straight onto the Tabby bill (a refund if it's money in)
     const d = describe(note.toUpperCase(), -amt);
     if (!settings.tabby) settings.tabby = { stmts: {}, tx: [] }; settings.tabby.tx ||= [];
-    settings.tabby.tx.push({ id: id || 'tb' + Date.now().toString(36), date, mer: note, amt, cat: d.cat === 'transfer' ? 'other' : d.cat, refund: inc || undefined, at: Date.now() });
+    settings.tabby.tx.push({ id: id || 'tb' + Date.now().toString(36), date, mer: note, amt, cat: d.cat === 'transfer' ? 'other' : d.cat, refund: inc || undefined, at: Date.now(), ...(opt.sms ? { sms: true } : {}) });
     persist([], true); renderAll();
   } else {
     // Cash, or an Emirates NBD card/account entry held until the statement shows it
@@ -3836,8 +3836,9 @@ function parseSms(raw) {
   if (/\b(T&C|T&Cs|offer|apply now|click|https?:\/\/|win|enjoy|limited time|pre-?approved|eligible for)\b/i.test(t)) return null; // promotions
   // Only your bank's messages: they always name the account or card ("A/c XX1234", "Card ending 1234", "a/c *1234").
   // App, wallet, telecom and reward messages ("Rs. 300 credited") don't, so they're skipped.
-  const ACCT = /[xX*•]{2,}\s?\d{3,4}\b|\b(?:a\/c|acct|account|card)\s*(?:no\.?\s*)?(?:ending(?:\s+with|\s+in)?\s*)?[xX*•.]*\s*\d{3,4}\b|\bending(?:\s+with|\s+in)?\s*\d{4}\b/i;
-  if (!ACCT.test(t)) return null;
+  const ACCT = /[xX*•]{2,}\s?\d{2,4}\b|\b(?:a\/c|acct|account|card)\s*(?:no\.?\s*)?(?:ending(?:\s+with|\s+in)?\s*)?[xX*•.]*\s*\d{3,4}\b|\bending(?:\s+with|\s+in)?\s*\d{4}\b/i;
+  const tabby = /\btabby card\b/i.test(t); // "You spent AED 17.00 at … Your available Tabby Card limit is now AED 136.81"
+  if (!tabby && !ACCT.test(t)) return null;
   if (/\b(wallet|reward points?|points|voucher|coupon|gift card|recharge|data pack|scratch card|lucky|congratulations)\b/i.test(t)) return null;
   const AMT = /(AED|INR|USD|EUR|GBP|SAR|Rs\.?|₹)\s?([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s?(AED|INR)\b/i;
   const m = t.match(AMT); if (!m) return null;
@@ -3847,8 +3848,11 @@ function parseSms(raw) {
   const IN = /\b(credited|received|deposited|refund(?:ed)?|reversal|cashback|salary|credit of)\b/i;
   const io = t.search(OUT), ii = t.search(IN);
   if (io < 0 && ii < 0) return null; // balance updates, offers and so on
-  const inc = ii >= 0 && (io < 0 || ii < io);
-  const l4 = (t.match(/(?:ending(?: with)?|ending in|a\/c(?: no\.?)?|acct|account|card)\s*(?:no\.?\s*)?[x*X•.]*\s*(\d{3,4})\b/i) || t.match(/[xX*•]{2,}(\d{3,4})\b/) || [])[1] || '';
+  // A payment made INTO a card ("Payment of AED 100.00 towards your Credit Card … was received", "thank you for your payment")
+  // lowers what you owe: it's money in for the card, even though the words "payment of" come first.
+  const cardPaid = /\b(payment|repayment)\b.{0,60}?\btowards\s+your\s+credit\s+card\b.{0,80}?\breceived\b|\bpayment\s+received\b.{0,60}?\bcredit\s+card\b|\bthank\s+you\s+for\s+your\s+payment\b/i.test(t);
+  const inc = cardPaid || (ii >= 0 && (io < 0 || ii < io));
+  const l4 = (t.match(/(?:ending(?: with)?|ending in|a\/c(?: no\.?)?|acct|account|card)\s*(?:no\.?\s*)?[x*X•.]*\s*(\d{3,4})\b/i) || t.match(/[xX*•]{2,}(\d{2,4})\b/) || [])[1] || '';
   const card = /credit card|cr\.? limit|available limit|avl\.? limit/i.test(t) ? 'credit' : /debit card|\bcard\b/i.test(t) ? 'debit' : '';
   // Who was paid: the first "at / to / towards / from / by …" that names someone (not an amount like "by Rs.707.00")
   let who = '';
@@ -3866,13 +3870,15 @@ function parseSms(raw) {
   if (!cur) cur = india ? 'INR' : 'AED';
   if (cur !== 'AED' && cur !== 'INR') return null; // foreign-currency card spends show up on the statement in AED
   // "Avl Bal Rs.448.00" / "Available balance AED 4,787.42" – the account balance right after this payment (not a card's available limit)
-  const bm = t.match(/\b(?:avl\.?|available|avail\.?|a\/c)\s*(?:bal(?:ance)?|bal\.)\s*(?:is|:)?\s*(?:Rs\.?|INR|AED|₹)\s?(-?[\d,]+(?:\.\d{1,2})?)/i);
+  const bm = t.match(/\b(?:avl\.?|available|avail\.?|a\/c|current|closing|ledger)\s*(?:bal(?:ance)?|bal\.)\s*(?:is|:)?\s*(?:Rs\.?|INR|AED|₹)\s?(-?[\d,]+(?:\.\d{1,2})?)/i);
   const bal = bm ? parseFloat(bm[1].replace(/,/g, '')) : null;
   if (!who && /\bsalary\b/i.test(t)) who = 'Salary';
+  if (cardPaid) who = 'Card payment';
+  if (/telegraphic transfer|\bTT\b|remittance/i.test(t) && (!who || /^issuance/i.test(who))) who = 'Telegraphic transfer';
   // "Avl Cr. Limit is AED 62.04" / "Available limit is AED 62.04" – what's left to spend on the credit card
-  const lm = t.match(/\b(?:avl\.?|available|avail\.?)\s*(?:cr\.?|credit)?\s*limit\s*(?:is|:)?\s*(?:AED|Rs\.?|INR|₹)\s?([\d,]+(?:\.\d{1,2})?)/i);
+  const lm = t.match(/\b(?:avl\.?|available|avail\.?)\s+(?:[A-Za-z.]+\s+){0,3}?limit\s+(?:is\s+)?(?:now\s+)?(?::\s*)?(?:AED|Rs\.?|INR|₹)?\s?([\d,]+(?:\.\d{1,2})?)/i);
   const avail = lm ? parseFloat(lm[1].replace(/,/g, '')) : null;
-  return { amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: l4, card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null, avail: isFinite(avail) ? avail : null };
+  return { tabby, tbAvail: tabby && isFinite(avail) ? avail : null, amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: tabby ? '' : l4, card: tabby ? '' : card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null, avail: !tabby && isFinite(avail) ? avail : null };
 }
 window.__parseSms = parseSms;
 function paintSmsLog() {
@@ -3887,6 +3893,18 @@ function smsToEntry(sms, opt) {
     const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0]; pay = a ? a.id : 'cash';
     const d = p.date || opt.date || iso(new Date());
     opt = { ...opt, setBal: a && p.bal != null && (!a.asOf || d >= a.asOf) ? { a, bal: p.bal, d } : null };
+  }
+  else if (p.tabby) {
+    pay = 'tabby';
+    const d = p.date || opt.date || iso(new Date()), dd = x => Math.abs(new Date(x) - new Date(d)) / 864e5;
+    const same = ((settings.tabby || {}).tx || []).find(t => !t.sms && Math.abs(t.amt - p.amt) < 0.005 && !t.refund === !p.inc && dd(t.date) <= 3);
+    if (same) { same.sms = true; persist([], true); } // already typed in: counted once
+    else { const r = quickSave(String(p.amt), p.who, 'uae', p.inc, { ...opt, pay, date: d, sms: true }); if (r) return r; }
+    if (p.tbAvail != null && !opt.paste && window.__core.tabbyNow) {
+      const W = (dom.wallet ||= {}); W.tbAvail = p.tbAvail; W.tbAsOf = new Date().toISOString(); W.tbOwedAt = window.__core.tabbyNow().owed;
+      dpersist([], true); renderAll();
+    }
+    return '';
   }
   else {
     pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
@@ -4066,7 +4084,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(uid)/meta/shortcut)
         && request.resource.data.k == get(/databases/$(database)/documents/users/$(uid)/meta/shortcut).data.k
         && request.resource.data.keys().hasOnly(['k', 'amt', 'note', 'where', 'in', 'when'])
-        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 20000));
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200000));
     }
   }
 }`;
