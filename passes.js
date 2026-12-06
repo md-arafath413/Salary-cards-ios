@@ -1,4 +1,4 @@
-// Wallet: transport cards (nol…), shopping and loyalty cards, and government IDs, kept in Cards.
+// Other cards: transport cards (nol…), shopping and loyalty cards, and government IDs, on Home.
 // Numbers are hidden until you tap the eye. Cards with money on them (e.g. nol) also show under Accounts › Wallet.
 const C = window.__core;
 const { $, esc, fmt, nice, pd, today, iso } = C;
@@ -29,12 +29,13 @@ const tile = p => {
   return `<button type="button" class="pass-tile k-${esc(p.kind)}" data-pass="${esc(p.id)}" style="--pc:${esc(p.color || '#2a2f3a')}"><span class="pass-k">${esc(KINDS[p.kind] || 'Card')}</span><b>${esc(p.name)}</b><span class="pass-n">${esc(mask(p.number))}</span>${p.balance != null ? `<span class="pass-bal">${esc(p.cur || curOf(p.country))} ${C.fmtH(p.balance)}</span>` : warn}</button>`;
 };
 function renderPasses() {
-  const list = $('cardList'); if (!list) return;
-  let box = $('passBlock'); if (!box) { box = document.createElement('div'); box.id = 'passBlock'; const after = $('tbCardBlock') || list; after.after(box); }
+  // Other cards live on Home, under Your accounts: they aren't bank cards
+  const home = $('hubAccts') && $('hubAccts').closest('.hcard'); if (!home) return;
+  let box = $('passBlock'); if (!box) { box = document.createElement('div'); box.id = 'passBlock'; box.className = 'hcard'; home.after(box); }
   const L = P();
   const grp = k => { const g = L.filter(p => p.kind === k); return g.length ? `<h3 class="acc-sub">${KINDS[k]}</h3><div class="pass-grid">${g.map(tile).join('')}</div>` : ''; };
-  box.innerHTML = `<h3 class="gh" style="margin-top:22px">Wallet</h3>${L.length ? Object.keys(KINDS).map(grp).join('') : '<p class="sub">Nol, loyalty cards and IDs</p>'}
-    <div class="row" style="margin-top:10px"><button type="button" class="ghost" data-passadd="">Add to wallet</button></div>`;
+  box.innerHTML = `<h2 class="hc-h">Other cards</h2>${L.length ? Object.keys(KINDS).map(grp).join('') : '<p class="empty" style="text-align:left;padding:4px 0">Nol, loyalty cards, IDs</p>'}
+    <button type="button" class="ghost small" data-passadd="" style="margin-top:8px">Add other card</button>`;
 }
 // Accounts › Wallet: cards that hold money
 C.passRows = c => P().filter(p => (p.country || 'AE') === c && p.balance != null).map(p => `<button class="brow" data-pass="${esc(p.id)}"><span class="bi">${esc((p.name || '?')[0].toUpperCase())}</span><span class="bn"><b>${esc(p.name)}</b><span>${esc(KINDS[p.kind] || 'Card')}${p.balAsOf ? ' · updated ' + nice(p.balAsOf) : ''}</span></span><span class="bv">${C.fmtH(p.balance)}<small>${esc(p.cur || curOf(c))}</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');

@@ -412,6 +412,7 @@ function renderHub() {
       : { id: 'in', name: 'Savings Account', setup: 'Add your bank in India', acts: [['statements', 'doc', 'Add statement']] },
   ];
   // Only accounts and cards you have added appear in the stack, all shown the same way
+  if (C.worldStackCards) walletCards.push(...C.worldStackCards()); // every bank or card you add, any country
   walletCards = walletCards.filter(c => !c.setup);
   // a new Pocket: one plain card that says where to start – no bank's card picture until you add that bank
   if (!walletCards.length) walletCards = [{ id: 'new', name: 'Add your first account', setup: 'Bank, card or cash', acts: [['accounts', 'plus', 'Add an account']] }];
@@ -473,18 +474,27 @@ function renderHub() {
   paintFx();
 }
 /* ----- wallet: Apple Wallet-style stack of the real card pictures ----- */
+let wSpread = false, wPeek = null, wDragged = 0; // the stack: spread out by a press-and-drag
 let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
 const WART = { ae: 'cards/enbd-debit.webp', cc: 'cards/enbd-credit.webp', tc: 'cards/tabby-card.webp', tk: 'cards/tabby-cash.webp' };
+// ONE card face for every card and account: your own picture, else the bank's clean picture, else Pocket's design
+// (bank colour, bank name, type, last 4 digits) – never a chip, a name or a full number.
+const hueOf = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 42% 30%)`; };
+function cardFace(c, inA) {
+  const own = (C.settings.cardArt || {})[c.id], art = own || (c.id === 'in' ? inA && INCARD[inA.bank] : WART[c.id]);
+  if (art) return `<img src="${art}" alt="" draggable="false">`;
+  const f = c.id === 'in' ? { bank: inA ? inA.bank : 'Bank in India', type: 'Savings account', last4: inA && inA.last4, color: inA && INCOL[inA.bank] }
+    : c.id === 'new' ? { bank: 'Pocket', type: 'Add your first account', color: '#2a2f3a' } : (c.face || { bank: c.name });
+  return `<span class="gcard" style="--bc:${f.color || hueOf(f.bank)}"><b>${esc(f.bank || '')}</b><span>${esc(f.type || '')}</span><em>${f.last4 ? '•••• ' + esc(String(f.last4).slice(-4)) : ''}</em></span>`;
+}
+C.cardFace = cardFace;
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
   const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.money(c.v, c.cur);
   if (!walletCards.some(c => c.id === wSel)) wSel = walletCards[0].id;
   const inA = acctById(dSel) || C.dom.accounts[0];
   const html = walletCards.map(c => {
-    const art = c.id === 'in' ? (inA && INCARD[inA.bank]) : WART[c.id];
-    const face = c.id === 'new' ? `<span class="gcard" style="--bc:#2a2f3a"><b>Pocket</b><span>Add your first account</span><em></em></span>`
-      : art ? `<img src="${art}" alt="" draggable="false">` : `<span class="gcard" style="--bc:${(inA && INCOL[inA.bank]) || '#1f6f50'}"><b>${esc(inA ? inA.bank : 'Bank in India')}</b><span>Savings account</span><em>${inA && inA.last4 ? '•••• ' + esc(inA.last4) : ''}</em></span>`;
-    return `<button class="wcard" data-wid="${c.id}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${face}<span class="wtag">${esc(amt(c))}</span></button>`;
+    return `<button class="wcard" data-wid="${c.id}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${cardFace(c, inA)}<span class="wtag">${esc(amt(c))}</span></button>`;
   }).join('');
   // Rebuild the pictures only when something on them changed, so the cards never blink when you come back to Home
   const box = $('wStack');
@@ -496,12 +506,12 @@ function wDetails(c) {
   const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const big = c.setup ? `<div class="wd-n setup">Set up</div><div class="wd-meta">${esc(c.setup)}</div>`
     : `<div class="wd-n">${C.ui.hero(c.v, c.cur)}</div><div class="wd-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
-  const acts = c.acts.map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
+  const acts = c.acts.concat(c.id === 'new' ? [] : [['!art', 'doc', 'Picture']]).map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!art' ? `<button data-cardart="${esc(c.id)}">${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
   return `<div class="wd-name">${esc(c.name)}</div>${big}<div class="wd-acts">${acts}</div>`;
 }
 function layoutWallet(animate = true) {
   const box = $('wStack'), det = $('wDet'); if (!box || !det) return;
-  const W = box.clientWidth || 360, H = W / 1.594, peek = Math.round(Math.min(66, H * 0.3));
+  const W = box.clientWidth || 360, H = W / 1.594, peek = Math.round(wPeek != null ? wPeek : wSpread ? H + 12 : Math.min(66, H * 0.3));
   const cards = [...box.querySelectorAll('.wcard')];
   box.classList.toggle('noanim', !animate); box.classList.toggle('open', wOpen);
   if (!wOpen) {
@@ -521,8 +531,30 @@ function layoutWallet(animate = true) {
   if (!animate) requestAnimationFrame(() => box.classList.remove('noanim'));
 }
 addEventListener('resize', () => layoutWallet(false));
+// Every card stack: press and hold, then drag down to spread the cards out, up to stack them again
+{
+  let hold = null, y0 = 0, p0 = 0, on = false;
+  const box = () => $('wStack');
+  const dims = () => { const W = box().clientWidth || 360, H = W / 1.594; return { H, lo: Math.round(Math.min(66, H * 0.3)), hi: Math.round(H + 12) }; };
+  document.addEventListener('touchstart', e => {
+    const c = e.target.closest('#wStack .wcard'); if (!c || wOpen) return;
+    y0 = e.touches[0].clientY; clearTimeout(hold);
+    hold = setTimeout(() => { on = true; const d = dims(); p0 = wSpread ? d.hi : d.lo; box().classList.add('drag'); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} }, 280);
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!on) { if (hold && Math.abs(e.touches[0].clientY - y0) > 8) { clearTimeout(hold); hold = null; } return; }
+    e.preventDefault(); const d = dims(); wPeek = Math.max(d.lo, Math.min(d.hi, p0 + (e.touches[0].clientY - y0) / 2)); layoutWallet(false);
+  }, { passive: false });
+  const end = () => {
+    clearTimeout(hold); hold = null; if (!on) return; on = false; box().classList.remove('drag');
+    const d = dims(); wSpread = wPeek != null && wPeek > (d.lo + d.hi) / 2; wPeek = null; wDragged = Date.now(); layoutWallet(true);
+  };
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+  document.addEventListener('contextmenu', e => { if (e.target.closest('#wStack')) e.preventDefault(); });
+}
 document.addEventListener('click', e => {
   const card = e.target.closest('.wcard'); if (!card) return;
+  if (Date.now() - wDragged < 400) return; // the end of a drag isn't a tap
   const id = card.dataset.wid;
   if (!wOpen) { wOpen = true; wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} }
   else wOpen = false; // tapping the open card or the pile puts the cards back in the stack
@@ -538,6 +570,27 @@ $('ccDlg').addEventListener('close', () => {
   const v = $('ccLim').value.trim();
   C.dom.wallet = { ...(C.dom.wallet || {}), ccLimit: v === '' ? null : Math.max(0, parseFloat(v)) }; dpersist([], true); renderHub();
 });
+/* ----- Your own picture for any card: cut to card shape, sized, name and number area blurred ----- */
+{
+  const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true; document.body.append(pick);
+  let forId = null;
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-cardart]'); if (!b) return; forId = b.dataset.cardart;
+    if ((C.settings.cardArt || {})[forId] && confirm('Use Pocket’s design again instead of your picture?')) { delete C.settings.cardArt[forId]; C.persist([], true); renderHub(); return; }
+    pick.value = ''; pick.click();
+  });
+  pick.addEventListener('change', async () => {
+    const f = pick.files && pick.files[0]; if (!f || !forId) return;
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
+    const W = 880, H = 552, r = W / H, sw = img.width / img.height > r ? img.height * r : img.width, sh = sw / r;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    x.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
+    // the lower part of a card carries the name and number: blur it so neither is ever kept
+    const band = Math.round(H * 0.42); x.filter = 'blur(22px)'; x.drawImage(cv, 0, H - band, W, band, 0, H - band, W, band); x.filter = 'none';
+    (C.settings.cardArt ||= {})[forId] = cv.toDataURL('image/jpeg', 0.72);
+    C.persist([], true); renderHub();
+  });
+}
 /* ----- Currency converter (home page): any two currencies, swap, own rate per pair ----- */
 let fxFrom = 'a';
 let [fxA, fxB] = (() => { try { const p = (localStorage.getItem('sc.fxpair') || 'AED>INR').split('>'); return p.length === 2 ? p : ['AED', 'INR']; } catch (e) { return ['AED', 'INR']; } })();
@@ -1183,7 +1236,7 @@ function pairHome(list) {
   return list.filter(x => !used.has(x));
 }
 // accounts the Activity can be narrowed to, in the order they were filtered by country
-function actAccounts(list) { const m = new Map(); for (const x of list) if (x.acct && !m.has(x.acct)) m.set(x.acct, wLabel(x.w.split(' → ')[0])); return [...m]; }
+function actAccounts(list) { const m = new Map(); for (const x of list) if (x.acct && !m.has(x.acct)) m.set(x.acct, wLabel(x.w.split(' → ')[0]) + (/^cash:/.test(x.acct) ? ` · ${x.acct === 'cash:AE' ? 'UAE' : x.acct === 'cash:IN' ? 'India' : x.acct.slice(5)}` : '')); return [...m]; }
 C.openActivity = (kind, acct) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 60; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} renderActivity(); };
 function renderActivity() {
   const box = $('actBody'); if (!box) return;
@@ -1213,7 +1266,10 @@ function renderActivity() {
   box.innerHTML = html;
 }
 document.addEventListener('click', e => {
-  const k = e.target.closest('[data-act]'); if (k && k.closest('#actSeg,.act-seg')) { actKind = k.dataset.act; actAcct = ''; actLimit = 60; renderActivity(); return; }
+  const k = e.target.closest('[data-act]');
+  if (k && k.closest('#actSeg,.act-seg')) { actKind = k.dataset.act; actAcct = ''; actLimit = 60; renderActivity(); return; }
+  // a row elsewhere (Cash in hand, Tabby…) opens Activity on that account
+  if (k) { const c = (k.closest('[data-c]') || {}).dataset?.c || 'AE', v = k.dataset.act; C.openActivity('all', v === 'cash' ? 'cash:' + c : v === 'tabby' ? 'tabby-card' : ''); return; }
   if (e.target.closest('#actMore')) { actLimit += 100; renderActivity(); }
 });
 $('actQ').addEventListener('input', () => { actLimit = 60; renderActivity(); });

@@ -56,11 +56,11 @@ setInterval(() => { if (!document.hidden) markSeen(); }, 15000);
 async function paint() {
   const L = read(), box = $('secBox'); if (!box) return;
   const face = await faceAvailable();
+  box.className = 'card opt-group';
   box.innerHTML = L
-    ? `<div class="sec-on"><b>Pocket is locked with ${L.cred ? faceWord + ' and a PIN' : 'a PIN'}</b><span class="sub">Asks again only when Pocket has been away for the time below.</span></div>
-      <label for="secAfter" style="margin-top:12px">Lock</label><select id="secAfter">${AFTERS.map(([v, t]) => `<option value="${v}" ${v === after() ? 'selected' : ''}>${t}</option>`).join('')}</select>
-      <button type="button" class="ghost small" id="secOff" style="margin-top:12px">Turn off lock</button>`
-    : `<p class="sub" style="margin:0 0 12px">${face ? `Ask for ${faceWord} every time Pocket opens, with a PIN as backup.` : 'Ask for a PIN every time Pocket opens.'}</p><button type="button" id="secOn">${face ? `Turn on ${faceWord} lock` : 'Turn on PIN lock'}</button>`;
+    ? `<div class="sw-row"><span><b>${L.cred ? faceWord + ' + PIN' : 'PIN'}</b></span><select id="secAfter" aria-label="Lock after" style="width:auto;margin:0">${AFTERS.map(([v, t]) => `<option value="${v}" ${v === after() ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="sw-row"><span><b>Turn off lock</b></span><button type="button" class="ghost small" id="secOff">Off</button></div>`
+    : `<div class="sw-row"><span><b>App lock</b><small>Off</small></span><button type="button" class="small" id="secOn">${face ? `Use ${faceWord}` : 'Use a PIN'}</button></div>`;
 }
 document.addEventListener('click', async e => {
   if (e.target.closest('#secOn')) { $('lsCur').closest('div').hidden = true; $('lsNewBox').hidden = false; $('lsTitle').textContent = 'Choose a PIN'; $('lsMsg').textContent = ''; $('lsGo').textContent = 'Turn on lock'; $('lockDlg').dataset.mode = 'on'; $('lockDlg').showModal(); setTimeout(() => $('lsPin').focus(), 60); }
