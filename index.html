@@ -1131,7 +1131,10 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   let upd = false; try { upd = sessionStorage.getItem('sc.updreload') === '1'; sessionStorage.removeItem('sc.updreload'); } catch (e) {}
   let done = false;
   const go = () => { if (done) return; done = true; el.classList.add('out'); try { v.pause(); } catch (e) {} setTimeout(() => el.remove(), 450); };
-  if (upd || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (upd) el.remove(); else setTimeout(go, 600); return; }
+  // the full film once a day; later openings skip straight in
+  let seenToday = false; try { const d = new Date().toDateString(); seenToday = localStorage.getItem('sc.splashDay') === d; localStorage.setItem('sc.splashDay', d); } catch (e) {}
+  if (upd || seenToday) { el.remove(); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setTimeout(go, 600); return; }
   el.addEventListener('click', go);
   v.addEventListener('ended', go);
   v.addEventListener('error', () => setTimeout(go, 900));
@@ -1222,7 +1225,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <label class="sw-row"><span><b>Show skipped</b></span><input type="checkbox" class="sw" id="smsAll" role="switch"></label>
     <details><summary>Set up again</summary>
     <ol class="steps">
-      <li><b>Shortcuts › Automation › + › Message</b>: Message Contains <b>AED</b> (one more for <b>Rs</b>), Run Immediately.</li>
+      <li><b>Shortcuts › Automation › + › Message</b>: Message Contains your money, e.g. <b>AED</b> or <b>Rs</b> (one automation each), Run Immediately.</li>
       <li><b>Replace Text</b>: <b>"</b> → <b>'</b>, then new lines (<b>\n</b>, Regular Expression) → space.</li>
       <li><b>Append to Text File</b>: the text + <b>&lt;&lt;&lt;SMS&gt;&gt;&gt;</b> → <b>Pocket SMS queue.txt</b>, Make New Line off.</li>
       <li><b>Get File</b> (that file) → <b>Get Contents of URL</b>: POST, File, with the URL and text below.</li>
@@ -1238,9 +1241,9 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h3 class="acc-sub">Check connection</h3>
     <button type="button" id="smsCheck" style="width:100%">Check that SMS can reach Pocket</button>
     <div id="smsCheckOut" class="sub" style="margin-top:8px"></div>
-    <h3 class="acc-sub">Firebase rules</h3>
+    <details class="opt-group"><summary>For Pocket’s admin</summary>
     <p class="sub" style="font-size:13px;margin:0 0 8px">Paste in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Rules</a>, then Publish.</p>
-    <button type="button" class="ghost" data-rulescopy style="width:100%">Copy Firebase rules</button>
+    <button type="button" class="ghost" data-rulescopy style="width:100%">Copy Firebase rules</button></details>
     <h3 class="acc-sub">Try a message</h3>
     <textarea id="smsTry" placeholder="Paste a bank SMS here to see what Pocket reads"></textarea>
     <p class="sub" id="smsOut" style="margin:6px 0 0"></p>
@@ -1653,7 +1656,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 118</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 119</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3404,7 +3407,7 @@ function renderPayoff() {
     + (raw < mins ? ` <b>Right now there isn't enough left to pay down the card, so the balance stays or grows.</b> To make progress you'd need about ${MH(Math.max(mins, 500) - raw, 'AED', 0)} a month from lower spending or sending less home for a while.` : '') : 'Add an account statement to get a suggested amount.';
   const res = $('poResult');
   if (!cards.length) { res.innerHTML = '<p class="empty">Add a card to see a plan</p>'; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
-  if (budget < mins) { res.innerHTML = `<div class="alert"><b>${MH(budget, 'AED', 0)} is below your minimum payments (${MH(mins, 'AED', 0)})</b>Paying less than the minimum adds a AED 241.50 late fee per card each month. Look at the ideas on the right to find the difference.</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
+  if (budget < mins) { res.innerHTML = `<div class="alert"><b>${MH(budget, 'AED', 0)} is below your minimum payments (${MH(mins, 'AED', 0)})</b>Paying less than the minimum adds a late fee per card each month. Look at the ideas on the right to find the difference.</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
   const plan = simulate(cards, budget, settings.method, false), slow = simulate(cards, budget, settings.method, true);
   const end = new Date(); end.setMonth(end.getMonth() + plan.months);
   res.innerHTML = `<div class="kpis">
@@ -3431,10 +3434,10 @@ function renderTips(a, budget, mins) {
   if (cat('food') > 300) tips.push(['Food spending', `${MH(cat('food'), 'AED', 0)} a month. Half frees ${MH(cat('food') / 2, 'AED', 0)}.`]);
   if (cat('transfer') > 300) tips.push(['Transfers to friends', `${MH(cat('transfer'), 'AED', 0)} a month to people.`]);
   if (settings.plans.filter(p => planLeft(p)).length >= 2) tips.push(['Pause new Tabby / Tamara', 'Hold new plans until a card is cleared.']);
-  tips.push(['Set up a direct debit', 'Never pay the AED 241.50 late fee.']);
+  tips.push(['Set up a direct debit', 'Never pay a late fee.']); // no one bank's fees for every card
   tips.push(['Pay before the statement date too', 'Part-payments mid-month cut interest.']);
   tips.push(['Ask about a Balance Conversion Plan', 'Fixed instalments, often cheaper than card interest.']);
-  tips.push(['Don\'t take cash on the card', '3.15% fee plus interest from day one.']);
+  tips.push(['Don\'t take cash on the card', 'A fee plus interest from day one.']);
   if (settings.cards.some(c => c.shield)) tips.push(['Check Credit Shield', 'About 1% of your balance a month. Cancel if not needed.']);
   $('tips').innerHTML = tips.map(([h, b]) => `<div class="item" style="display:block"><b>${esc(h)}</b><div class="sub">${esc(b)}</div></div>`).join('');
 }
@@ -3443,7 +3446,7 @@ $('poMethod').addEventListener('change', e => { settings.method = e.target.value
 
 /* ---------- imports list ---------- */
 function renderImports() {
-  $('imports').innerHTML = settings.imports.length ? settings.imports.map(i => `<div class="item"><span style="flex:1">${esc(i.src)}<span class="raw">${i.from ? nice(i.from) + ' – ' + nice(i.to) + ' ' + i.to.slice(0, 4) : ''}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
+  $('imports').innerHTML = settings.imports.length ? settings.imports.map(i => `<div class="item"><span style="flex:1">${esc(i.src)}<span class="raw">${i.from ? nice(i.from) + ' – ' + nice(i.to) + ' ' + i.to.slice(0, 4) : ''}</span></span><span class="a">${i.n != null ? i.n + (i.n === 1 ? " row" : " rows") : ""}</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('wipe').addEventListener('click', async () => {
   const ms = months(); tx = []; settings = blank();
@@ -3893,7 +3896,7 @@ function parseSms(raw) {
   const tabby = /\btabby card\b/i.test(t); // "You spent AED 17.00 at … Your available Tabby Card limit is now AED 136.81"
   if (!tabby && !ACCT.test(t)) return null;
   if (/\b(wallet|reward points?|points|voucher|coupon|gift card|recharge|data pack|scratch card|lucky|congratulations)\b/i.test(t)) return null;
-  const AMT = /(AED|INR|USD|EUR|GBP|SAR|Rs\.?|₹)\s?([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s?(AED|INR)\b/i;
+  const AMT = /(AED|INR|USD|EUR|GBP|SAR|QAR|KWD|OMR|BHD|PKR|LKR|BDT|NPR|PHP|EGP|SGD|MYR|CAD|AUD|Rs\.?|₹)\s?([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s?(AED|INR|USD|EUR|GBP|SAR|QAR)\b/i;
   const m = t.match(AMT); if (!m) return null;
   let cur = (m[1] || m[4] || '').toUpperCase().replace(/^RS\.?$|^₹$/, 'INR'); const amt = parseFloat((m[2] || m[3]).replace(/,/g, ''));
   if (!(amt > 0)) return null;
@@ -3935,13 +3938,20 @@ function parseSms(raw) {
   // "Avl Cr. Limit is AED 62.04" / "Available limit is AED 62.04" – what's left to spend on the credit card
   const lm = t.match(/\b(?:avl\.?|available|avail\.?)\s+(?:[A-Za-z.]+\s+){0,3}?limit\s+(?:is\s+)?(?:now\s+)?(?::\s*)?(?:AED|Rs\.?|INR|₹)?\s?([\d,]+(?:\.\d{1,2})?)/i);
   const avail = lm ? parseFloat(lm[1].replace(/,/g, '')) : null;
-  return { tabby, tbAvail: tabby && isFinite(avail) ? avail : null, amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: tabby ? '' : l4, card: tabby ? '' : card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null, avail: !tabby && isFinite(avail) ? avail : null };
+  return { tabby, tbAvail: tabby && isFinite(avail) ? avail : null, amt, inc, cur, where: cur === 'INR' ? 'india' : cur === 'AED' || !window.__core.worldCountryOfCur ? 'uae' : (window.__core.worldCountryOfCur(cur) || 'uae'), last4: tabby ? '' : l4, card: tabby ? '' : card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null, avail: !tabby && isFinite(avail) ? avail : null };
 }
 window.__parseSms = parseSms;
+// The bank SMS log lives in your synced data, so iPhone and Mac show the same list (60 newest).
+// A log kept on this phone by an older Pocket is taken in once.
+function smsLogGet() {
+  if (!Array.isArray(settings.smsLog)) { let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {} settings.smsLog = L; }
+  return settings.smsLog.slice();
+}
+function smsLogSet(L) { settings.smsLog = (L || []).slice(0, 60); settingsDirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
 // ONE list of bank SMS for the Bank SMS page and Notifications.
 // An SMS shows only while it needs you or waits for its statement; once a statement has the same payment, it leaves the list.
 function smsItems(withSkipped) {
-  let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
+  let L = []; try { L = smsLogGet(); } catch (e) {}
   const now = Date.now(), DAY = 864e5, out = [];
   const absHas = (arr, id) => arr.some(t => (t.abs || []).some(a => a.id === id));
   L.forEach((x, i) => {
@@ -3972,7 +3982,7 @@ function smsRow(x) {
   return `<div class="nf-i sms-i"><span class="nf-ic ${x.st === 'wait' || x.st === 'added' ? 'ok' : x.st === 'skip' ? '' : 'bad'}">${ic}</span><span class="nf-t"><b>${esc(x.head)}</b><span>${lab} · ${when}</span></span>${act}</div>`;
 }
 function smsStatus() {
-  let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
+  let L = []; try { L = smsLogGet(); } catch (e) {}
   const p = window.__core.smsProblem && window.__core.smsProblem(), last = L.find(x => x.t && x.t !== 'Connection test');
   if (p) return ['bad', p.t];
   if (!last) return ['', 'Waiting for the first bank SMS'];
@@ -4016,6 +4026,9 @@ function smsToEntry(sms, opt) {
     }
     return '';
   }
+  else if (p.where !== 'uae' && window.__core.worldBankFor) {
+    pay = window.__core.worldBankFor(p.where, p.last4) || 'cash'; // a bank you added in that country
+  }
   else {
     pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
   }
@@ -4046,7 +4059,7 @@ function smsMove(p, pay, text, date, id) {
 }
 // Pairs that came in before this rule: the confirmation SMS's entry goes, the balance SMS's entry stays.
 function foldSmsTwins() {
-  let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) { return 0; }
+  let L = []; try { L = smsLogGet(); } catch (e) { return 0; }
   const seen = [], acctOf = p => p.where === 'india' ? ((dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0] || {}).id || 'cash')
     : p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
   let n = 0; const M = (settings.smsMoves ||= []);
@@ -4068,7 +4081,7 @@ function foldSmsTwins() {
     const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))); const d = p.date || iso(new Date(x.at));
     if (a && (!a.asOf || d >= a.asOf) && (!a.balAt || a.balAt <= x.at || +a.balance !== p.bal)) { a.balance = p.bal; a.asOf = d; a.balAt = Date.now(); dpersist([], true); n++; }
     break; }
-  if (n) { try { localStorage.setItem('sc.smslog', JSON.stringify(L)); } catch (e) {} persist([], true); renderAll(); }
+  if (n) { try { smsLogSet(L); } catch (e) {} persist([], true); renderAll(); }
   return n;
 }
 window.__foldSms = foldSmsTwins;
@@ -4076,10 +4089,10 @@ window.__foldSms = foldSmsTwins;
 // A message is marked seen only once Pocket takes it; a skipped one is kept and read again by every newer reader.
 const smsKnown = t => !!(parsePlanSms(t) || parseSms(t));
 function smsLogPut(t, r, at) {
-  try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'), k = hashId(t.replace(/\s+/g, ' '));
+  try { const L = smsLogGet(), k = hashId(t.replace(/\s+/g, ' '));
     const i = L.findIndex(x => x.t && hashId(x.t.replace(/\s+/g, ' ')) === k), v = { at: i >= 0 ? L[i].at : at || Date.now(), t: t.slice(0, 600), r };
     if (i >= 0) L[i] = v; else L.unshift(v);
-    localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 60))); } catch (e) {}
+    smsLogSet(L.slice(0, 60)); } catch (e) {}
 }
 function takeSms(t, at, again) {
   const seen = (settings.smsSeen ||= []), S = (settings.smsSkipped ||= []), k = hashId(t.replace(/\s+/g, ' ')), id = 'rs' + k;
@@ -4100,7 +4113,7 @@ function takeSms(t, at, again) {
 function retrySkippedSms() {
   const S = (settings.smsSkipped ||= []);
   // older Pocket kept skipped messages only in this phone's log: take those in too
-  try { for (const x of JSON.parse(localStorage.getItem('sc.smslog') || '[]')) if (x.r === 'skipped' && x.t) { const k = hashId(x.t.replace(/\s+/g, ' ')); if (!S.some(y => y.k === k)) S.push({ k, t: x.t, at: x.at }); } } catch (e) {}
+  try { for (const x of smsLogGet()) if (x.r === 'skipped' && x.t) { const k = hashId(x.t.replace(/\s+/g, ' ')); if (!S.some(y => y.k === k)) S.push({ k, t: x.t, at: x.at }); } } catch (e) {}
   let n = 0;
   for (const x of S.slice().sort((a, b) => a.at - b.at)) if (smsKnown(x.t)) { const r = takeSms(x.t, x.at, true); if (r !== 'skip' && r !== 'have') n++; }
   try { foldSmsTwins(); } catch (e) { console.warn('sms twins', e); }
@@ -4114,7 +4127,7 @@ function importInbox(e) {
   let date = iso(new Date()); const w = e.when ? new Date(String(e.when)) : null; if (w && !isNaN(w)) date = iso(w);
   // Simple shortcuts: "india" / "inr" / "rs" / "₹" in the note means India; an amount typed in the note is used if none was sent.
   if (String(e.where || '').toLowerCase() === 'sms') {
-    if (/^Pocket connection test$/.test(String(e.note || ''))) { const L = (() => { try { return JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (er) { return []; } })(); L.unshift({ at: Date.now(), t: 'Connection test', r: 'added' }); try { localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 60))); } catch (er) {} paintSmsLog(); return true; }
+    if (/^Pocket connection test$/.test(String(e.note || ''))) { const L = (() => { try { return smsLogGet(); } catch (er) { return []; } })(); L.unshift({ at: Date.now(), t: 'Connection test', r: 'added' }); try { smsLogSet(L.slice(0, 60)); } catch (er) {} paintSmsLog(); return true; }
     // The shortcut may send several messages at once (ones it kept while you were offline), separated by <<<SMS>>>.
     // Each message is taken once only, even if the shortcut sends it again.
     const parts = String(e.note || '').split(/\s*<<<SMS>>>\s*/).map(x => x.trim()).filter(Boolean);
@@ -4297,7 +4310,7 @@ document.addEventListener('click', async e => {
 // Re-add an SMS from the log (e.g. after deleting its entry). If Pocket still has the purchase, it's matched, not doubled.
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-smsre]'); if (!b) return;
-  let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (er) {}
+  let L = []; try { L = smsLogGet(); } catch (er) {}
   const x = L[+b.dataset.smsre]; if (!x || !x.t) return;
   const r = takeSms(x.t, x.at, x.r === 'skipped'); persist([], true);
   if (!r || r === 'plan') { paintSmsLog(); window.__core.renderNotify && window.__core.renderNotify(); return; }
@@ -4311,7 +4324,7 @@ $('smsAdd').addEventListener('click', () => {
   if (tx.some(t => t.id === id) || dtx.some(t => t.id === id)) { $('smsOut').innerHTML = 'This SMS is already in Pocket.'; return; }
   const r = smsToEntry(v, { id, date: iso(new Date()), paste: true });
   if (r) { $('smsOut').textContent = r === 'skip' ? 'Pocket skips this kind of message.' : r; return; }
-  try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); L.unshift({ at: Date.now(), t: v.slice(0, 160), r: 'added' }); localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 60))); } catch (er) {}
+  try { const L = smsLogGet(); L.unshift({ at: Date.now(), t: v.slice(0, 160), r: 'added' }); smsLogSet(L.slice(0, 60)); } catch (er) {}
   paintSmsLog(); window.fxOk && window.fxOk($('smsAdd'), 'Added'); $('smsTry').value = ''; setTimeout(() => { $('smsAdd').classList.add('hide'); $('smsOut').textContent = 'Added. Check Activity and your card.'; }, 1200);
 });
 /* Match the ENBD app: the figures typed here become the card's live figures (statements newer than today replace them) */
@@ -4391,14 +4404,14 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
 function fixAcctLive() {
   try {
     if (settings.acctLive || localStorage.getItem('sc.fixacct')) return; localStorage.setItem('sc.fixacct', '1');
-    const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]');
+    const L = smsLogGet();
     for (const x of L) { // newest first
       if (x.r !== 'added' || !x.t) continue; const p = parseSms(x.t);
       if (!p || p.where !== 'uae' || p.bal == null || p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) continue;
@@ -4414,7 +4427,7 @@ function paintSettingValues() {
   const set = (id, t) => { const el = $(id); if (el && t) el.textContent = t; };
   set('setSmsV', smsStatus()[1]);
   const bt = tx.filter(t => String(t.id).startsWith('sc')).concat(dtx.filter(t => String(t.id).startsWith('sc'))).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
-  set('setBtV', bt ? `Last used ${nice(iso(new Date(bt.at || pd(bt.date))))}` : 'Not used yet');
+  set('setBtV', bt ? `Last used ${nice(iso(new Date(bt.at || pd(bt.date))))}` : 'Not set up');
   set('setNtV', `${remDays()} day${remDays() === 1 ? '' : 's'} before`);
   let lk = null; try { lk = JSON.parse(localStorage.getItem('sc.lock') || 'null'); } catch (e) {}
   const after = +(localStorage.getItem('sc.lockafter') ?? 3e5), mins = Math.round(after / 6e4);

@@ -138,7 +138,9 @@ function lenderRows(c, cat) {
 }
 C.worldAccounts = ({ ae, ind, parts = {} }) => {
   const box = $('accBody'); if (!box) return;
-  const L = countries(); if (!L.length) L.push('AE');
+  const L = countries();
+  // a new Pocket: no country is assumed; the first step is choosing where your money is
+  if (!L.length || !active().length) { box.innerHTML = `<div class="hcard"><b>Where is your money?</b><p class="sub" style="margin:4px 0 12px">Add a country, then its banks and cards</p><button type="button" data-wadd="">${ico('plus')}Add a country</button></div>`; return; }
   if (!L.includes(accC)) accC = L[0];
   const it = active();
   const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add an account</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button><button type="button" class="ghost small" data-go="statements">Statements</button></div>`;
@@ -301,7 +303,7 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   C.persist([], true); C.renderAll(); return '';
 };
 C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
-C.worldCountries = () => countries(); C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
+C.worldCountries = () => countries(); C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => l4 && String(b.ref.last4 || '').endsWith(String(l4).slice(-4))) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
 
 /* ---------------- Statements: every active account, grouped by country, upload + download ---------------- */
 C.renderWorldStatements = () => {

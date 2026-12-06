@@ -26,7 +26,7 @@ const remList = $('remList'); remList.after(smsBox);
 const setCard = page.querySelector('.setrow'); smsBox.after(setH); setH.after(setCard); setCard.after($('remCal')); $('remCal').after($('remNote'));
 
 const seenAt = () => { try { return +localStorage.getItem('sc.nfSeen') || 0; } catch (e) { return 0; } };
-const smsLog = () => { try { return JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) { return []; } };
+const smsLog = () => C.smsLogGet();
 let smsShow = 10;
 
 function attention() {
@@ -54,6 +54,8 @@ function render() {
   box.innerHTML = A.length ? `<h3 class="gh">Needs attention</h3><div class="hcard">${A.map(x => `<div class="nf-i" ${x.go ? `data-go="${x.go}"` : ''} ${x.sms ? 'data-nfsms' : ''} ${x.pd ? `data-pdraft="${esc(x.pd)}"` : ''} role="${x.go || x.pd ? 'button' : 'listitem'}"><span class="nf-ic bad">!</span><span class="nf-t"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></div>`).join('')}</div>` : '';
   // the same SMS list and rows as the Bank SMS page: only what needs you or waits for its statement
   const S = C.smsItems ? C.smsItems() : [];
+  // Bank SMS shows only once SMS is set up (a message has arrived or something needs fixing)
+  smsBox.hidden = !S.length && !smsLog().length && C.smsStatus()[0] !== 'bad';
   smsBox.innerHTML = `<h3 class="gh">Bank SMS</h3><div class="hcard"><p class="sms-stat ${C.smsStatus()[0]}" style="margin:0 0 4px">${esc(C.smsStatus()[1])}</p>${S.slice(0, smsShow).map(C.smsRow).join('')}${S.length > smsShow ? `<button type="button" class="ghost small nf-more" data-nfmore>Show more</button>` : ''}</div>`;
   badge(A, log, seen);
 }
