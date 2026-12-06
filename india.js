@@ -607,7 +607,9 @@ $('ccDlg').addEventListener('close', () => {
 }
 /* ----- Currency converter (home page): any two currencies, swap, own rate per pair ----- */
 let fxFrom = 'a';
-let [fxA, fxB] = (() => { try { const p = (localStorage.getItem('sc.fxpair') || 'AED>INR').split('>'); return p.length === 2 ? p : ['AED', 'INR']; } catch (e) { return ['AED', 'INR']; } })();
+// the converter starts from your own two countries' money (or your money and US dollars), not a fixed pair
+const fxStart = () => { const L = (C.worldCountries ? C.worldCountries() : []).map(c => C.worldCurOf ? C.worldCurOf(c) : c === 'IN' ? 'INR' : 'AED'); const a = L[0] || 'AED', b = L.find(x => x !== a) || (a === 'USD' ? 'EUR' : 'USD'); return a + '>' + b; };
+let [fxA, fxB] = (() => { try { const p = (localStorage.getItem('sc.fxpair') || fxStart()).split('>'); return p.length === 2 ? p : ['AED', 'INR']; } catch (e) { return ['AED', 'INR']; } })();
 const fxNum = v => { const n = parseFloat(String(v).replace(/[^\d.]/g, '')); return n > 0 ? n : 0; };
 const fxFmt = n => n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
 const FXPOP = ['AED', 'INR', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'OMR', 'KWD', 'BHD', 'PKR', 'LKR', 'BDT', 'NPR', 'PHP', 'EGP', 'SGD', 'MYR', 'CAD', 'AUD', 'CNY', 'JPY', 'CHF', 'TRY'];
