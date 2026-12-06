@@ -1644,7 +1644,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 113</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 114</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2622,6 +2622,14 @@ function reconcile() {
       if (gone === x) break;
     }
   }
+  // 3c. Inside a statement's days the statement is the truth (__same.cover): a second SMS about a payment the
+  // statement row already took is folded into that row too
+  { const side = t => (t.src === 'Manual' ? t.paid === 'card' : t.onCard) ? 'card' : 'acct';
+    const rest = tx.filter(t => t.src === 'Manual' && !drop.has(t.id) && (t.paid === 'acct' || t.paid === 'card'));
+    for (const { m, b } of window.__same.cover(rest, tx.filter(t => t.src !== 'Manual'), side)) {
+      absorb(b, { id: m.id, amount: m.amount, date: m.date, paid: m.paid, card: m.card, kinds: kindsOf(m), wild: isWild(m), desc: kindsOf(m).has('hand') ? m.desc : '', at: m.at });
+      drop.add(m.id); R.manual.push(m); months.add(b.date.slice(0, 7));
+    } }
   if (drop.size) { for (const t of tx) if (drop.has(t.id)) months.add(t.date.slice(0, 7)); tx = tx.filter(t => !drop.has(t.id)); }
   // 4. Running balance: each row's balance should be the previous one plus its amount
   sortTx();
@@ -2644,6 +2652,12 @@ function reconcile() {
   for (const p of window.__same.fold(dRows, t => t.acct)) {
     if (p.keep.imp && p.keep.imp === p.gone.imp) continue; // two rows of one file are two movements
     dGone.add(p.gone.id); R.dmerged.push(p.gone); dMonths.add(p.gone.date.slice(0, 7)); dMonths.add(p.keep.date.slice(0, 7));
+  }
+  // the same rule as UAE: inside a statement's days, every SMS / typed entry belongs to its statement row
+  for (const { m, b } of window.__same.cover(dtx.filter(t => t.manual && t.acct && t.acct !== 'cash' && !dGone.has(t.id)), dRows.filter(t => !dGone.has(t.id)), t => t.acct)) {
+    const k = m.sms ? 'sms' : String(m.id).startsWith('sc') ? 'sc' : 'hand', mm = (b.mm ||= {});
+    mm[mm[k] ? k + ':' + m.id : k] = m.id; if (k === 'hand' && m.label) b.note = m.label;
+    dGone.add(m.id); R.dmerged.push(m); dMonths.add(m.date.slice(0, 7)); dMonths.add(b.date.slice(0, 7));
   }
   if (dGone.size) { dtx = dtx.filter(t => !dGone.has(t.id)); dpersist([...dMonths], true); }
   for (const a of new Set(dtx.filter(t => !t.manual && t.balance != null).map(t => t.acct)))
@@ -4015,7 +4029,7 @@ function foldSmsTwins() {
   // a balance an older reader missed ("Avl Bal- Rs …"): the newest one per account becomes its figure
   for (const x of L) { if (!x.t || (x.r !== 'added' && x.r !== 'twin')) continue; const p = parseSms(x.t); if (!p || p.where !== 'india' || p.bal == null) continue;
     const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))); const d = p.date || iso(new Date(x.at));
-    if (a && (!a.asOf || d >= a.asOf) && (!a.balAt || a.balAt < x.at)) { a.balance = p.bal; a.asOf = d; a.balAt = x.at; dpersist([], true); n++; }
+    if (a && (!a.asOf || d >= a.asOf) && (!a.balAt || a.balAt <= x.at || +a.balance !== p.bal)) { a.balance = p.bal; a.asOf = d; a.balAt = Date.now(); dpersist([], true); n++; }
     break; }
   if (n) { try { localStorage.setItem('sc.smslog', JSON.stringify(L)); } catch (e) {} persist([], true); renderAll(); }
   return n;
