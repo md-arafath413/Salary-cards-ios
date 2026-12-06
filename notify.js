@@ -35,6 +35,15 @@ function attention() {
   for (const x of (C.toPay ? C.toPay() : []).filter(x => x.late)) out.push({ k: 'late:' + x.what, t: `Overdue: ${x.what}`, s: `Was due ${nice(x.date)}`, go: '' });
   try { const R = C.budgetMonth && C.budgetMonth(C.iso(new Date()).slice(0, 7)); if (R && R.cfg.total && R.left < 0) out.push({ k: 'budget', t: 'India budget is over', s: `${C.ui.money(-R.left, 'INR', { dec: 0 })} over this month`, go: 'd-budget' }); } catch (e) {}
   try { const L = C.ledger && C.ledger(); const card = C.settings.cards[0]; if (card) { const T = C.cardTotal(card); if (T.limit && T.avail < 0) out.push({ k: 'limit', t: 'Credit card is over its limit', s: `${C.ui.money(-T.avail)} over · an over-limit fee may be added`, go: 'cards' }); } } catch (e) {}
+  // Balance check: each bank row's balance must follow from the one before. A gap means a row is missing or counted twice.
+  try {
+    const since = C.iso(new Date(Date.now() - 60 * 864e5)), seenW = new Set();
+    for (const b of (C.balanceIssues || []).filter(b => b.row.date >= since).sort((a, b) => b.row.date.localeCompare(a.row.date))) {
+      const name = b.india ? ((C.dom.accounts.find(a => a.id === b.where) || {}).bank || 'Bank account') : String(b.where).replace(/\s*\u2022+\s*\d+$/, '');
+      if (seenW.has(name)) continue; seenW.add(name);
+      out.push({ k: 'bal:' + name, t: `${name}: balance doesn’t add up`, s: `Around ${nice(b.row.date)} · add that period’s statement`, go: 'statements' });
+    }
+  } catch (e) {}
   return out;
 }
 function render() {
