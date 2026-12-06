@@ -139,12 +139,25 @@ function lockScreen(on) {
   root.classList.remove('authwait');
   $('auth').hidden = !on;
   document.body.classList.toggle('locked', on);
+  $('aLater').hidden = true;
   if (on) { mode(false); window.scrollTo(0, 0); }
   else setTimeout(() => window.__core?.processPending?.(), 400);
 }
+// Anyone can open Pocket and look around; signing in is asked for only when they start adding their own data.
+let offline = false;
+function ask(why) {
+  if (user) return;
+  lockScreen(true); document.querySelector('.aswitch').hidden = false;
+  $('authT').textContent = 'Sign in to Pocket';
+  $('authS').textContent = why || 'Sign in to start adding your own accounts and cards.';
+  $('aLater').hidden = false;
+  if (offline) { busy(true); say('Connect to the internet to sign in.'); }
+}
+$('aLater').addEventListener('click', () => { say(''); lockScreen(false); });
+const guest = on => window.__guest?.set?.(on);
 
 /* ---------- start ---------- */
-window.__auth = { enabled: false, firstName: '', paint, profile };
+window.__auth = { enabled: false, firstName: '', paint, profile, ask, get signedIn() { return !!user; } };
 // Shortcut details (Back Tap / Bank SMS): load or make the private key when a sheet opens, in case sign-in finished before the page was ready.
 window.__auth.getShortcut = async () => {
   if (shortcutInfo) return shortcutInfo;
@@ -233,11 +246,12 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
         });
       } catch (er) { console.error('inbox', er); }
     };
-    A.getRedirectResult(auth).catch(er => { lockScreen(true); say(msgFor(er)); });
+    A.getRedirectResult(auth).catch(er => { ask(); say(msgFor(er)); });
     A.onAuthStateChanged(auth, u => {
       user = u;
       try { u ? localStorage.setItem('sc.user', u.uid) : localStorage.removeItem('sc.user'); } catch (e) {}
-      lockScreen(!u); paint();
+      if (u || $('aLater').hidden) lockScreen(false); paint();
+      guest(!u); // signed out: explore with sample data; signed in: the sample is cleared before your own data loads
       if (u && window.__core) window.__core.show(location.hash.slice(1) || 'hub');
       if (sync) sync(u);
     });
@@ -245,6 +259,6 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
     // Offline and Firebase not cached yet: let a previously signed-in user in, otherwise ask to connect.
     let known = null; try { known = localStorage.getItem('sc.user'); } catch (e) {}
     if (known) { lockScreen(false); paint(); }
-    else { lockScreen(true); busy(true); say('Connect to the internet to sign in the first time.'); }
+    else { offline = true; lockScreen(false); paint(); guest(true); }
   }
 }
