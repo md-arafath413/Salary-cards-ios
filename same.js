@@ -64,5 +64,22 @@
     return out;
   }
 
-  window.__same = { ref, sameMove, fold, breaks };
+  // Two bank SMS about ONE movement: banks send the balance SMS ("… Avl Bal Rs 39,740") and often a second one from
+  // the channel used (mobile banking, UPI, card network) that confirms the same payment without a balance.
+  // Same account, same amount and direction, and either the same clock time in both texts, or exactly one of
+  // the two carries a balance and they are a day or less apart. Two balance SMS are always two movements.
+  function smsTwin(a, b) {
+    if (a.acct !== b.acct || cents(a.amount) !== cents(b.amount)) return false;
+    const gap = Math.abs(day(a.date) - day(b.date)) / 864e5;
+    if (a.time && b.time && a.time === b.time && gap <= 2) return true;
+    return (a.bal == null) !== (b.bal == null) && gap <= 1;
+  }
+  // "23:57:19" or "11:57:19 PM" → "23:57:19" (seconds make it the bank's own time stamp)
+  function smsClock(t) {
+    const m = String(t).match(/\b(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)?/i); if (!m) return '';
+    let h = +m[1]; if (m[4]) { const pm = /pm/i.test(m[4]); if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; }
+    return `${String(h).padStart(2, '0')}:${m[2]}:${m[3]}`;
+  }
+
+  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock };
 })();
