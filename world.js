@@ -148,7 +148,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
     let net = P.net;
     if (c !== 'AE' && c !== 'IN') {
       const banks = it.filter(x => x.country === c && x.id.startsWith('bank:')), cash = it.find(x => x.id === 'cash:' + c);
-      const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, esc((x.name || '?')[0]), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); };
+      const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, (C.bankIni ? C.bankIni(x.name) : esc((x.name || '?')[0])), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); };
       sec.banks = banks.filter(x => !x.card).map(r).join(''); sec.cards = banks.filter(x => x.card).map(r).join('');
       sec.cash = cash ? C.cashRow(c, cur) : '';
       net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
@@ -312,7 +312,7 @@ C.renderWorldStatements = () => {
     : x.up === 'csv' ? `<button type="button" class="st-btn" data-uppill data-wup="csv" data-item="${esc(x.id)}">Upload</button>` : '';
   const dlBtn = x => `<button type="button" class="st-btn ghost" data-wdl="${esc(x.id)}">Download</button>`;
   const span = x => { const r = rowsFor(x, () => true); if (!r || !r.length) return x.kind === 'bnpl' ? 'No statements, added by hand' : 'Nothing yet'; const d = r.map(y => y[0]).sort(); const m = v => `${C.MNAME ? C.MNAME[+v.slice(5, 7) - 1] : v.slice(5, 7)} ${v.slice(0, 4)}`; return `${r.length} transaction${r.length === 1 ? '' : 's'} · ${m(d[0])}${m(d[0]) === m(d[d.length - 1]) ? '' : ' – ' + m(d[d.length - 1])}`; };
-  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${x.kind === 'cash' ? ico('wallet') : esc((x.name || '?')[0])}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span></span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
+  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${x.kind === 'cash' ? ico('wallet') : (C.bankIni ? C.bankIni(x.name) : esc((x.name || '?')[0]))}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span></span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
   box.innerHTML = L.map(c => {
     const xs = it.filter(x => x.country === c); if (!xs.length) return '';
     const grp = (k, t) => { const g = xs.filter(x => x.cat === k); return g.length ? `<h3 class="acc-sub">${t}</h3>${g.map(rowOf).join('')}` : ''; };
@@ -477,7 +477,7 @@ C.worldHide = root => {
   // a heading left with nothing under it goes too
   root.querySelectorAll('h3.acc-sub').forEach(h => { const n = h.nextElementSibling; if (!n || n.tagName === 'H3' || n.classList.contains('acc-add')) h.remove(); });
 };
-C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, esc((x.name || '?')[0]), x.name, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country))); }).join('');
+C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, (C.bankIni ? C.bankIni(x.name) : esc((x.name || '?')[0])), x.name, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country))); }).join('');
 // Activity filter: All · each country · Cash (· Tabby), as a glass switch
 let actSig = '';
 C.worldActSeg = (el, cur) => {
