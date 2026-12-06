@@ -46,8 +46,10 @@ C.renderInstalments = box => {
     const loans = (g.loans || []).map(l => `<button type="button" class="ip-row" data-go="d-loans"><span class="ip-rt"><b>${esc(l.kind || 'Loan')}</b><span>Open loan</span></span><span class="ip-ra">›</span></button>`).join('');
     return `<div class="ip-group"><h3 class="ip-lh">${esc(g.L.name)}</h3><div class="hcard ip-list">${act.map(p => planRow(p, g.L)).join('')}${loans}</div></div>`;
   }).join('');
+  const D = C.settings.planDrafts || [];
+  const wait = D.length ? `<div class="ip-group"><h3 class="ip-lh">Waiting for you</h3><div class="hcard ip-list">${D.map(d => `<button type="button" class="ip-row" data-pdraft="${esc(d.id)}"><span class="ip-rt"><b>${esc(d.mer)}</b><span class="ip-meta"><span>${esc(d.lname)}</span><span class="neg">Add the payments</span></span></span><span class="ip-ra">${C.ui.amount(-d.amt, d.cur)}</span></button>`).join('')}</div></div>` : '';
   box.className = 'ip-page';
-  box.innerHTML = `${sw ? `<div class="ip-sw">${sw}</div>` : ''}
+  box.innerHTML = `${sw ? `<div class="ip-sw">${sw}</div>` : ''}${wait}
     <div class="hcard ip-sum"><div class="ip-big">${C.ui.hero(tot[main] || 0, main, { dec: 0 })}</div><div class="ip-cap">Left to pay</div>
       <div class="ip-stats"><div><span>Each month</span><b>${per[main] ? C.ui.money(per[main], main, { dec: 0 }) : '–'}</b></div><div><span>Next payment</span><b>${next ? nice(next) : '–'}</b></div></div>
       ${curs.slice(1).map(c => `<div class="ip-stats"><div><span>Left (${c})</span><b>${C.ui.money(tot[c], c, { dec: 0 })}</b></div><div><span>Each month</span><b>${C.ui.money(per[c], c, { dec: 0 })}</b></div></div>`).join('')}</div>
@@ -94,7 +96,29 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- add / edit ---------- */
-let editId = null;
+let editId = null, draftId = null;
+const whereOf = c => c === 'AE' ? 'uae' : c === 'IN' ? 'india' : c;
+function openDraft(id) {
+  const d = (C.settings.planDrafts || []).find(x => x.id === id); if (!d) return;
+  openDlg(null, d.lender); draftId = id;
+  $('ipT').textContent = `${d.lname} plan · ${C.ui.money(d.amt, d.cur)}`;
+  $('ipType').value = 'split'; $('ipName').value = d.mer === 'Purchase' ? '' : d.mer; $('ipN').value = 4; $('ipPaid').value = 1; $('ipFirst').value = d.date;
+  $('ipAmt').value = (Math.round(d.amt / 4 * 100) / 100).toFixed(2);
+  const opts = C.payOpts(whereOf(d.country)).filter(o => o[0] !== 'tabby');
+  const last = (() => { try { return localStorage.getItem('sc.planpay') || ''; } catch (e) { return ''; } })();
+  $('ipFpPay').innerHTML = opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('') || '<option value="cash">Cash</option>';
+  $('ipFpPay').value = opts.some(o => o[0] === last) ? last : opts.some(o => o[0] === 'card') ? 'card' : $('ipFpPay').options[0].value;
+  $('ipFpBox').classList.remove('hide'); $('ipNo').classList.remove('hide'); paintFp(); paintLender();
+}
+function paintFp() { const d = draftId && (C.settings.planDrafts || []).find(x => x.id === draftId); if (!d) return; const a = parseFloat($('ipAmt').value); $('ipFpAmt').value = +$('ipPaid').value >= 1 && a > 0 ? C.ui.money(a, d.cur) : 'Not paid yet'; }
+['ipAmt', 'ipPaid'].forEach(i => $(i).addEventListener('input', paintFp));
+$('ipDlg').addEventListener('close', () => { draftId = null; $('ipFpBox').classList.add('hide'); $('ipNo').classList.add('hide'); });
+$('ipNo').addEventListener('click', () => { C.settings.planDrafts = (C.settings.planDrafts || []).filter(x => x.id !== draftId); C.persist([], true); $('ipDlg').close(); C.renderAll(); });
+C.openPlanDraft = openDraft;
+document.addEventListener('click', e => {
+  const t = e.target.closest('#toast'); if (t && /^plandraft:/.test(t.dataset.go)) { openDraft(t.dataset.go.slice(10)); t.classList.remove('on'); t.dataset.go = 'reminders'; return; }
+  const b = e.target.closest('[data-pdraft]'); if (b) openDraft(b.dataset.pdraft);
+});
 function lenderOptions() {
   const its = C.worldItems().filter(x => x.active && (x.cat === 'banks' || x.cat === 'cards' || x.cat === 'bnpl' || x.cat === 'emi'));
   const cs = [...new Set(its.map(x => x.country))];
@@ -143,7 +167,14 @@ $('ipSave').addEventListener('click', () => {
   if (lname) p.lenderName = lname; else delete p.lenderName;
   if (viaCard) p.viaCard = viaCard; else delete p.viaCard;
   const rem = parseFloat($('ipRem').value); if (isFinite(rem) && (type === 'card' || type === 'loan')) p.remaining = rem; else delete p.remaining;
+  const d = draftId && (C.settings.planDrafts || []).find(x => x.id === draftId);
+  if (d) { p.from = d.id; p.total = d.amt; }
   if (old) C.settings.plans = C.settings.plans.map(x => x === old ? p : x); else C.settings.plans.push(p);
+  if (d) {
+    C.settings.planDrafts = C.settings.planDrafts.filter(x => x !== d);
+    if (paid >= 1) { const pay = $('ipFpPay').value; try { localStorage.setItem('sc.planpay', pay); } catch (e) {}
+      C.quickSave(String(amt), `${short} · ${p.name}`, whereOf(country), false, { pay, date: first, payChosen: true, id: 'pf' + p.id }); }
+  }
   C.persist([], true); $('ipDlg').close(); C.renderAll();
 });
 C.renderAll();

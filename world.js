@@ -81,7 +81,7 @@ function items() {
 function planCount(id) { const n = (C.settings.plans || []).filter(p => planLender(p).id === id && C.planLeft(p)).length; return n ? `${n} plan${n > 1 ? 's' : ''} running` : 'No plans running'; }
 const active = () => items().filter(i => i.active);
 const countries = () => { const set = new Set(active().map(i => i.country)); const L = [...set]; return L.sort((a, b) => (a === 'AE' ? -2 : a === 'IN' ? -1 : 0) - (b === 'AE' ? -2 : b === 'IN' ? -1 : 0) || CN(a).localeCompare(CN(b))); };
-C.worldItems = items; C.worldCountries = countries; C.worldCurOf = curOf;
+C.worldBnplNames = () => [...new Set(Object.values(BNPL).flat())].filter(n => !/instalment|EMI$/i.test(n)); C.worldItems = items; C.worldCountries = countries; C.worldCurOf = curOf;
 
 /* ---------------- balances for items outside the two built-in countries ---------------- */
 // A bank you added by hand: its typed (or statement) balance plus entries made after that figure

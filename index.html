@@ -1336,8 +1336,9 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="row2"><div><label for="ipAmt" id="ipAmtL">Each instalment</label><input id="ipAmt" type="text" inputmode="decimal"></div><div><label for="ipN">Number of instalments</label><input id="ipN" type="number" min="1" inputmode="numeric"></div></div>
     <div class="row2"><div><label for="ipPaid">Already paid</label><input id="ipPaid" type="number" min="0" inputmode="numeric"></div><div><label for="ipFirst">First instalment</label><input id="ipFirst" type="date"></div></div>
     <div class="row2"><div><label for="ipFee">Fee or interest in each</label><input id="ipFee" type="text" inputmode="decimal"></div><div id="ipRemBox"><label for="ipRem">Principal left (optional)</label><input id="ipRem" type="text" inputmode="decimal"></div></div>
+    <div id="ipFpBox" class="hide"><div class="row2"><div><label for="ipFpPay">First payment paid with</label><select id="ipFpPay"></select></div><div><label>First payment</label><input id="ipFpAmt" type="text" readonly tabindex="-1"></div></div></div>
     <p class="amsg" id="ipMsg"></p>
-    <div class="row"><button type="button" id="ipSave">Save plan</button></div>
+    <div class="row"><button type="button" id="ipSave">Save plan</button><button type="button" class="ghost hide" id="ipNo">Not a plan</button></div>
   </div>
 </dialog>
 <dialog id="passDlg" class="sheet-dlg">
@@ -1649,7 +1650,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 109</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 110</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3505,7 +3506,7 @@ $('toast').addEventListener('click', () => {
 document.addEventListener('contextmenu', e => { if (e.target.closest('img')) e.preventDefault(); });
 $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.ed) d.open ? openEdit.add(d.dataset.ed) : openEdit.delete(d.dataset.ed); }, true);
 $('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
-document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && g.id === 'toast' && /^(fold|iundo)$/.test(g.dataset.go)) return; if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && g.id === 'toast' && /^(fold|iundo|plandraft:.*)$/.test(g.dataset.go)) return; if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
 window.addEventListener('hashchange', () => { if (location.hash === '#add') { try { history.replaceState(null, '', '#hub'); } catch (er) {} show('hub'); openQuick(); return; } show(location.hash.slice(1)); });
 $('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderOverview(); });
 $('ovMonth').addEventListener('change', e => { ovMonth = e.target.value; renderOverview(); });
@@ -3830,6 +3831,25 @@ $('qkMic').addEventListener('click', () => {
 $('quickDlg').addEventListener('close', () => { $('qkHeard').textContent = ''; if (rec) { try { rec.abort(); } catch (e) {} } });
 /* ---------- bank SMS → transactions ---------- */
 // Reads a bank text message (Emirates NBD, Indian Bank and most others). Returns null for OTPs, declines, offers and balance-only messages.
+// A pay-later app saying a purchase went through ("Your AED 749.00 purchase at Amazon.ae is confirmed").
+// Pocket keeps it as a plan waiting for you: you add the number of payments and the amount, then it's counted.
+function parsePlanSms(raw) {
+  const t = String(raw || '').replace(/\s+/g, ' ').trim(); if (!t) return null;
+  if (/\b(OTP|one[- ]time password|verification code|declined|unsuccessful|failed|cancel+ed|refund(?:ed)?|reminder|overdue|due (?:on|today|tomorrow)|you spent|payment (?:received|of .{0,20} received)|thank you for your payment)\b/i.test(t)) return null;
+  if (!/\b(purchase|order|payment plan)\b/i.test(t) || !/\b(confirmed|successful|placed|approved|completed)\b/i.test(t)) return null;
+  const C2 = window.__core, mine = (C2.worldItems ? C2.worldItems() : []).filter(x => x.cat === 'bnpl'), all = C2.worldBnplNames ? C2.worldBnplNames() : ['Tabby', 'Tamara'];
+  const has = n => new RegExp('\\b' + String(n).replace(/\s*\(.*\)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(t);
+  const it = mine.find(x => has(x.name)); let name = it ? it.name : all.find(has) || (/tabby\.ai/i.test(t) ? 'Tabby' : /tamara\.co/i.test(t) ? 'Tamara' : '');
+  if (!name) return null; name = name.replace(/\s*\(.*\)$/, '');
+  const m = t.match(/\b(AED|SAR|KWD|QAR|BHD|OMR|EGP|JOD|INR|USD|EUR|GBP|AUD|CAD|Rs\.?|₹)\s?([\d,]+(?:\.\d{1,2})?)/i); if (!m) return null;
+  const amt = parseFloat(m[2].replace(/,/g, '')); if (!(amt > 0)) return null;
+  const cur = m[1].toUpperCase().replace(/^RS\.?$|^₹$/, 'INR');
+  const CC = { AED: 'AE', SAR: 'SA', KWD: 'KW', QAR: 'QA', BHD: 'BH', OMR: 'OM', EGP: 'EG', JOD: 'JO', INR: 'IN', USD: 'US', EUR: 'DE', GBP: 'GB', AUD: 'AU', CAD: 'CA' };
+  const country = it ? it.country : CC[cur] || 'AE';
+  const mm = t.match(/\b(?:at|from|with)\s+([A-Za-z0-9][\w.&' -]{1,40}?)(?=\s+(?:is|was|has|for|of|on)\b|[,!]|\.\s|\.$|$)/);
+  let mer = mm ? mm[1].trim() : ''; if (mer.toLowerCase() === name.toLowerCase() || /^(us|your)$/i.test(mer)) mer = '';
+  return { plan: true, lender: it ? it.id : `bnpl:${country}:${name}`, lname: name, country, cur, amt, mer: mer || 'Purchase' };
+}
 function parseSms(raw) {
   const t = String(raw || '').replace(/\s+/g, ' ').trim(); if (!t) return null;
   if (/\b(OTP|one[- ]time password|verification code|do not share|never share|declined|unsuccessful|failed|not processed|reversed? request)\b/i.test(t)) return null;
@@ -3883,10 +3903,19 @@ function parseSms(raw) {
 window.__parseSms = parseSms;
 function paintSmsLog() {
   const box = $('smsLog'); if (!box) return; let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
-  box.innerHTML = L.length ? L.map(x => `<div class="sms-l"><b class="${x.r === 'added' ? 'ok' : 'no'}">${x.r === 'added' ? '✓ Added' : x.r === 'skipped' ? 'Skipped · not a bank payment' : 'Not added: ' + esc(x.r)}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><p>${esc(x.t) || '<i>(empty message)</i>'}</p>${x.t && x.t !== 'Connection test' && parseSms(x.t) ? `<button type="button" class="ghost small" data-smsre="${L.indexOf(x)}">Add to Pocket again</button>` : ''}</div>`).join('')
+  box.innerHTML = L.length ? L.map(x => `<div class="sms-l"><b class="${x.r === 'added' || x.r === 'plan' ? 'ok' : 'no'}">${x.r === 'added' ? '✓ Added' : x.r === 'plan' ? '✓ Plan waiting for you' : x.r === 'skipped' ? 'Skipped · not a bank payment' : 'Not added: ' + esc(x.r)}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><p>${esc(x.t) || '<i>(empty message)</i>'}</p>${x.t && x.t !== 'Connection test' && x.r !== 'plan' && smsKnown(x.t) ? `<button type="button" class="ghost small" data-smsre="${L.indexOf(x)}">Add to Pocket again</button>` : ''}</div>`).join('')
     : '<p class="sub" style="margin:0">Nothing has reached Pocket yet. When a bank SMS arrives, it shows here the next time you open Pocket.</p>';
 }
 function smsToEntry(sms, opt) {
+  const pl = parsePlanSms(sms);
+  if (pl) { // kept as a plan waiting for you – nothing is counted until you confirm it
+    const D = (settings.planDrafts ||= []), id = opt.id || 'pd' + Date.now().toString(36);
+    if (!D.some(x => x.id === id) && !(settings.plans || []).some(x => x.from === id)) D.push({ ...pl, id, date: opt.date || iso(new Date()), at: opt.at || Date.now() });
+    persist([], true); renderAll();
+    $('toastT').textContent = `New ${pl.lname} plan: ${pl.cur} ${fmt(pl.amt)}`; $('toastB').textContent = 'Tap to add the payments'; $('toast').dataset.go = 'plandraft:' + id;
+    $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); if ($('toast').dataset.go.startsWith('plandraft')) $('toast').dataset.go = 'reminders'; }, 7000);
+    return 'plan';
+  }
   const p = parseSms(sms); if (!p) return 'skip';
   let pay = 'cash';
   if (p.where === 'india') {
@@ -3929,17 +3958,23 @@ function smsToEntry(sms, opt) {
 }
 // ONE door for every bank SMS (shortcut, queue, retry, "Add to Pocket again"): same id, same seen-list, same log line.
 // A message is marked seen only once Pocket takes it; a skipped one is kept and read again by every newer reader.
+const smsKnown = t => !!(parsePlanSms(t) || parseSms(t));
 function smsLogPut(t, r, at) {
   try { const L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'), k = hashId(t.replace(/\s+/g, ' '));
     const i = L.findIndex(x => x.t && hashId(x.t.replace(/\s+/g, ' ')) === k), v = { at: i >= 0 ? L[i].at : at || Date.now(), t: t.slice(0, 600), r };
     if (i >= 0) L[i] = v; else L.unshift(v);
     localStorage.setItem('sc.smslog', JSON.stringify(L.slice(0, 15))); } catch (e) {}
 }
-function takeSms(t, at) {
+function takeSms(t, at, again) {
   const seen = (settings.smsSeen ||= []), S = (settings.smsSkipped ||= []), k = hashId(t.replace(/\s+/g, ' ')), id = 'rs' + k;
   const drop = () => { const i = S.findIndex(x => x.k === k); if (i >= 0) S.splice(i, 1); };
   const have = tx.some(x => x.id === id || (x.abs || []).some(a => a.id === id)) || dtx.some(x => x.id === id) || ((settings.tabby || {}).tx || []).some(x => x.id === id);
-  if (seen.includes(k) || have) { if (!seen.includes(k)) seen.push(k); drop(); return 'have'; }
+  // "again": a message an older Pocket skipped (and may have wrongly marked seen) – the seen-list can't vouch for it,
+  // so it is checked against what is really in Pocket: the same SMS amount on the same day means it is already in.
+  const p0 = again && parseSms(t), d0 = iso(new Date(at));
+  const twin = p0 && (p0.tabby ? ((settings.tabby || {}).tx || []).some(x => x.sms && x.date === d0 && Math.abs(x.amt - p0.amt) < 0.005)
+    : tx.some(x => x.src === 'Manual' && x.sms && x.date === d0 && Math.abs(Math.abs(x.amount) - p0.amt) < 0.005) || dtx.some(x => x.sms && x.date === d0 && Math.abs(Math.abs(x.amount || x.amt || 0) - p0.amt) < 0.005));
+  if (have || twin || (!again && seen.includes(k))) { if (!seen.includes(k)) seen.push(k); drop(); return 'have'; }
   const r = smsToEntry(t, { id, date: iso(new Date(at)), via: true, at });
   if (r === 'skip') { if (!S.some(x => x.k === k)) { S.push({ k, t, at }); if (S.length > 80) S.splice(0, S.length - 80); } }
   else { seen.push(k); if (seen.length > 800) settings.smsSeen = seen.slice(-800); drop(); }
@@ -3951,11 +3986,11 @@ function retrySkippedSms() {
   // older Pocket kept skipped messages only in this phone's log: take those in too
   try { for (const x of JSON.parse(localStorage.getItem('sc.smslog') || '[]')) if (x.r === 'skipped' && x.t) { const k = hashId(x.t.replace(/\s+/g, ' ')); if (!S.some(y => y.k === k)) S.push({ k, t: x.t, at: x.at }); } } catch (e) {}
   let n = 0;
-  for (const x of S.slice().sort((a, b) => a.at - b.at)) if (parseSms(x.t)) { const r = takeSms(x.t, x.at); if (r !== 'skip' && r !== 'have') n++; }
+  for (const x of S.slice().sort((a, b) => a.at - b.at)) if (smsKnown(x.t)) { const r = takeSms(x.t, x.at, true); if (r !== 'skip' && r !== 'have') n++; }
   persist([], true); paintSmsLog();
   return n;
 }
-window.__retrySms = retrySkippedSms;
+window.__retrySms = retrySkippedSms; window.__hash = hashId;
 function importInbox(e) {
   const id = 'sc' + e.id;
   if (tx.some(t => t.id === id) || dtx.some(t => t.id === id)) return true;
@@ -4146,7 +4181,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-smsre]'); if (!b) return;
   let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (er) {}
   const x = L[+b.dataset.smsre]; if (!x || !x.t) return;
-  const r = takeSms(x.t, x.at); persist([], true);
+  const r = takeSms(x.t, x.at, x.r === 'skipped'); persist([], true);
   if (!r) { paintSmsLog(); return; }
   b.textContent = r === 'have' ? 'Already in Pocket' : r === 'skip' ? 'Pocket skips this kind of message' : r;
   b.disabled = true;
@@ -4238,7 +4273,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
