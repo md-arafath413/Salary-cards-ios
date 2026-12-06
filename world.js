@@ -460,7 +460,13 @@ $('wdX').addEventListener('click', () => $('wDlDlg').close());
 C.worldDlFile = () => dl.file;
 
 /* ---------------- Activity: entries from countries outside UAE / India ---------------- */
-C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { d: t.date, t: t.desc, c: catN(t.cat), w: it ? (it.kind === 'cash' ? 'Cash' : it.name + (it.card ? ' card' : '')) : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
+// every bank and card you add (any country) gets a card in the Home stack, drawn by the same card face
+C.worldStackCards = () => active().filter(x => x.id.startsWith('bank:')).map(x => {
+  const v = bankBal(x.ref), cur = x.cur || curOf(x.country);
+  return { id: 'w' + x.ref.id, name: `${x.card ? 'Credit Card' : 'Account'} – ${x.name}`, v: x.card ? -v : v, cur, lab: x.card ? 'Owed' : 'Available', meta: '',
+    face: { bank: x.name, type: x.card ? 'Credit card' : 'Account', last4: x.ref.last4 }, acts: [['accounts', 'send', 'Open']] };
+});
+C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { acct: t.item, cat: t.cat, d: t.date, t: t.desc, c: catN(t.cat), w: it ? (it.kind === 'cash' ? 'Cash' : it.name + (it.card ? ' card' : '')) : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
 
 /* ---------------- hide closed accounts wherever the built-in pages list them ---------------- */
 const SEL = id => id === 'enbd-acct' ? '[data-ovgo="acc"]:not([data-ovbank])' : id.startsWith('card:') ? '[data-ovgo="crd"]:not([data-ovbank])'
@@ -476,7 +482,7 @@ C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.countr
 let actSig = '';
 C.worldActSeg = (el, cur) => {
   if (!el) return cur;
-  const L = countries(), opts = [{ v: 'all', label: 'All' }].concat(L.map(c => ({ v: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, label: `${flag(c)}${L.length > 2 ? '' : ' ' + esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : c)}` })), [{ v: 'cash', label: 'Cash' }], active().some(x => x.id === 'bnpl:AE:Tabby') ? [{ v: 'tabby', label: 'Tabby' }] : []);
+  const L = countries(), opts = [{ v: 'all', label: 'All' }].concat(L.map(c => ({ v: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, label: `${flag(c)}${L.length > 2 ? '' : ' ' + esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : c)}` })));  // countries only; Cash, Tabby and each bank are in the account picker
   if (!opts.some(o => o.v === cur)) cur = 'all';
   const sig = opts.map(o => o.v).join('|');
   if (sig !== actSig || !el.querySelector('.gsw')) { actSig = sig; el.className = 'act-seg act-gsw'; el.innerHTML = gsw(opts, cur, 'data-act'); el.removeAttribute('role'); }
