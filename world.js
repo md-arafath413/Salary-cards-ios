@@ -87,7 +87,7 @@ C.worldBnplNames = () => [...new Set(Object.values(BNPL).flat())].filter(n => !/
 /* ---------------- balances for items outside the two built-in countries ---------------- */
 // A bank you added by hand: its typed (or statement) balance plus entries made after that figure
 function bankBal(b) { const p = C.settings.wtx.filter(t => t.item === 'bank:' + b.id && (b.balAt && t.at ? t.at > b.balAt : t.date > (b.asOf || ''))).reduce((a, t) => a + t.amount, 0); return Math.round(((+b.bal || 0) + (b.type === 'card' ? -p : p)) * 100) / 100; }
-const cashBal = c => Math.round(C.settings.wtx.filter(t => t.item === 'cash:' + c).reduce((a, t) => a + t.amount, 0) * 100) / 100;
+const cashBal = c => C.cashNow ? (C.cashNow(c) || 0) : 0;
 C.worldBankBal = bankBal;
 
 /* ---------------- glass bubble switch (tap, or press and slide) ---------------- */
@@ -150,7 +150,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
       const banks = it.filter(x => x.country === c && x.id.startsWith('bank:')), cash = it.find(x => x.id === 'cash:' + c);
       const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, esc((x.name || '?')[0]), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); };
       sec.banks = banks.filter(x => !x.card).map(r).join(''); sec.cards = banks.filter(x => x.card).map(r).join('');
-      sec.cash = cash ? row(`data-act="all"`, ico('wallet'), 'Cash in hand', 'Tap + to add cash in or out', money(cashBal(c), cur)) : '';
+      sec.cash = cash ? C.cashRow(c, cur) : '';
       net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
     }
     net = net || 0; nets.push([net, cur]);
@@ -301,7 +301,7 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   C.persist([], true); C.renderAll(); return '';
 };
 C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
-C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
+C.worldCountries = () => countries(); C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
 
 /* ---------------- Statements: every active account, grouped by country, upload + download ---------------- */
 C.renderWorldStatements = () => {

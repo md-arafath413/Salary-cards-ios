@@ -11,7 +11,7 @@ let fa = null, auth = null, user = null, signUp = false, sync = null, unInbox = 
 /* ---------- profile (kept on this iPhone, per account) ---------- */
 const pKey = () => 'sc.profile.' + (user ? user.uid : 'local');
 const readP = () => { try { return JSON.parse(localStorage.getItem(pKey()) || '{}'); } catch (e) { return {}; } };
-const writeP = p => { try { localStorage.setItem(pKey(), JSON.stringify(p)); } catch (e) { alert('That picture is too big to save. Try a smaller one.'); } };
+const writeP = p => { try { localStorage.setItem(pKey(), JSON.stringify(p)); } catch (e) { window.__core?.sheet?.({ title: 'That picture is too big', ok: 'OK' }); } };
 function profile() {
   const p = readP();
   const email = user?.email || '';
@@ -58,7 +58,7 @@ $('pfPhoto2').addEventListener('click', () => $('pfPick').click());
 $('pfPick').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { const photo = await shrink(f); writeP({ ...readP(), photo }); paint(); }
-  catch (er) { alert('That file couldn’t be opened as a picture. Try a JPEG or PNG.'); }
+  catch (er) { window.__core?.sheet?.({ title: 'Use a JPEG or PNG picture', ok: 'OK' }); }
 });
 $('pfRemove').addEventListener('click', () => { const p = readP(); delete p.photo; writeP(p); paint(); });
 $('pfNameIn').addEventListener('change', async e => {
@@ -72,12 +72,12 @@ async function clearDevice() {
   try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
 }
 $('pfOut').addEventListener('click', async () => {
-  if (!auth || !confirm('Sign out of Pocket on this device? Your data stays in your account, and this device’s copy is removed.')) return;
+  if (!auth || !(await window.__core.ask('Sign out on this device?', 'Sign out', true, 'Your data stays in your account.'))) return;
   await fa.signOut(auth); await clearDevice(); location.replace(location.pathname);
 });
 $('pfReset').addEventListener('click', async () => {
-  try { await fa.sendPasswordResetEmail(auth, user.email); alert(`We sent a link to ${user.email} to set a new password.`); }
-  catch (er) { alert(msgFor(er)); }
+  try { await fa.sendPasswordResetEmail(auth, user.email); window.__core.sheet({ title: 'Check your email', text: `A link to set a new password went to ${user.email}.`, ok: 'OK' }); }
+  catch (er) { window.__core.sheet({ title: msgFor(er), ok: 'OK' }); }
 });
 
 /* ---------- sign-in screen ---------- */

@@ -26,7 +26,7 @@ C.code128 = barcode;
 const tile = p => {
   const exp = p.expiry ? daysTo(p.expiry) : null;
   const warn = exp != null && exp <= 60 ? `<span class="pass-warn ${exp < 0 ? 'neg' : ''}">${exp < 0 ? 'Expired' : `Expires in ${exp} day${exp === 1 ? '' : 's'}`}</span>` : '';
-  return `<button type="button" class="pass-tile k-${esc(p.kind)}" data-pass="${esc(p.id)}" style="--pc:${esc(p.color || '#2a2f3a')}"><span class="pass-k">${esc(KINDS[p.kind] || 'Card')}</span><b>${esc(p.name)}</b><span class="pass-n">${esc(mask(p.number))}</span>${p.balance != null ? `<span class="pass-bal">${esc(p.cur || curOf(p.country))} ${C.fmtH(p.balance)}</span>` : warn}</button>`;
+  return `<button type="button" class="pass-tile k-${esc(p.kind)}" data-pass="${esc(p.id)}" style="--pc:${esc(p.color || '#2a2f3a')}"><b>${esc(p.name)}</b><span class="pass-n">${esc(mask(p.number))}</span>${p.balance != null ? `<span class="pass-bal">${esc(p.cur || curOf(p.country))} ${C.fmtH(p.balance)}</span>` : warn}</button>`;
 };
 function renderPasses() {
   // Other cards live on Home, under Your accounts: they aren't bank cards
@@ -58,12 +58,12 @@ function paintPass() {
     ${p.note ? `<p class="sub">${esc(p.note)}</p>` : ''}
     <div class="row" style="margin-top:14px"><button type="button" class="ghost small" data-passedit="${esc(p.id)}">Edit</button><button type="button" class="ghost small" id="passDel">Delete</button></div>`;
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const t = e.target.closest('[data-pass]'); if (t && !e.target.closest('#passDlg')) { openPass(t.dataset.pass); return; }
   if (e.target.closest('#passEye')) { shown = !shown; paintPass(); return; }
   if (e.target.closest('#passCopy') && cur) { navigator.clipboard && navigator.clipboard.writeText(cur.number).then(() => window.liquidCopy ? window.liquidCopy(e.target.closest('#passCopy')) : 0).catch(() => {}); return; }
   if (e.target.id === 'passBalSet' && cur) { const n = parseFloat(String($('passBalIn').value).replace(/[^\d.-]/g, '')); if (!isFinite(n)) return; cur.balance = n; cur.balAsOf = iso(new Date()); C.persist([], true); C.renderAll(); paintPass(); return; }
-  if (e.target.id === 'passDel' && cur) { if (!confirm(`Remove ${cur.name} from your wallet?`)) return; C.settings.passes = P().filter(p => p !== cur); C.persist([], true); $('passDlg').close(); C.renderAll(); return; }
+  if (e.target.id === 'passDel' && cur) { if (!(await C.ask(`Remove ${cur.name}?`, 'Remove', true))) return; C.settings.passes = P().filter(p => p !== cur); C.persist([], true); $('passDlg').close(); C.renderAll(); return; }
   const ed = e.target.closest('[data-passedit]'); if (ed) { $('passDlg').close(); openEdit(P().find(p => p.id === ed.dataset.passedit)); return; }
   const ad = e.target.closest('[data-passadd]'); if (ad) openEdit(null, ad.dataset.passadd);
 });

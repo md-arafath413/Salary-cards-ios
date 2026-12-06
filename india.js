@@ -8,7 +8,7 @@ const fR2 = n => C.ui.money(Number(n) || 0, 'INR');
 const fRs = n => { const a = Math.abs(Number(n) || 0), s = n < 0 ? '−' : ''; return s + (a >= 1e7 ? '₹' + (a / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? '₹' + (a / 1e5).toFixed(2) + ' L' : fR(a)); };
 const p2 = n => String(n).padStart(2, '0');
 const DCATS = ['salary', 'fromuae', 'interest', 'received', 'refund', 'groceries', 'food', 'shopping', 'bills', 'mobile', 'fuel', 'transport', 'health', 'education', 'rent', 'family', 'insurance', 'subs', 'upi', 'transfer', 'cash', 'other', 'invest', 'fd', 'emi', 'cc', 'charges'].map(C.catRow); // same names and colours as everywhere
-const DCAT = Object.fromEntries(DCATS.map(([id, name, group, color]) => [id, { id, name, group, color }]));
+const DCAT = C.CAT; // one category list (unknown keys read as Other)
 const dcat = id => DCAT[id] || DCAT.other;
 const dCatOpts = sel => DCATS.map(([id, name]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('');
 const DKW = [
@@ -335,12 +335,23 @@ function intlTotals() {
 }
 /* One ledger: every page takes its account figures and net worth from here, so the same number shows everywhere.
    Assets count plus, debts count minus. Card instalments are already inside the card balance, so they are not counted again. */
+// Cash in hand, one rule for every country: the amount you last counted, plus cash in and out since.
+// Until you count it once, Pocket doesn't guess (no made-up negative cash).
+const cashList = c => c === 'AE' ? C.tx.filter(isCash) : c === 'IN' ? C.dtx.filter(t => t.acct === 'cash') : (C.settings.wtx || []).filter(t => t.item === 'cash:' + c);
+C.cashNow = c => { const st = (C.settings.cashStart || {})[c]; if (!st) return null; return Math.round((st.amt + cashList(c).filter(t => (t.at || 0) > st.at).reduce((a, t) => a + t.amount, 0)) * 100) / 100; };
+C.cashRow = (c, cur) => { const v = C.cashNow(c); return row(`data-cashset="${c}"`, icon('wallet'), 'Cash in hand', v == null ? 'Tap to count your cash' : 'Tap to update', v == null ? '<small>Set</small>' : C.ui.amount(v, cur)); };
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cashset]'); if (!b) return; const c = b.dataset.cashset;
+  const v = await C.sheet({ title: 'Cash in hand now', fields: [{ id: 'a', label: 'Amount', type: 'number', value: C.cashNow(c) ?? '' }], ok: 'Save' }); if (!v) return;
+  const a = parseFloat(String(v.a).replace(/[^\d.-]/g, '')); if (!isFinite(a)) return;
+  (C.settings.cashStart ||= {})[c] = { amt: a, at: Date.now() }; C.persist([], true); C.renderAll();
+});
 function ledger() {
   const I = intlTotals(), D = domTotals(), W = C.dom.wallet || {};
   const TB = (C.tabbyNow && C.tabbyNow()) || {};
   const cardOwed = C.settings.cards.reduce((a, c) => a + (+C.cardTotal(c).out || 0), 0) + C.bankTotals().owed;
-  const aeCash = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);
-  const inCash = C.dtx.filter(t => t.acct === 'cash').reduce((a, t) => a + t.amount, 0);
+  const aeCash = C.cashNow('AE') || 0;
+  const inCash = C.cashNow('IN') || 0;
   const AE = { bank: I.bal, cash: aeCash, tabbyCash: +W.tbCash || 0, card: cardOwed, tabbyOwed: +TB.owed || 0, bnpl: I.bnpl };
   AE.net = AE.bank + AE.cash + AE.tabbyCash - AE.card - AE.tabbyOwed - AE.bnpl;
   const IN = { bank: D.bal, deposits: D.dep, cash: inCash, loans: D.loans };
@@ -443,7 +454,7 @@ function renderHub() {
   // the same up-to-date figure as the account page and Home: newest statement or SMS balance, plus entries since
   { const L = Object.values(last).sort((x, y) => y.d.localeCompare(x.d))[0]; if (L && C.acctPending) L.b = Math.round((L.b + C.acctPending()) * 100) / 100; }
   const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${C.ui.amount(x.b, 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
-  const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${C.fmtH(acctBalNow(a) || 0)}<small>INR</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+  const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${C.ui.amount(acctBalNow(a) || 0, 'INR')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
   const obRow = b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${C.ui.amount(b.type === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
   const obL = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE');
   const obRows = obL.map(obRow).join(''), obBank = obL.filter(b => b.type !== 'card').map(obRow).join(''), obCard = obL.filter(b => b.type === 'card').map(obRow).join('');
@@ -490,7 +501,7 @@ function cardFace(c, inA) {
 C.cardFace = cardFace;
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
-  const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.money(c.v, c.cur);
+  const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.fig(c.v, c.cur);
   if (!walletCards.some(c => c.id === wSel)) wSel = walletCards[0].id;
   const inA = acctById(dSel) || C.dom.accounts[0];
   const html = walletCards.map(c => {
@@ -574,20 +585,20 @@ $('ccDlg').addEventListener('close', () => {
 {
   const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true; document.body.append(pick);
   let forId = null;
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const b = e.target.closest('[data-cardart]'); if (!b) return; forId = b.dataset.cardart;
-    if ((C.settings.cardArt || {})[forId] && confirm('Use Pocket’s design again instead of your picture?')) { delete C.settings.cardArt[forId]; C.persist([], true); renderHub(); return; }
+    if ((C.settings.cardArt || {})[forId] && await C.ask('Use Pocket’s design again?', 'Use design')) { delete C.settings.cardArt[forId]; C.persist([], true); renderHub(); return; }
     pick.value = ''; pick.click();
   });
   pick.addEventListener('change', async () => {
     const f = pick.files && pick.files[0]; if (!f || !forId) return;
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
-    const W = 880, H = 552, r = W / H, sw = img.width / img.height > r ? img.height * r : img.width, sh = sw / r;
+    const W = 640, H = 402, r = W / H, sw = img.width / img.height > r ? img.height * r : img.width, sh = sw / r;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     x.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
     // the lower part of a card carries the name and number: blur it so neither is ever kept
     const band = Math.round(H * 0.42); x.filter = 'blur(22px)'; x.drawImage(cv, 0, H - band, W, band, 0, H - band, W, band); x.filter = 'none';
-    (C.settings.cardArt ||= {})[forId] = cv.toDataURL('image/jpeg', 0.72);
+    (C.settings.cardArt ||= {})[forId] = cv.toDataURL('image/jpeg', 0.6); // small enough to sync
     C.persist([], true); renderHub();
   });
 }
@@ -699,7 +710,7 @@ function acctInfo(a) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-dinfo]'); if (b) { const a = acctById(b.dataset.dinfo); if (a) acctInfo(a); } });
 $('aiEdit').addEventListener('click', () => $('acctInfoDlg').close());
-const fRk = v => Math.abs(v) >= 1e5 ? (v / 1e5).toFixed(1) + 'L' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'K' : String(Math.round(v));
+const fRk = v => C.shortNum(v, 'INR');
 const DCI = { groceries: 'bag', food: 'fork', shopping: 'bag', bills: 'globe', mobile: 'media', fuel: 'car', transport: 'car', health: 'plus', education: 'doc', rent: 'home', family: 'user', insurance: 'flag', subs: 'media', upi: 'send', transfer: 'send', cash: 'wallet', other: 'card', invest: 'trend', fd: 'bank', emi: 'loan', cc: 'card', charges: 'flag' };
 function dListHTML(list, both) {
   let lastD = ''; const y = String(new Date().getFullYear());
@@ -1157,7 +1168,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
   const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
   const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);
   const inHand = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);
-  const cashRow = row('data-act="cash"', icon('wallet'), 'Cash in hand', C.tx.some(isCash) ? `Spent ${C.fmtH(cashOut)} this month` : 'Tap + to add cash in or out', aed(inHand));
+  const cashRow = C.cashRow('AE', 'AED');
   const enbd = aeRows; // only banks you added; "Add an account" is under each country
   const LG = ledger(), aeNet = LG.AE.net;
   const deps = C.dom.deposits.filter(d => !d.closed);
@@ -1165,7 +1176,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
   const inBody = inRows;
   const dCash = C.dtx.filter(t => t.acct === 'cash'), dHand = dCash.reduce((a, t) => a + t.amount, 0);
   const dOut = dCash.filter(t => t.date.startsWith(cm) && t.amount < 0).reduce((a, t) => a - t.amount, 0);
-  const inCash = row('data-act="cash"', icon('wallet'), 'Cash in hand', dCash.length ? `Spent ${fR(dOut)} this month` : 'Tap + and choose India · Cash', inr(dHand));
+  const inCash = C.cashRow('IN', 'INR');
   const ae = `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">Net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '−' : ''}${C.MH(Math.abs(aeNet), 'AED', 0)}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${enbd}${ccRow}${obRows}
       <h3 class="acc-sub">Tabby</h3>${tbRow}${tkRow}
@@ -1315,7 +1326,7 @@ let stRng = 'm';
 function stSources() {
   const out = [];
   const cards = C.settings.cards || [];
-  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd', name: 'ENBD account', cur: 'AED' });
+  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd', name: 'ENBD Bank', cur: 'AED' });
   for (const c of cards.length ? cards : C.tx.some(t => t.onCard) ? [{ last4: '' }] : []) out.push({ id: 'cc:' + (c.last4 || ''), name: 'ENBD credit card' + (c.last4 ? ' ' + c.last4 : ''), cur: 'AED' });
   if ((C.settings.tabby && C.settings.tabby.tx || []).length) out.push({ id: 'tabby', name: 'Tabby Card', cur: 'AED' });
   if (C.tx.some(isCash)) out.push({ id: 'cash', name: 'Cash (UAE)', cur: 'AED' });

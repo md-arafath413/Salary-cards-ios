@@ -149,7 +149,7 @@ function renderTabby() {
   }).join('');
   // Statements, Tabby-style
   const pill = s => ({ paid: '<span class="tps ok">Paid</span>', upcoming: '', minpaid: '<span class="tps warn">Minimum paid</span>', late: '<span class="tps bad">Overdue</span>', due: `<span class="tps warn">${s.d === 0 ? 'Due today' : `Due in ${s.d} day${s.d === 1 ? '' : 's'}`}</span>` })[s.st];
-  const stRow = s => `<button class="tst" data-tbst="${s.m}"><span class="tst-d"><b>${pd(s.due).getDate()}</b>${MNAME[pd(s.due).getMonth()].toUpperCase()}</span><span class="tst-t"><b>${mName(s.m)}</b><span><span class="tst-a">${C.MH(s.amt, 'AED')}</span>${pill(s)}</span>${s.gap > 0.5 ? `<em>Entered ${C.MH(s.entered, 'AED')} – ${C.MH(s.gap, 'AED')} not entered yet</em>` : s.st === 'upcoming' && s.r.amt == null && s.has ? '<em>From the purchases you entered</em>' : ''}</span>${I_('chev')}</button>`;
+  const stRow = s => `<button class="tst" data-tbst="${s.m}"><span class="tst-d"><b>${pd(s.due).getDate()}</b>${MNAME[pd(s.due).getMonth()]}</span><span class="tst-t"><b>${mName(s.m)}</b><span><span class="tst-a">${C.MH(s.amt, 'AED')}</span>${pill(s)}</span>${s.gap > 0.5 ? `<em>Entered ${C.MH(s.entered, 'AED')} – ${C.MH(s.gap, 'AED')} not entered yet</em>` : s.st === 'upcoming' && s.r.amt == null && s.has ? '<em>From the purchases you entered</em>' : ''}</span>${I_('chev')}</button>`;
   const grp = (h, arr) => arr.length ? `<h3 class="tst-h">${h}</h3>${arr.map(stRow).join('')}` : '';
   const curL = L.filter(s => ['due', 'late', 'minpaid'].includes(s.st)), upL = L.filter(s => s.st === 'upcoming'), paidL = L.filter(s => s.st === 'paid');
   // This month by category
@@ -171,9 +171,9 @@ function renderTabby() {
       <div class="etile crd tbt">
         <span class="et-h">${I_('card')} Tabby Card</span>
         <img class="et-card" src="cards/tabby-card.webp" alt="Tabby Card" width="880" height="552">
-        ${N.avail != null ? `<span class="et-row"><span>Available</span><span>${W.tbAsOf ? 'Updated ' + nice(W.tbAsOf.slice(0, 10)) : ''}</span></span>
-        <span class="et-n">${money(N.avail)}</span>
-        ${N.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes ${C.MH(N.owed, 'AED')}</span><span>Limit ${C.MH(N.limit, 'AED', 0)}</span></span>` : ''}`
+        ${N.avail != null ? `<span class="et-row"><span>Owed</span><span>${W.tbAsOf ? 'Updated ' + nice(W.tbAsOf.slice(0, 10)) : ''}</span></span>
+        <span class="et-n">${money(-(N.owed || 0))}</span>
+        ${N.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Available ${C.MH(N.avail, 'AED')}</span><span>Limit ${C.MH(N.limit, 'AED', 0)}</span></span>` : ''}`
         : `<span class="et-row"><span>Owes</span><span></span></span><span class="et-n">${money(N.owed)}</span><span class="et-row"><span>Add your limit to see what’s available</span></span>`}
         <div class="facts ckf">${facts}</div>${payTip}
         <div class="row"><button class="small" data-tbadd>${I_('plus')}Add purchase</button><button class="ghost small" data-wallet="card">Update limit</button></div>
@@ -219,7 +219,7 @@ $('tbTxForm').addEventListener('submit', e => {
   const v = e.submitter && e.submitter.value;
   if (v === 'cancel') return;
   const T = S();
-  if (v === 'del') { if (confirm('Delete this purchase?')) { T.tx = T.tx.filter(x => x.id !== editTx); save(); } else e.preventDefault(); return; }
+  if (v === 'del') { e.preventDefault(); C.ask('Delete this purchase?', 'Delete', true).then(ok => { if (!ok) return; T.tx = T.tx.filter(x => x.id !== editTx); save(); $('tbTxDlg').close(); }); return; }
   const amt = parseFloat($('tbAmt').value), mer = $('tbMer').value.trim(), date = $('tbDate').value;
   const err = !(amt > 0) ? 'Type the amount.' : !mer ? 'Who did you pay?' : !date ? 'Pick the date.' : '';
   if (err) { e.preventDefault(); $('tbMsg').textContent = err; return; }

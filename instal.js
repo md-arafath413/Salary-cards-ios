@@ -50,9 +50,9 @@ C.renderInstalments = box => {
   const wait = D.length ? `<div class="ip-group"><h3 class="ip-lh">Waiting for you</h3><div class="hcard ip-list">${D.map(d => `<button type="button" class="ip-row" data-pdraft="${esc(d.id)}"><span class="ip-rt"><b>${esc(d.mer)}</b><span class="ip-meta"><span>${esc(d.lname)}</span><span class="neg">Add the payments</span></span></span><span class="ip-ra">${C.ui.amount(-d.amt, d.cur)}</span></button>`).join('')}</div></div>` : '';
   box.className = 'ip-page';
   box.innerHTML = `${sw ? `<div class="ip-sw">${sw}</div>` : ''}${wait}
-    ${!body ? '' : `<div class="hcard ip-sum"><div class="ip-big">${C.ui.hero(tot[main] || 0, main, { dec: 0 })}</div><div class="ip-cap">Left to pay</div>
-      <div class="ip-stats"><div><span>Each month</span><b>${per[main] ? C.ui.money(per[main], main, { dec: 0 }) : '–'}</b></div><div><span>Next payment</span><b>${next ? nice(next) : '–'}</b></div></div>
-      ${curs.slice(1).map(c => `<div class="ip-stats"><div><span>Left (${c})</span><b>${C.ui.money(tot[c], c, { dec: 0 })}</b></div><div><span>Each month</span><b>${C.ui.money(per[c], c, { dec: 0 })}</b></div></div>`).join('')}</div>`}
+    ${!body ? '' : `<div class="hcard ip-sum"><div class="ip-big">${C.ui.hero(tot[main] || 0, main)}</div><div class="ip-cap">Left to pay</div>
+      <div class="ip-stats"><div><span>Each month</span><b>${per[main] ? C.ui.money(per[main], main) : '–'}</b></div><div><span>Next payment</span><b>${next ? nice(next) : '–'}</b></div></div>
+      ${curs.slice(1).map(c => `<div class="ip-stats"><div><span>Left (${c})</span><b>${C.ui.money(tot[c], c)}</b></div><div><span>Each month</span><b>${C.ui.money(per[c], c)}</b></div></div>`).join('')}</div>`}
     ${body || '<div class="card"><p class="empty">No plans yet</p></div>'}
     <button type="button" class="st-go" data-iadd="">+ Add plan</button>`;
 };
@@ -78,7 +78,7 @@ function openView(id) {
 }
 $('ivX').addEventListener('click', () => $('ivDlg').close());
 let undoId = null;
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const v = e.target.closest('[data-iview]'); if (v) { openView(v.dataset.iview); return; }
   const s = e.target.closest('[data-instc]'); if (s) { instC = s.dataset.instc; try { localStorage.setItem('sc.instc', instC); } catch (er) {} C.renderAll(); return; }
   if (e.target.closest('#toast') && $('toast').dataset.go === 'iundo' && undoId) { const p = C.settings.plans.find(x => x.id === undoId); undoId = null; $('toast').dataset.go = 'reminders'; if (p) { p.paid = Math.max(0, p.paid - 1); C.persist([], true); C.renderAll(); } return; }
@@ -88,7 +88,7 @@ document.addEventListener('click', e => {
       p.paid = Math.min(p.n, p.paid + 1); C.persist([], true); C.renderAll(); if ($('ivDlg').open) $('ivDlg').close();
       undoId = p.id; $('toastT').textContent = `Marked paid: ${p.name}`; $('toastB').textContent = 'Tap to undo'; $('toast').dataset.go = 'iundo'; $('toast').classList.add('on');
       setTimeout(() => { $('toast').classList.remove('on'); if ($('toast').dataset.go === 'iundo') { $('toast').dataset.go = 'reminders'; undoId = null; } }, 6000);
-    } else if (b.dataset.idel) { if (!confirm(`Delete “${p.name}”?`)) return; C.settings.plans = C.settings.plans.filter(x => x !== p); C.persist([], true); if ($('ivDlg').open) $('ivDlg').close(); C.renderAll(); }
+    } else if (b.dataset.idel) { if (!(await C.ask(`Delete “${p.name}”?`, 'Delete', true))) return; C.settings.plans = C.settings.plans.filter(x => x !== p); C.persist([], true); if ($('ivDlg').open) $('ivDlg').close(); C.renderAll(); }
     else { if ($('ivDlg').open) $('ivDlg').close(); openDlg(p); }
     return;
   }
