@@ -31,7 +31,7 @@ function paint() {
   if (document.activeElement !== $('pfNameIn')) $('pfNameIn').value = p.name;
   $('pfMail').textContent = p.email || '–';
   const google = user?.providerData?.some(x => x.providerId === 'google.com');
-  $('pfVia').textContent = !user ? 'This iPhone only' : google ? 'Google' : 'Email and password';
+  $('pfVia').textContent = !user ? 'Not signed in' : google ? 'Google' : 'Email and password';
   $('pfRemove').classList.toggle('hide', !p.own);
   $('pfReset').classList.toggle('hide', !user || google);
   $('pfOut').classList.toggle('hide', !user);
