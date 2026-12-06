@@ -229,6 +229,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
       try {
         await window.__core.attachCloud(adapter(u.uid), u.uid, cb => { unlisten = F.onSnapshot(col, q => { if (q.metadata.hasPendingWrites || q.metadata.fromCache) return; cb(q.docs.map(d => ({ id: d.id, b: JSON.parse(d.data().j || '{}') }))); }); });
       } catch (er) { console.error('sync', er); window.__core?.setSave?.('Sync failed – saved on this device'); }
+      if (!window.__smsRetried && window.__retrySms) { window.__smsRetried = true; try { window.__retrySms(); } catch (er) { console.warn('sms retry', er); } }
       // Shortcut inbox: the Back Tap shortcut drops entries in users/{uid}/inbox using a secret key; Pocket files them and empties the inbox.
       try {
         const metaRef = F.doc(fdb, 'users', u.uid, 'meta', 'shortcut');
