@@ -247,7 +247,7 @@ function subsCard() {
 function calChip() {
   const due = $('hubDue'); if (!due || !C.notAdded) return;
   let b = $('xCalChip'); if (!b) { b = document.createElement('button'); b.id = 'xCalChip'; b.type = 'button'; b.className = 'xc'; due.after(b); }
-  const n = C.notAdded().length; b.hidden = !n;
+  const n = C.notAdded().length; b.hidden = true; // the Calendar reminder lives in Notifications only
   b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cal"/></svg><span style="flex:1">${n} new due date${n === 1 ? '' : 's'} – add to Calendar</span>`;
   let r = $('xCalRem'); const list = $('remList');
   if (list) { if (!r) { r = document.createElement('button'); r.id = 'xCalRem'; r.type = 'button'; r.className = 'xc'; list.before(r); } r.hidden = !n; r.innerHTML = b.innerHTML; }

@@ -131,10 +131,10 @@ function renderTabby() {
     cur ? f('Payment due', dueTxt(cur), cur.d < 0 ? 'neg' : '') : null,
     cur && cur.r.min ? f('Minimum amount', C.MH(cur.r.min, 'AED') + (cur.r.fee ? ` <small>+ ${C.fmtH(cur.r.fee)} fee next month</small>` : '')) : null,
     cur && cur.paid ? f('Paid so far', C.MH(cur.paid.amt, 'AED'), 'pos') : null,
-    open ? f(`${mName(open.m)} so far`, C.MH(open.amt, 'AED')) : null,
+    open && cur ? f(`${mName(open.m)} so far`, C.MH(open.amt, 'AED')) : null, // with no bill due, it equals what you owe
     lastPaid ? f('Last repayment', `${C.MH(lastPaid.paid.amt, 'AED')}, ${nice(lastPaid.paid.date)}`) : null,
   ].filter(Boolean).join('');
-  const payTip = cur && cur.r.fee && cur.r.min ? `<p class="tb-tip">Pay the full ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to avoid the ${C.MH(cur.r.fee, 'AED')} fee. Your Tabby repayments come from your Emirates NBD credit card, so the card bill then carries it – it isn’t new spending.</p>` : '';
+  const payTip = cur && cur.r.fee && cur.r.min ? `<p class="tb-tip">Pay ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to skip the ${C.MH(cur.r.fee, 'AED')} fee</p>` : '';
   // Transactions: purchases you typed in + repayments
   const rows = T.tx.map(t => ({ date: t.date, t }))
     .concat(L.filter(s => s.paid && s.paid.date).map(s => ({ date: s.paid.date, pay: s })))
@@ -165,8 +165,10 @@ function renderTabby() {
         : '<span class="et-row"><span>Add your balance from the Tabby app</span></span>'}
         <div class="row"><button class="ghost small" data-wallet="cash">${I_('gear')}Update balance</button></div>
       </div>`;
+  // the Tabby Cash tab only when you use Tabby Cash
+  const hasCash = W.tbCash != null; if (!hasCash) tbMode = 'card';
   if (tbMode === 'cash') { box.innerHTML = `${seg}<div class="tiles2 one">${cashTile}</div>`; return; }
-  box.innerHTML = `${seg}
+  box.innerHTML = `${hasCash ? seg : ''}
     <div class="tiles2 one">
       <div class="etile crd tbt">
         <span class="et-h">${I_('card')} Tabby Card</span>
@@ -192,9 +194,7 @@ function renderTabby() {
       ${paidL.length > 6 ? `<button class="ghost small" data-tbmorest style="margin-top:8px">${showAllSt ? 'Show fewer' : `Show all ${paidL.length} paid statements`}</button>` : ''}
       ${!L.length ? '<p class="empty">Copy from Tabby › Statements</p>' : ''}
       </div>
-    <details class="card"><summary>Paste Tabby data</summary>
-      <textarea id="tbPaste" placeholder="Paste the Tabby data or link here"></textarea>
-      <div class="row" style="margin-top:8px"><button id="tbPasteGo">Add to Pocket</button></div><p class="sub" id="tbPasteMsg" style="margin-top:8px"></p></details>`;
+`; // Tabby data from Claude goes in Settings › Backup › More, with everything else from Claude
 }
 C.renderTabby = renderTabby;
 

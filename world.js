@@ -144,7 +144,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add an account</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button><button type="button" class="ghost small" data-go="statements">Statements</button></div>`;
   const pane = c => {
     const P = parts[c] || {}, cur = P.cur || curOf(c);
-    const sec = { banks: P.banks || '', cards: P.cards || '', wallet: (P.wallet || '') + (C.passRows ? C.passRows(c) : ''), emi: lenderRows(c, 'emi') + (P.emiExtra || ''), bnpl: lenderRows(c, 'bnpl'), cash: P.cash || '' };
+    const sec = { banks: P.banks || '', cards: P.cards || '', wallet: P.wallet || '', emi: lenderRows(c, 'emi') + (P.emiExtra || ''), bnpl: lenderRows(c, 'bnpl'), cash: P.cash || '' };
     let net = P.net;
     if (c !== 'AE' && c !== 'IN') {
       const banks = it.filter(x => x.country === c && x.id.startsWith('bank:')), cash = it.find(x => x.id === 'cash:' + c);
@@ -529,17 +529,9 @@ function renderTabbyCard() {
   if (!it || !C.tabbyNow) { box.innerHTML = ''; return; }
   // same state as Accounts and the Tabby page: not set up until its limit is known
   if (!C.tabbyReady()) { box.innerHTML = `<div class="card cc2 cc2-tabby"><div class="cc2-top"><span>Tabby Card</span></div><div class="cc2-n">Set up</div><div class="row" style="margin-top:10px"><button type="button" class="ghost small" data-wallet="card">Add your limit</button></div></div>`; return; }
-  const T = C.tabbyNow(), W2 = C.dom.wallet || {}, lim = T.limit, out = T.owed, av = T.avail, pct = lim ? Math.min(100, Math.max(0, (lim - (av ?? lim - out)) / lim * 100)) : 0;
-  const n = T.next, paidVia = (T.L || []).find(s => s.paid && s.paid.via);
-  box.innerHTML = `<div class="card cc2 cc2-tabby">
-    <div class="cc2-top"><span>Tabby Card</span>${lim ? `<span>${Math.round(pct)}% used</span>` : ''}</div>
-    <div class="cc2-l">Outstanding</div><div class="cc2-n">${C.ui.hero(out, 'AED')}</div>
-    ${lim ? `<div class="cc2-bar"><b style="width:${pct.toFixed(1)}%"></b></div><div class="cc2-row"><span>Available <b>${C.MH(av ?? 0, 'AED')}</b></span><span>of ${C.fmtH0(lim)}</span></div>` : ''}
-    <div class="cc2-src"><span>${W2.tbAsOf ? `Matched to the Tabby app on ${nice(W2.tbAsOf.slice(0, 10))}` : 'Not matched yet'}</span><button type="button" class="ghost small" data-wallet="card">Match Tabby app</button></div>
-    <h3 class="acc-sub">This month’s bill</h3>
-    <p class="cc2-bill">${n ? `<b class="${n.late ? 'neg' : ''}">Pay ${C.MH(n.s.left, 'AED')}</b> · ${n.late ? 'overdue since' : 'due'} ${nice(n.date)}` : out > 0 ? 'Nothing due yet. The next bill comes at the start of next month.' : '<b class="pos">✓ Nothing owed</b>'}</p>
-    <div class="row" style="margin-top:10px"><button type="button" class="ghost small" data-go="tabby">Open Tabby</button></div>
-  </div>`;
+  // Tabby Card lives on its own page; Cards shows it once, as a link with what you owe
+  const T = C.tabbyNow();
+  box.innerHTML = `<button type="button" class="card cc2 cc2-tabby cc2-link" data-go="tabby" data-tbmode="card"><div class="cc2-top"><span>Tabby Card</span><span>${T.next ? `Due ${nice(T.next.date)}` : ''}</span></div><div class="cc2-n">${C.ui.hero(-(T.owed || 0), 'AED')}</div><div class="cc2-row"><span>${T.avail != null ? `Available ${C.MH(T.avail, 'AED')}` : ''}</span><span>Open ›</span></div></button>`;
 }
 C.renderWorld = () => { C.renderWorldStatements(); renderTabbyCard(); document.body.classList.toggle('no-india', !countries().includes('IN')); };
 C.renderAll();
