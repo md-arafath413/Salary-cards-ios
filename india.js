@@ -413,7 +413,8 @@ function renderHub() {
   ];
   // Only accounts and cards you have added appear in the stack, all shown the same way
   walletCards = walletCards.filter(c => !c.setup);
-  if (!walletCards.length) walletCards = [{ id: 'ae', name: 'Add your first account', setup: 'Add a statement to start', acts: [['statements', 'doc', 'Add statement']] }];
+  // a new Pocket: one plain card that says where to start – no bank's card picture until you add that bank
+  if (!walletCards.length) walletCards = [{ id: 'new', name: 'Add your first account', setup: 'Bank, card or cash', acts: [['accounts', 'plus', 'Add an account']] }];
   renderWallet();
   // Bank pages: the real card designs
   const amtT = (v, cur) => `${v < 0 ? '−' : ''}${C.fmtH(Math.abs(v))}<small>${cur}</small>`;
@@ -445,7 +446,7 @@ function renderHub() {
   const obRow = b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${C.ui.amount(b.type === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
   const obL = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE');
   const obRows = obL.map(obRow).join(''), obBank = obL.filter(b => b.type !== 'card').map(obRow).join(''), obCard = obL.filter(b => b.type === 'card').map(obRow).join('');
-  $('hubAccts').innerHTML = aeRows + obRows + inRows + (C.worldHubRows ? C.worldHubRows() : '') || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
+  $('hubAccts').innerHTML = aeRows + obRows + inRows + (C.worldHubRows ? C.worldHubRows() : '') || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet</p><button type="button" class="ghost small" data-wadd="">Add an account</button>';
   // What you owe: cards, pay-later, loans
   const plans = C.settings.plans.filter(p => !p.viaCard && planLeft(p));
   const nextPlan = plans.map(p => ({ p, d: toPay().find(x => x.what && x.what.includes(p.name)) })).filter(x => x.d).sort((a, b) => a.d.date.localeCompare(b.d.date))[0];
@@ -476,12 +477,13 @@ let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.g
 const WART = { ae: 'cards/enbd-debit.webp', cc: 'cards/enbd-credit.webp', tc: 'cards/tabby-card.webp', tk: 'cards/tabby-cash.webp' };
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
-  const amt = c => c.setup ? 'Set up' : C.ui.money(c.v, c.cur);
+  const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.money(c.v, c.cur);
   if (!walletCards.some(c => c.id === wSel)) wSel = walletCards[0].id;
   const inA = acctById(dSel) || C.dom.accounts[0];
   const html = walletCards.map(c => {
     const art = c.id === 'in' ? (inA && INCARD[inA.bank]) : WART[c.id];
-    const face = art ? `<img src="${art}" alt="" draggable="false">` : `<span class="gcard" style="--bc:${(inA && INCOL[inA.bank]) || '#1f6f50'}"><b>${esc(inA ? inA.bank : 'Bank in India')}</b><span>Savings account</span><em>${inA && inA.last4 ? '•••• ' + esc(inA.last4) : ''}</em></span>`;
+    const face = c.id === 'new' ? `<span class="gcard" style="--bc:#2a2f3a"><b>Pocket</b><span>Add your first account</span><em></em></span>`
+      : art ? `<img src="${art}" alt="" draggable="false">` : `<span class="gcard" style="--bc:${(inA && INCOL[inA.bank]) || '#1f6f50'}"><b>${esc(inA ? inA.bank : 'Bank in India')}</b><span>Savings account</span><em>${inA && inA.last4 ? '•••• ' + esc(inA.last4) : ''}</em></span>`;
     return `<button class="wcard" data-wid="${c.id}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${face}<span class="wtag">${esc(amt(c))}</span></button>`;
   }).join('');
   // Rebuild the pictures only when something on them changed, so the cards never blink when you come back to Home
@@ -1103,11 +1105,11 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
   const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);
   const inHand = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);
   const cashRow = row('data-act="cash"', icon('wallet'), 'Cash in hand', C.tx.some(isCash) ? `Spent ${C.fmtH(cashOut)} this month` : 'Tap + to add cash in or out', aed(inHand));
-  const enbd = aeRows || row('data-go="import"', 'EN', 'Emirates NBD', 'Add your account statement', '<small>Set up</small>');
+  const enbd = aeRows; // only banks you added; "Add an account" is under each country
   const LG = ledger(), aeNet = LG.AE.net;
   const deps = C.dom.deposits.filter(d => !d.closed);
   const depRow = deps.length ? row('data-go="d-deposits"', icon('bank'), 'Fixed deposits', `${deps.length} running`, inr(D.dep)) : '';
-  const inBody = inRows || row('data-go="d-import"', '₹', 'Bank in India', 'Add your bank statement', '<small>Set up</small>');
+  const inBody = inRows;
   const dCash = C.dtx.filter(t => t.acct === 'cash'), dHand = dCash.reduce((a, t) => a + t.amount, 0);
   const dOut = dCash.filter(t => t.date.startsWith(cm) && t.amount < 0).reduce((a, t) => a - t.amount, 0);
   const inCash = row('data-act="cash"', icon('wallet'), 'Cash in hand', dCash.length ? `Spent ${fR(dOut)} this month` : 'Tap + and choose India · Cash', inr(dHand));
