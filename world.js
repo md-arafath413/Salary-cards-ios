@@ -108,8 +108,8 @@ const paintGsw = (el, cur, attr) => { if (!el) return; const bs = [...el.querySe
 
 /* ---------------- Accounts: one pane per active country ---------------- */
 let accC = (() => { try { return localStorage.getItem('sc.accc') || 'AE'; } catch (e) { return 'AE'; } })();
-const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
-const money = (v, cur) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString(cur === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<small>${cur}</small>`;
+const row = (...a) => C.ui.row(...a);
+const money = (v, cur) => C.ui.amount(v, cur);
 // ae / ind: the UAE and India panes India's module already builds (their banks, Tabby, cash)
 const SECTS = [['banks', 'Banks'], ['cards', 'Cards'], ['wallet', 'Wallet'], ['emi', 'Bank EMI'], ['bnpl', 'Pay later'], ['cash', 'Cash']];
 C.SECTS = SECTS;
@@ -280,7 +280,7 @@ function openBank(id) {
   $('wBankBody').innerHTML = `<div class="cc2-l">${B.type === 'card' ? 'Outstanding' : 'Balance'}</div><div class="cc2-n">${cur} ${fmt(v)}</div>
     <p class="sub" style="margin:0 0 10px">${B.asOf ? `From the figure you gave on ${nice(B.asOf)}, plus entries since` : ''}</p>
     <label for="wbBal">${B.type === 'card' ? 'Owed now (from the bank’s app)' : 'Balance now (from the bank’s app)'}</label><div class="row2"><div><input id="wbBal" type="text" inputmode="decimal" placeholder="${fmt(v)}"></div><div><button type="button" id="wbSet">Update</button></div></div>
-    <h3 class="acc-sub">Recent</h3>${list.length ? list.map(t => `<div class="mrow"><span class="mt"><b>${esc(t.desc)}</b><span>${nice(t.date)}</span></span><span class="ma ${t.amount > 0 ? 'pos' : ''}">${t.amount > 0 ? '+' : '−'}${cur} ${fmt(Math.abs(t.amount))}</span></div>`).join('') : '<p class="sub">Nothing yet. Tap + on Home to add a spend.</p>'}
+    <h3 class="acc-sub">Recent</h3>${list.length ? list.map(t => `<div class="mrow"><span class="mt"><b>${esc(t.desc)}</b><span>${nice(t.date)}</span></span><span class="ma">${C.ui.amount(t.amount, cur, { sign: 'always' })}</span></div>`).join('') : '<p class="sub">Nothing yet. Tap + on Home to add a spend.</p>'}
     <div class="row" style="margin-top:12px"><button type="button" class="ghost small" id="wbClose">${W().closed['bank:' + B.id] ? 'Reopen account' : 'Close account'}</button></div>`;
   $('wBankDlg').showModal();
 }
@@ -528,7 +528,7 @@ function renderTabbyCard() {
   const n = T.next, paidVia = (T.L || []).find(s => s.paid && s.paid.via);
   box.innerHTML = `<div class="card cc2 cc2-tabby">
     <div class="cc2-top"><span>Tabby Card</span>${lim ? `<span>${Math.round(pct)}% used</span>` : ''}</div>
-    <div class="cc2-l">Outstanding</div><div class="cc2-n">AED ${fmt(out)}</div>
+    <div class="cc2-l">Outstanding</div><div class="cc2-n">${C.ui.hero(out, 'AED')}</div>
     ${lim ? `<div class="cc2-bar"><b style="width:${pct.toFixed(1)}%"></b></div><div class="cc2-row"><span>Available <b>AED ${fmt(av ?? 0)}</b></span><span>of ${fmt0(lim)}</span></div>` : ''}
     <div class="cc2-src"><span>${W2.tbAsOf ? `Matched to the Tabby app on ${nice(W2.tbAsOf.slice(0, 10))}` : 'Not matched yet'}</span><button type="button" class="ghost small" data-wallet="card">Match Tabby app</button></div>
     <h3 class="acc-sub">This month’s bill</h3>

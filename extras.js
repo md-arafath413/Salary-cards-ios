@@ -2,8 +2,8 @@
 const C = window.__core;
 const { $, esc, fmt, nice, pd, today, iso, hashId } = C;
 const hid = () => document.documentElement.classList.contains('hideamt');
-const inr = v => hid() ? '₹••••' : '₹' + Math.round(Math.abs(v)).toLocaleString('en-IN');
-const money = (v, cur) => cur === 'INR' ? inr(v) : hid() ? 'AED ••••' : 'AED ' + fmt(Math.abs(v));
+const inr = (v, dec = 0) => C.ui.money(Math.abs(v), 'INR', { dec });
+const money = (v, cur) => C.ui.money(Math.abs(v), cur);
 const DAY = 864e5;
 
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -96,7 +96,7 @@ function budgetCard() {
   let box = $('xBudgetCard'); if (!box) { box = document.createElement('button'); box.id = 'xBudgetCard'; box.className = 'ucard'; box.dataset.go = 'd-budget'; ($('dHero') || home.firstChild).after(box); }
   if (!(C.dom.accounts || []).length) { box.hidden = true; return; } box.hidden = false;
   const R = budgetMonth(iso(new Date()).slice(0, 7)), T = +R.cfg.total || 0;
-  box.innerHTML = `<div class="u-top"><span class="u-lab">Budget this month</span></div><div class="u-n">${R.left < 0 ? '−' : ''}${inr(R.left)} <small style="font-size:.5em;color:var(--mute)">${R.left < 0 ? 'over' : 'left'}</small></div>${bar(T ? R.spent / T : 0, R.left < 0)}`;
+  box.innerHTML = `<div class="u-top"><span class="u-lab">Budget this month</span></div><div class="u-n">${C.ui.hero(R.left, 'INR', { dec: 0 })}</div><div class="u-sub">${R.left < 0 ? 'Over budget' : 'Left to spend'}</div>${bar(T ? R.spent / T : 0, R.left < 0)}`;
 }
 // edit sheet
 document.body.insertAdjacentHTML('beforeend', `<dialog id="xBudDlg" class="sheet-dlg"><form method="dialog" class="sheet-in" id="xBudForm">
@@ -177,7 +177,7 @@ function subsCard() {
   let box = $('xSubsCard'); if (!box) { box = document.createElement('button'); box.id = 'xSubsCard'; box.className = 'ucard'; box.dataset.go = 'subs'; owe.after(box); }
   const on = findSubs().filter(x => !x.stopped); box.hidden = !on.length; if (!on.length) return;
   const a = on.filter(x => x.cur === 'AED').reduce((s, x) => s + x.monthly, 0), r = on.filter(x => x.cur === 'INR').reduce((s, x) => s + x.monthly, 0);
-  box.innerHTML = `<div class="u-top"><span class="u-lab">Subscriptions</span></div><div class="u-n">${a ? (hid() ? '••••' : fmt(a)) + ' <small style="font-size:.5em;color:var(--mute)">AED / month</small>' : inr(r) + ' <small style="font-size:.5em;color:var(--mute)">/ month</small>'}</div><div class="u-sub">${on.length} active${a && r ? ` · ${inr(r)} in India` : ''}</div>`;
+  box.innerHTML = `<div class="u-top"><span class="u-lab">Subscriptions</span></div><div class="u-n">${a ? C.ui.hero(a, 'AED') : C.ui.hero(r, 'INR')}</div><div class="u-sub">A month · ${on.length} active${a && r ? ` · ${inr(r)} in India` : ''}</div>`;
 }
 
 /* ---------- due dates not yet in Calendar ---------- */

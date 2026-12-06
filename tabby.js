@@ -128,7 +128,7 @@ function renderTabby() {
   pendingImport();
   const box = $('tbTop'); if (!box) return;
   const W = C.dom.wallet || {}, N = tabbyNow(), L = N.L, T = S(), cm = curM();
-  const money = v => hid() ? '<span class="cur">AED</span>••••' : C.moneyH(v);
+  const money = v => C.moneyH(v);
   const used = N.limit ? Math.min(100, Math.max(0, (N.limit - (N.avail ?? N.limit)) / N.limit * 100)) : 0;
   const cur = L.find(s => s.st === 'due' || s.st === 'late' || s.st === 'minpaid'), open = L.find(s => s.m === cm);
   const lastPaid = L.find(s => s.paid && s.paid.date);
@@ -151,9 +151,9 @@ function renderTabby() {
   let lastD = '';
   const txHTML = shown.map(x => {
     const head = x.date !== lastD ? `<div class="tbx-d">${nice(x.date)}${x.date.slice(0, 4) !== cm.slice(0, 4) ? ' ' + x.date.slice(0, 4) : ''}</div>` : ''; lastD = x.date;
-    if (x.pay) return head + `<div class="tbx"><span class="tbx-ic pay">${I_('card')}</span><span class="tbx-t"><b>Card repayment</b><span>${esc(x.pay.paid.via || 'Tabby')} · ${mName(x.pay.m)} statement</span></span><span class="tbx-a pos">+${fmt(x.pay.paid.amt)}</span></div>`;
+    if (x.pay) return head + `<div class="tbx"><span class="tbx-ic pay">${I_('card')}</span><span class="tbx-t"><b>Card repayment</b><span>${esc(x.pay.paid.via || 'Tabby')} · ${mName(x.pay.m)} statement</span></span>${C.ui.amount(x.pay.paid.amt, 'AED', { sign: 'always' })}</div>`;
     const t = x.t, c = CAT[t.cat] || CAT.other;
-    return head + `<button class="tbx" data-tbedit="${esc(t.id)}"><span class="tbx-ic" style="--c:${c.color}">${I_(CI[t.cat] || 'card')}</span><span class="tbx-t"><b>${esc(t.mer)}</b><span>${esc(c.name)}${t.partner ? ' · split in 4' : ''}${t.refund ? ' · refund' : ''}</span></span><span class="tbx-a ${t.refund ? 'pos' : ''}">${t.refund ? '+' : '−'}${fmt(t.amt)}</span></button>`;
+    return head + `<button class="tbx" data-tbedit="${esc(t.id)}"><span class="tbx-ic" style="--c:${c.color}">${I_(CI[t.cat] || 'card')}</span><span class="tbx-t"><b>${esc(t.mer)}</b><span>${esc(c.name)}${t.partner ? ' · split in 4' : ''}${t.refund ? ' · refund' : ''}</span></span>${C.ui.amount(t.refund ? t.amt : -t.amt, 'AED', { sign: 'always' })}</button>`;
   }).join('');
   // Statements, Tabby-style
   const pill = s => ({ paid: '<span class="tps ok">Paid</span>', upcoming: '', minpaid: '<span class="tps warn">Minimum paid</span>', late: '<span class="tps bad">Overdue</span>', due: `<span class="tps warn">${s.d === 0 ? 'Due today' : `Due in ${s.d} day${s.d === 1 ? '' : 's'}`}</span>` })[s.st];
