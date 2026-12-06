@@ -7,7 +7,7 @@ const cname = c => C.worldName ? C.worldName(c) : c;
 const curOf = c => C.worldCurOf ? C.worldCurOf(c) : 'AED';
 const TYPES = [['card', 'Card instalment'], ['split', 'Pay-later split'], ['loan', 'Loan'], ['other', 'Other']];
 const typeName = t => (TYPES.find(x => x[0] === t) || TYPES[3])[1];
-const money = (v, cur) => `${cur === 'INR' ? '₹' : cur + ' '}${fmt(v)}`;
+const money = (v, cur) => C.ui.money(v, cur);
 let instC = (() => { try { return localStorage.getItem('sc.instc') || 'all'; } catch (e) { return 'all'; } })();
 
 /* ---------- page ---------- */
@@ -28,7 +28,7 @@ function groups() {
 // One short row per plan; tap it for the details
 function planRow(p, L) {
   const nx = C.planNext(p), left = C.planLeft(p), late = nx && pd(nx) < today();
-  return `<button type="button" class="ip-row" data-iview="${esc(p.id)}"><span class="ip-rt"><b>${esc(p.name)}</b><span class="ip-meta"><span>${p.paid} of ${p.n}</span><span class="${late ? 'neg' : ''}">${left ? `${late ? 'Overdue' : 'Next'} ${nice(nx)}` : 'Paid off'}</span></span></span><span class="ip-ra">${fmt(p.amt)}</span><span class="ip-bar"><i style="width:${(p.paid / p.n * 100).toFixed(1)}%"></i></span></button>`;
+  return `<button type="button" class="ip-row" data-iview="${esc(p.id)}"><span class="ip-rt"><b>${esc(p.name)}</b><span class="ip-meta"><span>${p.paid} of ${p.n}</span><span class="${late ? 'neg' : ''}">${left ? `${late ? 'Overdue' : 'Next'} ${nice(nx)}` : 'Paid off'}</span></span></span><span class="ip-ra">${C.ui.amount(p.amt, p.cur || 'AED')}</span><span class="ip-bar"><i style="width:${(p.paid / p.n * 100).toFixed(1)}%"></i></span></button>`;
 }
 C.renderInstalments = box => {
   if (!box) return;
@@ -48,9 +48,9 @@ C.renderInstalments = box => {
   }).join('');
   box.className = 'ip-page';
   box.innerHTML = `${sw ? `<div class="ip-sw">${sw}</div>` : ''}
-    <div class="hcard ip-sum"><div class="ip-big">${main} ${fmt0(tot[main] || 0)}</div><div class="ip-cap">Left to pay</div>
-      <div class="ip-stats"><div><span>Each month</span><b>${per[main] ? `${main} ${fmt0(per[main])}` : '–'}</b></div><div><span>Next payment</span><b>${next ? nice(next) : '–'}</b></div></div>
-      ${curs.slice(1).map(c => `<div class="ip-stats"><div><span>Left (${c})</span><b>${c} ${fmt0(tot[c])}</b></div><div><span>Each month</span><b>${c} ${fmt0(per[c])}</b></div></div>`).join('')}</div>
+    <div class="hcard ip-sum"><div class="ip-big">${C.ui.hero(tot[main] || 0, main, { dec: 0 })}</div><div class="ip-cap">Left to pay</div>
+      <div class="ip-stats"><div><span>Each month</span><b>${per[main] ? C.ui.money(per[main], main, { dec: 0 }) : '–'}</b></div><div><span>Next payment</span><b>${next ? nice(next) : '–'}</b></div></div>
+      ${curs.slice(1).map(c => `<div class="ip-stats"><div><span>Left (${c})</span><b>${C.ui.money(tot[c], c, { dec: 0 })}</b></div><div><span>Each month</span><b>${C.ui.money(per[c], c, { dec: 0 })}</b></div></div>`).join('')}</div>
     ${body || '<div class="card"><p class="empty">No plans yet.</p></div>'}
     <button type="button" class="st-go" data-iadd="">+ Add plan</button>`;
 };

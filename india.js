@@ -3,8 +3,8 @@ import { buildXlsx } from './xlsx.js';
 const C = window.__core;
 const { $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, daysTo, show, lsSave, setSave, dpersist, dblank } = C;
 /* ================= DOMESTIC: Indian banks ================= */
-const fR = n => (n < 0 ? '−' : '') + '₹' + Math.abs(Math.round(Number(n) || 0)).toLocaleString('en-IN');
-const fR2 = n => (n < 0 ? '−' : '') + '₹' + Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fR = n => C.ui.money(Number(n) || 0, 'INR', { dec: 0 });
+const fR2 = n => C.ui.money(Number(n) || 0, 'INR');
 const fRs = n => { const a = Math.abs(Number(n) || 0), s = n < 0 ? '−' : ''; return s + (a >= 1e7 ? '₹' + (a / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? '₹' + (a / 1e5).toFixed(2) + ' L' : fR(a)); };
 const p2 = n => String(n).padStart(2, '0');
 const DCATS = [
@@ -380,7 +380,7 @@ function dUpcoming(days) {
   for (const d of C.dom.deposits) { if (d.closed) continue; const c = depCalc(d), e = pd(c.end); if (e <= end && (e >= t0 || !d.closed)) out.push({ date: c.end, what: `${depName(d)} ${e < t0 ? 'matured – renew or close it' : 'matures'}`, amt: c.maturity, income: true }); }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
-const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}, ${cur === 'INR' ? 'India' : 'UAE'}</span></span><span class="ma ${x.income ? 'pos' : ''}">${cur === 'INR' ? fR(x.amt) : 'AED ' + fmt(x.amt)}</span></div>`;
+const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}, ${cur === 'INR' ? 'India' : 'UAE'}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
 const dueRowAny = (x, cur) => x.pass ? `<div class="mrow" data-pass="${esc(x.pass)}"><span class="mic ${x.late ? 'late' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Expired ' : 'Expires '}${nice(x.date)}</span></span><span class="ma">Renew</span></div>` : dueRow(x, cur);
 const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
@@ -443,9 +443,9 @@ function renderHub() {
   for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; }
   // the same up-to-date figure as the account page and Home: newest statement or SMS balance, plus entries since
   { const L = Object.values(last).sort((x, y) => y.d.localeCompare(x.d))[0]; if (L && C.acctPending) L.b = Math.round((L.b + C.acctPending()) * 100) / 100; }
-  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${fmt(x.b)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
+  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">EN</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${C.ui.amount(x.b, 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
   const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${fmt(acctBalNow(a) || 0)}<small>INR</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
-  const obRow = b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${b.type === 'card' ? '−' : ''}${fmt(b.bal || 0)}<small>AED</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+  const obRow = b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${C.ui.amount(b.type === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
   const obL = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE');
   const obRows = obL.map(obRow).join(''), obBank = obL.filter(b => b.type !== 'card').map(obRow).join(''), obCard = obL.filter(b => b.type === 'card').map(obRow).join('');
   $('hubAccts').innerHTML = aeRows + obRows + inRows + (C.worldHubRows ? C.worldHubRows() : '') || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet. Add a statement to get started.</p>';
@@ -455,11 +455,11 @@ function renderHub() {
   const dots = arr => `<span class="dots">${arr.length > 2 ? `<span>+${arr.length - 2}</span>` : ''}${arr.slice(0, 2).map(x => `<span>${esc(String(x).trim()[0] || '•').toUpperCase()}</span>`).join('')}</span>`;
   const daysTxt = d => { const n = daysTo(d); return d.late || n < 0 ? 'Overdue' : n === 0 ? 'Due today' : `Due in ${n} day${n === 1 ? '' : 's'}`; };
   let owe = '';
-  if (C.settings.cards.length) { const nxc = toPay().find(x => /card/i.test(x.what)); owe += `<button class="ucard" data-go="cards"><div class="u-top"><span class="u-lab">Credit cards</span>${dots(C.settings.cards.map(c => c.name || 'C'))}</div><div class="u-n">${n2(I.cards)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nxc ? daysTxt(nxc) : 'Nothing due right now'}</div></button>`; }
-  if (TB.owed > 0) owe += `<button class="ucard" data-go="tabby"><div class="u-top"><span class="u-lab">Tabby Card</span>${dots(['T'])}</div><div class="u-n">${n2(TB.owed)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${TB.next ? daysTxt(TB.next) : 'Nothing due right now'}</div></button>`;
-  if (plans.length) owe += `<button class="ucard" data-go="plans"><div class="u-top"><span class="u-lab">Pay later plans</span>${dots(plans.map(p => p.prov))}</div><div class="u-n">${n2(I.bnpl)} <small style="font-size:.5em;color:var(--mute)">AED</small></div><div class="u-sub">${nextPlan ? daysTxt(nextPlan.d) : plans.length + ' running'}</div></button>`;
+  if (C.settings.cards.length) { const nxc = toPay().find(x => /card/i.test(x.what)); owe += `<button class="ucard" data-go="cards"><div class="u-top"><span class="u-lab">Credit cards</span>${dots(C.settings.cards.map(c => c.name || 'C'))}</div><div class="u-n">${C.ui.hero(C.ledger().AE.card, 'AED')}</div><div class="u-sub">${nxc ? daysTxt(nxc) : 'Nothing due right now'}</div></button>`; }
+  if (TB.owed > 0) owe += `<button class="ucard" data-go="tabby"><div class="u-top"><span class="u-lab">Tabby Card</span>${dots(['T'])}</div><div class="u-n">${C.ui.hero(TB.owed, 'AED')}</div><div class="u-sub">${TB.next ? daysTxt(TB.next) : 'Nothing due right now'}</div></button>`;
+  if (plans.length) owe += `<button class="ucard" data-go="plans"><div class="u-top"><span class="u-lab">Pay later plans</span>${dots(plans.map(p => p.prov))}</div><div class="u-n">${C.ui.hero(I.bnpl, 'AED')}</div><div class="u-sub">${nextPlan ? daysTxt(nextPlan.d) : plans.length + ' running'}</div></button>`;
   const loans = C.dom.loans.filter(l => !l.closed);
-  if (loans.length) owe += `<button class="ucard" data-go="d-loans"><div class="u-top"><span class="u-lab">Loans in India</span>${dots(loans.map(l => l.kind || 'L'))}</div><div class="u-n">${n2(D.loans)} <small style="font-size:.5em;color:var(--mute)">INR</small></div><div class="u-sub">EMIs ${fR(D.emis)} a month</div></button>`;
+  if (loans.length) owe += `<button class="ucard" data-go="d-loans"><div class="u-top"><span class="u-lab">Loans in India</span>${dots(loans.map(l => l.kind || 'L'))}</div><div class="u-n">${C.ui.hero(D.loans, 'INR')}</div><div class="u-sub">EMIs ${fR(D.emis)} a month</div></button>`;
   $('hubOwe').innerHTML = owe;
   if (C.worldHide) C.worldHide($('hubAccts'));
   renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank, obCard, inRows });
@@ -479,7 +479,7 @@ let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.g
 const WART = { ae: 'cards/enbd-debit.webp', cc: 'cards/enbd-credit.webp', tc: 'cards/tabby-card.webp', tk: 'cards/tabby-cash.webp' };
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
-  const amt = c => c.setup ? 'Set up' : hid ? '••••' : `${c.v < 0 ? '−' : ''}${fmt(Math.abs(c.v))} ${c.cur}`;
+  const amt = c => c.setup ? 'Set up' : C.ui.money(c.v, c.cur);
   if (!walletCards.some(c => c.id === wSel)) wSel = walletCards[0].id;
   const inA = acctById(dSel) || C.dom.accounts[0];
   const html = walletCards.map(c => {
@@ -496,7 +496,7 @@ function wDetails(c) {
   const hid = document.documentElement.classList.contains('hideamt');
   const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const big = c.setup ? `<div class="wd-n setup">Set up</div><div class="wd-meta">${esc(c.setup)}</div>`
-    : `<div class="wd-n">${hid ? '••••••' : `${c.v < 0 ? '−' : ''}${fmt(Math.abs(c.v))}`}<small>${c.cur}</small></div><div class="wd-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
+    : `<div class="wd-n">${C.ui.hero(c.v, c.cur)}</div><div class="wd-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
   const acts = c.acts.map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
   return `<div class="wd-name">${esc(c.name)}</div>${big}<div class="wd-acts">${acts}</div>`;
 }
@@ -653,7 +653,7 @@ function dListHTML(list, both) {
     const c = dcat(t.cat), inn = t.amount > 0;
     const head = t.date !== lastD ? `<div class="tbx-d">${nice(t.date)}${t.date.slice(0, 4) !== y ? ' ' + t.date.slice(0, 4) : ''}</div>` : ''; lastD = t.date;
     const sub = [c.name, both ? acctName(acctById(t.acct)) : ''].filter(Boolean).map(esc).join(' · ');
-    return head + `<button class="tbx" data-dtx="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${c.color}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${inn ? 'in' : DCI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r"><span class="tbx-a ${inn ? 'pos' : ''}">${inn ? '+' : '−'}${fR2(Math.abs(t.amount)).replace('−', '')}</span>${t.balance != null ? `<span class="tbx-b">Bal ${fR2(t.balance)}</span>` : ''}</span></button>`;
+    return head + `<button class="tbx" data-dtx="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${c.color}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${inn ? 'in' : DCI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r">${C.ui.amount(t.amount, 'INR', { sign: 'always' })}</span></button>`;
   }).join('');
 }
 function renderDHome() {
@@ -680,7 +680,7 @@ function renderDHome() {
     $('dTop').innerHTML = `<div class="etile acc">
         ${img ? `<img class="et-card" src="${img}" alt="${esc(a.bank)} debit card" width="365" height="235">` : `<div class="gcard" style="--bc:${INCOL[a.bank] || '#3d3a36'}"><b>${esc(a.bank || 'Bank')}</b><span>${esc(acctType(a))}</span><em>${a.last4 ? '•••• ' + esc(a.last4) : ''}</em></div>`}
         <span class="et-row"><span>${esc(acctType(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
-        <span class="et-n"><span class="cur">₹</span>${(acctBalNow(a) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>')}</span>
+        <span class="et-n">${C.ui.hidden() ? '••••' : (acctBalNow(a) < 0 ? '−' : '') + Math.abs(acctBalNow(a) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>')}<span class="cur">INR</span></span>
         <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Balance at the end of each month; this month shows the latest balance.</p>
@@ -1079,10 +1079,10 @@ C.addDom = (amt, note, inc, opt = {}) => {
 C.renderDom = renderDom; C.renderHub = renderHub; C.dUpcoming = dUpcoming;
 
 /* ----- Accounts tab: every account, card and wallet, grouped by country ----- */
-const aed = v => `${v < 0 ? '−' : ''}${fmt(Math.abs(v))}<small>AED</small>`;
-const inr = v => `${v < 0 ? '−' : ''}${Math.abs(Math.round(+v || 0)).toLocaleString('en-IN')}<small>INR</small>`;
+const aed = v => C.ui.amount(v, 'AED');
+const inr = v => C.ui.amount(v, 'INR');
 const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
-const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
+const row = (...a) => C.ui.row(...a);
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const thisM = () => iso(new Date()).slice(0, 7);
 const isCash = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
@@ -1189,11 +1189,10 @@ function renderActivity() {
   if (!list.length) { box.innerHTML = `<div class="hcard"><p class="empty" style="text-align:left;padding:4px 0">${q ? 'Nothing matches that search.' : actKind === 'cash' ? 'No cash spends yet. Tap + to log one.' : 'No transactions yet.'}</p></div>`; return; }
   const t0 = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const t1 = iso(y);
   const dayName = d => d === t0 ? 'Today' : d === t1 ? 'Yesterday' : nice(d) + (d.slice(0, 4) !== t0.slice(0, 4) ? ' ' + d.slice(0, 4) : '');
-  const money = x => x.cur !== 'INR' && x.cur !== 'AED' ? `${x.a > 0 ? '+' : '−'}${x.cur} ${fmt(Math.abs(x.a))}` : x.cur === 'INR' ? `${x.a > 0 ? '+' : '−'}₹${Math.abs(x.a).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `${x.a > 0 ? '+' : '−'}AED ${fmt(Math.abs(x.a))}`;
   let html = '', last = '';
   for (const x of list.slice(0, actLimit)) {
     if (x.d !== last) { if (last) html += '</div>'; html += `<h3 class="gh">${esc(dayName(x.d))}</h3><div class="hcard act-day">`; last = x.d; }
-    html += `<div class="mrow act-row" data-go="${x.go}" role="button" tabindex="0"><span class="mic ${x.a > 0 ? 'inc' : ''}">${esc((String(x.t).match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(String(x.t || ''))}</b><span>${esc(wLabel(x.w))}</span></span><span class="ma ${x.a > 0 ? 'pos' : ''}">${money(x)}</span></div>`;
+    html += `<div class="mrow act-row" data-go="${x.go}" role="button" tabindex="0"><span class="mic ${x.a > 0 ? 'inc' : ''}">${esc((String(x.t).match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(String(x.t || ''))}</b><span>${esc(wLabel(x.w))}</span></span><span class="ma">${C.ui.amount(x.a, x.cur || 'AED', { sign: 'always' })}</span></div>`;
   }
   html += '</div>';
   if (list.length > actLimit) html += `<button class="ghost act-more" id="actMore">Show more (${list.length - actLimit} left)</button>`;
