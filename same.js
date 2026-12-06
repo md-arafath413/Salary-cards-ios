@@ -81,5 +81,23 @@
     return `${String(h).padStart(2, '0')}:${m[2]}:${m[3]}`;
   }
 
-  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock };
+  // The statement is the truth for the days it covers. Every SMS, typed or shortcut entry dated inside that span
+  // belongs to a statement row: same account, same amount, within 3 days — even if that row already took another
+  // SMS about the same payment. An entry no row matches is kept (the statement is missing something).
+  // manual/bank: rows; acct: which account a row is on. Returns [{ m, b }]: fold m into b.
+  function cover(manual, bank, acct) {
+    const last = new Map();
+    for (const b of bank) { const k = acct(b); if (!last.has(k) || b.date > last.get(k)) last.set(k, b.date); }
+    const out = [];
+    for (const m of manual) {
+      const k = acct(m); if (!last.has(k) || m.date > last.get(k) || m.sep) continue;
+      const not = new Set(m.notWith || []);
+      const c = bank.filter(b => acct(b) === k && cents(b.amount) === cents(m.amount) && Math.abs(day(b.date) - day(m.date)) <= 3 * 864e5 && !not.has(b.id))
+        .sort((x, y) => Math.abs(day(x.date) - day(m.date)) - Math.abs(day(y.date) - day(m.date)))[0];
+      if (c) out.push({ m, b: c });
+    }
+    return out;
+  }
+
+  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover };
 })();
