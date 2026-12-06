@@ -12,8 +12,10 @@ const A = 'Emirates NBD Current Account ••0001', K = 'Emirates NBD card •�
 function sample() {
   const tx = [], dtx = [];
   let bal = 3200;
-  const acct = (k, d, desc, label, cat, amount) => { bal = Math.round((bal + amount) * 100) / 100; tx.push({ id: `s${tx.length}`, date: on(k, d), desc, label, key: label.toUpperCase(), amount, balance: bal, src: A, cat }); };
-  const card = (k, d, desc, label, cat, amount) => tx.push({ id: `s${tx.length}`, date: on(k, d), desc, label, key: label.toUpperCase(), amount, balance: null, src: K, onCard: true, card: '0002', cat });
+  // the sample never has days that haven't happened yet
+  const T0 = new Date().toISOString().slice(0, 10), past = (k, d) => on(k, d) <= T0;
+  const acct = (k, d, desc, label, cat, amount) => { if (!past(k, d)) return; bal = Math.round((bal + amount) * 100) / 100; tx.push({ id: `s${tx.length}`, date: on(k, d), desc, label, key: label.toUpperCase(), amount, balance: bal, src: A, cat }); };
+  const card = (k, d, desc, label, cat, amount) => past(k, d) && tx.push({ id: `s${tx.length}`, date: on(k, d), desc, label, key: label.toUpperCase(), amount, balance: null, src: K, onCard: true, card: '0002', cat });
   for (const k of [2, 1, 0]) {
     acct(k, 1, 'SALARY', 'Salary', 'salary', 12000);
     acct(k, 2, 'TRANSFER INR 50,000', 'Sent home (India)', 'remit', -2210);
@@ -26,7 +28,7 @@ function sample() {
     card(k, 15, 'ENOC', 'ENOC', 'fuel', -120);
   }
   let ib = 4000;
-  const ind = (k, d, desc, label, cat, amount) => { ib += amount; dtx.push({ id: `sd${dtx.length}`, acct: 'si', date: on(k, d), desc, label, key: label.toUpperCase(), amount, balance: ib, seq: dtx.length, cat }); };
+  const ind = (k, d, desc, label, cat, amount) => { if (!past(k, d)) return; ib += amount; dtx.push({ id: `sd${dtx.length}`, acct: 'si', date: on(k, d), desc, label, key: label.toUpperCase(), amount, balance: ib, seq: dtx.length, cat }); };
   for (const k of [2, 1, 0]) {
     ind(k, 3, 'NEFT CR FROM UAE', 'From Emirates NBD (UAE)', 'fromuae', 50000);
     ind(k, 5, 'ATM WDL', 'ATM cash withdrawal', 'cash', -10000);

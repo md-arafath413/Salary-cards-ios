@@ -47,19 +47,18 @@ function attention() {
   } catch (e) {}
   return out;
 }
+C.renderNotify = () => render();
 function render() {
   relabel();
   const A = attention(), seen = seenAt(), log = smsLog();
   box.innerHTML = A.length ? `<h3 class="gh">Needs attention</h3><div class="hcard">${A.map(x => `<div class="nf-i" ${x.go ? `data-go="${x.go}"` : ''} ${x.sms ? 'data-nfsms' : ''} ${x.pd ? `data-pdraft="${esc(x.pd)}"` : ''} role="${x.go || x.pd ? 'button' : 'listitem'}"><span class="nf-ic bad">!</span><span class="nf-t"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></div>`).join('')}</div>` : '';
-  smsBox.innerHTML = `<h3 class="gh">Bank SMS</h3><div class="hcard">${log.length ? log.slice(0, smsShow).map(x => {
-    const ok = x.r === 'added' || x.r === 'plan', skip = x.r === 'skipped';
-    return `<div class="nf-i"><span class="nf-ic ${ok ? 'ok' : skip ? '' : 'bad'}">${ok ? '✓' : skip ? '–' : '!'}</span><span class="nf-t"><b>${x.r === 'plan' ? 'Plan waiting for you' : ok ? 'Added to Pocket' : skip ? 'Not a bank payment' : 'Not added'}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${!ok && !skip ? ' · ' + esc(x.r) : ''}</span><p>${esc(x.t || '')}</p></span>${x.at > seen ? '<span class="nf-new" aria-label="New"></span>' : ''}</div>`;
-  }).join('') + (log.length > smsShow ? `<button type="button" class="ghost small nf-more" data-nfmore>Show more</button>` : '')
-    : '<p class="empty" style="text-align:left;padding:6px 0">No bank SMS yet. They show here as they arrive.</p>'}</div>`;
+  // the same SMS list and rows as the Bank SMS page: only what needs you or waits for its statement
+  const S = C.smsItems ? C.smsItems() : [];
+  smsBox.innerHTML = `<h3 class="gh">Bank SMS</h3><div class="hcard"><p class="sms-stat ${C.smsStatus()[0]}" style="margin:0 0 4px">${esc(C.smsStatus()[1])}</p>${S.slice(0, smsShow).map(C.smsRow).join('')}${S.length > smsShow ? `<button type="button" class="ghost small nf-more" data-nfmore>Show more</button>` : ''}</div>`;
   badge(A, log, seen);
 }
 function badge(A = attention(), log = smsLog(), seen = seenAt()) {
-  const n = A.length + log.filter(x => x.at > seen).length + (C.toPay ? C.toPay().filter(x => !x.late && C.daysTo(x) <= C.remDays()).length : 0);
+  const n = A.length + (C.smsItems ? C.smsItems() : []).filter(x => x.at > seen && x.st !== 'wait').length + (C.toPay ? C.toPay().filter(x => !x.late && C.daysTo(x) <= C.remDays()).length : 0);
   for (const id of ['badge', 'hubBadge']) { const b = $(id); if (!b) continue; b.classList.toggle('hide', !n); if (id === 'badge') b.textContent = n > 9 ? '9+' : String(n); }
 }
 function markSeen() { try { localStorage.setItem('sc.nfSeen', String(Date.now())); } catch (e) {} setTimeout(() => badge(), 1500); }

@@ -74,7 +74,7 @@ function tabbyNow() {
 window.__tabbyDue = days => {
   const end = new Date(today()); end.setDate(end.getDate() + days);
   return statements().filter(s => (s.st === 'due' || s.st === 'late') && pd(s.due) <= end)
-    .map(s => ({ date: s.due, what: `Tabby Card – ${mName(s.m)} statement${s.r.min ? ` (minimum ${fmt(s.r.min)})` : ''}`, amt: s.left, late: s.d < 0 }));
+    .map(s => ({ date: s.due, what: `Tabby Card – ${mName(s.m)} statement${s.r.min ? ` (minimum ${C.fmtH(s.r.min)})` : ''}`, amt: s.left, late: s.d < 0 }));
 };
 C.tabbyNow = tabbyNow;
 C.importTabby = t => importTabby(t);
@@ -116,14 +116,6 @@ function setTbMode(to) {
   setTimeout(() => { renderTabby(); $('tbTop').classList.remove('ov-swap', 'to-l', 'to-r'); }, 230);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-tbmode]'); if (b) setTbMode(b.dataset.tbmode); });
-{
-  let x0 = null, y0 = 0;
-  $('tbTop').addEventListener('touchstart', e => { if (e.target.closest('.ov-seg')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  $('tbTop').addEventListener('touchend', e => {
-    if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) setTbMode(dx < 0 ? 'cash' : 'card');
-  });
-}
 function renderTabby() {
   pendingImport();
   const box = $('tbTop'); if (!box) return;
@@ -135,14 +127,14 @@ function renderTabby() {
   const f = (l, v, cls = '') => `<div><div class="l">${l}</div><div class="n ${cls}">${v}</div></div>`;
   const dueTxt = s => s.d < 0 ? `Was due ${nice(s.due)}` : s.d === 0 ? 'Due today' : `${nice(s.due)}, in ${s.d} day${s.d === 1 ? '' : 's'}`;
   const facts = [
-    cur ? f(`${mName(cur.m)} statement`, 'AED ' + fmt(cur.amt)) : f('Nothing due', 'All statements paid', 'pos'),
+    cur ? f(`${mName(cur.m)} statement`, C.MH(cur.amt, 'AED')) : f('Nothing due', 'All statements paid', 'pos'),
     cur ? f('Payment due', dueTxt(cur), cur.d < 0 ? 'neg' : '') : null,
-    cur && cur.r.min ? f('Minimum amount', 'AED ' + fmt(cur.r.min) + (cur.r.fee ? ` <small>+ ${fmt(cur.r.fee)} fee next month</small>` : '')) : null,
-    cur && cur.paid ? f('Paid so far', 'AED ' + fmt(cur.paid.amt), 'pos') : null,
-    open ? f(`${mName(open.m)} so far`, 'AED ' + fmt(open.amt)) : null,
-    lastPaid ? f('Last repayment', `AED ${fmt(lastPaid.paid.amt)}, ${nice(lastPaid.paid.date)}`) : null,
+    cur && cur.r.min ? f('Minimum amount', C.MH(cur.r.min, 'AED') + (cur.r.fee ? ` <small>+ ${C.fmtH(cur.r.fee)} fee next month</small>` : '')) : null,
+    cur && cur.paid ? f('Paid so far', C.MH(cur.paid.amt, 'AED'), 'pos') : null,
+    open ? f(`${mName(open.m)} so far`, C.MH(open.amt, 'AED')) : null,
+    lastPaid ? f('Last repayment', `${C.MH(lastPaid.paid.amt, 'AED')}, ${nice(lastPaid.paid.date)}`) : null,
   ].filter(Boolean).join('');
-  const payTip = cur && cur.r.fee && cur.r.min ? `<p class="tb-tip">Pay the full AED ${fmt(cur.left)} by ${nice(cur.due)} to avoid the AED ${fmt(cur.r.fee)} fee. Your Tabby repayments come from your Emirates NBD credit card, so the card bill then carries it – it isn’t new spending.</p>` : '';
+  const payTip = cur && cur.r.fee && cur.r.min ? `<p class="tb-tip">Pay the full ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to avoid the ${C.MH(cur.r.fee, 'AED')} fee. Your Tabby repayments come from your Emirates NBD credit card, so the card bill then carries it – it isn’t new spending.</p>` : '';
   // Transactions: purchases you typed in + repayments
   const rows = T.tx.map(t => ({ date: t.date, t }))
     .concat(L.filter(s => s.paid && s.paid.date).map(s => ({ date: s.paid.date, pay: s })))
@@ -157,7 +149,7 @@ function renderTabby() {
   }).join('');
   // Statements, Tabby-style
   const pill = s => ({ paid: '<span class="tps ok">Paid</span>', upcoming: '', minpaid: '<span class="tps warn">Minimum paid</span>', late: '<span class="tps bad">Overdue</span>', due: `<span class="tps warn">${s.d === 0 ? 'Due today' : `Due in ${s.d} day${s.d === 1 ? '' : 's'}`}</span>` })[s.st];
-  const stRow = s => `<button class="tst" data-tbst="${s.m}"><span class="tst-d"><b>${pd(s.due).getDate()}</b>${MNAME[pd(s.due).getMonth()].toUpperCase()}</span><span class="tst-t"><b>${mName(s.m)}</b><span><span class="tst-a">AED ${fmt(s.amt)}</span>${pill(s)}</span>${s.gap > 0.5 ? `<em>Entered AED ${fmt(s.entered)} – AED ${fmt(s.gap)} not entered yet</em>` : s.st === 'upcoming' && s.r.amt == null && s.has ? '<em>From the purchases you entered</em>' : ''}</span>${I_('chev')}</button>`;
+  const stRow = s => `<button class="tst" data-tbst="${s.m}"><span class="tst-d"><b>${pd(s.due).getDate()}</b>${MNAME[pd(s.due).getMonth()].toUpperCase()}</span><span class="tst-t"><b>${mName(s.m)}</b><span><span class="tst-a">${C.MH(s.amt, 'AED')}</span>${pill(s)}</span>${s.gap > 0.5 ? `<em>Entered ${C.MH(s.entered, 'AED')} – ${C.MH(s.gap, 'AED')} not entered yet</em>` : s.st === 'upcoming' && s.r.amt == null && s.has ? '<em>From the purchases you entered</em>' : ''}</span>${I_('chev')}</button>`;
   const grp = (h, arr) => arr.length ? `<h3 class="tst-h">${h}</h3>${arr.map(stRow).join('')}` : '';
   const curL = L.filter(s => ['due', 'late', 'minpaid'].includes(s.st)), upL = L.filter(s => s.st === 'upcoming'), paidL = L.filter(s => s.st === 'paid');
   // This month by category
@@ -169,7 +161,7 @@ function renderTabby() {
         <span class="et-h">${I_('wallet')} Tabby Cash</span>
         <img class="et-card" src="cards/tabby-cash.webp" alt="Tabby Cash card" width="880" height="552">
         ${W.tbCash != null ? `<span class="et-row"><span>Balance</span><span>${W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : ''}</span></span><span class="et-n">${money(W.tbCash)}</span>
-        <p class="sub" style="font-size:13px;margin:0">Cashback and money you add in the Tabby app. Spending from it isn’t a debt, so it doesn’t count towards what you owe.</p>`
+        <p class="sub" style="font-size:13px;margin:0">Not a debt.</p>`
         : '<span class="et-row"><span>Add your balance from the Tabby app</span></span>'}
         <div class="row"><button class="ghost small" data-wallet="cash">${I_('gear')}Update balance</button></div>
       </div>`;
@@ -181,7 +173,7 @@ function renderTabby() {
         <img class="et-card" src="cards/tabby-card.webp" alt="Tabby Card" width="880" height="552">
         ${N.avail != null ? `<span class="et-row"><span>Available</span><span>${W.tbAsOf ? 'Updated ' + nice(W.tbAsOf.slice(0, 10)) : ''}</span></span>
         <span class="et-n">${money(N.avail)}</span>
-        ${N.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(N.owed)}</span><span>Limit AED ${fmt0(N.limit)}</span></span>` : ''}`
+        ${N.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes ${C.MH(N.owed, 'AED')}</span><span>Limit ${C.MH(N.limit, 'AED', 0)}</span></span>` : ''}`
         : `<span class="et-row"><span>Owes</span><span></span></span><span class="et-n">${money(N.owed)}</span><span class="et-row"><span>Add your limit to see what’s available</span></span>`}
         <div class="facts ckf">${facts}</div>${payTip}
         <div class="row"><button class="small" data-tbadd>${I_('plus')}Add purchase</button><button class="ghost small" data-wallet="card">Update limit</button></div>
@@ -190,18 +182,16 @@ function renderTabby() {
     <div class="qa sq" style="margin:4px 0 0">
       <button data-tbadd><span>${I_('plus')}</span>Add purchase</button>
       <button data-tbnewst><span>${I_('doc')}</span>Add statement</button>
-      <button data-go="plans"><span>${I_('cal')}</span>Instalments</button>
-      <button data-go="reminders"><span>${I_('bell')}</span>Reminders</button>
     </div>
     <div class="card"><div class="sec-h"><span>Transactions</span>${rows.length > 8 ? `<button data-tbmore>${showAllTx ? 'Show less' : 'See all'}</button>` : ''}</div>
-      ${rows.length ? txHTML : '<p class="empty">Tap Add purchase each time you pay with your Tabby Card. Pocket sorts it into a category and adds it to this month’s statement.</p>'}</div>
-    ${cats.length ? `<div class="card"><div class="sec-h"><span>${MFULL[+cm.slice(5) - 1]} by category</span><span class="sub" style="font-size:13px">AED ${fmt(ctot)}</span></div>
-      ${cats.map(([id, v]) => { const c = CAT[id] || CAT.other; return `<div class="tcat"><span>${esc(c.name)}</span><span class="tcat-b"><b style="width:${(v / ctot * 100).toFixed(1)}%;background:${c.color}"></b></span><span>${fmt(v)}</span></div>`; }).join('')}</div>` : ''}
+      ${rows.length ? txHTML : '<p class="empty">No purchases yet</p>'}</div>
+    ${cats.length ? `<div class="card"><div class="sec-h"><span>${MFULL[+cm.slice(5) - 1]} by category</span><span class="sub" style="font-size:13px">${C.MH(ctot, 'AED')}</span></div>
+      ${cats.map(([id, v]) => { const c = CAT[id] || CAT.other; return `<div class="tcat"><span>${esc(c.name)}</span><span class="tcat-b"><b style="width:${(v / ctot * 100).toFixed(1)}%;background:${c.color}"></b></span><span>${C.fmtH(v)}</span></div>`; }).join('')}</div>` : ''}
     <div class="card tsts"><div class="sec-h"><span>Statements</span><button data-tbnewst>Add</button></div>
       ${grp('Current', curL)}${grp('Upcoming', upL)}${grp('Paid', showAllSt ? paidL : paidL.slice(0, 6))}
       ${paidL.length > 6 ? `<button class="ghost small" data-tbmorest style="margin-top:8px">${showAllSt ? 'Show fewer' : `Show all ${paidL.length} paid statements`}</button>` : ''}
-      ${!L.length ? '<p class="empty">Copy your statements from Tabby › Tabby Card › Statements, or paste the data Pocket gave you below.</p>' : ''}
-      <p class="note" style="margin-top:10px">Repayments are matched to the Emirates NBD transaction that paid them, so each one is counted once: on your credit card it shows as a Tabby payment, not as new spending.</p></div>
+      ${!L.length ? '<p class="empty">Copy from Tabby › Statements</p>' : ''}
+      </div>
     <details class="card"><summary>Paste Tabby data</summary>
       <textarea id="tbPaste" placeholder="Paste the Tabby data or link here"></textarea>
       <div class="row" style="margin-top:8px"><button id="tbPasteGo">Add to Pocket</button></div><p class="sub" id="tbPasteMsg" style="margin-top:8px"></p></details>`;
@@ -237,7 +227,7 @@ $('tbTxForm').addEventListener('submit', e => {
   const t = { id: editTx || 'tb' + Date.now().toString(36), at: old ? old.at : Date.now(), date, mer, amt: +amt.toFixed(2), cat: $('tbCat').value, refund: tbKind === 'refund', partner: $('tbPartner').checked };
   if (editTx) T.tx = T.tx.map(x => x.id === editTx ? t : x); else T.tx.push(t);
   save();
-  $('toastT').textContent = `${editTx ? 'Saved' : 'Added'} AED ${fmt(amt)}`; $('toastB').textContent = `${mer} · ${(CAT[t.cat] || CAT.other).name} · Tabby Card`; $('toast').dataset.go = 'tabby';
+  $('toastT').textContent = `${editTx ? 'Saved' : 'Added'} ${C.MH(amt, 'AED')}`; $('toastB').textContent = `${mer} · ${(CAT[t.cat] || CAT.other).name} · Tabby Card`; $('toast').dataset.go = 'tabby';
   $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); $('toast').dataset.go = 'reminders'; }, 3500);
 });
 
@@ -251,7 +241,7 @@ function openSt(m) {
   $('tsAmt').value = r.amt ?? (s && s.has ? s.entered.toFixed(2) : ''); $('tsMin').value = r.min ?? ''; $('tsFee').value = r.fee ?? '';
   const P = r.paid && typeof r.paid === 'object' ? r.paid : null;
   $('tsPaidAmt').value = P ? P.amt : r.paid === true ? (r.amt ?? '') : ''; $('tsPaidOn').value = P ? P.date || '' : '';
-  $('tsAuto').textContent = s && s.paid && s.paid.auto ? `Found the payment: AED ${fmt(s.paid.amt)} on ${nice(s.paid.date)} from your ${s.paid.via}. Leave Paid empty to keep using it.` : s && s.has ? `You entered AED ${fmt(s.entered)} of purchases for this month.` : '';
+  $('tsAuto').textContent = s && s.paid && s.paid.auto ? `Found the payment: ${C.MH(s.paid.amt, 'AED')} on ${nice(s.paid.date)} from your ${s.paid.via}. Leave Paid empty to keep using it.` : s && s.has ? `You entered ${C.MH(s.entered, 'AED')} of purchases for this month.` : '';
   $('tsDel').classList.toggle('hide', !m || !S().stmts[m]);
   $('tbStDlg').showModal();
 }

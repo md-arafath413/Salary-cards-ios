@@ -119,13 +119,16 @@ html.applock body{overflow:hidden}
 html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px -6px rgba(0,0,0,.6)}
 .gsw.press .gsw-b{scale:1.06 1.12}.gsw.drag .gsw-b{transition:scale .2s}
 .gsw button{position:relative;z-index:1;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:600 14px var(--font);min-height:38px;padding:0 6px;border-radius:999px;opacity:.6;transition:opacity .25s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gsw button[aria-checked=true]{opacity:1}
+.gsw button[aria-checked=true],.gsw button[aria-selected=true]{opacity:1}
+.gsw.seg,.gsw.ov-seg{display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr))!important;gap:0;padding:4px;border-radius:999px;background:var(--lg-bg,var(--fill))!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim,rgba(255,255,255,.2)),0 0 0 1px var(--line)}
+.gsw .tg-knob,.gsw .acc-knob{display:none!important}
+.gsw.seg button,.gsw.ov-seg button{font:600 14px var(--font);min-height:38px}
 @media (prefers-reduced-motion:reduce){.gsw-b{transition:none}}
 
 
 
 
-.acc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.acc-top .gsw{flex:1}
+.acc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.acc-all{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:15px;color:var(--mute)}.acc-all b{color:var(--ink);font-size:17px}.acc-top .gsw{flex:1}
 .acc-one{flex:1;font:700 17px var(--font)}
 .acc-plus{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
 .acc-track[style*="--n"]{transform:translateX(calc(var(--i)*-100%))}
@@ -133,7 +136,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .acc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.acc-acts .ghost{margin:0}
 .acc-closed{margin-top:10px;font-size:14px;color:var(--mute)}.acc-closed summary{cursor:pointer;padding:6px 2px}
 .qk-where{margin-bottom:12px}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
-.act-gsw{margin-bottom:12px}.act-gsw .gsw button{font-size:13px}
+.sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--lg-bg,var(--fill));-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim,rgba(255,255,255,.2)),0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
 .st-intro{margin:0 0 6px}.st-src .bn .st-span{font-size:12px;color:var(--mute);opacity:.85}
 .st-row2{cursor:default;grid-template-columns:44px minmax(0,1fr)}.st-acts{grid-column:2;display:flex;gap:8px;margin-top:-2px}.st-acts .st-btn{border:0;min-height:0;font-size:13px;padding:7px 12px}
 .wd-range{margin:12px 0}.wd-range .gsw button{font-size:12.5px}
@@ -397,7 +400,7 @@ body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))
 .tl{font-size:12px;opacity:.78}.tv{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 
-.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 4px}
+.qa{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:8px;margin:18px 0 4px}
 .qa button{background:none;color:var(--ink);display:grid;justify-items:center;gap:6px;font:500 12px/1.2 var(--font);padding:4px 0;min-height:0;text-align:center}
 .qa button span{width:54px;height:54px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--tint);box-shadow:0 2px 10px rgba(6,23,58,.08)}
 .qa svg{width:24px;height:24px}
@@ -487,7 +490,7 @@ input[type=checkbox]{accent-color:var(--ink)}
 
 th{color:var(--mute)}
 /* round actions */
-.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:16px 0 6px;padding:16px 6px 14px;border-radius:28px;background:var(--card);box-shadow:none}
+.qa{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:4px;margin:16px 0 6px;padding:16px 6px 14px;border-radius:28px;background:var(--card);box-shadow:none}
 .qa button,.qa.sq button{display:grid;justify-items:center;gap:8px;padding:0;min-height:0;background:none;color:var(--ink);font:600 12px/1.2 var(--font);text-align:center;border:0;border-radius:0}
 .qa button span,.qa.sq button span{width:52px;height:52px;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;box-shadow:none}
 .qa button:first-child span{background:var(--ink);color:var(--on)}
@@ -1195,7 +1198,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 <dialog id="ccLiveDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in" id="ccLiveForm">
     <h2>Match the ENBD app</h2>
-    <p class="sub">Open the Emirates NBD app › Cards and type the two figures you see. Pocket uses them from now on, adding only card spends that come after today.</p>
+    <p class="sub">Type the two figures from the ENBD app › Cards.</p>
     <div class="form">
       <div><label for="ccOut">Outstanding (the big number)</label><input id="ccOut" type="text" inputmode="decimal" placeholder="e.g. 14,993.97" autocomplete="off"></div>
       <div><label for="ccAv">Available</label><input id="ccAv" type="text" inputmode="decimal" placeholder="e.g. 6.03" autocomplete="off"></div>
@@ -1206,8 +1209,11 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 </dialog>
 <dialog id="smsDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
-    <h2>Bank SMS to Pocket</h2>
-    <p class="sub">Every time Emirates NBD or Indian Bank texts you about a spend or money in, iPhone sends it to Pocket. It lands as a pending entry and merges with your statement later, so nothing counts twice.</p>
+    <h2>Bank SMS</h2>
+    <p class="sms-stat" id="smsStat"></p>
+    <div class="hcard sms-list" id="smsLog"></div>
+    <label class="sw-row" style="margin:4px 0 14px"><span><b>Show skipped</b></span><input type="checkbox" class="sw" id="smsAll" role="switch"></label>
+    <details class="card"><summary>Set up again</summary>
     <ol class="steps">
       <li>In <b>Shortcuts › Automation</b>, tap <b>+</b> › <b>Message</b>. Set <b>Message Contains</b> to <b>AED</b> (make a second automation with <b>Rs</b> or <b>INR</b> for Indian Bank), choose <b>Run Immediately</b>, then <b>New Blank Automation</b>.</li>
       <li>Add <b>Replace Text</b>: find <b>"</b> in <b>Shortcut Input › Content</b> and replace it with <b>'</b>. Add a second <b>Replace Text</b> on the result: find a new line (turn on Regular Expression and type <b>\n</b>) and replace it with a space.</li>
@@ -1215,25 +1221,24 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <li>Add <b>Get File</b> (Pocket SMS queue.txt), then <b>Get Contents of URL</b>: method <b>POST</b>, request body <b>File</b>, the URL below, and the text below with <b>SMS</b> replaced by the file’s text.</li>
       <li>Add <b>Save File</b>: a Text with one space, to Pocket SMS queue.txt, overwrite. (Only runs when the send worked.)</li>
     </ol>
-    <p class="sub" style="font-size:13px">Offline? The send fails and iPhone shows a small error – that’s fine. The message waits in the file and goes with the next SMS. Pocket never counts the same SMS twice.</p>
     <div id="smsBox"></div>
     <button type="button" id="smsDesc" style="width:100%;margin-top:6px">Copy the description for Shortcuts</button>
-    <p class="sub" style="font-size:13px;margin:6px 0 0">iOS 27: in Shortcuts, tap <b>+</b>, paste this into <b>Describe a Shortcut</b> and let it build. It includes your private details, so don’t share it.</p>
+    <p class="sub" style="font-size:13px;margin:6px 0 0">Private – don’t share.</p>
     <button type="button" class="ghost" id="smsFlush" style="width:100%;margin-top:10px">Copy the catch-up shortcut (sends waiting SMS 3× a day)</button>
     <button type="button" class="ghost" id="smsFile" style="width:100%;margin-top:10px">Download the ready-made shortcut (for your Mac)</button>
-    <p class="sub" style="font-size:13px;margin-top:4px">One-time passwords, declined payments and offers are ignored. If your Jio SIM was offline, late messages still use the date in the SMS.</p>
+    </details>
+    <details class="card"><summary>Advanced</summary>
     <h3 class="acc-sub">Check connection</h3>
     <button type="button" id="smsCheck" style="width:100%">Check that SMS can reach Pocket</button>
     <div id="smsCheckOut" class="sub" style="margin-top:8px"></div>
     <h3 class="acc-sub">Firebase rules</h3>
-    <p class="sub" style="font-size:13px;margin:0 0 8px">Paste these once in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Firestore › Rules</a> (select all, paste, Publish). They allow bank SMS, waiting SMS sent together, and the iCloud backup.</p>
+    <p class="sub" style="font-size:13px;margin:0 0 8px">Paste in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Rules</a>, then Publish.</p>
     <button type="button" class="ghost" data-rulescopy style="width:100%">Copy Firebase rules</button>
-    <h3 class="acc-sub">Received by Pocket</h3>
-    <div id="smsLog"></div>
     <h3 class="acc-sub">Try a message</h3>
     <textarea id="smsTry" placeholder="Paste a bank SMS here to see what Pocket reads"></textarea>
     <p class="sub" id="smsOut" style="margin:6px 0 0"></p>
     <button type="button" class="hide" id="smsAdd" style="width:100%;margin-top:8px">Add to Pocket</button>
+    </details>
     <div class="row" style="margin-top:10px"><button value="cancel" formnovalidate>Done</button></div>
   </form>
 </dialog>
@@ -1288,7 +1293,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 <dialog id="bankDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in" id="bankForm">
     <h2 id="bkT">Add a UAE bank</h2>
-    <p class="sub">Type the figures from the bank’s app. Pocket reads Emirates NBD statements today; other banks start with what you type here.</p>
+    <p class="sub">Type the figures from the bank’s app.</p>
     <label for="bnBank">Bank</label><input id="bnBank" data-bankpick="uae" readonly list="bnBanks" placeholder="e.g. Mashreq, HSBC" autocomplete="off"><datalist id="bnBanks"></datalist>
     <div class="row2"><div><label for="bnType">Type</label><select id="bnType"><option value="current">Current account</option><option value="savings">Savings account</option><option value="card">Credit card</option></select></div><div><label for="bnLast4">Last 4 digits</label><input id="bnLast4" inputmode="numeric" maxlength="4" placeholder="1234"></div></div>
     <div class="row2"><div><label for="bnBal" id="bnBalL">Balance (AED)</label><input id="bnBal" type="number" step="0.01" inputmode="decimal"></div><div class="bn-card"><label for="bnLimit">Credit limit (AED)</label><input id="bnLimit" type="number" step="1" min="0" inputmode="decimal"></div></div>
@@ -1380,7 +1385,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 <dialog id="ccDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>NBD credit card limit</h2>
-    <p class="sub">Your card statement PDF includes it; the app's Excel export doesn't. Type it once and Pocket works out what's available.</p>
+    <p class="sub">It’s on your card statement PDF.</p>
     <label for="ccLim">Total credit limit (AED)</label><input id="ccLim" type="number" step="1" min="0" inputmode="decimal" placeholder="e.g. 20000">
     <div class="row" style="margin-top:6px"><button value="save">Save limit</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
   </form>
@@ -1388,7 +1393,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 <dialog id="walletDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <h2>Tabby</h2>
-    <p class="sub">Copy these from the Tabby app. Pocket can’t read Tabby, so update them when they change.</p>
+    <p class="sub">Copy these from the Tabby app.</p>
     <label for="tbLimit">Tabby Card – total limit (AED)</label><input id="tbLimit" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 5000">
     <label for="tbAvail">Tabby Card – available now (AED)</label><input id="tbAvail" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 4850">
     <label for="tbCash">Tabby Cash – balance (AED)</label><input id="tbCash" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 120">
@@ -1413,11 +1418,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 <header class="nav" id="nav"><div class="nav-in">
   <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg><span id="backT">Back</span></button></span>
   <span class="nav-t" id="navT">Home</span>
-  <span class="nav-r">
-    <button class="ib intl-only" data-addbank aria-label="Add a UAE bank"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
-    <button class="ib dom-only" data-acct="new" aria-label="Add an Indian bank account"><svg class="i" viewBox="0 0 24 24"><use href="#i-bankplus"/></svg></button>
-    <button class="ib bell-ib" data-go="reminders" aria-label="Reminders"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="badge hide" id="badge"></span></button>
-  </span>
+  <span class="nav-r"><span class="badge hide" id="badge" hidden></span></span><!-- one top bar on every page: back and title; the bell lives on Home -->
 </div></header>
 <nav class="tabbar" role="tablist" id="htabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="hub"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
@@ -1449,7 +1450,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
         <div class="card ov-acc" id="acctBars"><h2>Money out of your account by category</h2><div class="bars" id="catBars"></div></div>
         <div>
           <div id="alerts"></div>
-          <div class="card"><h2>Coming up (next 45 days)</h2><div class="list" id="upcoming"></div></div>
           <div class="card setrow ov-acc" style="margin-top:14px"><label for="usualSal">Usual salary (AED)</label><input id="usualSal" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 4500"></div>
         </div>
       </div>
@@ -1482,14 +1482,12 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 
   <!-- CARDS -->
   <section id="v-cards" role="tabpanel" hidden>
-    <div class="rail" id="cardsRail" role="list" aria-label="Your cards"></div>
+    <div class="rail hide" id="cardsRail" role="list" aria-label="Your cards"></div>
     <div id="cardAlerts"></div>
     <div class="grid g3" id="cardList"></div>
     <div class="row" style="margin:14px 0 22px"><button class="ghost" id="addCard">Add a credit card</button></div>
     <div class="grid g2">
-      <div class="card"><h2>Charges found in your statements</h2><div class="list" id="chargeList"></div></div>
-      <div class="card"><h2>Emirates NBD card charges to watch</h2><div class="list" id="feeList"></div>
-        <p class="note">From Emirates NBD's Key Facts Statement and schedule of charges (fees include VAT). Your card's own rate is on your statement and may differ. <a href="https://www.emiratesnbd.com/en/kfs/credit-card">Emirates NBD Key Facts Statement</a></p></div>
+      <div class="card"><h2>Fees you paid</h2><div class="list" id="chargeList"></div><div class="list hide" id="feeList"></div></div>
     </div>
   </section>
 
@@ -1524,7 +1522,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="card setrow"><label for="remDays">Remind me before a due date</label><select id="remDays"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="5">5 days</option><option value="7">1 week</option></select></div>
     <div id="remList"></div>
     <button id="remCal" style="width:100%;margin-top:18px">Add reminders to iPhone Calendar</button>
-    <p class="note" id="remNote">Each payment gets an alert before the due date and an hour before, even when Pocket is closed.</p>
+    <p class="note" id="remNote">Alerts arrive even when Pocket is closed.</p>
   </section>
   <!-- PROFILE -->
   <section id="v-profile" role="tabpanel" hidden>
@@ -1548,7 +1546,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfReset" class="hide"><svg class="i" viewBox="0 0 24 24"><use href="#i-key"/></svg>Change password</button>
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
-    <p class="note">Your transactions, accounts and plans sync to your account, so they appear on every device where you sign in. Statement PDFs are never uploaded – only the transactions read from them.</p>
+    <p class="note">Synced to every device you sign in on.</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1594,7 +1592,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 
   <!-- STATEMENTS: every upload and download in one place -->
   <section id="v-statements" role="tabpanel" hidden>
-    <p class="sub st-intro">Every account you’ve added, by country. Upload a statement, or download any account to Excel for the period you choose.</p>
+    <p class="sub st-intro">Upload or download any account.</p>
     <div id="stWorld"></div>
     <div id="importLog"></div><div id="dImpLog"></div>
     <div id="pwBox" class="card hide" style="margin-top:12px"><label for="pw" id="pwLabel">This PDF has a password</label><div class="row"><input id="pw" type="password" style="flex:1"><button id="pwGo">Open</button></div></div>
@@ -1619,10 +1617,10 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button class="st-src" data-go="plans"><span class="bi">T</span><span class="bn"><b>Tamara</b><span>No statements, so add plans by hand</span></span><span class="st-btn ghost">Open</span></button>
     </div>
     </div>
-    <h3 class="gh">Statements added</h3>
-    <div class="card"><h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
+    <h3 class="gh" id="stAddedH">Statements added</h3>
+    <div class="card" id="stAdded"><h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
       <h3 class="acc-sub">India</h3><div class="list" id="dImports"></div></div>
-    <details class="card st-wipe"><summary>Start over</summary><p class="sub" style="margin-top:8px"><b>UAE</b></p><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost danger-hold" id="wipe" data-hold="Keep holding to delete">Delete everything</button><p class="sub" style="margin-top:14px"><b>India</b></p><p class="sub" style="margin-top:8px">Deletes all Indian accounts, transactions, deposits and loans saved in this app. Your UAE data stays.</p><button class="ghost danger-hold" data-hold="Keep holding to delete" id="dWipe">Delete Indian bank data</button></details>
+    <details class="card st-wipe"><summary>Start over</summary><p class="sub" style="margin-top:8px"><b>UAE</b></p><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost danger-hold" id="wipe" data-hold="Keep holding to delete">Delete everything</button><p class="sub" style="margin-top:14px"><b>India</b></p><p class="sub" style="margin-top:8px">Deletes all India data. UAE stays.</p><button class="ghost danger-hold" data-hold="Keep holding to delete" id="dWipe">Delete Indian bank data</button></details>
   </section>
 
   <!-- SETTINGS -->
@@ -1630,41 +1628,33 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h3 class="gh">Account</h3>
     <div class="card menu set-menu">
       <button type="button" data-go="profile" class="acct-row"><span class="avatar" data-avatar></span><span class="me-t"><b id="stName">Your profile</b><span id="stMail">Name, picture, sign-in</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-app" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg></span><span class="me-t"><b>Backup</b><span id="setBkV">Automatic, every day</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <h3 class="gh">Preferences</h3>
+    <h3 class="gh">Automatic</h3>
+    <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span id="setSmsV">Bank texts add themselves</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span>Double-tap to add a spend</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
+    <h3 class="gh">App</h3>
     <div class="card menu set-menu">
-      <button type="button" data-go="set-app" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="me-t"><b>App settings</b><span>Statements, backup and data</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-look" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></span><span class="me-t"><b>Appearance</b></span><span class=set-v id=setLookV>Light</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-notify" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b><span>Due dates and reminders</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-    </div>
-    <h3 class="gh">Language</h3>
-    <div class="card menu set-menu">
       <button type="button" data-go="set-lang" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="me-t"><b>Language</b></span><span class=set-v id=setLangV>English</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-    </div>
-    <h3 class="gh">Privacy</h3>
-    <div class="card menu set-menu">
       <button type="button" data-go="set-privacy" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>Privacy settings</b><span>App lock, hidden amounts, your data</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <h3 class="gh">Support</h3>
+    <h3 class="gh">Help</h3>
     <div class="card menu set-menu">
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Answers to common questions</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Report a problem or suggest an idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 110</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 111</p>
   </section>
 
   <!-- SETTINGS › App settings -->
   <section id="v-set-app" role="tabpanel" hidden>
-    <h3 class="gh">Statements</h3>
-    <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Statements</b><span>Upload and download for every account</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
-    <h3 class="gh">Automatic entries</h3>
-    <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span>Spends from ENBD and Indian Bank texts, added by themselves</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span>Double-tap your iPhone to add a spend</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
-    <h3 class="gh">Backup</h3>
+
     <div class="card" id="abCard">
-      <div class="ab-head"><b>Automatic backups</b><span class="sub" id="abInfo">Sign in to turn on automatic backups.</span></div>
+      <div class="ab-head"><b>Automatic backup</b><span class="sub" id="abInfo">Sign in to turn on</span></div>
       <div class="row"><button type="button" id="abNow">Back up now</button><button type="button" class="ghost" id="abList">Restore a day</button></div>
       <div id="abDays" class="hide" style="margin-top:10px"></div>
-      <details style="margin-top:14px" id="abIcloud"><summary>Also save to iCloud Drive every night</summary>
+      <details style="margin-top:14px" id="abIcloud"><summary>Also to iCloud Drive</summary>
         <ol class="ab-steps">
           <li><button type="button" class="ghost small" data-rulescopy>Copy Firebase rules</button> and paste them in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Firestore › Rules</a> once (select all, paste, Publish).</li>
           <li>Shortcuts › Automation › <b>+</b> › <b>Time of Day</b> › 11:30 PM, Daily › <b>Run Immediately</b>.</li>
@@ -1676,9 +1666,10 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       </details>
       <div id="abLog" style="margin-top:10px"></div>
     </div>
-    <h3 class="gh">Backup file</h3>
-    <div class="card">
-      <p class="sub" id="backupInfo">Your data lives only on this iPhone. Save a backup to Files now and then.</p>
+    <details class="card st-more"><summary>More</summary>
+      <h3 class="acc-sub">Backup file</h3>
+    <div>
+      <p class="sub hide" id="backupInfo"></p>
       <label for="bkPw">Backup password</label><input id="bkPw" type="password" autocomplete="new-password" placeholder="Recommended – needed to restore" style="margin-bottom:12px">
       <div class="row"><button id="bkSave">Save backup</button><button class="ghost" id="bkOpen">Restore from file</button></div>
       <input type="file" id="bkPick" accept="application/json,.json,.txt" hidden>
@@ -1688,10 +1679,10 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       </details>
       <div id="bkLog" style="margin-top:12px"></div>
     </div>
-    <h3 class="gh">From Claude</h3>
-    <details class="card"><summary>Add details Claude gave you</summary>
+    <details><summary>Add details Claude gave you</summary>
       <textarea id="clPaste" placeholder="Paste the text or link from Claude"></textarea>
       <div class="row" style="margin-top:8px"><button id="clGo">Add to Pocket</button></div><p class="sub" id="clMsg" style="margin-top:8px"></p>
+    </details>
     </details>
   </section>
 
@@ -1712,13 +1703,13 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="card"><label class="sw-row"><span><b>Due-date pop-up</b><small>When you open Pocket, show payments due in the next few days</small></span><input type="checkbox" class="sw" id="nfToast" role="switch"></label></div>
     <h3 class="gh">On your iPhone</h3>
     <div class="card menu set-menu"><button type="button" data-go="reminders" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="me-t"><b>Reminders and Calendar</b><span>Choose how early, and add alerts to iPhone Calendar</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
-    <p class="note">Pocket is a home-screen web app, so iPhone alerts come from Calendar. Add your reminders there after each new statement.</p>
+    <p class="note">iPhone alerts come from Calendar.</p>
   </section>
 
   <!-- SETTINGS › Language -->
   <section id="v-set-lang" role="tabpanel" hidden>
     <div class="card menu set-menu" id="langList"><button type="button" class="set-row lang-row" data-lang="en" data-noi18n lang="en"><span class="me-t"><b>English</b><span>English</span></span><svg class="i set-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" class="set-row lang-row" data-lang="ar" data-noi18n lang="ar"><span class="me-t"><b>العربية</b><span>Arabic</span></span><svg class="i set-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" class="set-row lang-row" data-lang="ta" data-noi18n lang="ta"><span class="me-t"><b>தமிழ்</b><span>Tamil</span></span><svg class="i set-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button><button type="button" class="set-row lang-row" data-lang="hi" data-noi18n lang="hi"><span class="me-t"><b>हिन्दी</b><span>Hindi</span></span><svg class="i set-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>
-    <p class="note">Menus, buttons and page titles change language. Bank names, shop names and your own notes stay as they are. Arabic also turns the layout right to left.</p>
+    <p class="note">Bank and shop names stay as they are.</p>
   </section>
 
   <!-- SETTINGS › Privacy -->
@@ -1728,7 +1719,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h3 class="gh">On screen</h3>
     <div class="card"><label class="sw-row"><span><b>Hide amounts</b><small>Show •••• instead of balances. The eye on Home does the same.</small></span><input type="checkbox" class="sw" id="pvHide" role="switch"></label></div>
     <h3 class="gh">Your data</h3>
-    <div class="card"><p class="sub" id="pvData" style="margin:0 0 10px"></p><p class="sub" style="margin:0">Statement files are read on your iPhone and never uploaded. Only the transactions they contain are saved.</p></div>
+    <div class="card"><p class="sub" id="pvData" style="margin:0 0 10px"></p><p class="sub" style="margin:0">Statement files never leave your iPhone.</p></div>
     <div class="card menu set-menu"><button type="button" data-go="statements" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg></span><span class="me-t"><b>Delete data</b><span>Statements › Start over</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
   </section>
 
@@ -1743,6 +1734,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <details><summary>How do I get reminders?</summary><p>Notifications › Reminders and Calendar › Add reminders to iPhone Calendar. Each payment gets an alert before it’s due.</p></details>
       <details><summary>How do I download my statements?</summary><p>Statements › Download. Choose the period and accounts and tap Download Excel. You get one tab per account and a summary.</p></details>
     </div>
+    <p class="note">For planning only, not financial advice. Your bank's statement is always right.</p>
   </section>
 
   <!-- SETTINGS › Contact us -->
@@ -1778,12 +1770,11 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
         <div><label for="da_nominee">Nominee</label><select id="da_nominee"><option value="">Not sure</option><option>Registered</option><option>Not registered</option></select></div>
         <div><label for="da_intYear">Interest credited this year (₹)</label><input id="da_intYear" type="number" step="0.01" min="0" inputmode="decimal" placeholder="from the bank app"></div>
       </div>
-      <p class="note" style="margin:0 0 12px">Saved privately to your account. Statements you add update the balance automatically.</p>
+      <p class="note" style="margin:0 0 12px">Statements update the balance.</p>
       <div class="row"><button id="daSave">Save account</button><button class="ghost" id="daCancel">Cancel</button><button class="ghost hide" id="daDel">Remove account</button></div>
     </details>
     <div class="grid g2" style="margin-top:16px">
       <div class="card"><h2>This month</h2><div id="dMonthSum"></div></div>
-      <div class="card"><h2>Coming up</h2><div class="list" id="dUpcoming"></div></div>
     </div>
     <div class="card" style="margin-top:16px" id="dUae"></div>
   </section>
@@ -1826,7 +1817,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
         <div class="card"><h2>Where it went</h2><div class="bars" id="diCats"></div></div>
       </div>
       <div class="card" style="margin-top:16px"><h2>Month-end balance</h2><div class="fig short"><svg id="diLine" role="img" aria-label="Month-end balance"></svg></div></div>
-      <div class="card" style="margin-top:16px"><h2>Average monthly balance</h2><p class="sub">Banks check the average of each day's closing balance across the month. Set the minimum for each account (tap the account on Home) to see when you fall short and could be charged.</p><div class="scroll"><table id="diAmb"></table></div></div>
+      <div class="card" style="margin-top:16px"><h2>Average monthly balance</h2><p class="sub">Average of each day’s closing balance.</p><div class="scroll"><table id="diAmb"></table></div></div>
     </div>
   </section>
 
@@ -1850,7 +1841,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       </div>
       <p class="sub" id="ddNote" style="margin-top:8px"></p>
     </details>
-    <p class="note">Maturity values are estimates using quarterly compounding, as most Indian banks do; your deposit receipt has the exact figure. Banks deduct 10% TDS once a resident's interest at one bank passes ₹50,000 a year (₹1 lakh for senior citizens); NRO interest has TDS of about 30% plus surcharge and cess; NRE interest is tax-free in India.</p>
+    <p class="note">Estimates. Your receipt has the exact figure.</p>
   </section>
 
   <!-- DOMESTIC LOANS -->
@@ -1873,12 +1864,11 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       </div>
       <p class="sub" id="dlNote" style="margin-top:8px"></p>
     </details>
-    <p class="note">EMIs are worked out on a reducing balance. EMIs whose date has passed are counted as paid unless you enter the number paid. Floating rates change; update the rate when the bank revises it.</p>
+    <p class="note">Estimates on a reducing balance.</p>
   </section>
 
   <!-- DOMESTIC IMPORT -->
   
-  <p class="note">This app gives information to help you plan, not financial advice. Check amounts against your bank's own statements.</p>
 </div>
 
 <script type="module">
@@ -1897,16 +1887,21 @@ const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const titleCase = s => String(s).toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\s+/g, ' ').trim();
 
 /* ---------- categories ---------- */
-const CATS = [
-  ['salary','Salary','in','#0b7a55'], ['received','Money received','in','#3aa37f'], ['refund','Refunds','in','#7cc8a9'],
-  ['food','Food & dining','spend','#ff2e7e'], ['groceries','Groceries','spend','#ff7aa8'], ['transport','Transport & taxi','spend','#1f6f8b'],
-  ['fuel','Fuel & car','spend','#3d93b1'], ['shopping','Shopping','spend','#8b5cf6'], ['bills','Bills & telecom','spend','#b07ad9'],
-  ['rent','Rent & housing','spend','#5b4fd1'], ['subs','Subscriptions','spend','#c084fc'], ['health','Health','spend','#e05d5d'],
-  ['education','Education & licence','spend','#d98b2b'], ['fun','Entertainment & travel','spend','#f2b544'], ['cash','Cash withdrawal','spend','#8a8f98'],
-  ['transfer','Transfers to people','spend','#6c8a96'], ['other','Other','spend','#a7b6bd'],
-  ['remit','Sent home','remit','#06222e'], ['ccpay','Credit card payment','debt','#ff8c42'], ['bnpl','Tabby / Tamara payment','debt','#ffb07a'],
-  ['loan','Loan / EMI payment','debt','#ffcba4'], ['charges','Bank charges & fees','fees','#d7263d'],
-];
+// ONE category list for every country and every page: one name, one colour per category.
+// Each country shows the ones that fit it (UAE_CATS / IN_CATS), but a category is always called the same.
+const CATM = {
+  salary: ['Salary', 'in', '#0b7a55'], received: ['Money received', 'in', '#3aa37f'], fromuae: ['From abroad', 'in', '#2f9e74'], interest: ['Interest', 'in', '#5bb894'], refund: ['Refunds', 'in', '#7cc8a9'],
+  food: ['Food & dining', 'spend', '#ff2e7e'], groceries: ['Groceries', 'spend', '#ff7aa8'], transport: ['Transport', 'spend', '#1f6f8b'], fuel: ['Fuel & car', 'spend', '#3d93b1'],
+  shopping: ['Shopping', 'spend', '#8b5cf6'], bills: ['Bills & telecom', 'spend', '#b07ad9'], mobile: ['Mobile recharge', 'spend', '#4dabf7'], rent: ['Rent & housing', 'spend', '#5b4fd1'],
+  subs: ['Subscriptions', 'spend', '#c084fc'], health: ['Health', 'spend', '#e05d5d'], education: ['Education', 'spend', '#d98b2b'], fun: ['Entertainment & travel', 'spend', '#f2b544'],
+  family: ['Family & household', 'spend', '#ae3ec9'], insurance: ['Insurance', 'spend', '#1098ad'], upi: ['UPI payments', 'spend', '#868e96'],
+  cash: ['Cash withdrawal', 'spend', '#8a8f98'], transfer: ['Transfers', 'spend', '#6c8a96'], other: ['Other', 'spend', '#a7b6bd'],
+  invest: ['Investments', 'save', '#2b8a3e'], fd: ['Deposits', 'save', '#37b24d'],
+  remit: ['Sent home', 'remit', '#06222e'], ccpay: ['Credit card payment', 'debt', '#ff8c42'], cc: ['Credit card payment', 'debt', '#ff8c42'], bnpl: ['Pay later payment', 'debt', '#ffb07a'],
+  loan: ['Loan / EMI', 'debt', '#ffcba4'], emi: ['Loan / EMI', 'debt', '#ffcba4'], charges: ['Bank charges & fees', 'fees', '#d7263d'],
+};
+const catRow = id => [id, ...CATM[id]];
+const CATS = ['salary', 'received', 'refund', 'food', 'groceries', 'transport', 'fuel', 'shopping', 'bills', 'rent', 'subs', 'health', 'education', 'fun', 'cash', 'transfer', 'other', 'remit', 'ccpay', 'bnpl', 'loan', 'charges'].map(catRow);
 const CAT = Object.fromEntries(CATS.map(([id, name, group, color]) => [id, { id, name, group, color }]));
 const catColor = id => (id === 'remit' ? 'light-dark(#06222e,#9fd3e6)' : (CAT[id] || CAT.other).color);
 const KW = [
@@ -1973,6 +1968,10 @@ const ui = (() => {
   const tx = ({ attr, ic, color, title, sub, v, cur = 'AED', inn }) => `<button class="tbx" ${attr}><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${color || 'var(--mute)'}">${ic}</span><span class="tbx-t"><b>${esc(title)}</b><span>${sub}</span></span><span class="tbx-r">${amount(v, cur, { sign: 'always' })}</span></button>`;
   return { hidden, num, money, amount, hero, row, tx, chev };
 })();
+// an amount in a sentence: "AED 1,234.00", or "AED ••••" while amounts are hidden – the one way every page writes it
+// a number shown on a page: •••• while amounts are hidden (inputs keep fmt)
+const fmtH = v => ui.hidden() ? '••••' : fmt(v), fmtH0 = v => ui.hidden() ? '••••' : fmt0(v);
+const MH = (v, cur = 'AED', dec = 2) => ui.hidden() ? `${cur} ••••` : `${cur} ${dec ? fmt(v) : fmt0(v)}`;
 /* ---------- state + storage ---------- */
 const blank = () => ({ rules: {}, cards: [], plans: [], imports: [], budget: null, method: 'avalanche', salary: null });
 let tx = [], settings = blank();
@@ -2263,7 +2262,7 @@ async function importCard(st, file, box) {
   for (const e of st.emis) {
     const pid = `emi-${I.last4}-${e.start}`;
     const p = settings.plans.find(x => x.id === pid);
-    const plan = { id: pid, prov: 'Card EMI (Emirates NBD)', name: `${e.kind || 'Instalment plan'} on card ••${I.last4}${e.original ? ` (${fmt0(e.original)})` : ''}`, amt: e.amt, n: e.n || 1, paid: e.k || 0, first: e.start, freq: '1m', fee: 0, viaCard: I.last4, remaining: e.remaining };
+    const plan = { id: pid, prov: 'Card EMI (Emirates NBD)', name: `${e.kind || 'Instalment plan'} on card ••${I.last4}${e.original ? ` (${fmtH0(e.original)})` : ''}`, amt: e.amt, n: e.n || 1, paid: e.k || 0, first: e.start, freq: '1m', fee: 0, viaCard: I.last4, remaining: e.remaining };
     if (!p) settings.plans.push(plan); else if (newer) Object.assign(p, { paid: Math.max(p.paid, plan.paid), amt: plan.amt, remaining: plan.remaining });
   }
   sortTx();
@@ -2272,7 +2271,7 @@ async function importCard(st, file, box) {
   persist([...months], true);
   const ck = I.check, okAll = ck && ck.purchases && ck.credits && ck.charges && ck.total;
   box.className = 'alert ' + (okAll ? 'ok' : 'warn');
-  box.innerHTML = `<b>${esc(file.name)}</b>${esc(c.name)}, ${nice(I.from)} – ${nice(I.to)}: ${st.rows.length} lines read, ${added} new. Statement balance AED ${fmt(I.totalDue)}, minimum AED ${fmt(I.minDue)} due ${I.due ? nice(I.due) : '–'}.`
+  box.innerHTML = `<b>${esc(file.name)}</b>${esc(c.name)}, ${nice(I.from)} – ${nice(I.to)}: ${st.rows.length} lines read, ${added} new. Statement balance ${MH(I.totalDue, 'AED')}, minimum ${MH(I.minDue, 'AED')} due ${I.due ? nice(I.due) : '–'}.`
     + (okAll ? '<br>Every total on the statement matches the transactions.' : '<br><span class="neg">Some totals didn\'t match the transactions – please compare with the PDF.</span>');
   if (months.size) { const m = [...months].sort().pop(); ovMonth = m; txMonth = m; }
   renderAll();
@@ -2656,9 +2655,9 @@ function reconcile() {
 let balanceIssues = [];
 function reconcileNote(R) {
   const L = [];
-  if (R.merged.length) L.push(`<span class="neg">${R.merged.length} transaction${R.merged.length > 1 ? 's were' : ' was'} in two files and counted twice</span> – kept once: ` + R.merged.slice(0, 4).map(t => `${esc(t.label || t.desc)} ${fmt(Math.abs(t.amount))} (${nice(t.date)})`).join(', ') + (R.merged.length > 4 ? '…' : ''));
-  if (R.manual.length) L.push(`${R.manual.length} entr${R.manual.length > 1 ? 'ies' : 'y'} you added by hand now appear${R.manual.length > 1 ? '' : 's'} in the bank file, so ${R.manual.length > 1 ? 'they were' : 'it was'} merged: ` + R.manual.slice(0, 4).map(t => `${esc(t.desc)} ${fmt(Math.abs(t.amount))}`).join(', '));
-  if (R.breaks.length) L.push(`<span class="neg">Running balance doesn't add up in ${R.breaks.length} place${R.breaks.length > 1 ? 's' : ''}</span>: ` + R.breaks.sort((a, b) => b.row.date.localeCompare(a.row.date)).slice(0, 3).map(b => `before ${esc(b.row.label || b.row.desc)} on ${nice(b.row.date)} the balance should have been ${fmt(b.before)}, but no transaction ends there`).join('; ') + '. A statement or export for those dates may be missing.');
+  if (R.merged.length) L.push(`<span class="neg">${R.merged.length} transaction${R.merged.length > 1 ? 's were' : ' was'} in two files and counted twice</span> – kept once: ` + R.merged.slice(0, 4).map(t => `${esc(t.label || t.desc)} ${fmtH(Math.abs(t.amount))} (${nice(t.date)})`).join(', ') + (R.merged.length > 4 ? '…' : ''));
+  if (R.manual.length) L.push(`${R.manual.length} entr${R.manual.length > 1 ? 'ies' : 'y'} you added by hand now appear${R.manual.length > 1 ? '' : 's'} in the bank file, so ${R.manual.length > 1 ? 'they were' : 'it was'} merged: ` + R.manual.slice(0, 4).map(t => `${esc(t.desc)} ${fmtH(Math.abs(t.amount))}`).join(', '));
+  if (R.breaks.length) L.push(`<span class="neg">Running balance doesn't add up in ${R.breaks.length} place${R.breaks.length > 1 ? 's' : ''}</span>: ` + R.breaks.sort((a, b) => b.row.date.localeCompare(a.row.date)).slice(0, 3).map(b => `before ${esc(b.row.label || b.row.desc)} on ${nice(b.row.date)} the balance should have been ${fmtH(b.before)}, but no transaction ends there`).join('; ') + '. A statement or export for those dates may be missing.');
   return L.length ? '<br><b style="display:inline;margin:0">Check:</b> ' + L.join('<br>') : '<br>Checked against your other files: no transaction counted twice, and the running balance adds up.';
 }
 importFile = (orig => async function (file, password) {
@@ -2817,11 +2816,11 @@ function renderOverview() {
   $('noAcct').classList.toggle('hide', hasAcct);
   const net = s.income - s.out;
   const usual = settings.salary || null;
-  const salNote = s.salary ? `Salary ${fmt(s.salary)}${usual && Math.abs(usual - s.salary) > 0.5 ? ` (${fmt(Math.abs(usual - s.salary))} ${s.salary < usual ? 'below' : 'above'} your usual ${fmt0(usual)})` : ''}${s.income - s.salary > 0 ? ` + ${fmt(s.income - s.salary)} other` : ''}` : '';
+  const salNote = s.salary ? `Salary ${fmtH(s.salary)}${usual && Math.abs(usual - s.salary) > 0.5 ? ` (${fmtH(Math.abs(usual - s.salary))} ${s.salary < usual ? 'below' : 'above'} your usual ${fmtH0(usual)})` : ''}${s.income - s.salary > 0 ? ` + ${fmtH(s.income - s.salary)} other` : ''}` : '';
   const k = [];
   if (s.opening != null) k.push(['Balance at start', s.opening, '', 'From your statement, before this month\'s first transaction']);
   k.push(['Money in', s.income, 'pos', salNote]);
-  k.push(['Money out', s.out, '', `Spent ${fmt0(s.spend)} · sent home ${fmt0(s.remit)} · cards & EMIs ${fmt0(s.debt)}${s.fees ? ' · fees ' + fmt0(s.fees) : ''}`]);
+  k.push(['Money out', s.out, '', `Spent ${fmtH0(s.spend)} · sent home ${fmtH0(s.remit)} · cards & EMIs ${fmtH0(s.debt)}${s.fees ? ' · fees ' + fmt0(s.fees) : ''}`]);
   if (s.closing != null) k.push(['Balance now', s.closing, s.closing < 0 ? 'neg' : '', 'Matches the balance on your statement']);
   else k.push(['Money in minus out', net, net < 0 ? 'neg' : 'pos', '']);
   $('kpis').innerHTML = k.map(([l, v, c, n]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${c}">${ui.hero(v, 'AED')}</div>${n ? `<div class="sub" style="font-size:12px;margin-top:2px">${esc(n)}</div>` : ''}</div>`).join('');
@@ -2832,15 +2831,15 @@ function renderOverview() {
   const keep = s.closing != null ? Math.max(0, s.closing) : Math.max(0, net);
   const total = Math.max(avail, parts.reduce((a, [, v]) => a + v, 0) + keep) || 1;
   const segs = parts.filter(([, v]) => v > 0);
-  $('flow').innerHTML = segs.map(([c, v]) => `<div style="width:${(v / total * 100).toFixed(2)}%;background:${catColor(c)}" title="${esc(CAT[c].name)}: ${fmt(v)}"></div>`).join('') + (keep > 0 ? `<div style="width:${(keep / total * 100).toFixed(2)}%;background:var(--good)" title="Still in account: ${fmt(keep)}"></div>` : '');
-  $('flowLegend').innerHTML = segs.map(([c, v]) => `<span><i style="background:${catColor(c)}"></i>${esc(CAT[c].name)} ${fmt0(v)}</span>`).join('') + (keep > 0 ? `<span><i style="background:var(--good)"></i>Still in account ${fmt0(keep)}</span>` : '')
-    + `<span class="sub">Bar = ${s.opening != null ? `balance at start ${fmt0(s.opening)} + money in ${fmt0(s.income)} = AED ${fmt0(avail)}` : `money in AED ${fmt0(s.income)}`}</span>`
-    + (s.opening != null && net < 0 ? `<span class="sub" style="flex-basis:100%">This month AED ${fmt(-net)} more went out than came in, so it was taken from the balance you started with (${fmt(s.opening)} → ${fmt(s.closing)}).</span>` : '')
-    + (s.opening != null && net >= 0 ? `<span class="sub" style="flex-basis:100%">You kept AED ${fmt(net)} more than you started with (${fmt(s.opening)} → ${fmt(s.closing)}).</span>` : '');
+  $('flow').innerHTML = segs.map(([c, v]) => `<div style="width:${(v / total * 100).toFixed(2)}%;background:${catColor(c)}" title="${esc(CAT[c].name)}: ${fmtH(v)}"></div>`).join('') + (keep > 0 ? `<div style="width:${(keep / total * 100).toFixed(2)}%;background:var(--good)" title="Still in account: ${fmtH(keep)}"></div>` : '');
+  $('flowLegend').innerHTML = segs.map(([c, v]) => `<span><i style="background:${catColor(c)}"></i>${esc(CAT[c].name)} ${fmtH0(v)}</span>`).join('') + (keep > 0 ? `<span><i style="background:var(--good)"></i>Still in account ${fmtH0(keep)}</span>` : '')
+    + `<span class="sub">Bar = ${s.opening != null ? `balance at start ${fmtH0(s.opening)} + money in ${fmtH0(s.income)} = ${MH(avail, 'AED', 0)}` : `money in ${MH(s.income, 'AED', 0)}`}</span>`
+    + (s.opening != null && net < 0 ? `<span class="sub" style="flex-basis:100%">This month ${MH(-net, 'AED')} more went out than came in, so it was taken from the balance you started with (${fmtH(s.opening)} → ${fmtH(s.closing)}).</span>` : '')
+    + (s.opening != null && net >= 0 ? `<span class="sub" style="flex-basis:100%">You kept ${MH(net, 'AED')} more than you started with (${fmtH(s.opening)} → ${fmtH(s.closing)}).</span>` : '');
   renderCardPanel();
   const spendCats = Object.entries(s.by).filter(([c, v]) => v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]);
   const max = spendCats[0] ? spendCats[0][1] : 1;
-  $('catBars').innerHTML = spendCats.length ? spendCats.map(([c, v]) => `<div class="bar"><span>${esc(CAT[c].name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></b></span><span class="v">${fmt(v)}</span></div>`).join('') : '<p class="empty">No spending this month.</p>';
+  $('catBars').innerHTML = spendCats.length ? spendCats.map(([c, v]) => `<div class="bar"><span>${esc(CAT[c].name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></b></span><span class="v">${fmtH(v)}</span></div>`).join('') : '<p class="empty">No spending this month.</p>';
 }
 function renderCardPanel() {
   const cs = cardStats(ovMonth), box = $('cardPanel');
@@ -2850,9 +2849,9 @@ function renderCardPanel() {
   const food = (cs.by.food || 0) + (cs.by.groceries || 0), bn = cs.by.bnpl || 0, intr = cs.by.charges || 0;
   const days = new Set(cs.list.filter(t => t.cat === 'food').map(t => t.date)).size;
   box.innerHTML = `<h2>Spent on your credit card in ${monthLabel(ovMonth)}</h2>
-    <p class="sub">Card purchases by transaction date (these are paid later from your account, so they're not counted twice above). Total AED ${fmt(cs.spent)}.</p>
-    <div class="bars">${cats.map(([c, v]) => `<div class="bar"><span>${esc(CAT[c].name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></b></span><span class="v">${fmt(v)}</span></div>`).join('')}</div>
-    ${food ? `<p class="sub" style="margin-top:10px">Food & groceries: AED ${fmt(food)} over ${days} day${days === 1 ? '' : 's'} with food purchases.${bn ? ` Tabby/Tamara paid with this card: AED ${fmt(bn)} – those "interest-free" instalments now sit on a card charging interest.` : ''}${intr ? ` Interest charged: AED ${fmt(intr)}.` : ''}</p>` : ''}`;
+    <p class="sub">Card spends · ${MH(cs.spent, 'AED')}</p>
+    <div class="bars">${cats.map(([c, v]) => `<div class="bar"><span>${esc(CAT[c].name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></b></span><span class="v">${fmtH(v)}</span></div>`).join('')}</div>
+    ${food ? `<p class="sub" style="margin-top:10px">Food & groceries: ${MH(food, 'AED')} over ${days} day${days === 1 ? '' : 's'} with food purchases.${bn ? ` Pay later on this card: ${MH(bn, 'AED')}.` : ''}${intr ? ` Interest charged: ${MH(intr, 'AED')}.` : ''}</p>` : ''}`;
 }
 /* ---------- bank-style overview (accounts, cards, chart, recent) ---------- */
 const ICO = {
@@ -2902,11 +2901,11 @@ function cardKeyFacts(c) {
   const f = (l, v, cls = '') => `<div><div class="l">${l}</div><div class="n ${cls}">${v}</div></div>`;
   const rows = [
     f('Payment due', dueTxt, d != null && d < 0 && lc.minLeft > 0 ? 'neg' : ''),
-    f('Minimum still to pay', lc.minLeft > 0 ? 'AED ' + fmt(lc.minLeft) : 'Covered', lc.minLeft > 0 ? '' : 'pos'),
-    f('Pay to avoid interest', 'AED ' + fmt(lc.toAvoid)),
-    f('Paid since statement', 'AED ' + fmt(ps), 'pos'),
-    lc.newSpend != null ? f('New spending since statement', 'AED ' + fmt(lc.newSpend)) : f('Statement balance', 'AED ' + fmt(I.totalDue || 0)),
-    f('Interest last statement', 'AED ' + fmt(I.charges || 0), (I.charges || 0) > 0 ? 'neg' : ''),
+    f('Minimum still to pay', lc.minLeft > 0 ? MH(lc.minLeft, 'AED') : 'Covered', lc.minLeft > 0 ? '' : 'pos'),
+    f('Pay to avoid interest', MH(lc.toAvoid, 'AED')),
+    f('Paid since statement', MH(ps, 'AED'), 'pos'),
+    lc.newSpend != null ? f('New spending since statement', MH(lc.newSpend, 'AED')) : f('Statement balance', MH(I.totalDue || 0, 'AED')),
+    f('Interest last statement', MH(I.charges || 0, 'AED'), (I.charges || 0) > 0 ? 'neg' : ''),
   ];
   return `<div class="facts ckf">${rows.join('')}</div>
     <div class="et-row ckf-foot"><span>Statement ${nice(I.stmtDate)}${c.live && c.live.asOf ? `; app figures from ${nice(c.live.asOf)}` : ''}</span></div>
@@ -2936,26 +2935,25 @@ function renderEnbdTop() {
   const accTile = `<div class="etile acc">
         <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" width="880" height="552">
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
-        <span class="et-n">${moneyH(Math.round((a.b + acctPending()) * 100) / 100)}</span>${acctPending() ? `<span class="et-row" style="font-size:12px;opacity:.8"><span>Statement ${nice(a.d)} ${fmt(a.b)}, plus entries since</span></span>` : ''}
-        <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : 'IBAN appears after you add an account statement'}<button class="cp" data-enbdinfo aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
-        <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((m, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(m)}: ${v == null ? 'no statement' : 'AED ' + fmt(v)}"><span class="vv">${v == null ? '' : fmtK(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+m.slice(5) - 1]}</span></div>`; }).join('')}</div>
-        <p class="sub" style="font-size:12px;margin:0">Balance at the end of each month; this month shows the latest balance.</p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
+        <span class="et-n">${moneyH(Math.round((a.b + acctPending()) * 100) / 100)}</span>${acctPending() ? `<span class="et-row" style="font-size:12px;opacity:.8"><span>Statement ${nice(a.d)} ${fmtH(a.b)}, plus entries since</span></span>` : ''}
+        <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : ''}<button class="cp" data-enbdinfo aria-label="Account details"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
+        <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((m, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(m)}: ${v == null ? 'no statement' : MH(v, 'AED')}"><span class="vv">${v == null ? '' : fmtK(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+m.slice(5) - 1]}</span></div>`; }).join('')}</div>
+        <p class="sub" style="font-size:12px;margin:0">Month-end balance</p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
       </div>`;
   const crdTile = `<div class="etile crd">
         <img class="et-card" src="cards/enbd-credit.webp" alt="Emirates NBD U By Emaar Visa credit card" width="880" height="552">
         ${cs.length ? `<span class="et-row"><span>Credit card${cLast}</span><span>${cLim ? 'Available' : 'Owed'}</span></span>
         <span class="et-n">${moneyH(cLim ? cAv : cOut)}</span>
-        ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(cOut)}</span><span>Limit AED ${fmt0(cLim)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}
+        ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes ${MH(cOut, 'AED')}</span><span>Limit ${MH(cLim, 'AED', 0)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}
         <span class="et-row"><span>${card && liveOk(card) ? `Matched to ENBD app ${nice(card.live.asOf)}` : card && card.info && card.info.stmtDate ? `From statement of ${nice(card.info.stmtDate)} + spends since` : ''}</span><button type="button" class="ghost small" data-cclive="${card ? esc(card.last4) : ''}">Match ENBD app</button></span>${cardKeyFacts(card)}` : '<span class="et-row"><span>Add a card statement to see your card</span></span>'}
       </div>`;
-  const qa = acc ? `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Statements</button>
+  // only what belongs to this account: alerts live on the bell, instalments on EMIs
+  const qa = acc ? `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Add statement</button>
       <button data-ovsee="acc"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
-      <button data-go="payoff"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg></span>Pay-off</button>
-      <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span>Reminders</button>`
-    : `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Statements</button>
-      <button data-go="cards"><span>${ICO.card}</span>Card details</button>
-      <button data-go="plans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg></span>Instalments</button>
-      <button data-go="reminders"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg></span>Reminders</button>`;
+      <button data-go="payoff"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg></span>Pay-off</button>`
+    : `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Add statement</button>
+      <button data-ovsee="crd"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
+      <button data-go="payoff"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg></span>Pay-off</button>`;
   const isCardRow = t => t.onCard || (t.src === 'Manual' && t.paid === 'card');
   const recent = tx.filter(t => acc ? !isCardRow(t) && !(t.src === 'Manual' && t.paid !== 'acct') : isCardRow(t)).slice(0, 10);
   box.innerHTML = `${seg}
@@ -3004,11 +3002,11 @@ function renderBanks() {
       <div class="gcard" style="--bc:${bankColor(b.bank)}"><b>${esc(b.bank)}</b><span>${card ? 'Credit card' : b.type === 'savings' ? 'Savings account' : 'Current account'}</span><em>${b.last4 ? '•••• ' + esc(b.last4) : ''}</em></div>
       <span class="et-row"><span>${card ? (b.limit ? 'Available' : 'Owed') : 'Balance'}</span><span>${b.asOf ? 'Updated ' + nice(b.asOf) : ''}</span></span>
       <span class="et-n">${moneyH(card && b.limit ? av : b.bal || 0)}</span>
-      ${card && b.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes AED ${fmt(b.bal || 0)}</span><span>Limit AED ${fmt0(b.limit)}</span></span>` : ''}
-      ${card && b.due ? `<div class="facts ckf"><div><div class="l">Payment due</div><div class="n ${d < 0 ? 'neg' : ''}">${d < 0 ? 'Was due ' + nice(b.due) : d === 0 ? 'Due today' : nice(b.due) + ', in ' + d + ' day' + (d === 1 ? '' : 's')}</div></div>${b.min ? `<div><div class="l">Minimum</div><div class="n">AED ${fmt(b.min)}</div></div>` : ''}</div>` : ''}
+      ${card && b.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes ${MH(b.bal || 0, 'AED')}</span><span>Limit ${MH(b.limit, 'AED', 0)}</span></span>` : ''}
+      ${card && b.due ? `<div class="facts ckf"><div><div class="l">Payment due</div><div class="n ${d < 0 ? 'neg' : ''}">${d < 0 ? 'Was due ' + nice(b.due) : d === 0 ? 'Due today' : nice(b.due) + ', in ' + d + ' day' + (d === 1 ? '' : 's')}</div></div>${b.min ? `<div><div class="l">Minimum</div><div class="n">${MH(b.min, 'AED')}</div></div>` : ''}</div>` : ''}
       <div class="row"><button class="small" data-editbank="${esc(b.id)}">Update figures</button></div>
     </div>
-    <p class="note">Pocket can’t read ${esc(b.bank)} statements yet, so these are the figures you typed. Send a sample statement PDF and its transactions can be read like Emirates NBD.</p>`;
+    <p class="note">Figures you typed.</p>`;
 }
 let editBank = null;
 function openBank(b) {
@@ -3050,7 +3048,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('[data-enbdinfo]') || !enbdInfoData) return;
   const { a, info, typeName } = enbdInfoData, last = (a.src.match(/(\d{4})$/) || [])[1];
   $('aiT').textContent = `Emirates NBD${last ? ' ••' + last : ''}`;
-  $('aiList').innerHTML = [['Account holder name', info.name, info.name], ['Account type', typeName], ['IBAN', info.iban && fmtIban(info.iban), info.iban], ['Account number', info.acctNo, info.acctNo], ['Branch', info.branch], ['Currency', info.currency || 'AED'], ['Balance', 'AED ' + fmt(a.b) + ' (' + nice(a.d) + ')'], ['Last statement up to', info.to && nice(info.to) + ' ' + info.to.slice(0, 4)]]
+  $('aiList').innerHTML = [['Account holder name', info.name, info.name], ['Account type', typeName], ['IBAN', info.iban && fmtIban(info.iban), info.iban], ['Account number', info.acctNo, info.acctNo], ['Branch', info.branch], ['Currency', info.currency || 'AED'], ['Balance', MH(a.b, 'AED') + ' (' + nice(a.d) + ')'], ['Last statement up to', info.to && nice(info.to) + ' ' + info.to.slice(0, 4)]]
     .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cpBtn(c, l) : ''}</span></div>`).join('')
     + (info.name ? '' : '<p class="sub" style="font-size:13px;margin:8px 0 0">Add your latest account statement again to fill in the name, IBAN and branch.</p>');
   const all = [['Name', info.name], ['IBAN', info.iban], ['Account number', info.acctNo], ['Bank', 'Emirates NBD'], ['Branch', info.branch]].filter(r => r[1]).map(([l, v]) => `${l}: ${v}`).join('\n');
@@ -3078,19 +3076,11 @@ function setOvMode(to) {
   $('enbdTop').classList.add('ov-swap', to === 'crd' ? 'to-l' : 'to-r');
   setTimeout(() => { renderEnbdTop(); $('enbdTop').classList.remove('ov-swap', 'to-l', 'to-r'); }, 230);
 }
-{
-  let x0 = null, y0 = 0;
-  $('enbdTop').addEventListener('touchstart', e => { if (e.target.closest('.ov-seg')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  $('enbdTop').addEventListener('touchend', e => {
-    if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && document.querySelector('#enbdTop [data-ovmode="crd"]')) setOvMode(dx < 0 ? 'crd' : 'acc');
-  });
-}
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-ovmode]');
   if (m) { setOvMode(m.dataset.ovmode); return; }
   const see = e.target.closest('[data-ovsee]');
-  if (see) { txSide = see.dataset.ovsee; show('transactions'); try { history.replaceState(null, '', '#transactions'); } catch (er) {} renderTx(); }
+  if (see) { const v = see.dataset.ovsee; window.__core.openActivity('uae', v === 'crd' ? 'enbd-card' : v === 'acc' ? 'enbd-acct' : ''); }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-copy]'); if (!b) return; e.preventDefault(); e.stopPropagation();
@@ -3098,36 +3088,36 @@ document.addEventListener('click', async e => {
 }, true);
 function renderAlerts() {
   const out = [], m = ovMonth, s = m ? monthStats(m) : null, t0 = today();
-  if ((tx.length || dtx.length) && (!settings.lastBackup || (t0 - pd(settings.lastBackup)) / 864e5 > 30)) out.push(['warn', settings.lastBackup ? 'Time for a backup' : 'No backup yet', 'Your data is only on this iPhone. Save a backup to Files from the Banks home page.']);
-  if (s && s.fees > 0) out.push(['', 'Bank charges this month', `You paid AED ${fmt(s.fees)} in fees or interest. See Cards & charges for what each one is.`]);
+  if (s && s.fees > 0) out.push(['', `Fees this month: ${MH(s.fees, 'AED')}`, `You paid ${MH(s.fees, 'AED')} in fees or interest. See Cards & charges for what each one is.`]);
   if (s && s.income > 0 && s.remit / s.income > 0.35) out.push(['warn', `${Math.round(s.remit / s.income * 100)}% of your income was sent home`, 'That leaves little for card payments. Try sending after your card minimums are paid, or a fixed amount each month.']);
-  if (s && s.income > 0 && s.out > s.income) out.push(['warn', 'Spending more than you earn', `AED ${fmt(s.out - s.income)} more went out than came in this month${s.opening != null ? `, taken from your starting balance of ${fmt(s.opening)}` : ''}. If this repeats, the balance runs out.`]);
+  if (s && s.income > 0 && s.out > s.income) out.push(['warn', `Spent ${MH(s.out - s.income, 'AED')} more than you earned`, `${MH(s.out - s.income, 'AED')} more went out than came in this month${s.opening != null ? `, taken from your starting balance of ${fmtH(s.opening)}` : ''}. If this repeats, the balance runs out.`]);
   for (const c of settings.cards) {
     if (!c.due || !(c.balance > 0)) continue;
     const days = Math.round((pd(c.due) - t0) / 864e5);
     const ps = paidSince(c);
-    if (days >= 0 && days <= 7 && c.minDue && ps >= c.minDue) out.push(['ok', `${c.name}: minimum already paid`, `You've paid AED ${fmt(ps)} since the statement, more than the AED ${fmt(c.minDue)} minimum due ${nice(c.due)}. No late fee. Interest still applies to the rest.`]);
-    else if (days >= 0 && days <= 7) out.push(['warn', `${c.name}: due in ${days} day${days === 1 ? '' : 's'}`, `Pay at least AED ${fmt(Math.max(0, (c.minDue || minPay(c.balance)) - ps))} more by ${nice(c.due)} to avoid the AED 241.50 late fee. Paying the full statement balance avoids interest.`]);
+    if (days >= 0 && days <= 7 && c.minDue && ps >= c.minDue) out.push(['ok', `${c.name}: minimum already paid`, `You've paid ${MH(ps, 'AED')} since the statement, more than the ${MH(c.minDue, 'AED')} minimum due ${nice(c.due)}. No late fee. Interest still applies to the rest.`]);
+    else if (days >= 0 && days <= 7) out.push(['warn', `${c.name}: pay ${MH(Math.max(0, (c.minDue || minPay(c.balance)) - ps), 'AED')} by ${nice(c.due)}`, `Pay at least ${MH(Math.max(0, (c.minDue || minPay(c.balance)) - ps), 'AED')} more by ${nice(c.due)} to avoid the AED 241.50 late fee. Paying the full statement balance avoids interest.`]);
     if (days < 0 && days > -30) out.push(['', `${c.name}: due date passed`, 'If the minimum wasn\'t paid, expect a AED 241.50 late fee and interest. Update the card details after your next statement.']);
     const lk = liveCalc(c);
-    if (lk.room != null && lk.room < 0) out.push(['', `${c.name}: likely to go over the limit on ${nice(nextStmt(c))}`, `Only AED ${fmt(lk.available)} available, and about AED ${fmt0(lk.expectedCharge)} interest is added at the next statement. Pay at least AED ${fmt0(Math.ceil((lk.expectedCharge - lk.available) / 50) * 50 + 100)} before then and avoid using the card, or a AED 292.95 over-limit fee may be added.`]);
-    else if (c.info && c.info.limit && c.info.current > c.info.limit && !liveOk(c)) out.push(['', `${c.name} was over its limit`, `Balance AED ${fmt(c.info.current)} (including AED ${fmt(c.info.current - c.info.totalDue)} instalment plan) on a AED ${fmt0(c.info.limit)} limit – available credit was AED ${fmt(c.info.available)}. Going over the limit costs AED 292.95 a month.`]);
+    if (lk.room != null && lk.room < 0) out.push(['', `${c.name}: likely to go over the limit on ${nice(nextStmt(c))}`, `Only ${MH(lk.available, 'AED')} available, and about ${MH(lk.expectedCharge, 'AED', 0)} interest is added at the next statement. Pay at least ${MH(Math.ceil((lk.expectedCharge - lk.available) / 50) * 50 + 100, 'AED', 0)} before then and avoid using the card, or a AED 292.95 over-limit fee may be added.`]);
+    else if (c.info && c.info.limit && c.info.current > c.info.limit && !liveOk(c)) out.push(['', `${c.name} was over its limit`, `Balance ${MH(c.info.current, 'AED')} (including ${MH(c.info.current - c.info.totalDue, 'AED')} instalment plan) on a ${MH(c.info.limit, 'AED', 0)} limit – available credit was ${MH(c.info.available, 'AED')}. Going over the limit costs AED 292.95 a month.`]);
     else if (c.limit && c.balance > c.limit) out.push(['', `${c.name} is over its limit`, 'Emirates NBD charges AED 292.95 each month you are over the limit.']);
   }
   for (const p of settings.plans) { const nx = planNext(p); if (nx && pd(nx) < t0) out.push(['', `${p.prov}: ${p.name} looks overdue`, `The instalment due ${nice(nx)} isn't marked as paid. If you've paid it, tap "Mark next paid" on the Instalments tab.`]); }
-  $('alerts').innerHTML = out.map(([k, h, b]) => `<div class="alert ${k}"><b>${esc(h)}</b>${esc(b)}</div>`).join('');
+  $('alerts').innerHTML = out.map(([k, h]) => `<div class="alert ${k}"><b>${esc(h)}</b></div>`).join(''); // one line each
 }
 function upcomingList(days) {
   const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days);
   const out = []; refreshCards();
-  for (const c of settings.cards) if (c.due && c.balance > 0) { const d = pd(c.due); if (d >= t0 && d <= end) out.push({ date: c.due, what: `${c.name} – minimum (full: ${fmt(c.stmt || c.balance)})`, amt: c.minDue || minPay(c.balance) }); }
+  for (const c of settings.cards) if (c.due && c.balance > 0) { const d = pd(c.due); if (d >= t0 && d <= end) out.push({ date: c.due, what: `${c.name} – minimum (statement ${fmtH(c.stmt || c.balance)})`, amt: c.minDue || minPay(c.balance) }); }
   for (const c of settings.cards) if (c.due && c.balance > 0) { const ps = paidSince(c); if (ps > 0) out.push({ date: c.due, what: `already paid since statement`, amt: -Math.min(ps, c.minDue || ps), paid: true }); }
   for (const p of settings.plans) planDates(p).forEach((ds, i) => { if (i < p.paid) return; const d = pd(ds); if (d <= end) out.push({ date: ds, what: `${p.prov} – ${p.name} (${i + 1}/${p.n})${p.viaCard ? ' – added to your card bill' : ''}`, amt: p.amt, late: !p.viaCard && d < t0, info: !!p.viaCard }); });
   return out.sort((a, b) => a.date.localeCompare(b.date) || (a.paid ? 1 : 0) - (b.paid ? 1 : 0));
 }
 function renderUpcoming() {
+  if (!$('upcoming')) return;
   const u = upcomingList(45);
-  $('upcoming').innerHTML = u.length ? u.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span><span style="flex:1${x.info || x.paid ? ';color:var(--mute)' : ''}">${esc(x.what)}</span><span class="a ${x.paid ? 'pos' : ''}">${x.info ? '(' + fmt(x.amt) + ')' : fmt(x.amt)}</span></div>`).join('') + `<div class="item"><b>Still to pay</b><span class="a">${fmt(Math.max(0, u.filter(x => !x.info).reduce((a, x) => a + x.amt, 0)))}</span></div>`
+  $('upcoming').innerHTML = u.length ? u.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span><span style="flex:1${x.info || x.paid ? ';color:var(--mute)' : ''}">${esc(x.what)}</span><span class="a ${x.paid ? 'pos' : ''}">${x.info ? '(' + fmt(x.amt) + ')' : fmt(x.amt)}</span></div>`).join('') + `<div class="item"><b>Still to pay</b><span class="a">${fmtH(Math.max(0, u.filter(x => !x.info).reduce((a, x) => a + x.amt, 0)))}</span></div>`
     : '<p class="empty">Nothing due. Add your cards and Tabby/Tamara plans to see due dates here.</p>';
 }
 
@@ -3144,7 +3134,7 @@ function renderTx() {
   const list = tx.filter(t => (txSide === 'all' || (txSide === 'crd' ? cardSide(t) : acctSide(t))) && (txMonth === 'all' || t.date.startsWith(txMonth)) && (!txCat || t.cat === txCat) && (!q || (t.desc + ' ' + t.label + ' ' + t.note).toUpperCase().includes(q)));
   document.querySelectorAll('[data-txside]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.txside === txSide)));
   const inn = list.filter(t => t.amount > 0).reduce((a, t) => a + t.amount, 0), out = list.filter(t => t.amount < 0).reduce((a, t) => a - t.amount, 0);
-  $('txInfo').textContent = `${list.length} transactions · in AED ${fmt(inn)} · out AED ${fmt(out)}. Tap one to change its category.`;
+  $('txInfo').textContent = `${list.length} transactions · in ${MH(inn, 'AED')} · out ${MH(out, 'AED')}. Tap one to change its category.`;
   $('txBody').innerHTML = list.length ? txListHTML(list.slice(0, txShow), { both: txSide === 'all' }) + (list.length > txShow ? `<button class="ghost small" data-txmore style="margin-top:10px">Show ${Math.min(200, list.length - txShow)} more</button>` : '')
     : '<p class="empty">No transactions match.</p>';
 }
@@ -3156,7 +3146,7 @@ document.addEventListener('click', e => {
   const t = tx.find(x => x.id === r.dataset.txid); if (!t) return;
   txEdit = t.id; $('txDlg').dataset.tid = t.id; $('txDlg').dataset.c = 'AE';
   $('txdT').textContent = t.label || t.desc;
-  $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}AED ${fmt(Math.abs(t.amount))} · ${t.onCard ? 'Credit card' + (t.card ? ' ••' + t.card : '') : t.src === 'Manual' ? ({ cash: 'Cash', card: 'ENBD card', acct: 'ENBD account', tabby: 'Tabby Card' }[t.paid] || 'Cash') + (t.sms ? ' · from bank SMS' : String(t.id).startsWith('sc') ? ' · from your shortcut' : ' · typed in Pocket') + ' · waiting for the statement' : t.fromExport ? 'Account · from the ENBD app export' : 'Account · from the statement'}${t.mm && Object.keys(t.mm).length ? ' · also reported by ' + Object.keys(t.mm).map(k => ({ hand: 'you', sms: 'SMS', sc: 'shortcut' })[k]).join(' and ') + ', counted once' : ''}`;
+  $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}${MH(Math.abs(t.amount), 'AED')} · ${t.onCard ? 'Credit card' + (t.card ? ' ••' + t.card : '') : t.src === 'Manual' ? ({ cash: 'Cash', card: 'ENBD card', acct: 'ENBD account', tabby: 'Tabby Card' }[t.paid] || 'Cash') + (t.sms ? ' · from bank SMS' : String(t.id).startsWith('sc') ? ' · from your shortcut' : ' · typed in Pocket') + ' · waiting for the statement' : t.fromExport ? 'Account · from the ENBD app export' : 'Account · from the statement'}${t.mm && Object.keys(t.mm).length ? ' · also reported by ' + Object.keys(t.mm).map(k => ({ hand: 'you', sms: 'SMS', sc: 'shortcut' })[k]).join(' and ') + ', counted once' : ''}`;
   $('txdRaw').textContent = t.desc !== t.label ? t.desc : '';
   $('txdCat').innerHTML = catOptions(t.cat);
   $('txdDel').classList.toggle('hide', t.src !== 'Manual');
@@ -3210,31 +3200,31 @@ function liveHtml(c) {
       ${L.asOf ? `<p class="sub" style="align-self:center;margin:0">Updated ${nice(L.asOf)}</p>` : ''}
     </div>
     <div class="facts">
-      <div><div class="l">Payments since statement</div><div class="n pos">${fmt(k.ps)}</div></div>
-      <div><div class="l">Minimum payment due</div><div class="n ${k.minLeft > 0 ? 'neg' : 'pos'}">${fmt(k.minLeft)}</div></div>
-      <div><div class="l">Balance to avoid charges</div><div class="n">${fmt(k.toAvoid)}</div></div>
+      <div><div class="l">Payments since statement</div><div class="n pos">${fmtH(k.ps)}</div></div>
+      <div><div class="l">Minimum payment due</div><div class="n ${k.minLeft > 0 ? 'neg' : 'pos'}">${fmtH(k.minLeft)}</div></div>
+      <div><div class="l">Balance to avoid charges</div><div class="n">${fmtH(k.toAvoid)}</div></div>
       <div><div class="l">Payment due date</div><div class="n">${c.info.due ? nice(c.info.due) : '–'}</div></div>
-      ${k.outstanding != null ? `<div><div class="l">Outstanding now</div><div class="n">${fmt(k.outstanding)}</div></div>
-      <div><div class="l">Available</div><div class="n ${k.available < 500 ? 'neg' : ''}">${fmt(k.available)}</div></div>
-      ${k.newSpend != null ? `<div><div class="l">New spending since statement</div><div class="n">${fmt(k.newSpend)}</div></div>` : ''}
-      <div><div class="l">Card balance excl. instalment plan</div><div class="n">${fmt(k.cardBal)}</div></div>` : ''}
+      ${k.outstanding != null ? `<div><div class="l">Outstanding now</div><div class="n">${fmtH(k.outstanding)}</div></div>
+      <div><div class="l">Available</div><div class="n ${k.available < 500 ? 'neg' : ''}">${fmtH(k.available)}</div></div>
+      ${k.newSpend != null ? `<div><div class="l">New spending since statement</div><div class="n">${fmtH(k.newSpend)}</div></div>` : ''}
+      <div><div class="l">Card balance excl. instalment plan</div><div class="n">${fmtH(k.cardBal)}</div></div>` : ''}
     </div>
-    ${k.room != null && k.room < 0 ? `<div class="alert" style="margin:4px 0 0"><b>Likely over the limit on ${nice(nextStmt(c))}</b>About AED ${fmt0(k.expectedCharge)} interest will be added at the next statement, but only AED ${fmt(k.available)} of your limit is left. Pay at least AED ${fmt0(Math.ceil((k.expectedCharge - k.available) / 50) * 50 + 100)} before ${nice(nextStmt(c))} and avoid using the card, or a AED 292.95 over-limit fee may be added.</div>` : ''}
+    ${k.room != null && k.room < 0 ? `<div class="alert" style="margin:4px 0 0"><b>Likely over the limit on ${nice(nextStmt(c))}</b>About ${MH(k.expectedCharge, 'AED', 0)} interest will be added at the next statement, but only ${MH(k.available, 'AED')} of your limit is left. Pay at least ${MH(Math.ceil((k.expectedCharge - k.available) / 50) * 50 + 100, 'AED', 0)} before ${nice(nextStmt(c))} and avoid using the card, or a AED 292.95 over-limit fee may be added.</div>` : ''}
   </div>`;
 }
 function cardInfoHtml(c) {
   const I = c.info, ps = paidSince(c);
   const over = I.limit && I.current > I.limit;
   return `<div class="facts" style="margin-top:0">
-    <div><div class="l">Statement ${nice(I.stmtDate)}</div><div class="n">${fmt(I.totalDue)}</div></div>
-    <div><div class="l">Minimum due ${I.due ? nice(I.due) : ''}</div><div class="n">${fmt(I.minDue)}</div></div>
-    <div><div class="l">Paid since statement</div><div class="n ${ps >= I.minDue ? 'pos' : ''}">${fmt(ps)}</div></div>
-    <div><div class="l">Interest charged</div><div class="n neg">${fmt(I.charges)}</div></div>
-    <div><div class="l">Total owed on statement incl. EMI</div><div class="n">${fmt(I.current)}</div></div>
-    <div><div class="l">Limit / available on statement</div><div class="n ${over || I.available <= 0 ? 'neg' : ''}">${fmt0(I.limit)} / ${fmt0(I.available)}</div></div>
+    <div><div class="l">Statement ${nice(I.stmtDate)}</div><div class="n">${fmtH(I.totalDue)}</div></div>
+    <div><div class="l">Minimum due ${I.due ? nice(I.due) : ''}</div><div class="n">${fmtH(I.minDue)}</div></div>
+    <div><div class="l">Paid since statement</div><div class="n ${ps >= I.minDue ? 'pos' : ''}">${fmtH(ps)}</div></div>
+    <div><div class="l">Interest charged</div><div class="n neg">${fmtH(I.charges)}</div></div>
+    <div><div class="l">Total owed on statement incl. EMI</div><div class="n">${fmtH(I.current)}</div></div>
+    <div><div class="l">Limit / available on statement</div><div class="n ${over || I.available <= 0 ? 'neg' : ''}">${fmtH0(I.limit)} / ${fmtH0(I.available)}</div></div>
   </div>
   ${liveHtml(c)}
-  <p class="sub">Minimum due = 5% of the AED ${fmt(I.totalDue - (c.emiMonthly || 0))} card balance + the AED ${fmt(c.emiMonthly || 0)} instalment. ${ps >= I.minDue ? 'Minimum covered for this statement.' : `Pay AED ${fmt(Math.max(0, I.minDue - ps))} more by ${nice(I.due)} to avoid the late fee.`} Paying AED ${fmt(Math.max(0, I.totalDue - ps))} more by ${nice(I.due)} would stop new interest.</p>`;
+  <p class="sub">${ps >= I.minDue ? '✓ Minimum paid' : `Pay ${MH(Math.max(0, I.minDue - ps), 'AED')} more by ${nice(I.due)}`}</p>`;
 }
 const emiLeft = c => settings.plans.filter(p => p.viaCard === c.last4 && planLeft(p)).reduce((a, p) => a + (p.remaining ?? planLeft(p) * p.amt), 0);
 function cardCalc(c) {
@@ -3255,18 +3245,18 @@ function renderCards() {
     const dueD = I.due || c.due || '', dl = dueD ? Math.round((pd(dueD) - today()) / 864e5) : null;
     const minLeft = lc.minLeft, toAvoid = lc.toAvoid;
     const billTxt = !I.stmtDate ? 'Add a card statement to see your bill'
-      : minLeft <= 0 ? `<b class="pos">✓ Minimum paid</b> · AED ${fmt(lc.ps)} paid since the ${nice(I.stmtDate)} statement`
-      : `<b class="${dl != null && dl < 0 ? 'neg' : ''}">Pay at least AED ${fmt(minLeft)}</b> ${dl == null ? '' : dl < 0 ? `· overdue since ${nice(dueD)}` : dl === 0 ? '· due today' : `· due ${nice(dueD)} (${dl} day${dl === 1 ? '' : 's'})`}`;
+      : minLeft <= 0 ? `<b class="pos">✓ Minimum paid</b> · ${MH(lc.ps, 'AED')} paid since the ${nice(I.stmtDate)} statement`
+      : `<b class="${dl != null && dl < 0 ? 'neg' : ''}">Pay at least ${MH(minLeft, 'AED')}</b> ${dl == null ? '' : dl < 0 ? `· overdue since ${nice(dueD)}` : dl === 0 ? '· due today' : `· due ${nice(dueD)} (${dl} day${dl === 1 ? '' : 's'})`}`;
     return `<div class="card cc2" data-card="${esc(c.id)}">
       <div class="cc2-top"><span>${esc(c.name || 'Credit card')}${c.last4 && !String(c.name || '').includes(c.last4) ? ' ••' + esc(c.last4) : ''}</span>${lim ? `<span>${Math.round(pct)}% used</span>` : ''}</div>
       <div class="cc2-l">Outstanding</div>
       <div class="cc2-n">${ui.hero(total, 'AED')}</div>
-      ${lim ? `<div class="cc2-bar"><b style="width:${pct.toFixed(1)}%"></b></div><div class="cc2-row"><span>Available <b>AED ${fmt(avail)}</b></span><span>of ${fmt0(lim)}</span></div>` : ''}
+      ${lim ? `<div class="cc2-bar"><b style="width:${pct.toFixed(1)}%"></b></div><div class="cc2-row"><span>Available <b>${MH(avail, 'AED')}</b></span><span>of ${fmtH0(lim)}</span></div>` : ''}
       <div class="cc2-src"><span>${live ? `Matched to the ENBD app on ${nice(c.live.asOf)}` : I.stmtDate ? `Estimated from the ${nice(I.stmtDate)} statement and spends since` : 'Not matched yet'}</span><button type="button" class="ghost small" data-cclive="${esc(c.last4 || '')}">Match ENBD app</button></div>
-      ${emi ? `<div class="cc2-split"><span>Card spending <b>AED ${fmt(Math.round((total - emi) * 100) / 100)}</b></span><span>Instalment plans <b>AED ${fmt(emi)}</b></span></div>` : ''}
+      ${emi ? `<div class="cc2-split"><span>Card spending <b>${MH(Math.round((total - emi) * 100) / 100, 'AED')}</b></span><span>Instalment plans <b>${MH(emi, 'AED')}</b></span></div>` : ''}
       <h3 class="acc-sub">This month’s bill</h3>
       <p class="cc2-bill">${billTxt}</p>
-      ${I.stmtDate && toAvoid > 0 ? `<p class="sub" style="margin:4px 0 0">To pay no interest, clear AED ${fmt(toAvoid)} by ${dueD ? nice(dueD) : 'the due date'}.</p>` : ''}
+      ${I.stmtDate && toAvoid > 0 ? `<p class="sub" style="margin:4px 0 0">To pay no interest, clear ${MH(toAvoid, 'AED')} by ${dueD ? nice(dueD) : 'the due date'}.</p>` : ''}
       <details class="cc2-more"><summary>More details</summary>
       ${c.info ? cardInfoHtml(c) : ''}
       <details class="edit" data-ed="${esc(c.id)}"${openEdit.has(c.id) ? ' open' : ''}><summary>Edit card details</summary><div class="form">
@@ -3280,23 +3270,22 @@ function renderCards() {
         <div><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input data-f="shield" type="checkbox"${c.shield ? ' checked' : ''}> Credit Shield on</label></div>
       </div><button class="ghost small" data-delcard="${esc(c.id)}">Remove card</button></details>
       ${c.balance > 0 ? `<div class="facts">
-        <div><div class="l">Interest if not cleared</div><div class="n neg">${fmt(k.interest)}/mo</div></div>
-        ${c.shield ? `<div><div class="l">Credit Shield cost</div><div class="n neg">${fmt(k.shield)}/mo</div></div>` : ''}
+        <div><div class="l">Interest if not cleared</div><div class="n neg">${fmtH(k.interest)}/mo</div></div>
+        ${c.shield ? `<div><div class="l">Credit Shield cost</div><div class="n neg">${fmtH(k.shield)}/mo</div></div>` : ''}
         <div><div class="l">Limit used${emiLeft(c) ? ' (incl. EMI)' : ''}</div><div class="n ${k.util > 0.3 ? 'neg' : ''}">${k.util == null ? '–' : Math.round(k.util * 100) + '%'}</div></div>
         <div><div class="l">Minimum payments only</div><div class="n">${k.minOnlyMonths >= 600 ? '50+ years' : Math.floor(k.minOnlyMonths / 12) + 'y ' + (k.minOnlyMonths % 12) + 'm'}</div></div>
-        <div><div class="l">Interest that way</div><div class="n neg">${fmt0(k.minOnlyInterest)}</div></div>
+        <div><div class="l">Interest that way</div><div class="n neg">${fmtH0(k.minOnlyInterest)}</div></div>
       </div>${k.util > 0.3 ? '<p class="sub">Using more than 30% of your limit can lower your Al Etihad Credit Bureau score.</p>' : ''}` : ''}
       </details>
     </div>`;
-  }).join('') : '<div class="card"><p class="empty">No cards yet. Cards you pay from your account appear here automatically, or add one.</p></div>';
+  }).join('') : '<div class="card"><p class="empty">No cards yet</p></div>';
   refreshCards();
   const charges = tx.filter(t => t.cat === 'charges');
-  $('chargeList').innerHTML = charges.length ? charges.map(t => `<div class="item"><span class="when">${nice(t.date)}</span><span style="flex:1">${esc(t.label)}<span class="raw">${esc(explainCharge(t.desc))}</span></span><span class="a neg">${fmt(-t.amount)}</span></div>`).join('')
-    : '<p class="empty">No fees, interest or penalties found in your account statements. Card statements will show card fees once they can be added.</p>';
-  $('feeList').innerHTML = FEES.map(([h, b]) => `<div class="item" style="display:block"><b>${esc(h)}</b><div class="sub">${esc(b)}</div></div>`).join('');
+  $('chargeList').innerHTML = charges.length ? charges.map(t => `<div class="item"><span class="when">${nice(t.date)}</span><span style="flex:1">${esc(t.label)}<span class="raw">${esc(explainCharge(t.desc))}</span></span><span class="a neg">${fmtH(-t.amount)}</span></div>`).join('')
+    : '<p class="empty">✓ No fees or interest</p>';
   const a = [];
-  for (const c of settings.cards) if (c.balance > 0 && c.stmt > 0 && c.minDue > 0) a.push(['warn', `${c.name}: paying only the minimum costs about AED ${fmt(cardCalc(c).interest)} a month in interest`, 'Interest-free days only apply when the full statement balance is paid by the due date.']);
-  $('cardAlerts').innerHTML = a.map(([k, h, b]) => `<div class="alert ${k}"><b>${esc(h)}</b>${esc(b)}</div>`).join('');
+  for (const c of settings.cards) if (c.balance > 0 && c.stmt > 0 && c.minDue > 0) a.push(['warn', `Minimum only: about ${MH(cardCalc(c).interest, 'AED')} interest a month`, '']);
+  $('cardAlerts').innerHTML = a.map(([k, h, b]) => `<div class="alert ${k}"><b>${esc(h)}</b>${b ? esc(b) : ''}</div>`).join('');
 }
 function explainCharge(d) {
   const D = d.toUpperCase();
@@ -3369,42 +3358,42 @@ function renderPayoff() {
   if (document.activeElement !== $('poBudget')) $('poBudget').value = settings.budget ?? '';
   $('poMethod').value = settings.method || 'avalanche';
   const budget = settings.budget ?? Math.max(suggested || 0, Math.ceil(mins));
-  $('poHint').innerHTML = a ? `A month based on your statements: money in ${fmt0(a.income)} − account spending ${fmt0(a.spend)} − sent home ${fmt0(a.remit)}${cardSpend ? ` − new card spending ${fmt0(cardSpend)}` : ''}${instal ? ` − instalments ${fmt0(instal)}` : ''} = <b class="${raw < 0 ? 'neg' : ''}">AED ${fmt0(raw)}</b> left for paying down card balances. Minimum on the card balance now: AED ${fmt0(mins)}.`
-    + (raw < mins ? ` <b>Right now there isn't enough left to pay down the card, so the balance stays or grows.</b> To make progress you'd need about AED ${fmt0(Math.max(mins, 500) - raw)} a month from lower spending or sending less home for a while.` : '') : 'Add an account statement to get a suggested amount.';
+  $('poHint').innerHTML = a ? `Free each month: <b class="${raw < 0 ? 'neg' : ''}">${MH(raw, 'AED', 0)}</b> · Minimum now: ${MH(mins, 'AED', 0)}`
+    + (raw < mins ? ` <b>Right now there isn't enough left to pay down the card, so the balance stays or grows.</b> To make progress you'd need about ${MH(Math.max(mins, 500) - raw, 'AED', 0)} a month from lower spending or sending less home for a while.` : '') : 'Add an account statement to get a suggested amount.';
   const res = $('poResult');
-  if (!cards.length) { res.innerHTML = '<p class="empty">Add your card balance and interest rate on the Cards & charges tab to see a plan.</p>'; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
-  if (budget < mins) { res.innerHTML = `<div class="alert"><b>AED ${fmt0(budget)} is below your minimum payments (AED ${fmt0(mins)})</b>Paying less than the minimum adds a AED 241.50 late fee per card each month. Look at the ideas on the right to find the difference.</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
+  if (!cards.length) { res.innerHTML = '<p class="empty">Add a card to see a plan</p>'; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
+  if (budget < mins) { res.innerHTML = `<div class="alert"><b>${MH(budget, 'AED', 0)} is below your minimum payments (${MH(mins, 'AED', 0)})</b>Paying less than the minimum adds a AED 241.50 late fee per card each month. Look at the ideas on the right to find the difference.</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
   const plan = simulate(cards, budget, settings.method, false), slow = simulate(cards, budget, settings.method, true);
   const end = new Date(); end.setMonth(end.getMonth() + plan.months);
   res.innerHTML = `<div class="kpis">
     <div class="kpi"><div class="l">Card-free by</div><div class="n">${plan.done ? MNAME[end.getMonth()] + ' ' + end.getFullYear() : '30y+'}</div></div>
     <div class="kpi"><div class="l">Interest you'll pay</div><div class="n neg">${ui.hero(plan.interest, 'AED', { dec: 0 })}</div></div>
     <div class="kpi"><div class="l">Saved vs minimums only</div><div class="n pos">${ui.hero(Math.max(0, slow.interest - plan.interest), 'AED', { dec: 0 })}</div></div></div>
-    <p class="sub" style="margin-top:10px">Starts from today's card balance, ${ui.money(settings.cards.reduce((x, c) => x + cardTotal(c).out, 0))}${settings.cards.some(c => emiLeft(c) > 0) ? ` (${ui.money(settings.cards.reduce((x, c) => x + emiLeft(c), 0))} of it is instalments, paid with the EMIs)` : ''}.</p>
-    <p class="sub" style="margin-top:6px">Minimum payments only would take ${slow.done ? Math.floor(slow.months / 12) + ' years ' + (slow.months % 12) + ' months' : 'over 30 years'}. Order: ${esc(cards.slice().sort((x, y) => settings.method === 'snowball' ? x.balance - y.balance : (y.rate - x.rate)).map(c => c.name).join(' → '))}. Assumes new card spending each month is paid in full on top of this, and the instalment plan is paid as scheduled.</p>`;
+    <p class="sub" style="margin-top:10px">From today: ${ui.money(settings.cards.reduce((x, c) => x + cardTotal(c).out, 0))}${settings.cards.some(c => emiLeft(c) > 0) ? ` (${ui.money(settings.cards.reduce((x, c) => x + emiLeft(c), 0))} of it is instalments, paid with the EMIs)` : ''}.</p>
+    <p class="sub" style="margin-top:6px">Minimums only: ${slow.done ? Math.floor(slow.months / 12) + ' years ' + (slow.months % 12) + ' months' : 'over 30 years'}.</p>`;
   $('poHead').innerHTML = `<tr><th>Month</th>${cards.map(c => `<th class="num">Pay ${esc(c.name)}</th><th class="num">Left</th>`).join('')}</tr>`;
   const now = new Date();
-  $('poTable').innerHTML = plan.rows.slice(0, 24).map(r => { const d = new Date(now.getFullYear(), now.getMonth() + r.m, 1); return `<tr><td>${MNAME[d.getMonth()]} ${d.getFullYear()}</td>${r.pays.map((p, i) => `<td class="num">${fmt0(p)}</td><td class="num">${fmt0(r.bals[i])}</td>`).join('')}</tr>`; }).join('');
+  $('poTable').innerHTML = plan.rows.slice(0, 24).map(r => { const d = new Date(now.getFullYear(), now.getMonth() + r.m, 1); return `<tr><td>${MNAME[d.getMonth()]} ${d.getFullYear()}</td>${r.pays.map((p, i) => `<td class="num">${fmtH0(p)}</td><td class="num">${fmtH0(r.bals[i])}</td>`).join('')}</tr>`; }).join('');
   renderTips(a, budget, mins);
 }
 function renderTips(a, budget, mins) {
   const tips = [];
   const ms = acctMonths().slice(0, 3); const st = ms.map(monthStats);
   const cat = id => st.length ? st.reduce((s, x) => s - (x.by[id] || 0), 0) / st.length : 0;
-  if (a && a.income && a.remit / a.income > 0.3) tips.push(['Send home after the card is paid', `You send about AED ${fmt0(a.remit)} a month home (${Math.round(a.remit / a.income * 100)}% of income). Pay card minimums first on salary day, then remit. Even AED 300 less a month for a few months cuts interest fast.`]);
+  if (a && a.income && a.remit / a.income > 0.3) tips.push(['Send home after the card is paid', `You send about ${MH(a.remit, 'AED', 0)} a month home (${Math.round(a.remit / a.income * 100)}% of income). Pay card minimums first on salary day, then remit. Even AED 300 less a month for a few months cuts interest fast.`]);
   const allCard = cardStats(null);
   const cardFood = (allCard.by.food || 0), cardBn = allCard.by.bnpl || 0, cardInt = allCard.by.charges || 0;
-  if (cardInt > 0) tips.push(['Interest is your most expensive bill', `AED ${fmt(cardInt)} interest on the last card statement – about AED ${fmt0(cardInt * 12)} a year if it continues. Every dirham you clear from the card balance saves about 3.25% a month.`]);
-  if (cardBn > 0) tips.push(['Stop paying Tabby/Tamara with the credit card', `AED ${fmt(cardBn)} of Tabby/Tamara instalments went on the card, where they start collecting card interest. Switch the payment method in the Tabby and Tamara apps to your debit card.`]);
-  if (cardFood > 0) tips.push(['Small daily food spends add up', `AED ${fmt(cardFood)} on cafeterias and restaurants on the card. Paying these by debit card or cash keeps them off a card that charges interest.`]);
-  if (cat('food') > 300) tips.push(['Food spending', `About AED ${fmt0(cat('food'))} a month on food. Cooking or a lunch budget of half that frees AED ${fmt0(cat('food') / 2)}.`]);
-  if (cat('transfer') > 300) tips.push(['Transfers to friends', `About AED ${fmt0(cat('transfer'))} a month goes to other people. Add notes so you can see what it's for.`]);
-  if (settings.plans.filter(p => planLeft(p)).length >= 2) tips.push(['Pause new Tabby / Tamara', 'Several instalment plans are running. Hold off new ones until a card is cleared – they all come out of the same salary.']);
-  tips.push(['Set up a direct debit', 'An automatic minimum payment from your salary account means you never pay the AED 241.50 late fee.']);
-  tips.push(['Pay before the statement date too', 'Interest is charged daily on what\'s unpaid. Paying part of the balance mid-month lowers next month\'s interest.']);
-  tips.push(['Ask about a Balance Conversion Plan', 'Emirates NBD can turn a card balance of AED 1,000+ into fixed instalments over 12–48 months, usually at a lower rate than card interest. Ask the bank for the rate and fees before agreeing.']);
-  tips.push(['Don\'t take cash on the card', 'Cash advances cost 3.15% (min AED 103.95) plus interest from the first day.']);
-  if (settings.cards.some(c => c.shield)) tips.push(['Check Credit Shield', 'You have Credit Shield ticked – it costs about 1% of your balance every month. Cancel it if you don\'t need the cover.']);
+  if (cardInt > 0) tips.push(['Interest is your most expensive bill', `${MH(cardInt, 'AED')} interest on the last card statement – about ${MH(cardInt * 12, 'AED', 0)} a year if it continues. Every dirham you clear from the card balance saves about 3.25% a month.`]);
+  if (cardBn > 0) tips.push(['Stop paying Tabby/Tamara with the credit card', `${MH(cardBn, 'AED')} on the card. Pay from your debit card.`]);
+  if (cardFood > 0) tips.push(['Small daily food spends add up', `${MH(cardFood, 'AED')} on the card. Use debit or cash.`]);
+  if (cat('food') > 300) tips.push(['Food spending', `${MH(cat('food'), 'AED', 0)} a month. Half frees ${MH(cat('food') / 2, 'AED', 0)}.`]);
+  if (cat('transfer') > 300) tips.push(['Transfers to friends', `${MH(cat('transfer'), 'AED', 0)} a month to people.`]);
+  if (settings.plans.filter(p => planLeft(p)).length >= 2) tips.push(['Pause new Tabby / Tamara', 'Hold new plans until a card is cleared.']);
+  tips.push(['Set up a direct debit', 'Never pay the AED 241.50 late fee.']);
+  tips.push(['Pay before the statement date too', 'Part-payments mid-month cut interest.']);
+  tips.push(['Ask about a Balance Conversion Plan', 'Fixed instalments, often cheaper than card interest.']);
+  tips.push(['Don\'t take cash on the card', '3.15% fee plus interest from day one.']);
+  if (settings.cards.some(c => c.shield)) tips.push(['Check Credit Shield', 'About 1% of your balance a month. Cancel if not needed.']);
   $('tips').innerHTML = tips.map(([h, b]) => `<div class="item" style="display:block"><b>${esc(h)}</b><div class="sub">${esc(b)}</div></div>`).join('');
 }
 $('poBudget').addEventListener('change', e => { settings.budget = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderPayoff(); });
@@ -3425,7 +3414,7 @@ $('wipe').addEventListener('click', async () => {
 const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans'];
 const SETV = ['set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
 const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'profile', 'settings', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
-const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-app': 'App settings', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const TITLES = { hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
 const HUBX = []; // pages added by other modules that belong with Home
@@ -3551,14 +3540,14 @@ function countUp(root) {
 }
 const remDays = () => settings.remindDays || 1;
 const inDue = d => (window.__core && window.__core.dUpcoming ? window.__core.dUpcoming(d) : []).map(x => ({ ...x, cur: 'INR' }));
-const amtTxt = x => x.cur === 'INR' ? '₹' + Math.round(x.amt).toLocaleString('en-IN') : 'AED ' + fmt(x.amt);
-const toPay = () => upcomingList(45).concat(window.__tabbyDue ? window.__tabbyDue(45) : [], bankDue(45), inDue(45)).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
+const amtTxt = x => x.cur === 'INR' ? '₹' + Math.round(x.amt).toLocaleString('en-IN') : MH(x.amt, 'AED');
+const toPay = () => upcomingList(45).concat(window.__tabbyDue ? window.__tabbyDue(45) : [], bankDue(45), inDue(45), window.__core && window.__core.passDue ? window.__core.passDue(45) : []).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
 const daysTo = x => Math.round((pd(x.date) - today()) / 864e5);
 const dueSoon = () => toPay().filter(x => x.late || daysTo(x) <= remDays());
 function renderReminders() {
   const u = toPay();
   const groups = [['Overdue', x => x.late], ['Next 7 days', x => !x.late && daysTo(x) <= 7], ['Later', x => !x.late && daysTo(x) > 7]];
-  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${x.cur === 'INR' ? amtTxt(x) : fmt(x.amt)}</span></div>`).join('')}</div>` : ''; }).join('')
+  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${x.amt == null ? '' : x.cur === 'INR' ? amtTxt(x) : fmtH(x.amt)}</span></div>`).join('')}</div>` : ''; }).join('')
     : '<h3 class="gh">Due soon</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
   $('remDays').value = String(remDays());
   const n = dueSoon().length;
@@ -3599,7 +3588,7 @@ function openToast() {
   toastShown = true;
   $('toastT').textContent = s.length === 1 ? s[0].what : `${s.length} payments due soon`;
   const sa = s.filter(x => x.cur !== 'INR' && !x.income).reduce((a, x) => a + x.amt, 0), si = s.filter(x => x.cur === 'INR' && !x.income).reduce((a, x) => a + x.amt, 0);
-  $('toastB').textContent = s.length === 1 ? `${s[0].late ? 'Overdue' : 'Due ' + nice(s[0].date)} · ${amtTxt(s[0])}` : `Next ${s[0].late ? 'overdue' : 'on ' + nice(s[0].date)} · ${[sa ? 'AED ' + fmt(sa) : '', si ? '₹' + Math.round(si).toLocaleString('en-IN') : ''].filter(Boolean).join(' + ')} in total`;
+  $('toastB').textContent = s.length === 1 ? `${s[0].late ? 'Overdue' : 'Due ' + nice(s[0].date)} · ${amtTxt(s[0])}` : `Next ${s[0].late ? 'overdue' : 'on ' + nice(s[0].date)} · ${[sa ? MH(sa, 'AED') : '', si ? '₹' + Math.round(si).toLocaleString('en-IN') : ''].filter(Boolean).join(' + ')} in total`;
   setTimeout(() => $('toast').classList.add('on'), 400);
   setTimeout(() => $('toast').classList.remove('on'), 7000);
 }
@@ -3667,7 +3656,8 @@ async function autoBackup(why) {
 function paintAb(list) {
   if (!list) return;
   const last = list[0];
-  $('abInfo').textContent = last ? `Every day, automatically. Last: ${nice(last.d.slice(0, 10))}${last.d.length > 10 ? ' ' + last.d.slice(11, 16) : ''} · ${list.length} kept` : 'Every day, automatically. None yet.';
+  $('abInfo').textContent = last ? `On · last ${nice(last.d.slice(0, 10))}${last.d.length > 10 ? ' ' + last.d.slice(11, 16) : ''} · ${list.length} kept` : 'On · none yet';
+  if ($('setBkV')) $('setBkV').textContent = last ? `Last ${nice(last.d.slice(0, 10))}` : 'Automatic, every day';
   $('abDays').innerHTML = list.map(x => `<div class="mrow"><span class="mt"><b>${nice(x.d.slice(0, 10))} ${x.d.slice(0, 4)}${x.d.length > 10 ? ' · ' + esc(x.d.slice(11)) : ''}</b></span><button type="button" class="ghost small" data-abget="${esc(x.d)}">Restore</button></div>`).join('') || '<p class="sub">No backups yet.</p>';
 }
 $('abNow').addEventListener('click', async () => { $('abNow').disabled = true; await autoBackup('now'); $('abNow').disabled = false; window.fxOk && window.fxOk($('abNow'), 'Saved'); });
@@ -3757,7 +3747,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
     if (same) {
       absorb(same, e); sortTx(); persist([same.date.slice(0, 7)], true); renderAll();
       lastFold = { t: same.id, e: { ...e, kinds: [...e.kinds], note, inc, cat: d.cat } };
-      $('toastT').textContent = `Already in Pocket: AED ${fmt(amt)}`;
+      $('toastT').textContent = `Already in Pocket: ${MH(amt, 'AED')}`;
       $('toastB').textContent = `Matched with ${same.src === 'Manual' ? (kindsOf(same).has('sms') && kind !== 'sms' ? 'the bank SMS' : kindsOf(same).has('hand') ? 'what you typed' : 'your shortcut') : same.fromExport ? 'the ENBD app export' : 'the statement'} (${same.label || same.desc}, ${nice(same.date)}), counted once. Tap if it was a separate purchase.`;
       $('toast').dataset.go = 'fold'; $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); if ($('toast').dataset.go === 'fold') $('toast').dataset.go = 'reminders'; }, 7000);
       if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (er) {} }
@@ -3767,7 +3757,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (e) {} }
-  $('toastT').textContent = `${opt.via ? 'From your shortcut: ' : 'Added '}${where === 'india' ? '₹' : where === 'uae' ? 'AED ' : ((window.__core.worldCurOf && window.__core.worldCurOf(where)) || '') + ' '}${fmt(amt)}`;
+  $('toastT').textContent = `${opt.via ? 'From your shortcut: ' : 'Added '}${where === 'india' ? '₹' : where === 'uae' ? 'AED ' : ((window.__core.worldCurOf && window.__core.worldCurOf(where)) || '') + ' '}${fmtH(amt)}`;
   $('toastB').textContent = `${note} · ${inc ? 'money in' : 'spent'} ${date === iso(new Date()) ? 'today' : nice(date)}`;
   $('toast').dataset.go = 'activity';
   $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); $('toast').dataset.go = 'reminders'; }, 4000);
@@ -3901,10 +3891,48 @@ function parseSms(raw) {
   return { tabby, tbAvail: tabby && isFinite(avail) ? avail : null, amt, inc, cur, where: cur === 'INR' ? 'india' : 'uae', last4: tabby ? '' : l4, card: tabby ? '' : card, who: who || (inc ? 'Money in' : 'Card / bank payment'), date, bal: isFinite(bal) ? bal : null, avail: !tabby && isFinite(avail) ? avail : null };
 }
 window.__parseSms = parseSms;
+// ONE list of bank SMS for the Bank SMS page and Notifications.
+// An SMS shows only while it needs you or waits for its statement; once a statement has the same payment, it leaves the list.
+function smsItems(withSkipped) {
+  let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
+  const now = Date.now(), DAY = 864e5, out = [];
+  const absHas = (arr, id) => arr.some(t => (t.abs || []).some(a => a.id === id));
+  L.forEach((x, i) => {
+    if (!x.t || x.t === 'Connection test') return;
+    const rid = 'rs' + hashId(x.t.replace(/\s+/g, ' ')), p = parseSms(x.t), pl = !p && parsePlanSms(x.t);
+    let st;
+    if (x.r === 'plan') st = (settings.planDrafts || []).some(d => d.id === rid) ? 'plan' : 'done';
+    else if (x.r === 'skipped') st = smsKnown(x.t) ? 'retry' : 'skip';
+    else if (x.r !== 'added') st = 'fail';
+    else if (absHas(tx, rid) || absHas(dtx, rid)) st = 'done';                        // matched to a statement
+    else if (tx.some(t => t.id === rid) || dtx.some(t => t.id === rid)) st = 'wait';  // still waiting for it
+    else st = now - x.at < 3 * DAY ? 'added' : 'done';                                 // Tabby, or an older Pocket's entry
+    if (st === 'done' || (st === 'skip' && !withSkipped)) return;
+    const head = p ? `${p.inc ? '+' : '−'}${MH(p.amt, p.cur)} · ${p.who}` : pl ? `${pl.lname} plan · ${MH(pl.amt, pl.cur)}` : x.t.slice(0, 44) + (x.t.length > 44 ? '…' : '');
+    out.push({ i, at: x.at, st, head, t: x.t });
+  });
+  return out;
+}
+const SMS_ST = { wait: ['•', 'Waiting for statement'], added: ['✓', 'Added'], plan: ['!', 'Plan to confirm'], retry: ['!', 'Not added yet'], fail: ['!', 'Not added'], skip: ['–', 'Skipped · not a bank payment'] };
+function smsRow(x) {
+  const [ic, lab] = SMS_ST[x.st], when = new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const act = x.st === 'plan' ? `<button type="button" class="ghost small" data-pdraft="rs${hashId(x.t.replace(/\s+/g, ' '))}">Confirm</button>` : x.st === 'retry' || x.st === 'fail' || x.st === 'skip' ? `<button type="button" class="ghost small" data-smsre="${x.i}">Add</button>` : '';
+  return `<div class="nf-i sms-i"><span class="nf-ic ${x.st === 'wait' || x.st === 'added' ? 'ok' : x.st === 'skip' ? '' : 'bad'}">${ic}</span><span class="nf-t"><b>${esc(x.head)}</b><span>${lab} · ${when}</span></span>${act}</div>`;
+}
+function smsStatus() {
+  let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
+  const p = window.__core.smsProblem && window.__core.smsProblem(), last = L.find(x => x.t && x.t !== 'Connection test');
+  if (p) return ['bad', p.t];
+  if (!last) return ['', 'Waiting for the first bank SMS'];
+  return ['ok', `Working · last SMS ${new Date(last.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`];
+}
+let smsAll = false;
 function paintSmsLog() {
-  const box = $('smsLog'); if (!box) return; let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (e) {}
-  box.innerHTML = L.length ? L.map(x => `<div class="sms-l"><b class="${x.r === 'added' || x.r === 'plan' ? 'ok' : 'no'}">${x.r === 'added' ? '✓ Added' : x.r === 'plan' ? '✓ Plan waiting for you' : x.r === 'skipped' ? 'Skipped · not a bank payment' : 'Not added: ' + esc(x.r)}</b><span>${new Date(x.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><p>${esc(x.t) || '<i>(empty message)</i>'}</p>${x.t && x.t !== 'Connection test' && x.r !== 'plan' && smsKnown(x.t) ? `<button type="button" class="ghost small" data-smsre="${L.indexOf(x)}">Add to Pocket again</button>` : ''}</div>`).join('')
-    : '<p class="sub" style="margin:0">Nothing has reached Pocket yet. When a bank SMS arrives, it shows here the next time you open Pocket.</p>';
+  const box = $('smsLog'); if (!box) return;
+  const [k, t] = smsStatus(); $('smsStat').className = 'sms-stat ' + k; $('smsStat').textContent = t;
+  const L = smsItems(smsAll);
+  box.innerHTML = L.length ? L.map(smsRow).join('') : '<p class="sub" style="margin:0">✓ Nothing waiting</p>';
+  if ($('setSmsV')) $('setSmsV').textContent = t;
 }
 function smsToEntry(sms, opt) {
   const pl = parsePlanSms(sms);
@@ -3912,7 +3940,7 @@ function smsToEntry(sms, opt) {
     const D = (settings.planDrafts ||= []), id = opt.id || 'pd' + Date.now().toString(36);
     if (!D.some(x => x.id === id) && !(settings.plans || []).some(x => x.from === id)) D.push({ ...pl, id, date: opt.date || iso(new Date()), at: opt.at || Date.now() });
     persist([], true); renderAll();
-    $('toastT').textContent = `New ${pl.lname} plan: ${pl.cur} ${fmt(pl.amt)}`; $('toastB').textContent = 'Tap to add the payments'; $('toast').dataset.go = 'plandraft:' + id;
+    $('toastT').textContent = `New ${pl.lname} plan: ${pl.cur} ${fmtH(pl.amt)}`; $('toastB').textContent = 'Tap to add the payments'; $('toast').dataset.go = 'plandraft:' + id;
     $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); if ($('toast').dataset.go.startsWith('plandraft')) $('toast').dataset.go = 'reminders'; }, 7000);
     return 'plan';
   }
@@ -4116,12 +4144,13 @@ $('smsTry').addEventListener('input', () => {
   const v = $('smsTry').value.trim(); if (!v) { $('smsOut').textContent = ''; $('smsAdd').classList.add('hide'); return; }
   const p = parseSms(v); $('smsAdd').classList.toggle('hide', !p);
   $('smsOut').innerHTML = !p ? 'Pocket would <b>skip</b> this one (not a spend or money in, or a one-time password).'
-    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmt(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}${p.bal != null ? `<br>Balance after: <b>${p.cur} ${fmt(p.bal)}</b>${p.where === 'india' ? ' – your account balance will be updated' : ' – shown for checking; the ENBD balance still comes from your statement'}` : ''}${p.avail != null ? `<br>Card available after: <b>${p.cur} ${fmt(p.avail)}</b> – your card’s available amount will be updated` : ''}`;
+    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmtH(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}${p.bal != null ? `<br>Balance after: <b>${p.cur} ${fmtH(p.bal)}</b>${p.where === 'india' ? ' – your account balance will be updated' : ' – shown for checking; the ENBD balance still comes from your statement'}` : ''}${p.avail != null ? `<br>Card available after: <b>${p.cur} ${fmtH(p.avail)}</b> – your card’s available amount will be updated` : ''}`;
 });
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
 document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick, pay: b.dataset.quickpay }); });
 $('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); if (window.__auth && window.__auth.getShortcut) window.__auth.getShortcut().then(paintShortcut); });
+$('smsAll').addEventListener('change', e => { smsAll = e.target.checked; paintSmsLog(); });
 const loadSc = async () => { if (!window.__auth || !window.__auth.getShortcut) return; $('smsBox').innerHTML = $('scBox').innerHTML = '<p class="sub" style="margin:0">Loading your details…</p>'; paintShortcut(await window.__auth.getShortcut()); };
 
 /* Check connection: send exactly what the shortcut sends, without signing in, and show what the inbox says */
@@ -4182,7 +4211,7 @@ document.addEventListener('click', e => {
   let L = []; try { L = JSON.parse(localStorage.getItem('sc.smslog') || '[]'); } catch (er) {}
   const x = L[+b.dataset.smsre]; if (!x || !x.t) return;
   const r = takeSms(x.t, x.at, x.r === 'skipped'); persist([], true);
-  if (!r) { paintSmsLog(); return; }
+  if (!r || r === 'plan') { paintSmsLog(); window.__core.renderNotify && window.__core.renderNotify(); return; }
   b.textContent = r === 'have' ? 'Already in Pocket' : r === 'skip' ? 'Pocket skips this kind of message' : r;
   b.disabled = true;
 });
@@ -4201,7 +4230,7 @@ let ccLiveCard = null;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-cclive]'); if (!b) return;
   ccLiveCard = settings.cards.find(c => c.last4 === b.dataset.cclive) || settings.cards[0]; if (!ccLiveCard) return;
-  $('ccOut').value = ''; $('ccAv').value = ''; $('ccLiveMsg').textContent = `Pocket now shows AED ${fmt(cardTotal(ccLiveCard).out)}. Type what the ENBD app shows – don’t copy Pocket’s number.`;
+  $('ccOut').value = ''; $('ccAv').value = ''; $('ccLiveMsg').textContent = `Pocket now shows ${MH(cardTotal(ccLiveCard).out, 'AED')}. Type what the ENBD app shows – don’t copy Pocket’s number.`;
   $('ccLiveDlg').showModal();
 });
 $('ccLiveForm').addEventListener('submit', e => {
@@ -4211,7 +4240,7 @@ $('ccLiveForm').addEventListener('submit', e => {
   if (out == null && av == null) { e.preventDefault(); $('ccLiveMsg').textContent = 'Type at least the outstanding amount.'; return; }
   const lim = (c.info && c.info.limit) || c.limit || null;
   if (out != null && av != null && lim && Math.abs(out + av - lim) > 0.5) {
-    e.preventDefault(); $('ccLiveMsg').innerHTML = `<b class="neg">These don’t add up.</b> Outstanding ${fmt(out)} + available ${fmt(av)} = ${fmt(out + av)}, but your limit is ${fmt0(lim)}. Check both numbers in the ENBD app (a swapped digit is easy to miss).`; return;
+    e.preventDefault(); $('ccLiveMsg').innerHTML = `<b class="neg">These don’t add up.</b> Outstanding ${fmtH(out)} + available ${fmtH(av)} = ${fmtH(out + av)}, but your limit is ${fmtH0(lim)}. Check both numbers in the ENBD app (a swapped digit is easy to miss).`; return;
   }
   if (out != null && av != null && !lim) c.limit = Math.round((out + av) * 100) / 100; // learn the limit
   const O = out != null ? out : lim ? Math.round((lim - av) * 100) / 100 : null;
@@ -4273,7 +4302,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { smsItems, smsRow, smsStatus, openBank: b => openBank(b), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
