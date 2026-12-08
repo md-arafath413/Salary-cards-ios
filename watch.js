@@ -138,3 +138,24 @@ C.watchAlerts = () => {
   } catch (e) { console.warn('watch', e); }
   return out;
 };
+
+/* ---------- Last updated, and does the balance add up: one line for any account ---------- */
+const ago = at => { const m = Math.round((Date.now() - at) / 6e4); return m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : C.nice(iso(new Date(at))); };
+function rowsOf(acct) {
+  if (acct === 'enbd-acct') return C.tx.filter(t => !t.onCard && t.paid !== 'card' && t.paid !== 'cash');
+  if (acct === 'enbd-card') return C.tx.filter(t => t.onCard || t.paid === 'card');
+  if (acct === 'tabby-card') return ((C.settings.tabby || {}).tx || []);
+  if (acct.startsWith('in:')) return C.dtx.filter(t => t.acct === acct.slice(3));
+  return (C.settings.wtx || []).filter(t => t.item === acct);
+}
+C.lastUpd = acct => {
+  const R = rowsOf(acct); if (!R.length) return '';
+  const live = R.filter(t => t.at).sort((a, b) => b.at - a.at)[0], st = R.filter(t => !t.at && t.date).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (live && (!st || iso(new Date(live.at)) >= st.date)) return `${live.sms || live.kind === 'sms' ? 'SMS' : 'Added'} · ${ago(live.at)}`;
+  return st ? `Statement · ${C.nice(st.date)}` : '';
+};
+C.balCheck = acct => {
+  const I = (C.balanceIssues || []).filter(b => acct.startsWith('in:') ? b.india && b.where === acct.slice(3) : !b.india && acct === 'enbd-acct' && !/card/i.test(b.where));
+  if (!rowsOf(acct).some(t => t.balance != null || t.bal != null)) return '';
+  return I.length ? `<span class="bchk bad" data-go="statements">Doesn’t add up around ${C.nice(I.sort((a, b) => b.row.date.localeCompare(a.row.date))[0].row.date)}</span>` : '<span class="bchk ok">Matches the bank ✓</span>';
+};
