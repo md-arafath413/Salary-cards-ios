@@ -597,6 +597,8 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .mc-brand b{font-size:11px;font-weight:800;letter-spacing:-.01em;text-transform:lowercase!important}.mc-cash{background:linear-gradient(135deg,#2f8f5b,#1f6e45);color:#d9f5e4}.mc-cash svg{width:100%;height:100%}
 .mc-b{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:7.5px;font-weight:800;line-height:1;padding:2px 3px;border-radius:3px;background:rgba(0,0,0,.62);color:#fff}
 .et-pay b{font-weight:700}.ins-friend{width:100%;background:none;border:0;border-top:1px solid var(--line,rgba(127,127,127,.15));color:inherit;font:inherit;text-align:left}
+.bchk.ok{color:var(--pos,#16a34a)}.bchk.bad{color:var(--pink,#e5484d);cursor:pointer}
+.offline-pill{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:90;font-size:12px;font-weight:600;padding:6px 12px;border-radius:14px;background:rgba(30,30,30,.82);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.offline-pill[hidden]{display:none}
 .ins-btn{width:36px;height:36px;display:inline-grid;place-items:center}.ins-btn[hidden]{display:none!important}
 .ins-top h2{margin:0 0 10px;font-size:24px}.ins-seg{margin-bottom:8px}.ins-nav{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}.ins-nav span{font-weight:600}.ins-nav .ib[disabled]{opacity:.3}
 .ins-kept{text-align:center;padding:18px 16px}.ins-kept>span{font-size:13px;color:var(--mute)}.ins-n{font-size:34px;font-weight:800;margin:2px 0 8px}.ins-n small{font-size:14px;margin-left:4px}.ins-io{display:flex;justify-content:center;gap:18px;font-size:14px}.ins-vs{margin:8px 0 0;font-size:13px}
@@ -1583,7 +1585,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
         <button data-go="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-gear"/></svg></button>
       </span>
     </div>
-    <div class="hsrow"><form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search transactions" enterkeyhint="search"></form></div>
+    <div class="hsrow"><form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search everything" enterkeyhint="search"></form></div>
     <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
     <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
     <!-- Home shows each account once: in the card stack. The full list is the Accounts tab. -->
@@ -1673,7 +1675,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 123</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 124</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2994,6 +2996,7 @@ function renderEnbdTop() {
         <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" width="880" height="552">
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
         <span class="et-n">${moneyH(Math.round((a.b + acctPending()) * 100) / 100)}</span>${acctPending() ? `<span class="et-row" style="font-size:12px;opacity:.8"><span>Statement ${nice(a.d)} ${fmtH(a.b)}, plus entries since</span></span>` : ''}
+        <span class="et-row" style="font-size:12px">${window.__core.balCheck ? window.__core.balCheck('enbd-acct') : ''}<span>${window.__core.lastUpd ? esc(window.__core.lastUpd('enbd-acct')) : ''}</span></span>
         <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : ''}<button class="cp" data-enbdinfo aria-label="Account details">Account details</button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((m, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(m)}: ${v == null ? 'no statement' : MH(v, 'AED')}"><span class="vv">${v == null ? '' : fmtK(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+m.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Month-end balance</p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
@@ -3766,7 +3769,7 @@ $('nfToast').addEventListener('change', () => { try { localStorage.setItem('sc.d
 document.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleHide(); }, true);
 window.__paintHide = paintHide;
 paintHide();
-$('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $('hubQ').value.trim(); $('actQ').value = q; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} $('hubQ').blur(); });
+$('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $('hubQ').value.trim(); if (window.__core.openActivity) { window.__core.openActivity('all', '', { q }); $('hubQ').value = ''; return; } $('actQ').value = q; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} $('hubQ').blur(); });
 /* ---------- quick add (Back Tap shortcut opens …/?add=1&amt=25&note=Lunch&where=uae) ---------- */
 let qkWhere = 'uae';
 let qkPay = 'cash';
@@ -3795,6 +3798,16 @@ function paintWhere() {
 $('qkWhereBox').addEventListener('click', e => { const b = e.target.closest('[data-where]'); if (b) { qkWhere = b.dataset.where; paintWhere(); } });
 $('qkPay').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) { qkPay = b.dataset.pay; paintPay(); } });
 $('qkIn').addEventListener('change', paintPay);
+// type a name you've used before and the + sheet picks where it was paid from, any country
+$('qkNote').addEventListener('change', () => {
+  const C2 = window.__core, q = $('qkNote').value.trim().toLowerCase(); if (q.length < 3 || !C2.actItems) return;
+  const x = C2.actItems().filter(y => String(y.t || '').toLowerCase().startsWith(q) && y.acct).sort((a, b) => b.d.localeCompare(a.d))[0]; if (!x) return;
+  const w = x.acct === 'cash:AE' || /^enbd|^tabby/.test(x.acct) ? 'uae' : x.acct === 'cash:IN' || x.acct.startsWith('in:') ? 'india' : x.acct.startsWith('cash:') ? x.acct.slice(5) : String(x.k || '').replace(/^w:/, '');
+  const pay = { 'enbd-acct': 'acct', 'enbd-card': 'card', 'tabby-card': 'tabby', 'cash:AE': 'cash', 'cash:IN': 'cash' }[x.acct] || (x.acct.startsWith('in:') ? x.acct.slice(3) : x.acct);
+  if (whereList().includes(w) && w !== qkWhere) { qkWhere = w; paintWhere(); }
+  if (payOpts(qkWhere).some(o => o[0] === pay)) { qkPay = pay; paintPay(); }
+  $('qkIn').checked = x.a > 0; paintPay();
+});
 function quickSave(amt, note, where, inc, opt = {}) {
   amt = parseFloat(String(amt).replace(/[^\d.]/g, '')); note = String(note || '').trim();
   if (!(amt > 0)) return 'Type an amount.';
@@ -4474,7 +4487,13 @@ function sheet(o) {
 }
 async function ask(title, ok = 'OK', danger = false, text = '') { return !!(await sheet({ title, text, ok, danger })); }
 
-/* ---------- One Undo for every change: a toast with Undo for a few seconds ---------- */
+/* ---------- One Undo for every change: a toast with Undo for a few seconds ----------
+   Any Save, Delete or Swap in any sheet is remembered for a moment, so a slip can be taken back. */
+document.addEventListener('click', e => {
+  const b = e.target.closest('dialog:not(#pkSheet) button[value=save], dialog:not(#pkSheet) button[value=del], dialog:not(#pkSheet) button[value=flip]'); if (!b || held) return;
+  const snap = JSON.stringify({ tx, settings, dom, dtx }), what = b.value === 'del' ? 'Deleted' : b.value === 'flip' ? 'Swapped' : 'Saved';
+  setTimeout(() => { if (JSON.stringify({ tx, settings, dom, dtx }) !== snap) undoToast(what, '', () => { stmtRestore(snap); flush(); renderAll(); }); }, 120);
+}, true);
 let undoFn = null, undoTimer = null;
 function undoToast(title, body, fn) {
   undoFn = fn; const t = $('toast'); t.dataset.go = 'undo';
@@ -4573,5 +4592,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script type="module" src="notify.js"></script>
 <script type="module" src="insight.js"></script>
 <script type="module" src="watch.js"></script>
+<div class="offline-pill" id="offPill" hidden>Saved on phone · syncs later</div>
+<script>(()=>{const p=document.getElementById('offPill'),f=()=>{p.hidden=navigator.onLine};addEventListener('online',f);addEventListener('offline',f);f();})();</script>
 </body>
 </html>
