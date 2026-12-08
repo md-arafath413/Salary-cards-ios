@@ -1675,7 +1675,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 124</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 125</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2215,6 +2215,47 @@ function parseEnbdAccount(pages) {
     currency: (all.match(/Currency\s+([A-Z]{3})\b/) || [])[1] || 'AED' };
   return { kind: 'account', bank: 'Emirates NBD', info, account: acct.slice(-4), type, from: per ? toIso(per[1]) : '', to: per ? toIso(per[2]) : '', rows, bad };
 }
+/* Emirates NBD "Statement Details" PDF (the newer, authenticated account statement): Date, Details, Debit, Credit, Balance.
+   Each row's text sits above and below its date line; a card payment carries the day you paid inside its text (02−11−2026),
+   and that day is used, so the row matches the same payment from the app export or an SMS. */
+function parseEnbdAccount2(pages) {
+  const all = pages.flat().map(l => l.items.map(i => i.s).join(' ')).join('\n');
+  if (!/Statement Details/i.test(all) || !/Statement period/i.test(all)) return null;
+  const dm = s => { const m = String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+  const per = all.match(/(\d{2})[−-](\d{2})[−-](\d{4})\s+to\s+(\d{2})[−-](\d{2})[−-](\d{4})/);
+  const acct = (all.match(/Account number\s+(\d{6,})/) || [])[1] || '';
+  const type = titleCase((all.match(/Account type\s+([A-Z ]+ACCOUNT)/) || [])[1] || 'Account');
+  const rows = []; let open = null;
+  for (const lines of pages) {
+    const hi = lines.findIndex(l => ['Debit', 'Credit', 'Balance'].every(w => l.items.some(i => i.s === w)));
+    if (hi < 0) continue;
+    const col = w => { const it = lines[hi].items.find(i => i.s === w); return it.x + it.w / 2; };
+    const cx = { d: col('Debit'), c: col('Credit'), b: col('Balance') };
+    const body = lines.slice(hi + 1), stop = body.findIndex(l => /correctness of the statement|electronically generated|Head O/i.test(l.items.map(i => i.s).join(' ')) || /[؀-ۿ]/.test(l.items[0].s));
+    const B = stop < 0 ? body : body.slice(0, stop);
+    const heads = B.filter(l => dm(l.items[0].s));
+    const pageRows = heads.map(l => { const r = { y: l.y, date: dm(l.items[0].s), desc: [], amount: 0, balance: null };
+      for (const it of l.items.slice(1)) { const v = num(it.s.replace(/\s+(?=Cr|Dr)/i, ' ')), c = it.x + it.w / 2;
+        if (v !== null && c > cx.d - 60) { const near = Object.entries(cx).sort((a, b) => Math.abs(a[1] - c) - Math.abs(b[1] - c))[0][0]; if (near === 'b') r.balance = v; else if (near === 'd') r.amount = -Math.abs(v); else r.amount = Math.abs(v); }
+        else r.desc.push({ y: l.y, s: it.s }); }
+      return r; });
+    // every text line belongs to the nearest date line
+    for (const l of B) { if (dm(l.items[0].s) || !pageRows.length) continue; const r = pageRows.reduce((a, b) => Math.abs(b.y - l.y) < Math.abs(a.y - l.y) ? b : a); if (Math.abs(r.y - l.y) < 16) r.desc.push(...l.items.filter(i => i.x < cx.d - 40).map(i => ({ y: l.y, s: i.s }))); }
+    for (const r of pageRows) {
+      const text = r.desc.sort((a, b) => b.y - a.y).map(d => d.s).join(' ').replace(/\s+/g, ' ').trim();
+      if (/BROUGHT FORWARD/i.test(text)) { if (open == null) open = r.balance; continue; }
+      const paid = text.match(/\b(\d{2})[−-]\s?(\d{2})[−-]\s?(\d{4})\b/);
+      const d = paid ? `${paid[3]}-${paid[2]}-${paid[1]}` : r.date;
+      rows.push({ date: d <= r.date && d >= iso(new Date(pd(r.date) - 10 * 864e5)) ? d : r.date, desc: text.replace(/−/g, '-'), amount: r.amount, balance: r.balance });
+    }
+  }
+  let bad = 0;
+  for (let i = 1; i < rows.length; i++) if (rows[i].balance != null && rows[i - 1].balance != null && Math.abs(rows[i - 1].balance + rows[i].amount - rows[i].balance) > 0.01) bad++;
+  rows.reverse(); // newest first, like the older layout
+  const info = { name: titleCase((all.match(/Statement Date:[^\n]*\n\s*([A-Z][A-Z .'-]{3,60})\s*$/m) || [])[1] || ''), iban: (all.match(/\b(AE\d{21})\b/) || [])[1] || '', acctNo: acct,
+    branch: titleCase((all.match(/Branch\s+([A-Z][A-Z ]+?BRANCH)/) || [])[1] || ''), type, currency: (all.match(/Currency\s+([A-Z]{3})\b/) || [])[1] || 'AED' };
+  return { kind: 'account', bank: 'Emirates NBD', info, account: acct.slice(-4), type, from: per ? `${per[3]}-${per[2]}-${per[1]}` : '', to: per ? `${per[6]}-${per[5]}-${per[4]}` : '', rows, bad };
+}
 function parseEnbdCard(pages) {
   const lines = pages.map(ls => ls.map(l => ({ y: l.y, items: l.items, text: l.items.map(i => i.s).join(' ') })));
   const all = lines.flat().map(l => l.text).join('\n');
@@ -2523,7 +2564,7 @@ async function importFile(file, password) {
   }
   const cs = parseEnbdCard(pages);
   if (cs) { if (!cs.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this card statement.`; return; } return importCard(cs, file, box); }
-  const st = parseEnbdAccount(pages);
+  const st = parseEnbdAccount(pages) || parseEnbdAccount2(pages);
   if (!st) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This statement layout isn't supported yet. Send one to Claude in chat and the app will learn it.`; return; }
   if (!st.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this statement.`; return; }
   const src = `${st.bank} ${st.type} ••${st.account}`;
@@ -4443,7 +4484,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
@@ -4532,8 +4573,10 @@ async function stmtEnd(h, problems) {
   const changed = JSON.stringify({ tx, settings, dom, dtx }) !== h.snap;
   const by = {}; for (const [k, t] of fresh) { const w = stmtWhere(t, k); (by[w] ||= []).push(t.date); }
   const mon = d => MNAME[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
-  const lines = Object.entries(by).map(([w, ds]) => { ds.sort(); return [w, `${ds.length} new · ${mon(ds[0])}${mon(ds[0]) !== mon(ds[ds.length - 1]) ? ' – ' + mon(ds[ds.length - 1]) : ''}`]; });
-  if (merged) lines.push(['Already in Pocket, now matched', String(merged)]);
+  // a statement row that replaces the same payment from an export or SMS is already in Pocket, not new
+  const net = Math.max(0, fresh.length - merged);
+  const lines = Object.entries(by).map(([w, ds]) => { ds.sort(); return [w, `${ds.length} read · ${mon(ds[0])}${mon(ds[0]) !== mon(ds[ds.length - 1]) ? ' – ' + mon(ds[ds.length - 1]) : ''}`]; });
+  lines.push(['New', String(net)]); if (merged) lines.push(['Already in Pocket', String(Math.min(merged, fresh.length) || merged)]);
   if (problems && problems !== 'pw') lines.push([problems, '']);
   held = false;
   if (!fresh.length && !merged) {
@@ -4542,11 +4585,11 @@ async function stmtEnd(h, problems) {
     await sheet(problems ? { title: 'Not added', text: problems, ok: 'Close', cancel: null } : { title: 'Already in Pocket', text: 'Every row in this statement is already here.', ok: 'Close', cancel: null });
     return;
   }
-  const ok = await sheet({ title: fresh.length ? `Add ${fresh.length} transaction${fresh.length === 1 ? '' : 's'}?` : 'Match these entries?', lines, ok: 'Add' });
+  const ok = await sheet({ title: net ? `Add ${net} new transaction${net === 1 ? '' : 's'}?` : 'Nothing new, use the statement?', lines, ok: net ? 'Add' : 'Use statement' });
   if (!ok) { stmtRestore(h.snap); flush(); renderAll(); return; }
   if (changed) { for (const t of tx) dirtyMonths.add(t.date.slice(0, 7)); for (const t of dtx) dDirtyMonths.add(t.date.slice(0, 7)); settingsDirty = true; dSettDirty = true; }
   flush(); renderAll();
-  undoToast('Statement added', `${fresh.length} new`, () => { stmtRestore(h.snap); flush(); renderAll(); });
+  undoToast('Statement added', `${net} new`, () => { stmtRestore(h.snap); flush(); renderAll(); });
 }
 function renderAll() {
   safely('settings', paintSettingValues);
