@@ -1,0 +1,95 @@
+// Insight: one report for every account, card, pay-later and country.
+// It reads the same list Activity shows, so whatever is on the page you came from is what the report covers.
+const C = window.__core, $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const ctry = x => String(x.k || '').startsWith('w:') ? x.k.slice(2) : x.cur === 'INR' ? 'IN' : 'AE';
+const cName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c); } catch (e) { return c; } })();
+
+// What each page covers. A page with nothing to report shows no icon.
+function scopeOf(v) {
+  const acct = (name, id) => ({ name, acct: id, f: x => x.acct === id });
+  const land = c => ({ name: cName(c), kind: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, f: x => ctry(x) === c });
+  if (v === 'accounts') return land(C.accC ? C.accC() : 'AE');
+  if (v === 'overview') return C.ovMode === 'crd' ? acct('ENBD Credit Card', 'enbd-card') : acct('ENBD Bank', 'enbd-acct');
+  if (v === 'cards') return acct('ENBD Credit Card', 'enbd-card');
+  if (v === 'tabby') return acct('Tabby Card', 'tabby-card');
+  if (v === 'd-home') { const id = C.dSelAcct ? C.dSelAcct() : ''; const a = (C.dom.accounts || []).find(x => x.id === id); return a ? acct(a.bank || 'Bank in India', 'in:' + id) : land('IN'); }
+  if (v === 'activity' && C.actScope) return C.actScope();
+  return null;
+}
+
+// Moves between your own accounts aren't spending: a card bill paid from the bank is counted once, on the card.
+const MOVES = [[/^(ccpay|cc)$/, a => /card/.test(a) && a !== 'tabby-card'], [/^bnpl$/, a => a === 'tabby-card' || /^bnpl/.test(a)]];
+
+let scope = null, per = 'm', off = 0;
+function range() {
+  const now = new Date(), n = per === 'm' ? 1 : per === 'q' ? 3 : 12;
+  const end = new Date(now.getFullYear(), now.getMonth() - off * n + 1, 0), start = new Date(end.getFullYear(), end.getMonth() - n + 1, 1);
+  const pEnd = new Date(start.getFullYear(), start.getMonth(), 0), pStart = new Date(pEnd.getFullYear(), pEnd.getMonth() - n + 1, 1);
+  const lab = (a, b) => a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? `${MN[a.getMonth()]} ${a.getFullYear()}` : `${MN[a.getMonth()]} ${a.getFullYear() !== b.getFullYear() ? a.getFullYear() + ' ' : ''}– ${MN[b.getMonth()]} ${b.getFullYear()}`;
+  return { from: iso(start), to: iso(end), pFrom: iso(pStart), pTo: iso(pEnd), label: lab(start, end) };
+}
+function itemsIn(all, from, to) {
+  const L = all.filter(x => x.d >= from && x.d <= to);
+  const accts = new Set(all.map(x => x.acct));
+  return L.filter(x => !(accts.size > 1 && MOVES.some(([re, has]) => re.test(x.cat) && [...accts].some(has))));
+}
+function sums(L) {
+  const by = (sign) => { const m = new Map(); for (const x of L) if (Math.sign(x.a) === sign) { const k = (C.CAT[x.cat] || C.CAT.other).name; const e = m.get(k) || { k, v: 0, col: (C.CAT[x.cat] || C.CAT.other).color, cat: x.cat }; e.v += Math.abs(x.a); m.set(k, e); } return [...m.values()].sort((a, b) => b.v - a.v); };
+  const ins = by(1), outs = by(-1), I = ins.reduce((a, x) => a + x.v, 0), O = outs.reduce((a, x) => a + x.v, 0);
+  return { ins, outs, I, O };
+}
+// a ring of slices; the six biggest, the rest together
+function donut(parts, total, cur, label) {
+  const top = parts.slice(0, 6), rest = parts.slice(6).reduce((a, x) => a + x.v, 0);
+  if (rest > 0) top.push({ k: 'Everything else', v: rest, col: 'var(--mute)', rest: true });
+  const R = 54, L = 2 * Math.PI * R; let at = 0;
+  const arcs = top.map(p => { const f = total ? p.v / total : 0, d = Math.max(0, f * L - (top.length > 1 ? 2 : 0)); const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${p.col}" stroke-width="16" stroke-dasharray="${d} ${L - d}" stroke-dashoffset="${-at}"/>`; at += f * L; return s; }).join('');
+  const rows = top.map(p => `<button class="ins-row" ${p.rest ? 'disabled' : `data-insq="${esc(p.k)}"`}><i style="background:${p.col}"></i><span>${esc(p.k)}</span><b>${C.ui.money(p.v, cur, { dec: 0 })}</b><em>${total ? Math.round(p.v / total * 100) : 0}%</em></button>`).join('');
+  return `<div class="hcard ins-card"><div class="ins-h">${esc(label)}<b>${C.ui.money(total, cur, { dec: 0 })}</b></div>
+    ${total ? `<div class="ins-pie"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(label)}"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--line,rgba(127,127,127,.15))" stroke-width="16"/><g transform="rotate(-90 70 70)">${arcs}</g></svg></div><div class="ins-rows">${rows}</div>` : '<p class="sub" style="margin:6px 0 0">Nothing in this period</p>'}</div>`;
+}
+function list(title, rows) { return rows.length ? `<h3 class="gh">${esc(title)}</h3><div class="hcard ins-list">${rows.join('')}</div>` : ''; }
+const line = (a, b, sub) => `<div class="ins-li"><span><b>${esc(a)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span><b>${b}</b></div>`;
+
+function render() {
+  const box = $('insBody'); if (!box || !scope) return;
+  const all0 = C.actItems().filter(scope.f);
+  const curs = {}; for (const x of all0) curs[x.cur] = (curs[x.cur] || 0) + 1;
+  const cur = Object.keys(curs).sort((a, b) => curs[b] - curs[a])[0] || 'AED';
+  const all = all0.filter(x => x.cur === cur);
+  const r = range(), L = itemsIn(all, r.from, r.to), S = sums(L), P = sums(itemsIn(all, r.pFrom, r.pTo));
+  const kept = S.I - S.O, pk = P.I - P.O;
+  const seg = [['m', 'Month'], ['q', '3 months'], ['y', 'Year']].map(([k, t]) => `<button type="button" role="radio" data-insp="${k}" aria-checked="${per === k}">${t}</button>`).join('');
+  const oldest = all.reduce((a, x) => x.d < a ? x.d : a, r.from);
+  // who you paid most, and what repeats every month (from the 6 months up to the end of the period)
+  const payees = new Map(); for (const x of L) if (x.a < 0 && !/^(remit|ccpay|cc)$/.test(x.cat)) { const e = payees.get(x.t) || { n: 0, v: 0 }; e.n++; e.v -= x.a; payees.set(x.t, e); }
+  const top = [...payees].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([t, e]) => line(t, C.ui.money(e.v, cur, { dec: 0 }), `${e.n} payment${e.n === 1 ? '' : 's'}`));
+  const s6 = new Date(+r.to.slice(0, 4), +r.to.slice(5, 7) - 6, 1), rep = new Map();
+  for (const x of all) if (x.a < 0 && x.d >= iso(s6) && x.d <= r.to) { const e = rep.get(x.t) || { m: new Set(), v: 0, n: 0 }; e.m.add(x.d.slice(0, 7)); e.v -= x.a; e.n++; rep.set(x.t, e); }
+  const repeats = [...rep].filter(([, e]) => e.m.size >= 3).sort((a, b) => b[1].v / b[1].m.size - a[1].v / a[1].m.size).slice(0, 6).map(([t, e]) => line(t, C.ui.money(e.v / e.m.size, cur, { dec: 0 }), `${e.m.size} of the last 6 months`));
+  const fees = L.filter(x => x.cat === 'charges' && x.a < 0).reduce((a, x) => a - x.a, 0);
+  box.innerHTML = `<div class="ins-top"><h2>${esc(scope.name)}</h2>
+      <div class="seg ins-seg" role="radiogroup" aria-label="Period">${seg}</div>
+      <div class="ins-nav"><button type="button" class="ib" data-insoff="1" aria-label="Earlier" ${r.from <= oldest ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><span>${esc(r.label)}</span><button type="button" class="ib" data-insoff="-1" aria-label="Later" ${off ? '' : 'disabled'}><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><use href="#i-back"/></svg></button></div></div>
+    <div class="hcard ins-kept"><span>${kept >= 0 ? 'Kept' : 'Spent more than came in'}</span><div class="ins-n">${C.ui.hero(kept, cur, { dec: 0 })}</div>
+      <div class="ins-io"><span>In <b class="pos">${C.ui.money(S.I, cur, { dec: 0 })}</b></span><span>Out <b>${C.ui.money(S.O, cur, { dec: 0 })}</b></span></div>
+      ${P.I || P.O ? `<p class="sub ins-vs">${per === 'm' ? 'Month before' : per === 'q' ? '3 months before' : 'Year before'}: kept ${C.ui.money(pk, cur, { dec: 0 })}</p>` : ''}</div>
+    ${donut(S.ins, S.I, cur, 'Came in')}
+    ${donut(S.outs, S.O, cur, 'Went out')}
+    ${list('Paid most', top)}
+    ${list('Every month', repeats)}
+    ${fees ? list('Fees', [line('Bank charges and fees', C.ui.money(fees, cur))]) : ''}`;
+}
+
+C.openInsight = v => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; C.show('insight'); render(); };
+C.insightPaint = v => { const b = $('insBtn'); if (!b) return; const s = v === 'insight' ? null : scopeOf(v); b.hidden = !(s && C.actItems && C.actItems().some(s.f)); b.dataset.v = v; };
+C.renderInsight = render;
+document.addEventListener('click', e => {
+  if (e.target.closest('#insBtn')) { C.openInsight(e.target.closest('#insBtn').dataset.v); return; }
+  const p = e.target.closest('[data-insp]'); if (p) { per = p.dataset.insp; off = 0; render(); return; }
+  const o = e.target.closest('[data-insoff]'); if (o && !o.disabled) { off = Math.max(0, off + +o.dataset.insoff); render(); return; }
+  const q = e.target.closest('[data-insq]'); if (q && scope) { const r = range(); C.openActivity(scope.kind || 'all', scope.acct || '', { q: q.dataset.insq, month: per === 'm' ? r.from.slice(0, 7) : '' }); }
+});
