@@ -24,7 +24,8 @@
     if (cents(a.amount) !== cents(b.amount)) return false;
     if (Math.abs(day(a.date) - day(b.date)) > days * 864e5) return false;
     const ra = ref(a.desc), rb = ref(b.desc);
-    if (ra && rb) return ra === rb;
+    // a PDF can run the next words into the reference (spaces are dropped), so one reference starting with the other is the same
+    if (ra && rb) return ra === rb || (Math.min(ra.length, rb.length) >= 12 && (ra.startsWith(rb) || rb.startsWith(ra)));
     return a.balance != null && b.balance != null && cents(a.balance) === cents(b.balance);
   }
 
