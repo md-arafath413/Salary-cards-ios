@@ -100,5 +100,14 @@
     return out;
   }
 
-  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover };
+  // The account's balance now: the row no other row follows in the bank's order. Dates can't tell, because a card
+  // payment shows the day you paid while the bank books it days later, after rows dated later.
+  function chainEnd(rows) {
+    const R = rows.filter(t => t.balance != null); if (!R.length) return null;
+    const newest = R.reduce((a, t) => (t.date > a ? t.date : a), ''), near = R.filter(t => day(newest) - day(t.date) <= 10 * 864e5);
+    // start at the newest-dated row and follow the balance forward to the last row booked after it
+    let r = R.find(t => t.date === newest); const seen = new Set([r]);
+    for (;;) { const x = near.find(y => !seen.has(y) && cents(r.balance + y.amount) === cents(y.balance)); if (!x) return r; seen.add(x); r = x; }
+  }
+  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd };
 })();
