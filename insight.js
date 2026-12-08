@@ -34,7 +34,8 @@ function range() {
 function itemsIn(all, from, to) {
   const L = all.filter(x => x.d >= from && x.d <= to);
   const accts = new Set(all.map(x => x.acct));
-  return L.filter(x => !(accts.size > 1 && MOVES.some(([re, has]) => re.test(x.cat) && [...accts].some(has))));
+  const lent = C.loanTx ? C.loanTx() : new Set(); // money lent or paid back isn't spending or income
+  return L.filter(x => !lent.has(x.id) && !(accts.size > 1 && MOVES.some(([re, has]) => re.test(x.cat) && [...accts].some(has))));
 }
 function sums(L) {
   const by = (sign) => { const m = new Map(); for (const x of L) if (Math.sign(x.a) === sign) { const k = (C.CAT[x.cat] || C.CAT.other).name; const e = m.get(k) || { k, v: 0, col: (C.CAT[x.cat] || C.CAT.other).color, cat: x.cat }; e.v += Math.abs(x.a); m.set(k, e); } return [...m.values()].sort((a, b) => b.v - a.v); };
@@ -81,10 +82,11 @@ function render() {
     ${donut(S.outs, S.O, cur, 'Went out')}
     ${list('Paid most', top)}
     ${list('Every month', repeats)}
-    ${fees ? list('Fees', [line('Bank charges and fees', C.ui.money(fees, cur))]) : ''}`;
+    ${fees ? list('Fees', [line('Bank charges and fees', C.ui.money(fees, cur))]) : ''}
+    ${C.friendsHtml ? C.friendsHtml(cur) : ''}`;
 }
 
-C.openInsight = v => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; C.show('insight'); render(); };
+C.openInsight = (v, o = {}) => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; if (o.per) per = o.per; C.show('insight'); render(); };
 C.insightPaint = v => { const b = $('insBtn'); if (!b) return; const s = v === 'insight' ? null : scopeOf(v); b.hidden = !(s && C.actItems && C.actItems().some(s.f)); b.dataset.v = v; };
 C.renderInsight = render;
 document.addEventListener('click', e => {
