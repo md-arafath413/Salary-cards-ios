@@ -1253,7 +1253,12 @@ function pairHome(list) {
 }
 // accounts the Activity can be narrowed to, in the order they were filtered by country
 function actAccounts(list) { const m = new Map(); for (const x of list) if (x.acct && !m.has(x.acct)) m.set(x.acct, wLabel(x.w.split(' → ')[0]) + (/^cash:/.test(x.acct) ? ` · ${x.acct === 'cash:AE' ? 'UAE' : x.acct === 'cash:IN' ? 'India' : x.acct.slice(5)}` : '')); return [...m]; }
-C.openActivity = (kind, acct) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 60; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} renderActivity(); };
+C.actItems = () => actItems();
+// what Activity is showing now, for Insight
+C.actScope = () => { const k = actKind, a = actAcct; const name = a ? (actAccounts(actItems()).find(([x]) => x === a) || [, 'Account'])[1] : k === 'all' ? 'Everything' : k === 'uae' ? 'UAE' : k === 'india' ? 'India' : k.startsWith('w:') ? k.slice(2) : k;
+  return { name, kind: k, acct: a, f: x => (k === 'all' || x.k === k || (k === 'uae' && x.cur === 'AED' && !String(x.k).startsWith('w:')) || (k === 'india' && x.cur === 'INR' && !String(x.k).startsWith('w:'))) && (!a || x.acct === a) }; };
+C.dSelAcct = () => dSel || (C.dom.accounts[0] || {}).id || '';
+C.openActivity = (kind, acct, o = {}) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 60; actMonth = o.month || ''; $('actQ').value = o.q || ''; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} renderActivity(); };
 function renderActivity() {
   const box = $('actBody'); if (!box) return;
   if (C.worldActSeg) { const v = C.worldActSeg($('actSeg'), actKind); if (v !== actKind) actKind = v; }

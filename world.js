@@ -303,7 +303,7 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   C.persist([], true); C.renderAll(); return '';
 };
 C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
-C.worldCountries = () => countries(); C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => l4 && String(b.ref.last4 || '').endsWith(String(l4).slice(-4))) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
+C.worldCountries = () => countries(); C.accC = () => accC; C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => l4 && String(b.ref.last4 || '').endsWith(String(l4).slice(-4))) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
 
 // months with no rows at all between an account's first and last row: one rule for every account, card and country
 C.monLabel = m => `${C.MNAME[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
