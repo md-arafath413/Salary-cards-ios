@@ -326,7 +326,7 @@ function domTotals() {
 function intlTotals() {
   refreshCards();
   const last = {};
-  for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { d: t.date, b: t.balance }; }
+  for (const x of C.acctLatest()) last[x.src] = { d: x.d, b: x.b }; // end of each balance chain (shared rule)
   const OB = C.bankTotals();
   const bal = Object.values(last).reduce((a, x) => a + x.b, 0) + OB.bal + (C.acctPending ? C.acctPending() : 0);
   const cards = C.settings.cards.reduce((a, c) => a + (c.balance || 0) + emiLeft(c), 0) + OB.owed;
@@ -451,7 +451,7 @@ function renderHub() {
   const ini = n => { const k = String(n || '').trim().toLowerCase(); return esc(SHORT[k] || k.split(/\s+/).filter(w => w && w !== 'bank' && w !== 'of').map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'); };
   C.bankIni = ini; // the same initials everywhere
   const last = {};
-  for (const t of C.tx) { if (t.onCard || t.balance == null) continue; const L = last[t.src]; if (!L) last[t.src] = { src: t.src, d: t.date, b: t.balance }; }
+  for (const x of C.acctLatest()) last[x.src] = { src: x.src, d: x.d, b: x.b };
   // the same up-to-date figure as the account page and Home: newest statement or SMS balance, plus entries since
   { const L = Object.values(last).sort((x, y) => y.d.localeCompare(x.d))[0]; if (L && C.acctPending) L.b = Math.round((L.b + C.acctPending()) * 100) / 100; }
   const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">${C.cardIcon('ae')}</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}${C.lastUpd && C.lastUpd('enbd-acct') ? ' · ' + esc(C.lastUpd('enbd-acct')) : ''}</span></span><span class="bv">${C.ui.amount(x.b, 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
