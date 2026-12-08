@@ -591,7 +591,7 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .sheet-dlg{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;border-radius:30px 30px 0 0;background:var(--card);color:var(--ink)}
 .sheet-dlg::backdrop{background:rgba(17,17,17,.35)}
 .sheet-in{display:grid;gap:8px;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
-.sheet-in h2{margin:0}.sheet-in .sub{margin:0 0 8px}.sheet-in label{margin:6px 0 0}
+.sheet-in h2{margin:0}.sheet-in .sub{margin:0 0 8px}.st-miss{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--warn,#d98a00)}.sh-lines{display:grid;gap:2px;margin:2px 0 4px}.sh-lines>div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.18));font-size:15px}.sh-lines>div:last-child{border:0}.sh-lines b{font-weight:600;text-align:right}.sheet-in label{margin:6px 0 0}
 .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--fill)}
 .seg button{flex:1;min-height:40px;padding:0;border-radius:999px;background:none;color:var(--ink);font:600 15px var(--font)}
 .seg button[aria-checked=true]{background:var(--raise);box-shadow:0 1px 4px rgba(0,0,0,.12)}
@@ -1656,7 +1656,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 119</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 120</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2023,6 +2023,7 @@ function dpersist(months, sett) {
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
 }
 async function flush() {
+  if (held) return; // a statement is waiting for you to say Add; nothing is saved until then
   if (mode === 'demo') { dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
   if (mode !== 'cloud') { lsSave(); setSave(mode === 'local' ? 'Saved on this device' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
   setSave('Saving…');
@@ -2404,8 +2405,10 @@ async function importAccountExport(ex, file, box) {
   const k = (d, a, b) => `${d}|${Math.round(a * 100)}|${b == null ? '' : Math.round(b * 100)}`;
   const stmtRows = tx.filter(t => t.src === src && !t.fromExport && !t.onCard);
   const have = new Set(stmtRows.map(t => k(t.date, t.amount, t.balance)));
-  const months = new Set(tx.filter(t => t.fromExport && t.src === src).map(t => t.date.slice(0, 7)));
-  tx = tx.filter(t => !(t.fromExport && t.src === src));
+  // a file only replaces its own dates: any month, any order, older months are kept
+  const xd = ex.rows.map(r => r.date).sort(), xFrom = xd[0] || '', xTo = xd[xd.length - 1] || '', inX = t => t.date >= xFrom && t.date <= xTo;
+  const months = new Set(tx.filter(t => t.fromExport && t.src === src && inX(t)).map(t => t.date.slice(0, 7)));
+  tx = tx.filter(t => !(t.fromExport && t.src === src && inX(t)));
   let added = 0, dup = 0, nofx = 0, sentHome = 0, m2; const seen = {};
   for (const r of ex.rows) {
     if (r.amount == null) { nofx++; continue; }
@@ -2428,19 +2431,17 @@ async function importAccountExport(ex, file, box) {
   }
   sortTx();
   const ds = ex.rows.map(r => r.date).sort(), from = ds[0] || '', to = ds[ds.length - 1] || '';
-  settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)'));
+  settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)' && i.from >= from && i.to <= to));
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
-  settings.acctImpAt = Date.now();
+  if (!settings.acctImpAt || to >= iso(new Date(Date.now() - 20 * 864e5))) settings.acctImpAt = Date.now();
   persist([...months], true);
-  { const dd = ex.rows.map(r => r.date).sort(), last = dd[dd.length - 1] || '', age = last ? Math.round((Date.now() - pd(last)) / 864e5) : 0;
-    if (age > 20) { box.className = 'alert up-failed'; box.innerHTML = `<b>${esc(file.name)}</b>This export covers ${nice(dd[0])} ${dd[0].slice(0, 4)} – ${nice(last)} ${last.slice(0, 4)}, which is ${age} days old, so it can’t update your balance. In the Emirates NBD app, export again and choose a period that ends today.`; renderAll(); return; } }
   box.className = 'alert ok';
   box.innerHTML = `<b>${esc(file.name)}</b>${esc(src)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added.`
     + (dup ? `<br>${dup} were already saved from a statement, so they were skipped.` : '')
     + (sentHome ? `<br>${sentHome} transfer${sentHome === 1 ? '' : 's'} home in rupees counted at the dirhams that left your account.` : '')
     + (nofx ? `<br>${nofx} in another currency couldn't be converted and were left out.` : '')
     + (ex.skipped ? `<br>${ex.skipped} cancelled or failed ignored.` : '')
-    + '<br>Adding a newer export replaces this one.';
+    + '';
   if (months.size) { const m = [...months].sort().pop(); ovMonth = m; txMonth = m; }
   renderAll();
 }
@@ -2451,8 +2452,9 @@ async function importCardExport(ex, file, box) {
   if (!settings.cards.some(x => x.last4 === last4)) settings.cards.push({ id: 'c' + last4, last4, name: `Credit card ••${last4}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.25, shield: false });
   const covered = settings.imports.filter(i => i.src === src && !i.export && i.from && i.to);
   const inStmt = d => covered.some(i => d >= i.from && d <= i.to);
-  const ms = new Set(tx.filter(t => t.fromExport && t.onCard && t.card === last4).map(t => t.date.slice(0, 7)));
-  tx = tx.filter(t => !(t.fromExport && t.onCard && t.card === last4));
+  const xd = ex.rows.map(r => r.date).sort(), xFrom = xd[0] || '', xTo = xd[xd.length - 1] || '', inX = t => t.date >= xFrom && t.date <= xTo;
+  const ms = new Set(tx.filter(t => t.fromExport && t.onCard && t.card === last4 && inX(t)).map(t => t.date.slice(0, 7)));
+  tx = tx.filter(t => !(t.fromExport && t.onCard && t.card === last4 && inX(t)));
   let added = 0, onStmt = 0, pend = 0, foreign = 0; const seen = {};
   for (const r of ex.rows) {
     if (inStmt(r.date)) { onStmt++; continue; }
@@ -2465,17 +2467,15 @@ async function importCardExport(ex, file, box) {
   }
   sortTx();
   const ds = ex.rows.map(r => r.date).sort(), from = ds[0] || '', to = ds[ds.length - 1] || '';
-  settings.imports = settings.imports.filter(i => !(i.src === src + ' (app export)' || (i.src === src && i.export)));
+  settings.imports = settings.imports.filter(i => !((i.src === src + ' (app export)' || (i.src === src && i.export)) && i.from >= from && i.to <= to));
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
   persist([...ms], true);
-  { const dd = ex.rows.map(r => r.date).sort(), last = dd[dd.length - 1] || '', age = last ? Math.round((Date.now() - pd(last)) / 864e5) : 0;
-    if (age > 20) { box.className = 'alert up-failed'; box.innerHTML = `<b>${esc(file.name)}</b>This export covers ${nice(dd[0])} ${dd[0].slice(0, 4)} – ${nice(last)} ${last.slice(0, 4)}, which is ${age} days old, so it can’t update your balance. In the Emirates NBD app, export again and choose a period that ends today.`; renderAll(); return; } }
   box.className = 'alert ok';
   box.innerHTML = `<b>${esc(file.name)}</b>Card ••${esc(last4)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added${pend ? `, ${pend} still pending` : ''}.`
     + (onStmt ? `<br>${onStmt} skipped because a card statement you added already has them.` : '')
     + (ex.skipped ? `<br>${ex.skipped} cancelled or reversed ignored.` : '')
     + (foreign ? `<br>${foreign} were in another currency and are shown at their original amount.` : '')
-    + '<br>Adding a newer export replaces this one; adding the card statement later replaces the billed part.';
+    + '';
   if (ms.size) { const m = [...ms].sort().pop(); ovMonth = m; txMonth = m; }
   renderAll();
 }
@@ -2989,10 +2989,10 @@ function renderEnbdTop() {
         <span class="et-row"><span>${card && liveOk(card) ? `Matched to ENBD app ${nice(card.live.asOf)}` : card && card.info && card.info.stmtDate ? `From statement of ${nice(card.info.stmtDate)} + spends since` : ''}</span><button type="button" class="ghost small" data-cclive="${card ? esc(card.last4) : ''}">Match ENBD app</button></span>${cardKeyFacts(card)}` : '<span class="et-row"><span>Add a card statement to see your card</span></span>'}
       </div>`;
   // only what belongs to this account: alerts live on the bell, instalments on EMIs
-  const qa = acc ? `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Add statement</button>
+  const qa = acc ? `<button data-wup="enbd"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Add statement</button>
       <button data-ovsee="acc"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
       <button data-go="payoff"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg></span>Pay-off</button>`
-    : `<button data-go="import"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Add statement</button>
+    : `<button data-wup="enbd"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-doc"/></svg></span>Add statement</button>
       <button data-ovsee="crd"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
       <button data-go="payoff"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg></span>Pay-off</button>`;
   const isCardRow = t => t.onCard || (t.src === 'Manual' && t.paid === 'card');
@@ -3526,6 +3526,7 @@ addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY >
 let lastFold = null;
 $('toast').addEventListener('click', () => {
   $('toast').classList.remove('on');
+  if ($('toast').dataset.go === 'undo') { $('toast').dataset.go = 'reminders'; const f = undoFn; undoFn = null; if (f) f(); return; }
   if ($('toast').dataset.go !== 'fold' || !lastFold) return;
   $('toast').dataset.go = 'reminders';
   const { t: tid, e } = lastFold; lastFold = null; const t = tx.find(x => x.id === tid);
@@ -3541,7 +3542,7 @@ $('toast').addEventListener('click', () => {
 document.addEventListener('contextmenu', e => { if (e.target.closest('img')) e.preventDefault(); });
 $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.ed) d.open ? openEdit.add(d.dataset.ed) : openEdit.delete(d.dataset.ed); }, true);
 $('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
-document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && g.id === 'toast' && /^(fold|iundo|plandraft:.*)$/.test(g.dataset.go)) return; if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && g.id === 'toast' && /^(fold|iundo|undo|plandraft:.*)$/.test(g.dataset.go)) return; if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
 window.addEventListener('hashchange', () => { if (location.hash === '#add') { try { history.replaceState(null, '', '#hub'); } catch (er) {} show('hub'); openQuick(); return; } show(location.hash.slice(1)); });
 $('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderOverview(); });
 $('ovMonth').addEventListener('change', e => { ovMonth = e.target.value; renderOverview(); });
@@ -4404,7 +4405,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
@@ -4439,14 +4440,70 @@ function sheet(o) {
   let d = $('pkSheet');
   if (!d) { d = document.createElement('dialog'); d.id = 'pkSheet'; d.className = 'sheet-dlg'; document.body.append(d); }
   const f = (o.fields || []).map(x => `<div><label for="pk_${x.id}">${esc(x.label)}</label>${x.options ? `<select id="pk_${x.id}">${x.options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(x.value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : `<input id="pk_${x.id}" type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(x.value ?? '')}" autocomplete="off">`}</div>`).join('');
-  d.innerHTML = `<form method="dialog" class="sheet-in"><h2>${esc(o.title)}</h2>${o.text ? `<p class="sub">${esc(o.text)}</p>` : ''}${f ? `<div class="form">${f}</div>` : ''}
-    <div class="row" style="margin-top:14px"><button value="ok" class="${o.danger ? 'danger' : ''}">${esc(o.ok || 'OK')}</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div></form>`;
+  d.innerHTML = `<form method="dialog" class="sheet-in"><h2>${esc(o.title)}</h2>${o.text ? `<p class="sub">${esc(o.text)}</p>` : ''}${o.lines ? `<div class="sh-lines">${o.lines.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b || '')}</b></div>`).join('')}</div>` : ''}${f ? `<div class="form">${f}</div>` : ''}
+    <div class="row" style="margin-top:14px"><button value="ok" class="${o.danger ? 'danger' : ''}">${esc(o.ok || 'OK')}</button>${o.cancel === null ? '' : `<button value="cancel" class="ghost" formnovalidate>${esc(o.cancel || 'Cancel')}</button>`}</div></form>`;
   return new Promise(res => {
     d.addEventListener('close', () => { if (d.returnValue !== 'ok') return res(null); const v = {}; for (const x of o.fields || []) v[x.id] = $('pk_' + x.id).value; res(v); }, { once: true });
     d.showModal(); const first = d.querySelector('input'); if (first) setTimeout(() => first.focus(), 60);
   });
 }
 async function ask(title, ok = 'OK', danger = false, text = '') { return !!(await sheet({ title, text, ok, danger })); }
+
+/* ---------- One Undo for every change: a toast with Undo for a few seconds ---------- */
+let undoFn = null, undoTimer = null;
+function undoToast(title, body, fn) {
+  undoFn = fn; const t = $('toast'); t.dataset.go = 'undo';
+  $('toastT').textContent = title; $('toastB').textContent = body ? body + ' · Tap to undo' : 'Tap to undo';
+  t.classList.add('on'); clearTimeout(undoTimer); undoTimer = setTimeout(() => { t.classList.remove('on'); if (t.dataset.go === 'undo') { t.dataset.go = 'reminders'; undoFn = null; } }, 6000);
+}
+
+/* ---------- One statement door: every statement, any bank, any country, passes through here ----------
+   Reading happens first; nothing is saved until you tap Add. Several files at once give one answer.
+   Inside a statement's dates the statement wins; months outside it are never touched. */
+let held = false;
+const putBack = (cur, val) => { if (Array.isArray(cur)) { cur.length = 0; cur.push(...val); } else { for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, val); } };
+function stmtBegin() {
+  if (held) return null;
+  held = true;
+  return { snap: JSON.stringify({ tx, settings, dom, dtx }), ids: new Set([...tx, ...dtx, ...(settings.wtx || [])].map(t => t.id)) };
+}
+function stmtRestore(snap) {
+  const o = JSON.parse(snap);
+  const mt = new Set([...tx, ...o.tx].map(t => t.date.slice(0, 7))), md = new Set([...dtx, ...o.dtx].map(t => t.date.slice(0, 7)));
+  tx = o.tx; dtx = o.dtx; putBack(settings, o.settings); putBack(dom, o.dom);
+  for (const m of mt) dirtyMonths.add(m); for (const m of md) dDirtyMonths.add(m); settingsDirty = true; dSettDirty = true;
+}
+// where a row lives, in words: works for any bank, card or country
+function stmtWhere(t, kind) {
+  if (kind === 'dtx') { const a = (dom.accounts || []).find(x => x.id === t.acct); return a ? (a.name || a.bank || 'Bank in India') : 'Bank in India'; }
+  if (kind === 'wtx') { const b = (settings.banks || []).find(x => 'bank:' + x.id === t.item); return b ? b.bank + (b.last4 ? ' ••' + b.last4 : '') : 'Account'; }
+  const m = String(t.src || '').match(/(card|account)[^•]*••\s*(\d{4})/i);
+  return m ? (/card/i.test(m[1]) ? 'Credit card' : 'Bank account') + ' ••' + m[2] : (t.src || 'Account');
+}
+async function stmtEnd(h, problems) {
+  if (!h) return;
+  const fresh = [];
+  for (const [kind, L] of [['tx', tx], ['dtx', dtx], ['wtx', settings.wtx || []]]) for (const t of L) if (!h.ids.has(t.id)) fresh.push([kind, t]);
+  const now = new Set([...tx, ...dtx, ...(settings.wtx || [])].map(t => t.id)); let merged = 0; for (const id of h.ids) if (!now.has(id)) merged++;
+  const changed = JSON.stringify({ tx, settings, dom, dtx }) !== h.snap;
+  const by = {}; for (const [k, t] of fresh) { const w = stmtWhere(t, k); (by[w] ||= []).push(t.date); }
+  const mon = d => MNAME[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4);
+  const lines = Object.entries(by).map(([w, ds]) => { ds.sort(); return [w, `${ds.length} new · ${mon(ds[0])}${mon(ds[0]) !== mon(ds[ds.length - 1]) ? ' – ' + mon(ds[ds.length - 1]) : ''}`]; });
+  if (merged) lines.push(['Already in Pocket, now matched', String(merged)]);
+  if (problems && problems !== 'pw') lines.push([problems, '']);
+  held = false;
+  if (!fresh.length && !merged) {
+    stmtRestore(h.snap); flush(); renderAll();
+    if (problems === 'pw') { show('statements'); return; } // the password box waits on the Statements page
+    await sheet(problems ? { title: 'Not added', text: problems, ok: 'Close', cancel: null } : { title: 'Already in Pocket', text: 'Every row in this statement is already here.', ok: 'Close', cancel: null });
+    return;
+  }
+  const ok = await sheet({ title: fresh.length ? `Add ${fresh.length} transaction${fresh.length === 1 ? '' : 's'}?` : 'Match these entries?', lines, ok: 'Add' });
+  if (!ok) { stmtRestore(h.snap); flush(); renderAll(); return; }
+  if (changed) { for (const t of tx) dirtyMonths.add(t.date.slice(0, 7)); for (const t of dtx) dDirtyMonths.add(t.date.slice(0, 7)); settingsDirty = true; dSettDirty = true; }
+  flush(); renderAll();
+  undoToast('Statement added', `${fresh.length} new`, () => { stmtRestore(h.snap); flush(); renderAll(); });
+}
 function renderAll() {
   safely('settings', paintSettingValues);
   safely('sms', fixSmsLive);

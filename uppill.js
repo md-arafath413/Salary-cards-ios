@@ -25,6 +25,7 @@
     await new Promise(r => setTimeout(r, 260));
     p.classList.remove('reach'); p.classList.add('busy');
     const log = document.getElementById(logId); let ok = 0, bad = 0, wait = 0, lastBad = null;
+    const C = window.__core, hold = C && C.stmtBegin ? C.stmtBegin() : null; // one door: preview before anything is saved
     for (let i = 0; i < files.length; i++) {
       lab(p, files.length > 1 ? `Reading ${i + 1} of ${files.length}` : 'Reading…');
       // Reading happens on the phone with no progress events, so ease towards the end of this file's share
@@ -38,6 +39,7 @@
       if (!box) wait++; else if (box.classList.contains('ok') || box.classList.contains('warn')) ok++; else { bad++; box.classList.add('up-failed'); lastBad = box; }
     }
     await new Promise(r => setTimeout(r, 250));
+    if (hold) await C.stmtEnd(hold, bad ? (lastBad ? lastBad.textContent.replace(/\s+/g, ' ').trim().slice(0, 140) : 'A file couldn’t be read') : wait ? 'pw' : '');
     p.classList.remove('busy');
     if (ok && !bad) { p.classList.add('done'); lab(p, ok > 1 ? `${ok} uploaded` : 'Uploaded'); p.querySelector('.up-ico').innerHTML = OK; bubbles(p); }
     else if (bad) { p.classList.add('err'); lab(p, ok ? `${bad} didn’t upload – see why below` : 'Didn’t upload – see why below'); if (lastBad) setTimeout(() => lastBad.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
