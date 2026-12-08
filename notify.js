@@ -45,13 +45,14 @@ function attention() {
       out.push({ k: 'bal:' + name, t: `${name}: balance doesn’t add up`, s: `Around ${nice(b.row.date)} · add that period’s statement`, go: 'statements' });
     }
   } catch (e) {}
+  if (C.watchAlerts) out.push(...C.watchAlerts());
   return out;
 }
 C.renderNotify = () => render();
 function render() {
   relabel();
   const A = attention(), seen = seenAt(), log = smsLog();
-  box.innerHTML = A.length ? `<h3 class="gh">Needs attention</h3><div class="hcard">${A.map(x => `<div class="nf-i" ${x.go ? `data-go="${x.go}"` : ''} ${x.sms ? 'data-nfsms' : ''} ${x.pd ? `data-pdraft="${esc(x.pd)}"` : ''} role="${x.go || x.pd ? 'button' : 'listitem'}"><span class="nf-ic bad">!</span><span class="nf-t"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></div>`).join('')}</div>` : '';
+  box.innerHTML = A.length ? `<h3 class="gh">Needs attention</h3><div class="hcard">${A.map(x => `<div class="nf-i" ${x.go ? `data-go="${x.go}"` : ''} ${x.sms ? 'data-nfsms' : ''} ${x.pd ? `data-pdraft="${esc(x.pd)}"` : ''} ${x.act ? `data-nfact="${esc(x.act)}"` : ''} role="${x.go || x.pd || x.act ? 'button' : 'listitem'}"><span class="nf-ic bad">!</span><span class="nf-t"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></span></div>`).join('')}</div>` : '';
   // the same SMS list and rows as the Bank SMS page: only what needs you or waits for its statement
   const S = C.smsItems ? C.smsItems() : [];
   // Bank SMS shows only once SMS is set up (a message has arrived or something needs fixing)
