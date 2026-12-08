@@ -591,7 +591,12 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .sheet-dlg{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;border-radius:30px 30px 0 0;background:var(--card);color:var(--ink)}
 .sheet-dlg::backdrop{background:rgba(17,17,17,.35)}
 .sheet-in{display:grid;gap:8px;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
-.sheet-in h2{margin:0}.sheet-in .sub{margin:0 0 8px}.ins-btn{width:36px;height:36px;display:inline-grid;place-items:center}.ins-btn[hidden]{display:none!important}
+.sheet-in h2{margin:0}.sheet-in .sub{margin:0 0 8px}.wstack[data-more]:not([data-more=''])::after{content:attr(data-more);position:absolute;top:2px;right:10px;z-index:30;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.45);color:#fff}.wcard.back .wtag{opacity:0}.wcard.back{filter:brightness(.82)}
+.bi:has(.mcard){width:46px;height:30px;padding:0;background:none;border-radius:6px;overflow:visible}
+.mcard{position:relative;display:grid;place-items:center;width:46px;height:30px;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-size:11px;font-weight:800;letter-spacing:.02em}.mcard img{width:100%;height:100%;object-fit:cover}
+.mc-brand b{font-size:11px;font-weight:800;letter-spacing:-.01em;text-transform:lowercase!important}.mc-cash{background:linear-gradient(135deg,#2f8f5b,#1f6e45);color:#d9f5e4}.mc-cash svg{width:100%;height:100%}
+.mc-b{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:7.5px;font-weight:800;line-height:1;padding:2px 3px;border-radius:3px;background:rgba(0,0,0,.62);color:#fff}
+.ins-btn{width:36px;height:36px;display:inline-grid;place-items:center}.ins-btn[hidden]{display:none!important}
 .ins-top h2{margin:0 0 10px;font-size:24px}.ins-seg{margin-bottom:8px}.ins-nav{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}.ins-nav span{font-weight:600}.ins-nav .ib[disabled]{opacity:.3}
 .ins-kept{text-align:center;padding:18px 16px}.ins-kept>span{font-size:13px;color:var(--mute)}.ins-n{font-size:34px;font-weight:800;margin:2px 0 8px}.ins-n small{font-size:14px;margin-left:4px}.ins-io{display:flex;justify-content:center;gap:18px;font-size:14px}.ins-vs{margin:8px 0 0;font-size:13px}
 .ins-card{margin-top:12px}.ins-h{display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px}.ins-pie{display:grid;place-items:center;padding:6px 0 10px}.ins-pie svg{width:150px;height:150px}
@@ -1665,7 +1670,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 121</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 122</p>
   </section>
 
   <!-- SETTINGS › App settings -->
