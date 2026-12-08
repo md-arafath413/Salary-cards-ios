@@ -152,7 +152,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
     let net = P.net;
     if (c !== 'AE' && c !== 'IN') {
       const banks = it.filter(x => x.country === c && x.id.startsWith('bank:')), cash = it.find(x => x.id === 'cash:' + c);
-      const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, C.miniCard({ name: x.name, art: C.artOf(x.id) }), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); };
+      const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, C.miniCard({ name: x.name, art: C.artOf(x.id) }), x.name, esc(x.sub + (C.lastUpd && C.lastUpd(x.id) ? ' · ' + C.lastUpd(x.id) : '')), money(x.card ? -v : v, x.cur || cur)); };
       sec.banks = banks.filter(x => !x.card).map(r).join(''); sec.cards = banks.filter(x => x.card).map(r).join('');
       sec.cash = cash ? C.cashRow(c, cur) : '';
       net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
