@@ -133,7 +133,9 @@ function lenderRows(c, cat) {
   return [...by.values()].map(({ L, ps }) => {
     const left = ps.reduce((a, p) => a + (p.remaining ?? C.planLeft(p) * p.amt), 0), nx = ps.map(p => C.planNext(p)).filter(Boolean).sort()[0];
     const sub = ps.length ? `${ps.length} plan${ps.length > 1 ? 's' : ''}${nx ? ' · next ' + nice(nx) : ''}${cat === 'emi' && L.id.startsWith('card:') ? ' · on the card bill' : ''}` : 'No plans running';
-    return row(`data-go="plans" data-lender="${esc(L.id)}"`, esc((L.name || '?')[0]), L.name, esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(-left, L.cur)}<small>In card balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>');
+    // the card the plan sits on carries an EMI badge; a pay-later shows its own brand card
+    const art = L.id.startsWith('card:') ? (C.artOf(L.id) || (L.country === 'AE' ? C.artOf('cc') : '')) : C.artOf(L.id);
+    return row(`data-go="plans" data-lender="${esc(L.id)}"`, C.miniCard({ name: L.name, art, badge: cat === 'emi' ? 'EMI' : '' }), L.name, esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(-left, L.cur)}<small>In card balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>');
   }).join('');
 }
 C.worldAccounts = ({ ae, ind, parts = {} }) => {
@@ -150,7 +152,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
     let net = P.net;
     if (c !== 'AE' && c !== 'IN') {
       const banks = it.filter(x => x.country === c && x.id.startsWith('bank:')), cash = it.find(x => x.id === 'cash:' + c);
-      const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, (C.bankIni ? C.bankIni(x.name) : esc((x.name || '?')[0])), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); };
+      const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, C.miniCard({ name: x.name, art: C.artOf(x.id) }), x.name, esc(x.sub), money(x.card ? -v : v, x.cur || cur)); };
       sec.banks = banks.filter(x => !x.card).map(r).join(''); sec.cards = banks.filter(x => x.card).map(r).join('');
       sec.cash = cash ? C.cashRow(c, cur) : '';
       net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
@@ -319,7 +321,7 @@ C.renderWorldStatements = () => {
   const dlBtn = x => `<button type="button" class="st-btn ghost" data-wdl="${esc(x.id)}">Download</button>`;
   const span = x => { const r = rowsFor(x, () => true); if (!r || !r.length) return x.kind === 'bnpl' ? 'No statements, added by hand' : 'Nothing yet'; const d = r.map(y => y[0]).sort(); const m = v => `${C.MNAME ? C.MNAME[+v.slice(5, 7) - 1] : v.slice(5, 7)} ${v.slice(0, 4)}`; return `${r.length} transaction${r.length === 1 ? '' : 's'} · ${m(d[0])}${m(d[0]) === m(d[d.length - 1]) ? '' : ' – ' + m(d[d.length - 1])}`; };
   const miss = x => { if (x.kind === 'bnpl' || x.kind === 'cash') return ''; const r = rowsFor(x, () => true) || []; const g = C.gapMonths(r.map(y => y[0])); return g.length ? `<span class="st-miss">Missing: ${g.slice(0, 3).map(C.monLabel).join(', ')}${g.length > 3 ? ` +${g.length - 3}` : ''}</span>` : ''; };
-  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${x.kind === 'cash' ? ico('wallet') : (C.bankIni ? C.bankIni(x.name) : esc((x.name || '?')[0]))}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span>${miss(x)}</span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
+  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${C.miniCard({ name: x.name, kind: x.kind === 'cash' ? 'cash' : '', art: C.artOf(x.id) || (x.id === 'enbd-card' ? C.artOf('cc') : x.id === 'enbd-acct' ? C.artOf('ae') : x.id === 'tabby-card' ? C.artOf('tc') : '') })}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span>${miss(x)}</span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
   box.innerHTML = L.map(c => {
     const xs = it.filter(x => x.country === c); if (!xs.length) return '';
     const grp = (k, t) => { const g = xs.filter(x => x.cat === k); return g.length ? `<h3 class="acc-sub">${t}</h3>${g.map(rowOf).join('')}` : ''; };
@@ -486,7 +488,7 @@ C.worldHide = root => {
   // a heading left with nothing under it goes too
   root.querySelectorAll('h3.acc-sub').forEach(h => { const n = h.nextElementSibling; if (!n || n.tagName === 'H3' || n.classList.contains('acc-add')) h.remove(); });
 };
-C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, (C.bankIni ? C.bankIni(x.name) : esc((x.name || '?')[0])), x.name, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country))); }).join('');
+C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, C.miniCard({ name: x.name, art: C.artOf(x.id) }), x.name, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country))); }).join('');
 // Activity filter: All · each country · Cash (· Tabby), as a glass switch
 let actSig = '';
 C.worldActSeg = (el, cur) => {

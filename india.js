@@ -339,7 +339,7 @@ function intlTotals() {
 // Until you count it once, Pocket doesn't guess (no made-up negative cash).
 const cashList = c => c === 'AE' ? C.tx.filter(isCash) : c === 'IN' ? C.dtx.filter(t => t.acct === 'cash') : (C.settings.wtx || []).filter(t => t.item === 'cash:' + c);
 C.cashNow = c => { const st = (C.settings.cashStart || {})[c]; if (!st) return null; return Math.round((st.amt + cashList(c).filter(t => (t.at || 0) > st.at).reduce((a, t) => a + t.amount, 0)) * 100) / 100; };
-C.cashRow = (c, cur) => { const v = C.cashNow(c); return row(`data-cashset="${c}"`, icon('wallet'), 'Cash in hand', v == null ? 'Tap to count your cash' : 'Tap to update', v == null ? '<small>Set</small>' : C.ui.amount(v, cur)); };
+C.cashRow = (c, cur) => { const v = C.cashNow(c); return row(`data-cashset="${c}"`, C.miniCard({ kind: 'cash' }), 'Cash in hand', v == null ? 'Tap to count your cash' : 'Tap to update', v == null ? '<small>Set</small>' : C.ui.amount(v, cur)); };
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cashset]'); if (!b) return; const c = b.dataset.cashset;
   const v = await C.sheet({ title: 'Cash in hand now', fields: [{ id: 'a', label: 'Amount', type: 'number', value: C.cashNow(c) ?? '' }], ok: 'Save' }); if (!v) return;
@@ -455,7 +455,7 @@ function renderHub() {
   // the same up-to-date figure as the account page and Home: newest statement or SMS balance, plus entries since
   { const L = Object.values(last).sort((x, y) => y.d.localeCompare(x.d))[0]; if (L && C.acctPending) L.b = Math.round((L.b + C.acctPending()) * 100) / 100; }
   const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">${C.cardIcon('ae')}</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}</span></span><span class="bv">${C.ui.amount(x.b, 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
-  const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${INCARD[a.bank] ? `<img src="${INCARD[a.bank]}" alt="">` : ini(a.bank)}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${C.ui.amount(acctBalNow(a) || 0, 'INR')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+  const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${C.miniCard({ name: a.bank || 'Bank', art: (C.settings.cardArt || {})['in:' + a.id] || INCARD[a.bank] || '' })}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}</span></span><span class="bv">${C.ui.amount(acctBalNow(a) || 0, 'INR')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
   const obRow = b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${C.ui.amount(b.type === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
   const obL = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE');
   const obRows = obL.map(obRow).join(''), obBank = obL.filter(b => b.type !== 'card').map(obRow).join(''), obCard = obL.filter(b => b.type === 'card').map(obRow).join('');
@@ -502,6 +502,19 @@ function cardFace(c, inA) {
 C.cardFace = cardFace;
 // a row in a list shows the card's own picture when Pocket has one, the same face as the stack
 C.cardIcon = id => { const a = (C.settings.cardArt || {})[id] || WART[id]; return a ? `<img src="${a}" alt="">` : 'EN'; };
+// One small card for every row in Pocket: the card's picture if there is one, a brand card for pay-later,
+// a banknote for cash, otherwise a card in a colour made from the bank's name with its initials. Badges say EMI or wallet.
+const BRAND = { tabby: ['#3BFFC1', '#0b0b0b', 'tabby'], tamara: ['linear-gradient(135deg,#f7b267,#ea5d98 55%,#8f62f2)', '#fff', 'tamara'], postpay: ['#1b1b1f', '#fff', 'postpay'], cashew: ['#f4e7d0', '#3a2a12', 'cashew'], spotii: ['#ff4f5a', '#fff', 'spotii'] };
+const HUES = ['#1d3557', '#2a6f97', '#6a4c93', '#8c2f39', '#2d6a4f', '#7f5539', '#3d405b', '#005f73'];
+C.miniCard = ({ name = '', art = '', badge = '', kind = '' } = {}) => {
+  const tag = badge ? `<i class="mc-b">${esc(badge)}</i>` : '';
+  if (art) return `<span class="mcard"><img src="${esc(art)}" alt="">${tag}</span>`;
+  if (kind === 'cash') return `<span class="mcard mc-cash"><svg viewBox="0 0 46 30" aria-hidden="true"><circle cx="23" cy="15" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h4M37 22h4" stroke="currentColor" stroke-width="1.6"/></svg>${tag}</span>`;
+  const n = String(name || '').trim(), b = BRAND[n.toLowerCase().split(/\s+/)[0]];
+  let h = 0; for (const ch of n.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `<span class="mcard${b ? ' mc-brand' : ''}" style="background:${b ? b[0] : HUES[h % HUES.length]};color:${b ? b[1] : '#fff'}"><b>${b ? b[2] : C.bankIni ? C.bankIni(n) : esc(n.slice(0, 2).toUpperCase())}</b>${tag}</span>`;
+};
+C.artOf = id => (C.settings.cardArt || {})[id] || WART[id] || '';
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
   const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.fig(c.v, c.cur);
@@ -528,15 +541,27 @@ function layoutWallet(animate = true) {
   const W = box.clientWidth || 360, H = W / 1.594, peek = Math.round(wPeek != null ? wPeek : wSpread ? H + 12 : Math.min(66, H * 0.3));
   const cards = [...box.querySelectorAll('.wcard')];
   box.classList.toggle('noanim', !animate); box.classList.toggle('open', wOpen);
-  if (!wOpen) {
+  if (!wOpen && wPeek == null && !wSpread) {
+    // the stack: your card in front, up to three tucked behind it at the top, each a little smaller
     det.classList.remove('on');
-    cards.forEach((el, i) => { el.style.transform = `translateY(${i * peek}px)`; el.style.zIndex = i + 1; el.classList.remove('sel', 'pile'); el.setAttribute('aria-expanded', 'false'); });
+    if (!cards.some(el => el.dataset.wid === wSel) && cards[0]) wSel = cards[0].dataset.wid;
+    const back = cards.filter(el => el.dataset.wid !== wSel), nb = Math.min(3, back.length), S = 20;
+    cards.forEach(el => { el.classList.remove('sel', 'pile', 'back'); el.setAttribute('aria-expanded', 'false'); });
+    back.forEach((el, j) => { const d = j + 1, vis = d <= nb; el.style.transform = vis ? `translateY(${(nb - d) * S}px) scale(${1 - 0.06 * d})` : `translateY(${nb * S}px) scale(.8)`; el.style.zIndex = vis ? 10 - d : 1; el.style.opacity = vis ? 1 : 0; el.classList.add('back'); });
+    const f = cards.find(el => el.dataset.wid === wSel); if (f) { f.style.transform = `translateY(${nb * S}px)`; f.style.zIndex = 20; f.style.opacity = 1; f.classList.add('sel'); }
+    box.dataset.more = back.length > 3 ? '+' + (back.length - 3) : '';
+    box.style.height = (nb * S + H) + 'px';
+  } else if (!wOpen) {
+    det.classList.remove('on'); box.dataset.more = '';
+    cards.forEach((el, i) => { el.style.transform = `translateY(${i * peek}px)`; el.style.zIndex = i + 1; el.style.opacity = 1; el.classList.remove('sel', 'pile', 'back'); el.setAttribute('aria-expanded', 'false'); });
     box.style.height = ((cards.length - 1) * peek + H) + 'px';
   } else {
     const c = walletCards.find(x => x.id === wSel);
     det.innerHTML = wDetails(c); det.style.top = (H + 14) + 'px'; det.classList.add('on');
     const pileTop = H + 14 + det.offsetHeight + 16; let j = 0;
+    box.dataset.more = '';
     cards.forEach(el => {
+      el.style.opacity = 1; el.classList.remove('back');
       if (el.dataset.wid === wSel) { el.style.transform = 'translateY(0)'; el.style.zIndex = 60; el.classList.add('sel'); el.classList.remove('pile'); el.setAttribute('aria-expanded', 'true'); }
       else { el.style.transform = `translateY(${pileTop + j * 12}px) scale(.94)`; el.style.zIndex = 10 + j; el.classList.add('pile'); el.classList.remove('sel'); el.setAttribute('aria-expanded', 'false'); j++; }
     });
@@ -570,6 +595,8 @@ document.addEventListener('click', e => {
   const card = e.target.closest('.wcard'); if (!card) return;
   if (Date.now() - wDragged < 400) return; // the end of a drag isn't a tap
   const id = card.dataset.wid;
+  // a card tucked behind comes to the front first; the front card opens
+  if (!wOpen && !wSpread && card.classList.contains('back')) { wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} layoutWallet(true); return; }
   if (!wOpen) { wOpen = true; wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} }
   else wOpen = false; // tapping the open card or the pile puts the cards back in the stack
   layoutWallet(true);
@@ -1169,7 +1196,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
   const ccRow = cards.length ? row('data-ovgo="crd"', C.cardIcon('cc'), 'Emirates NBD', `Credit card${cards[0].last4 ? ' ••' + esc(cards[0].last4) : ''}${ccAv != null ? ' · ' + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
   const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', C.cardIcon('tc'), 'Tabby Card', TB.owed ? `Owes ${C.fmtH(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(-(TB.owed || 0)))
     : row('data-go="tabby" data-tbmode="card"', C.cardIcon('tc'), 'Tabby Card', 'Add your limit from the Tabby app', '<small>Set up</small>');
-  const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', 'T', 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
+  const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', C.miniCard({ name: 'Tabby', art: C.artOf('tk'), badge: 'Cash' }), 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
   const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
   const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);
   const inHand = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);
