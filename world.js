@@ -282,7 +282,7 @@ function openBank(id) {
     <p class="sub" style="margin:0 0 10px">${B.asOf ? `From the figure you gave on ${nice(B.asOf)}, plus entries since` : ''}</p>
     <label for="wbBal">${B.type === 'card' ? 'Owed now (from the bank’s app)' : 'Balance now (from the bank’s app)'}</label><div class="row2"><div><input id="wbBal" type="text" inputmode="decimal" placeholder="${C.fmtH(v)}"></div><div><button type="button" id="wbSet">Update</button></div></div>
     <h3 class="acc-sub">Recent</h3>${list.length ? list.map(t => `<div class="mrow"><span class="mt"><b>${esc(t.desc)}</b><span>${nice(t.date)}</span></span><span class="ma">${C.ui.amount(t.amount, cur, { sign: 'always' })}</span></div>`).join('') : '<p class="sub">Nothing yet. Tap + on Home to add a spend.</p>'}
-    <div class="row" style="margin-top:12px"><button type="button" class="ghost small" id="wbClose">${W().closed['bank:' + B.id] ? 'Reopen account' : 'Close account'}</button></div>`;
+    <div class="row" style="margin-top:12px"><button type="button" class="ghost small" data-wup="csv" data-item="bank:${esc(B.id)}">Add statement</button><button type="button" class="ghost small" id="wbClose">${W().closed['bank:' + B.id] ? 'Reopen account' : 'Close account'}</button></div>`;
   $('wBankDlg').showModal();
 }
 document.addEventListener('click', e => {
@@ -305,6 +305,10 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
 C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
 C.worldCountries = () => countries(); C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => l4 && String(b.ref.last4 || '').endsWith(String(l4).slice(-4))) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
 
+// months with no rows at all between an account's first and last row: one rule for every account, card and country
+C.monLabel = m => `${C.MNAME[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
+C.gapMonths = dates => { const ms = new Set(dates.map(d => d.slice(0, 7))); if (ms.size < 2) return []; const L = [...ms].sort(); const out = []; let y = +L[0].slice(0, 4), m = +L[0].slice(5, 7); const end = L[L.length - 1]; for (;;) { m++; if (m > 12) { m = 1; y++; } const k = `${y}-${String(m).padStart(2, '0')}`; if (k >= end) break; if (!ms.has(k)) out.push(k); } return out; };
+
 /* ---------------- Statements: every active account, grouped by country, upload + download ---------------- */
 C.renderWorldStatements = () => {
   const box = $('stWorld'); if (!box) return;
@@ -314,7 +318,8 @@ C.renderWorldStatements = () => {
     : x.up === 'csv' ? `<button type="button" class="st-btn" data-uppill data-wup="csv" data-item="${esc(x.id)}">Upload</button>` : '';
   const dlBtn = x => `<button type="button" class="st-btn ghost" data-wdl="${esc(x.id)}">Download</button>`;
   const span = x => { const r = rowsFor(x, () => true); if (!r || !r.length) return x.kind === 'bnpl' ? 'No statements, added by hand' : 'Nothing yet'; const d = r.map(y => y[0]).sort(); const m = v => `${C.MNAME ? C.MNAME[+v.slice(5, 7) - 1] : v.slice(5, 7)} ${v.slice(0, 4)}`; return `${r.length} transaction${r.length === 1 ? '' : 's'} · ${m(d[0])}${m(d[0]) === m(d[d.length - 1]) ? '' : ' – ' + m(d[d.length - 1])}`; };
-  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${x.kind === 'cash' ? ico('wallet') : (C.bankIni ? C.bankIni(x.name) : esc((x.name || '?')[0]))}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span></span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
+  const miss = x => { if (x.kind === 'bnpl' || x.kind === 'cash') return ''; const r = rowsFor(x, () => true) || []; const g = C.gapMonths(r.map(y => y[0])); return g.length ? `<span class="st-miss">Missing: ${g.slice(0, 3).map(C.monLabel).join(', ')}${g.length > 3 ? ` +${g.length - 3}` : ''}</span>` : ''; };
+  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${x.kind === 'cash' ? ico('wallet') : (C.bankIni ? C.bankIni(x.name) : esc((x.name || '?')[0]))}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span>${miss(x)}</span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
   box.innerHTML = L.map(c => {
     const xs = it.filter(x => x.country === c); if (!xs.length) return '';
     const grp = (k, t) => { const g = xs.filter(x => x.cat === k); return g.length ? `<h3 class="acc-sub">${t}</h3>${g.map(rowOf).join('')}` : ''; };
@@ -324,7 +329,9 @@ C.renderWorldStatements = () => {
 };
 document.addEventListener('click', e => {
   const u = e.target.closest('[data-wup]'); if (!u) return;
-  window.__upTarget = u;
+  // one door from every page: a pill on the Statements page animates; anywhere else the preview sheet is the answer
+  window.__upTarget = u.hasAttribute('data-uppill') ? u : null;
+  const dlg = u.closest('dialog'); if (dlg) dlg.close();
   if (u.dataset.wup === 'enbd') $('pick').click();
   else if (u.dataset.wup === 'india') { $('dImpAcct').value = u.dataset.acct; $('dPick').click(); }
   else { csvItem = u.dataset.item; $('wPick').click(); }
@@ -361,7 +368,7 @@ function readTable(rows) {
 }
 $('wPick').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || !csvItem) return;
-  const pill = window.__upTarget, log = $('importLog');
+  const pill = window.__upTarget || document.createElement('span'), log = $('importLog');
   await window.upPill.run(pill, [f], async file => {
     const box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
     let rows = null;
