@@ -391,8 +391,8 @@ $('wPick').addEventListener('change', async e => {
       C.settings.wtx.push({ id: 'ws' + C.hashId(key(r) + csvItem), item: csvItem, country: B.country, date: r.date, desc: r.desc, amount: r.amount, cat: C.describe(r.desc.toUpperCase(), r.amount).cat, manual: false, cur: B.cur || curOf(B.country) });
     }
     if (gone.size) C.settings.wtx = C.settings.wtx.filter(t => !gone.has(t.id));
-    const withBal = got.filter(r => r.balance != null).sort((a, b) => a.date.localeCompare(b.date)), last = withBal[withBal.length - 1];
-    if (last && (!B.asOf || last.date >= B.asOf)) { B.bal = B.type === 'card' ? Math.abs(last.balance) : last.balance; B.asOf = last.date; B.balAt = Date.now(); }
+    const last = window.__same.chainEnd(got); // shared rule: where the balance chain ends; newest figure wins
+    if (last && window.__same.newer({ asOf: last.date, at: Date.now() }, { asOf: B.asOf, at: B.balAt })) { B.bal = B.type === 'card' ? Math.abs(last.balance) : last.balance; B.asOf = last.date; B.balAt = Date.now(); }
     C.persist([], true); C.renderAll();
     box.className = 'alert ok'; box.innerHTML = `<b>${esc(file.name)}</b>${added} new transaction${added === 1 ? '' : 's'} added to ${esc(B.bank)}${gone.size ? `, ${gone.size} hand entr${gone.size === 1 ? 'y' : 'ies'} matched` : ''}${last ? `. Balance ${C.fmtH(B.bal)} on ${nice(B.asOf)}` : ''}.`;
   }, 'importLog');
