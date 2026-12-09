@@ -1675,7 +1675,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 127</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 128</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1975,7 +1975,7 @@ function describe(desc, amount) {
   else if ((m = D.match(/^RMA \d/))) { const ib = D.match(/AE\d{2}\d{4,}/); label = 'Bank transfer' + (ib ? ` to account …${ib[0].slice(-4)}` : ''); }
   else if ((m = D.match(/TRANSFER TO\s+(.+?)\s+(MOBIL|BNK|ACC|IBAN)/))) label = `To ${titleCase(m[1])}`;
   else if ((m = D.match(/TRANSFER FROM\s+(.+?)\s+(MOBIL|BNK|ACC|IBAN)/))) label = `From ${titleCase(m[1])}`;
-  else if ((m = D.match(/CARD NO\.?\s*\d{4,6}[*X]+(\d{4})\s+(.+?)(?=\s+\S*:AE\b|\s+(?:DUBAI|SHARJAH|ABU DHABI|AJMAN|AL AIN)\b|\s+\d{6}\b|\s+\d{2}-\d{2}-|:AE\b|$)/))) label = /^TABB\*/.test(m[2]) ? 'Tabby' : titleCase(m[2].replace(/\s+HTTPS?:.*$/, ''));
+  else if ((m = D.match(/CARD NO\.?\s*\d{4,6}[*X]+(\d{4})\s+(.+?)(?=\s+\S*:AE\b|\s+(?:DUBAI|SHARJAH|ABU DHABI|AJMAN|AL AIN)\b|\s+\d{6}\b|\s+\d{2}-\d{2}-|:AE\b|$)/))) label = shortName(m[2].replace(/\s+HTTPS?:.*$/, ''));
   const nm = D.match(/BNK REF\.?-?[\d-]+\s+([A-Z][A-Z .]{1,30})$/);
   if (nm) note = titleCase(nm[1]);
   // category
@@ -2315,9 +2315,28 @@ function parseEnbdCard(pages) {
   } : null;
   return { kind: 'card', bank: 'Emirates NBD', info, rows, emis };
 }
-function cardLabel(desc) {
-  return titleCase(desc.replace(/\s+(DUBAI|AJMAN|SHARJAH|ABU DHABI|AL AIN|RAS AL KHAIMAH|FUJAIRAH|UMM AL QUWAIN)\s+ARE$/i, '').replace(/\s+[\d-]{7,}\s+[A-Z]{3}$/, '').replace(/\s+[A-Z]{3}$/, ''));
+// the old way a card row was named, kept only to recognise rows that still carry it
+const rawCardLabel = desc => titleCase(desc.replace(/\s+(DUBAI|AJMAN|SHARJAH|ABU DHABI|AL AIN|RAS AL KHAIMAH|FUJAIRAH|UMM AL QUWAIN)\s+ARE$/i, '').replace(/\s+[\d-]{7,}\s+[A-Z]{3}$/, '').replace(/\s+[A-Z]{3}$/, ''));
+/* One short, clean name for a shop or service, from any bank's text (statement, export or SMS):
+   no city or country, no company words (LLC, FZ, Trading), no endings the bank cut off (Restaur → Restaurant),
+   no payment-processor prefixes (TAP*, SQ*), and the usual name for big brands (YouTube, Google One, Keeta). */
+const CUTS = { RESTAUR: 'RESTAURANT', RESTAURA: 'RESTAURANT', RESTAURAN: 'RESTAURANT', REST: 'RESTAURANT', RESTRNT: 'RESTAURANT', MINIMA: 'MINIMART', MINIMAR: 'MINIMART', SUPERMAR: 'SUPERMARKET', SUPERMARK: 'SUPERMARKET', SUPERMARKE: 'SUPERMARKET', CAFETERI: 'CAFETERIA', CAFET: 'CAFETERIA', PHARMAC: 'PHARMACY', PHARM: 'PHARMACY', GROCER: 'GROCERY', BAKER: 'BAKERY', SERV: 'SERVICES', SERVI: 'SERVICES', INVESTMEN: 'INVESTMENT' };
+const BRANDS = [[/YOUTUBE/, 'YouTube'], [/GOOGLE\s*\*?\s*ONE/, 'Google One'], [/^GOOGLE\b/, 'Google'], [/^(TAP\s?\*\s?)?KEETA/, 'Keeta'], [/^TABB(Y\b|\*)/, 'Tabby'], [/^TAMARA\b/, 'Tamara'], [/^POSTPAY\b/, 'Postpay'], [/^NOON\s+FOOD/, 'Noon Food'], [/^NOON\b/, 'Noon'], [/^AMAZON|^AMZN/, 'Amazon'], [/^TALABAT/, 'Talabat'], [/^CAREEM/, 'Careem'], [/^UBER\b/, 'Uber'], [/^NETFLIX/, 'Netflix'], [/^SPOTIFY/, 'Spotify'], [/^APPLE\.COM|^APPLE\b/, 'Apple'], [/^Z\s?M\s?C\s+PHARMACY/, 'ZMC Pharmacy'], [/^ZMC\s+HEALTH/, 'ZMC Health Clinic'], [/^(ETISALAT\b|E&)/, 'e&'], [/^DU\b/, 'du'], [/^SMART DUBAI|^DIGITAL DUBAI/, 'Digital Dubai'], [/^LANDMARK/, 'Landmark']];
+const CAPS = new Set(['KFC', 'ADNOC', 'ENOC', 'ZMC', 'DEWA', 'RTA', 'IKEA', 'BMW', 'USA', 'UAE', 'ATM', 'EMI', 'HP', 'LG', 'DHL']);
+function shortName(raw) {
+  let s = String(raw || '').toUpperCase().replace(/[−–]/g, '-').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s+\d+(?:\.\d+)?\s+[A-Z]{3}$/, ''); // "6.53 USD" of a foreign spend
+  s = s.replace(/\s+(?:DUBAI|AJMAN|SHARJAH|ABU DHABI|AL AIN|RAS AL KHAIMAH|FUJAIRAH|UMM AL QUWAIN)\s+(?:ARE|AE|UAE)$/, '').replace(/\s+[\d-]{7,}(?:\s+[A-Z]{3})?$/, '').replace(/\s+(?:ARE|USA|GBR|IRL|NLD|SGP|LUX|IND)$/, '');
+  for (const [re, n] of BRANDS) if (re.test(s)) return n;
+  s = s.replace(/^(?:TAP|SQ|SP|PYPL|PAYPAL|SUMUP|ZTL|IZ)\s?\*\s?/, '').replace(/^\*+\s*/, '');
+  s = s.replace(/\s+SUPER M$/, ' SUPERMARKET');
+  const w = s.split(' '); if (CUTS[w[w.length - 1]]) w[w.length - 1] = CUTS[w[w.length - 1]];
+  else if (w.length > 2 && w[w.length - 1].length <= 2 && !/^(AL|EL|DE|LA|\d+)$/.test(w[w.length - 1])) w.pop(); // a letter or two cut off at the end
+  s = w.join(' ');
+  for (let i = 0; i < 2; i++) s = s.replace(/\s+(?:L\.?L\.?C|FZ ?LLC|FZE|FZCO|FZ|CO|LL|LTD|LIMITED|GENERAL TRADING|TRADING|INVESTMENTS?|RETAIL INVESTMENT|BR OF .+|DB DELIVERY.*)$/, '');
+  return s.split(' ').filter(Boolean).map(x => CAPS.has(x) ? x : x.charAt(0) + x.slice(1).toLowerCase()).join(' ') || titleCase(raw);
 }
+const cardLabel = desc => shortName(desc);
 async function importCard(st, file, box) {
   const I = st.info, src = `Emirates NBD card ••${I.last4}`;
   let c = settings.cards.find(x => x.last4 === I.last4);
@@ -2337,9 +2356,11 @@ async function importCard(st, file, box) {
     if (have.has(id)) continue;
     const D = r.desc.toUpperCase();
     let cat, label = cardLabel(r.desc), note = '';
-    if (r.amount > 0) { cat = 'ccpay'; label = 'Payment received on card'; }
-    else if (/FINANCE CHARGE/.test(D)) { cat = 'charges'; label = 'Interest (finance charges)'; }
-    else if (r.emi) { cat = 'loan'; label = `Card instalment plan ${(r.desc.match(/\(\d+\/\d+\)/) || [''])[0]}`; note = (r.desc.match(/\)\s*(.+)$/) || [, ''])[1]; }
+    // a payment to the card, a refund from a shop, interest, or an instalment: one short name each
+    if (r.amount > 0 && /PAYMENT RECEIVED|TRANSFER PAYMENT|PAYMENT - THANK|PAYMENT THANK/.test(D)) { cat = 'ccpay'; label = 'Card payment'; }
+    else if (r.amount > 0) { cat = 'refund'; label = shortName(r.desc); note = 'Refund'; }
+    else if (/FINANCE CHARGE/.test(D)) { cat = 'charges'; label = 'Interest'; }
+    else if (r.emi) { cat = 'loan'; label = `Card EMI ${(r.desc.match(/\((\d+\/\d+)\)/) || [, ''])[1]}`.trim(); note = (r.desc.match(/\)\s*(.+)$/) || [, ''])[1]; }
     else { const d = describe(r.desc, r.amount); cat = d.cat === 'transfer' ? 'other' : d.cat; }
     const key = r.emi ? 'CARD EMI' : label.toUpperCase();
     tx.push({ id, date: r.date, desc: r.desc, amount: r.amount, balance: null, src, onCard: true, label, note, card: I.last4, key, cat: settings.rules[key] || cat });
@@ -3016,6 +3037,12 @@ function sortTx() {
 function repairRawNames() {
   let n = 0;
   for (const t of tx) {
+    if (t.onCard && t.desc && (t.label === rawCardLabel(t.desc) || /^(Payment received on card|Interest \(finance charges\)|Card instalment plan)/.test(t.label || ''))) {
+      const D = t.desc.toUpperCase(), old = t.key;
+      const nl = t.amount > 0 && /PAYMENT RECEIVED|TRANSFER PAYMENT|PAYMENT - THANK|PAYMENT THANK/.test(D) ? 'Card payment' : /FINANCE CHARGE/.test(D) ? 'Interest' : /INSTALL?MENT PLAN/.test(D) ? `Card EMI ${(t.desc.match(/\((\d+\/\d+)\)/) || [, ''])[1]}`.trim() : shortName(t.desc);
+      if (nl !== t.label) { t.label = nl; if (!/^CARD EMI/.test(old || '')) { t.key = nl.toUpperCase(); if (settings.rules[old] && !settings.rules[t.key]) settings.rules[t.key] = settings.rules[old]; } if (t.amount > 0 && nl !== 'Card payment' && t.cat === 'ccpay') { t.cat = 'refund'; t.note = 'Refund'; } n++; dirtyMonths.add(t.date.slice(0, 7)); }
+      continue;
+    }
     if (!t.desc || !/^(card no|cc no|rma ref)/i.test(String(t.label || ''))) continue;
     const d = describe(t.desc, t.amount); if (d.label === t.label) continue;
     t.label = d.label; t.key = d.key; if (!t.note) t.note = d.note; if (d.card) t.card = d.card;
@@ -4520,7 +4547,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
