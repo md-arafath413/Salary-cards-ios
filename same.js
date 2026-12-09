@@ -109,5 +109,9 @@
     let r = R.find(t => t.date === newest); const seen = new Set([r]);
     for (;;) { const x = near.find(y => !seen.has(y) && cents(r.balance + y.amount) === cents(y.balance)); if (!x) return r; seen.add(x); r = x; }
   }
-  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd };
+  // One rule for every account's balance: the figure the bank gave most recently wins.
+  // A statement is known up to the last day it covers; an SMS from the moment it arrived.
+  // asOf is a day (YYYY-MM-DD); at is when Pocket learnt it (ms). Same day: the one learnt later wins.
+  const newer = (n, o) => !o || !o.asOf || n.asOf > o.asOf || (n.asOf === o.asOf && (n.at || 0) >= (o.at || 0));
+  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd, newer };
 })();

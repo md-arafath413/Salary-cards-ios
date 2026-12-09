@@ -1117,8 +1117,9 @@ async function dImportFile(file, password) {
     have.add(id); added++; ms.add(r.date.slice(0, 7));
   });
   C.dtx.sort((a, b) => -dChron(a, b));
-  const lastB = [...parsed.rows].reverse().find(r => r.balance != null);
-  if (lastB && (!acct.asOf || lastB.date >= acct.asOf)) { acct.balance = lastB.balance; acct.asOf = lastB.date; acct.balAt = Date.now(); }
+  // the balance where the statement's chain ends, known up to the last day it covers (shared rule: newest figure wins)
+  const lastB = window.__same.chainEnd(parsed.rows), cov = parsed.to && lastB && parsed.to > lastB.date ? parsed.to : lastB && lastB.date;
+  if (lastB && window.__same.newer({ asOf: cov, at: Date.now() }, { asOf: acct.asOf, at: acct.balAt })) { acct.balance = lastB.balance; acct.asOf = cov; acct.balAt = Date.now(); }
   const from = parsed.rows[0].date, to = parsed.rows[parsed.rows.length - 1].date;
   C.dom.imports = C.dom.imports.filter(x => !(x.acct === acct.id && x.from === from && x.to === to));
   C.dom.imports.unshift({ acct: acct.id, name: file.name, from, to, n: parsed.rows.length, at: iso(new Date()) });

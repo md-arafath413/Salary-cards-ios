@@ -1675,7 +1675,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 126</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 127</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2458,10 +2458,27 @@ function parseAccountExport(rows) {
 /* The same bank movement can carry a different date in the app export and the PDF statement (posting vs value
    date), so match on the bank reference, or on amount and running balance within a few days. */
 const { ref: txRef, sameMove } = window.__same; // one rule for every bank: see same.js
+// One account, one name: "••XX01" (a masked export) and "••3401" (a statement) are the same account.
+const acctTail = s => (String(s).match(/••\s*([0-9X*]+)\s*$/i) || [])[1] || '';
+const sameTail = (a, b) => { const x = acctTail(a).toUpperCase(), y = acctTail(b).toUpperCase(); if (!x || !y) return false; const n = Math.min(x.length, y.length); let hit = 0; for (let i = 1; i <= n; i++) { const p = x[x.length - i], q = y[y.length - i]; if (p === 'X' || p === '*' || q === 'X' || q === '*') continue; if (p !== q) return false; hit++; } return hit >= 2; };
+const acctSrcs = () => [...new Set(tx.filter(t => !t.onCard && t.src !== 'Manual' && t.balance != null).map(t => t.src))];
+// the clearest name wins (fewest masked digits); every row and record of the other name moves to it
+function unifyAcctSrcs() {
+  const S = acctSrcs(); let n = 0;
+  for (const a of S) for (const b of S) { if (a === b || !sameTail(a, b)) continue;
+    const masked = x => (acctTail(x).match(/[X*]/gi) || []).length; if (masked(a) <= masked(b)) continue; // move a into b
+    for (const t of tx) if (t.src === a) { t.src = b; dirtyMonths.add(t.date.slice(0, 7)); n++; }
+    for (const i of settings.imports || []) if (i.src === a || i.src === a + ' (app export)') i.src = i.src.replace(a, b);
+    if (settings.acctInfo && settings.acctInfo[a] && !settings.acctInfo[b]) settings.acctInfo[b] = settings.acctInfo[a];
+  }
+  if (n) settingsDirty = true;
+  return n;
+}
 async function importAccountExport(ex, file, box) {
   const srcs = [...new Set(tx.filter(t => !t.onCard && t.balance != null && t.src !== 'Manual').map(t => t.src))];
   const tail = ex.acct.slice(-2);
-  const src = srcs.find(x => tail && x.endsWith(tail)) || (srcs.length === 1 ? srcs[0] : `Emirates NBD Current Account ••${ex.acct.slice(-4) || 'acct'}`);
+  const mine = `Emirates NBD Current Account ••${ex.acct.slice(-4) || 'acct'}`;
+  const src = srcs.find(x => sameTail(x, mine)) || srcs.find(x => tail && x.endsWith(tail)) || (srcs.length === 1 ? srcs[0] : mine);
   const k = (d, a, b) => `${d}|${Math.round(a * 100)}|${b == null ? '' : Math.round(b * 100)}`;
   const stmtRows = tx.filter(t => t.src === src && !t.fromExport && !t.onCard);
   const have = new Set(stmtRows.map(t => k(t.date, t.amount, t.balance)));
@@ -2567,7 +2584,7 @@ async function importFile(file, password) {
   const st = parseEnbdAccount(pages) || parseEnbdAccount2(pages);
   if (!st) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This statement layout isn't supported yet. Send one to Claude in chat and the app will learn it.`; return; }
   if (!st.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this statement.`; return; }
-  const src = `${st.bank} ${st.type} ••${st.account}`;
+  const named = `${st.bank} ${st.type} ••${st.account}`, src = acctSrcs().find(x => x === named) || named; // a masked name already here is renamed to this clearer one by unifyAcctSrcs
   if (st.info) { settings.acctInfo = settings.acctInfo || {}; const pv = settings.acctInfo[src]; if (!pv || (st.to || '') >= (pv.to || '')) settings.acctInfo[src] = { ...st.info, to: st.to }; }
   const have = new Set(tx.map(t => t.id)); let added = 0; const months = new Set();
   for (const r of st.rows) {
@@ -2577,8 +2594,8 @@ async function importFile(file, password) {
     const rule = settings.rules[d.key];
     // the same payment already here from the app export: the statement fixes date, amount and balance, and keeps its name, category and note
     const was = tx.find(t => t.fromExport && !t.onCard && t.src === src && sameMove(t, r));
-    const keep = was ? { label: was.label, note: was.note || d.note, card: was.card || d.card, key: was.key, cat: was.cat } : { label: d.label, note: d.note, card: d.card, key: d.key, cat: rule || d.cat };
-    tx.push({ id, date: r.date, desc: r.desc, amount: r.amount, balance: r.balance, src, ...keep });
+    const keep = was ? { label: was.label, note: was.note || d.note, card: was.card || d.card, key: was.key, cat: was.cat, date: was.date } : { label: d.label, note: d.note, card: d.card, key: d.key, cat: rule || d.cat };
+    tx.push({ id, desc: r.desc, amount: r.amount, balance: r.balance, src, date: r.date, ...keep });
     have.add(id); added++; months.add(r.date.slice(0, 7));
     tx = tx.filter(t => !(t.fromExport && !t.onCard && t.src === src && sameMove(t, r) && (months.add(t.date.slice(0, 7)), true)));
     if (d.card && !settings.cards.some(c => c.last4 === d.card)) settings.cards.push({ id: 'c' + d.card, last4: d.card, name: `Emirates NBD card ••${d.card}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false });
@@ -2652,7 +2669,7 @@ function absorb(t, e) {
   if (e.kinds.has('sms')) t.sms = true;
 }
 function reconcile() {
-  repairRawNames(); // one shared repair, every time data is checked
+  unifyAcctSrcs(); repairRawNames(); // shared repairs, every time data is checked
   const R = { merged: [], manual: [], breaks: [] }, drop = new Set(), months = new Set();
   const norm = d => String(d || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
   const near = (a, b, n) => Math.abs(pd(a.date) - pd(b.date)) <= n * 864e5;
@@ -2857,9 +2874,11 @@ function acctAnchor() {
   const src = top ? top.src : '', srcBal = top ? top.balance : 0, lastRow = top ? top.date : '';
   const held = tx.filter(t => isHeld(t, lastRow) && t.src === src);
   const fileVal = srcBal + held.reduce((a, t) => a + t.amount, 0);
-  const fileDate = held.reduce((a, t) => (t.date > a ? t.date : a), lastRow), fileAt = settings.acctImpAt || 0;
+  // a statement or export is known up to the last day it covers, not its last row's date (shared rule: newest figure wins)
+  const covered = (settings.imports || []).filter(i => i.src === src || i.src === src + ' (app export)').reduce((a, i) => (i.to > a ? i.to : a), '');
+  const fileDate = held.reduce((a, t) => (t.date > a ? t.date : a), covered > lastRow ? covered : lastRow), fileAt = settings.acctImpAt || 0;
   const L = settings.acctLive;
-  if (L && L.bal != null && (L.date > fileDate || (L.date === fileDate && L.at > fileAt))) return { sms: true, val: L.bal, srcBal, date: L.date, at: L.at };
+  if (L && L.bal != null && window.__same.newer({ asOf: L.date, at: L.at }, { asOf: fileDate, at: fileAt })) return { sms: true, val: L.bal, srcBal, date: L.date, at: L.at };
   return { sms: false, val: fileVal, srcBal, date: fileDate, at: fileAt };
 }
 function acctPending() {
@@ -4108,7 +4127,7 @@ function smsToEntry(sms, opt) {
   if (p.where === 'india') {
     const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0]; pay = a ? a.id : 'cash';
     const d = p.date || opt.date || iso(new Date());
-    opt = { ...opt, setBal: a && p.bal != null && (!a.asOf || d >= a.asOf) ? { a, bal: p.bal, d } : null };
+    opt = { ...opt, setBal: a && p.bal != null && window.__same.newer({ asOf: d, at: Date.now() }, { asOf: a.asOf, at: a.balAt }) ? { a, bal: p.bal, d } : null };
   }
   else if (p.tabby) {
     pay = 'tabby';
@@ -4176,7 +4195,7 @@ function foldSmsTwins() {
   // a balance an older reader missed ("Avl Bal- Rs …"): the newest one per account becomes its figure
   for (const x of L) { if (!x.t || (x.r !== 'added' && x.r !== 'twin')) continue; const p = parseSms(x.t); if (!p || p.where !== 'india' || p.bal == null) continue;
     const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))); const d = p.date || iso(new Date(x.at));
-    if (a && (!a.asOf || d >= a.asOf) && (!a.balAt || a.balAt <= x.at || +a.balance !== p.bal)) { a.balance = p.bal; a.asOf = d; a.balAt = Date.now(); dpersist([], true); n++; }
+    if (a && window.__same.newer({ asOf: d, at: x.at }, { asOf: a.asOf, at: a.balAt }) && +a.balance !== p.bal) { a.balance = p.bal; a.asOf = d; a.balAt = Date.now(); dpersist([], true); n++; }
     break; }
   if (n) { try { smsLogSet(L); } catch (e) {} persist([], true); renderAll(); }
   return n;
@@ -4501,7 +4520,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { acctLatest: () => acctLatest(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
