@@ -1312,7 +1312,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <p class="sub" id="txdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="txdCat">Category</label><select id="txdCat"></select>
     <p class="sub" style="font-size:13px;margin:0">Payments with the same name move too.</p>
-    <button type="button" class="ghost small" data-loanmark style="justify-self:start">Lent or borrowed</button>
+    <button type="button" class="ghost small" data-link style="justify-self:start">Link</button>
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="txdDel" formnovalidate>Delete</button></div>
   </form>
 </dialog>
@@ -1398,7 +1398,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <p class="sub" id="dtdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="dtdCat">Category</label><select id="dtdCat"></select>
     <p class="sub" style="font-size:13px;margin:0">Payments with the same name move too.</p>
-    <button type="button" class="ghost small" data-loanmark style="justify-self:start">Lent or borrowed</button>
+    <button type="button" class="ghost small" data-link style="justify-self:start">Link</button>
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="flip" class="ghost" formnovalidate>Swap in / out</button><button value="del" class="ghost danger hide" id="dtdDel" formnovalidate>Delete</button></div>
   </form>
 </dialog>
@@ -1422,6 +1422,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h2 id="tbWT">Tabby Card</h2>
     <p class="sub">From the Tabby app</p>
     <div class="tbw-card"><label for="tbLimit">Total limit (AED)</label><input id="tbLimit" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 5000">
+    <label for="tbL4">Card number, last 4</label><input id="tbL4" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="e.g. 6212">
     <label for="tbAvail">Available now (AED)</label><input id="tbAvail" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 4850"></div>
     <div class="tbw-cash"><label for="tbCash">Balance (AED)</label><input id="tbCash" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 120"></div>
     <div class="row" style="margin-top:6px"><button value="save" id="tbSave">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
@@ -1675,7 +1676,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 129</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 130</p>
   </section>
 
   <!-- SETTINGS › App settings -->

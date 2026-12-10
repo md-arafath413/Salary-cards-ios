@@ -79,12 +79,12 @@ async function markLoan(x) {
   const v = await C.sheet({ title: 'Lent or borrowed', fields: [
     { id: 'dir', label: 'This money was', options: x && x.a > 0 ? [['borrowed', 'Borrowed from someone'], ['lent', 'Lent to someone']] : [['lent', 'Lent to someone'], ['borrowed', 'Borrowed from someone']] },
     { id: 'who', label: 'Person', value: x ? String(x.t).replace(/^(To|From)\s+/i, '') : '' },
-    ...(x ? [] : [{ id: 'amt', label: 'Amount', type: 'number', value: '' }, { id: 'cur', label: 'Money', options: [...new Set(['AED', 'INR', ...items().map(y => y.cur)])].map(c => [c, c]) }]),
+    ...(x ? [] : [{ id: 'amt', label: 'Amount', type: 'number', value: '' }, { id: 'cur', label: 'Money', options: [...new Set(['AED', 'INR', ...items().map(y => y.cur)])].map(c => [c, c]) }, { id: 'via', label: 'Given in', options: [['cash', 'Cash in hand'], ['other', 'Another way (not in Pocket)']] }]),
     { id: 'due', label: 'Pay back by (optional)', type: 'date', value: '' }], ok: 'Save' });
   if (!v || !v.who.trim()) return;
   const amt = x ? Math.abs(x.a) : parseFloat(String(v.amt).replace(/[^\d.]/g, '')); if (!(amt > 0)) return;
   const due = /^\d{4}-\d{2}-\d{2}$/.test(v.due) ? v.due : (() => { const d = new Date(v.due); return v.due && !isNaN(d) ? iso(d) : ''; })();
-  loans().push({ id: 'ln' + Date.now().toString(36), dir: v.dir, who: v.who.trim(), amt, cur: x ? x.cur : v.cur, date: x ? x.d : iso(new Date()), due, tx: x ? x.id : '', back: [] });
+  loans().push({ id: 'ln' + Date.now().toString(36), dir: v.dir, who: v.who.trim(), amt, cur: x ? x.cur : v.cur, date: x ? x.d : iso(new Date()), due, tx: x ? x.id : '', back: [], viaCash: !x && v.via === 'cash' });
   C.persist([], true); C.renderAll();
   C.undoToast(v.dir === 'lent' ? 'Marked as lent' : 'Marked as borrowed', `${v.who.trim()} · ${money(amt, x ? x.cur : v.cur)}`, () => { loans().pop(); C.persist([], true); C.renderAll(); });
 }
@@ -104,9 +104,9 @@ async function payback(lid, xid) {
 async function openLoan(id) {
   const l = loans().find(y => y.id === id); if (!l) return;
   const v = await C.sheet({ title: l.who, lines: [[l.dir === 'lent' ? 'Lent' : 'Borrowed', C.ui.money(l.amt, l.cur)], ...(l.back || []).map(p => [`Paid back ${C.nice(p.date)}`, C.ui.money(p.amt, l.cur)]), [owed(l) ? 'Still owed' : 'Settled', owed(l) ? C.ui.money(owed(l), l.cur) : '✓']],
-    fields: owed(l) ? [{ id: 'cash', label: 'Paid back in cash (amount)', type: 'number', value: '' }] : [], ok: owed(l) ? 'Save' : 'Close', cancel: owed(l) ? 'Close' : null });
+    fields: owed(l) ? [{ id: 'cash', label: l.dir === 'lent' ? 'Paid back to you in cash (amount)' : 'You paid back in cash (amount)', type: 'number', value: '' }] : [], ok: owed(l) ? 'Save' : 'Close', cancel: owed(l) ? 'Close' : null });
   const n = v && parseFloat(String(v.cash || '').replace(/[^\d.]/g, ''));
-  if (n > 0) { (l.back ||= []).push({ id: 'cash' + Date.now(), amt: Math.min(n, owed(l)), date: iso(new Date()) }); C.persist([], true); C.renderAll(); }
+  if (n > 0) { (l.back ||= []).push({ id: 'cash' + Date.now(), cash: true, amt: Math.min(n, owed(l)), date: iso(new Date()) }); C.persist([], true); C.renderAll(); }
 }
 // Insight › Friends: everyone who still owes you, or whom you owe, and the settled ones under
 C.friendsHtml = cur => {
@@ -134,6 +134,7 @@ C.watchAlerts = () => {
     for (const b of lowAhead()) out.push({ k: 'low:' + b.acct, t: `${b.name} may run low`, s: `About ${money(b.left, b.cur)} left by ${C.nice(b.until)}, after what’s due`, go: 'accounts' });
     for (const p of paybacks()) out.push({ k: 'pb:' + p.x.id, t: `${C.personName(p.l.who)} ${p.l.dir === 'lent' ? 'paying back' : 'paid back'}?`, s: `${C.ui.money(Math.abs(p.x.a), p.x.cur)} on ${C.nice(p.x.d)}`, act: `pb|${p.l.id}|${p.x.id}` });
     for (const m of missing()) out.push({ k: 'miss:' + m.acct + m.g.join(), t: `${m.w}: statement missing`, s: m.g.slice(0, 3).map(C.monLabel).join(', ') + (m.g.length > 3 ? ` +${m.g.length - 3}` : ''), go: 'statements' });
+    const lc = cashToLink(); if (lc.length) out.push({ k: 'lc:' + lc.length, t: 'Link cash', s: `${lc.length} deposit${lc.length === 1 ? '' : 's'} or withdrawal${lc.length === 1 ? '' : 's'} to place`, act: 'linkcash' });
     const un = unsorted(); if (un.length) out.push({ k: 'sort:' + un.length, t: 'Sort these', s: `${un.length} name${un.length === 1 ? '' : 's'} Pocket couldn’t place`, act: 'sort' });
     const n = new Date(); if (n.getMonth() === 11 && n.getDate() >= 20 || n.getMonth() === 0 && n.getDate() <= 10) out.push({ k: 'yr' + n.getFullYear(), t: `Your ${n.getMonth() === 11 ? n.getFullYear() : n.getFullYear() - 1} in review`, s: 'What came in, went out and what you kept', act: 'yr' });
   } catch (e) { console.warn('watch', e); }
@@ -179,3 +180,48 @@ async function sortThese() {
   if (mu.size || mi.size) { C.persist([...mu], true); if (mi.size && C.dpersist) C.dpersist([...mi], true); C.renderAll(); }
 }
 C.sortThese = sortThese;
+
+/* ---------- Link: one tool for every move between your own money, and for loans ----------
+   A linked row counts once: never as income or spending. Cash in hand follows what you link to it. */
+const links = () => (C.settings.links ||= {});
+const ctryOf = x => x.k && String(x.k).startsWith('w:') ? x.k.slice(2) : x.cur === 'INR' ? 'IN' : 'AE';
+C.linkOf = id => links()[id] || null;
+C.linkedIds = () => new Set(Object.entries(links()).filter(([, l]) => l.to !== 'none').map(([id]) => id));
+C.linkLabel = id => { const l = links()[id]; return !l ? '' : l.to === 'cash' ? 'Linked · Cash in hand' : l.to === 'acct' ? 'Linked · ' + (l.name || 'your account') : l.to === 'none' ? '' : ''; };
+// cash in hand: a deposit takes cash out, a withdrawal brings it in; loans paid or lent in cash too
+C.cashLinked = (c, sinceAt) => {
+  const since = iso(new Date(sinceAt || 0)); let v = 0;
+  for (const [id, l] of Object.entries(links())) if (l.to === 'cash' && l.c === c && l.d >= since) v -= l.amt;
+  for (const ln of loans()) { const cc = ln.cur === 'INR' ? 'IN' : ln.cur === 'AED' ? 'AE' : ln.c; if (cc !== c) continue;
+    if (ln.viaCash && ln.date >= since) v += ln.dir === 'lent' ? -ln.amt : ln.amt;
+    for (const p of ln.back || []) if (p.cash && p.date >= since) v += ln.dir === 'lent' ? p.amt : -p.amt; }
+  return Math.round(v * 100) / 100;
+};
+async function linkRow(x) {
+  if (!x) return;
+  const cur = links()[x.id], c = ctryOf(x);
+  // the same amount the other way, within 5 days, in another of your accounts
+  const twins = items().filter(y => y.acct !== x.acct && Math.abs(y.a + x.a) < 0.01 && Math.abs(pd(y.d) - pd(x.d)) <= 5 * 864e5).slice(0, 5);
+  const opts = [['cash', 'Cash in hand'], ...twins.map(y => ['acct:' + y.id, `${y.w || 'Account'} · ${C.nice(y.d)}`]), ['person', x.a < 0 ? 'Lent to someone' : 'Borrowed from someone'], ['none', 'Not a move (real income or spending)'], ...(cur ? [['unlink', 'Unlink']] : [])];
+  const v = await C.sheet({ title: 'Link', lines: [[x.t, C.ui.money(x.a, x.cur)], [C.nice(x.d), x.w || '']], fields: [{ id: 'to', label: x.a > 0 ? 'Where did this money come from?' : 'Where did this money go?', options: opts }], ok: 'Save' });
+  if (!v) return;
+  if (v.to === 'person') { markLoan(x); return; }
+  const old = JSON.stringify(links());
+  if (v.to === 'unlink') { const o = links()[x.id]; delete links()[x.id]; if (o && o.ref) delete links()[o.ref]; }
+  else if (v.to.startsWith('acct:')) { const y = items().find(z => z.id === v.to.slice(5)); links()[x.id] = { to: 'acct', ref: y.id, name: y.w, amt: Math.abs(x.a), d: x.d, c }; links()[y.id] = { to: 'acct', ref: x.id, name: x.w, amt: Math.abs(y.a), d: y.d, c: ctryOf(y) }; }
+  else links()[x.id] = { to: v.to, amt: x.a, d: x.d, c, cur: x.cur };
+  C.persist([], true); C.renderAll();
+  C.undoToast(v.to === 'unlink' ? 'Unlinked' : 'Linked', '', () => { C.settings.links = JSON.parse(old); C.persist([], true); C.renderAll(); });
+}
+C.linkRow = linkRow;
+document.addEventListener('click', e => { if (e.target.closest('[data-link]')) { const d = e.target.closest('dialog'); if (d) d.close(); linkRow(lastItem); } });
+// cash deposits and ATM withdrawals waiting for you to say where the cash came from or went
+function cashToLink() { return items().filter(x => x.cat === 'cash' && !links()[x.id] && x.d >= iso(new Date(Date.now() - 400 * 864e5))); }
+async function linkCash() {
+  const L = cashToLink().slice(0, 10); if (!L.length) return;
+  const v = await C.sheet({ title: 'Link cash', text: 'Where did each one come from or go?', fields: L.map((x, i) => ({ id: 'c' + i, label: `${x.t} · ${C.nice(x.d)} · ${C.ui.money(x.a, x.cur)}`, options: [['', 'Later'], ['cash', 'Cash in hand'], ['none', 'Not a move']] })), ok: 'Save' });
+  if (!v) return; let n = 0;
+  L.forEach((x, i) => { const to = v['c' + i]; if (to) { links()[x.id] = { to, amt: x.a, d: x.d, c: ctryOf(x), cur: x.cur }; n++; } });
+  if (n) { C.persist([], true); C.renderAll(); }
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-nfact]'); if (a && a.dataset.nfact === 'linkcash') linkCash(); });

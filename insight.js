@@ -34,7 +34,7 @@ function range() {
 function itemsIn(all, from, to) {
   const L = all.filter(x => x.d >= from && x.d <= to);
   const accts = new Set(all.map(x => x.acct));
-  const lent = C.loanTx ? C.loanTx() : new Set(); // money lent or paid back isn't spending or income
+  const lent = new Set([...(C.loanTx ? C.loanTx() : []), ...(C.linkedIds ? C.linkedIds() : [])]); // money lent, paid back or linked between your own money isn't spending or income
   return L.filter(x => !lent.has(x.id) && !(accts.size > 1 && MOVES.some(([re, has]) => re.test(x.cat) && [...accts].some(has))));
 }
 function sums(L) {

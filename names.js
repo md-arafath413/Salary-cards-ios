@@ -71,6 +71,7 @@ function bookName(t, c) {
   // moves between your own money
   if ((m = D.match(/^CC NO\.?-?\s*\d{4,6}[*X]+(\d{4})/)) || (m = L.match(/^Payment to credit card ••(\d{4})/))) return { name: `Card ${m[1]} Repayment`, cat: 'ccpay', fixed: 1 };
   if (t.onCard && t.amount > 0 && (/PAYMENT RECEIVED|TRANSFER PAYMENT|PAYMENT - THANK|PAYMENT THANK/.test(D) || /^Card payment$/i.test(L))) return { name: `Card ${t.card || ''} Repayment`.replace('  ', ' '), cat: 'ccpay', fixed: 1 };
+  if (out && t.link === 'tabby') { const l4 = ((C.dom && C.dom.wallet) || {}).tbL4; return { name: l4 ? `Card ${l4} Repayment` : 'Tabby Card Repayment', cat: 'ccpay', fixed: 1 }; } // matched to a Tabby Card statement by amount and date
   if (out && /TABB(Y|\*)/.test(D)) return { name: 'Tabby', cat: 'bnpl', sub: 'Tabby', fixed: 1 };
   if (out && /TAMARA/.test(D)) return { name: 'Tamara', cat: 'bnpl', sub: 'Tamara', fixed: 1 };
   if (/SALARY|PAYROLL/.test(D) && !out) return { name: 'Salary', cat: 'salary', fixed: 1 };
