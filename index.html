@@ -1676,7 +1676,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 133</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 134</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2367,6 +2367,7 @@ async function importCard(st, file, box) {
     c.emiMonthly = st.emis.reduce((a, e) => a + e.amt, 0); c.manualBal = false;
   }
   const months = new Set(tx.filter(t => t.fromExport && t.onCard && t.card === I.last4 && t.date >= I.from && t.date <= I.to).map(t => t.date.slice(0, 7)));
+  for (const t of tx) if (t.fromExport && t.onCard && t.card === I.last4 && t.date >= I.from && t.date <= I.to) archive('tx', t, '', 'App export of dates this card statement covers');
   tx = tx.filter(t => !(t.fromExport && t.onCard && t.card === I.last4 && t.date >= I.from && t.date <= I.to));
   const have = new Set(tx.map(t => t.id)); let added = 0; const seen = {};
   for (const r of st.rows) {
@@ -2527,6 +2528,7 @@ async function importAccountExport(ex, file, box) {
   // a file only replaces its own dates: any month, any order, older months are kept
   const xd = ex.rows.map(r => r.date).sort(), xFrom = xd[0] || '', xTo = xd[xd.length - 1] || '', inX = t => t.date >= xFrom && t.date <= xTo;
   const months = new Set(tx.filter(t => t.fromExport && t.src === src && inX(t)).map(t => t.date.slice(0, 7)));
+  for (const t of tx) if (t.fromExport && t.src === src && inX(t) && !ex.rows.some(r => r.amount != null && Math.round(r.amount * 100) === Math.round(t.amount * 100) && r.date === t.date)) archive('tx', t, '', 'Not in the newer app export of these dates');
   tx = tx.filter(t => !(t.fromExport && t.src === src && inX(t)));
   let added = 0, dup = 0, nofx = 0, sentHome = 0, m2; const seen = {};
   for (const r of ex.rows) {
@@ -2573,6 +2575,7 @@ async function importCardExport(ex, file, box) {
   const inStmt = d => covered.some(i => d >= i.from && d <= i.to);
   const xd = ex.rows.map(r => r.date).sort(), xFrom = xd[0] || '', xTo = xd[xd.length - 1] || '', inX = t => t.date >= xFrom && t.date <= xTo;
   const ms = new Set(tx.filter(t => t.fromExport && t.onCard && t.card === last4 && inX(t)).map(t => t.date.slice(0, 7)));
+  for (const t of tx) if (t.fromExport && t.onCard && t.card === last4 && inX(t) && !ex.rows.some(r => Math.round(r.amount * 100) === Math.round(t.amount * 100) && r.date === t.date)) archive('tx', t, '', 'Not in the newer app export of these dates');
   tx = tx.filter(t => !(t.fromExport && t.onCard && t.card === last4 && inX(t)));
   let added = 0, onStmt = 0, pend = 0, foreign = 0; const seen = {};
   for (const r of ex.rows) {
@@ -2639,6 +2642,7 @@ async function importFile(file, password) {
     const keep = was ? { label: was.label, note: was.note || d.note, card: was.card || d.card, key: was.key, cat: was.cat, date: was.date } : { label: d.label, note: d.note, card: d.card, key: d.key, cat: rule || d.cat };
     tx.push({ id, desc: r.desc, amount: r.amount, balance: r.balance, src, date: r.date, ...keep });
     have.add(id); added++; months.add(r.date.slice(0, 7));
+    for (const t of tx) if (t.fromExport && !t.onCard && t.src === src && sameMove(t, r)) archive('tx', t, id, 'Same payment in the export and the statement');
     tx = tx.filter(t => !(t.fromExport && !t.onCard && t.src === src && sameMove(t, r) && (months.add(t.date.slice(0, 7)), true)));
     if (d.card && !settings.cards.some(c => c.last4 === d.card)) settings.cards.push({ id: 'c' + d.card, last4: d.card, name: `Emirates NBD card ••${d.card}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false });
   }
@@ -2711,9 +2715,30 @@ function absorb(t, e) {
   if (e.date < t.date) t.date = e.date;
   if (e.kinds.has('sms')) t.sms = true;
 }
+// Nothing is ever lost: a row Pocket folds into another (a second copy of one payment from another file, an SMS or a
+// typed entry the statement now shows) is kept here, whole, with the row it was matched to. Totals count it once;
+// "Put back" returns it. kind: tx | dtx | wtx.
+function archive(kind, row, into, why) {
+  const F = (settings.folded ||= []);
+  if (!row || F.some(f => f.row.id === row.id && f.kind === kind)) return;
+  F.push({ kind, row: JSON.parse(JSON.stringify(row)), into: into || '', why: why || 'Same payment', at: Date.now() });
+  settingsDirty = true;
+}
+function putBackRow(id) {
+  const F = settings.folded || [], i = F.findIndex(f => f.row.id === id); if (i < 0) return;
+  const f = F[i], row = { ...f.row, apart: [...new Set([...(f.row.apart || []), f.into].filter(Boolean))] };
+  F.splice(i, 1);
+  if (f.kind === 'dtx') { dtx.push(row); dDirtyMonths.add(row.date.slice(0, 7)); }
+  else if (f.kind === 'wtx') (settings.wtx ||= []).push(row);
+  else { tx.push(row); dirtyMonths.add(row.date.slice(0, 7)); sortTx(); }
+  settingsDirty = true; flush(); renderAll();
+}
+// two rows you said are different payments are never matched again
+const apart = (a, b) => (a.apart || []).includes(b.id) || (b.apart || []).includes(a.id);
 function reconcile() {
   unifyAcctSrcs(); repairRawNames(); repairPlanNames(); // shared repairs, every time data is checked
-  const R = { merged: [], manual: [], breaks: [] }, drop = new Set(), months = new Set();
+  const R = { merged: [], manual: [], breaks: [] }, drop = new Set(), into = new Map(), months = new Set();
+  const ids0 = new Set([...tx.map(t => t.id), ...dtx.map(t => t.id)]), snap0 = JSON.stringify({ tx, dtx, f: settings.folded || [] });
   const norm = d => String(d || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
   const near = (a, b, n) => Math.abs(pd(a.date) - pd(b.date)) <= n * 864e5;
   const cents = v => Math.round(v * 100);
@@ -2721,18 +2746,19 @@ function reconcile() {
   const acct = tx.filter(t => !t.onCard && t.src !== 'Manual');
   for (let i = 0; i < acct.length; i++) for (let j = i + 1; j < acct.length; j++) {
     const a = acct[i], b = acct[j];
-    if (drop.has(a.id) || drop.has(b.id) || a.src !== b.src) continue;
+    if (drop.has(a.id) || drop.has(b.id) || a.src !== b.src || apart(a, b)) continue;
     const ra = txRef(a.desc), rb = txRef(b.desc);
-    const same = (a.fromExport !== b.fromExport) ? sameMove(a, b) : (ra && ra === rb && cents(a.amount) === cents(b.amount) && near(a, b, 4));
+    // the app export gives one balance for a whole day, so two export rows also need the bank's own reference
+    const same = a.fromExport && b.fromExport ? (ra && ra === rb && cents(a.amount) === cents(b.amount) && near(a, b, 4)) : sameMove(a, b);
     if (!same) continue;
     const gone = a.fromExport && !b.fromExport ? a : b.fromExport && !a.fromExport ? b : (a.date > b.date ? a : b);
-    drop.add(gone.id); R.merged.push(gone);
+    drop.add(gone.id); into.set(gone.id, [gone === a ? b.id : a.id, 'Same payment in two files']); R.merged.push(gone);
   }
   // 1b. An "authorised" export row that a later statement shows as posted (same amount, posted on or after it)
   for (const a of acct) {
     if (!isHeld(a) || drop.has(a.id)) continue;
     const b = acct.find(t => !t.fromExport && t.balance != null && !drop.has(t.id) && cents(t.amount) === cents(a.amount) && t.date >= a.date && near(t, a, 4));
-    if (b) { drop.add(a.id); R.merged.push(a); }
+    if (b && !apart(a, b)) { drop.add(a.id); into.set(a.id, [b.id, 'Authorised, then posted']); R.merged.push(a); }
   }
   // 2. Card: a statement row and an export row for the same purchase
   const card = tx.filter(t => t.onCard);
@@ -2740,20 +2766,26 @@ function reconcile() {
   const covered = (settings.imports || []).filter(i => !i.export && i.from && i.to);
   for (const a of card) {
     if (!a.fromExport || a.pending || drop.has(a.id)) continue;
-    if (covered.some(i => i.src === a.src && a.date >= i.from && a.date <= i.to) && card.some(t => !t.fromExport && t.card === a.card)) { drop.add(a.id); R.merged.push(a); }
+    if (a.apart) continue;
+    if (covered.some(i => i.src === a.src && a.date >= i.from && a.date <= i.to) && card.some(t => !t.fromExport && t.card === a.card)) {
+      const b = card.find(t => !t.fromExport && t.card === a.card && cents(t.amount) === cents(a.amount) && near(t, a, 4));
+      drop.add(a.id); into.set(a.id, [b ? b.id : '', 'App export of dates a card statement covers']); R.merged.push(a);
+    }
   }
   for (const a of card) {
     if (!a.fromExport || drop.has(a.id)) continue;
     const b = card.find(t => !t.fromExport && !drop.has(t.id) && t.card === a.card && cents(t.amount) === cents(a.amount) && near(t, a, 3) && norm(t.desc).slice(0, 5) === norm(a.desc).slice(0, 5));
-    if (b) { drop.add(a.id); R.merged.push(a); }
+    if (b && !apart(a, b)) { drop.add(a.id); into.set(a.id, [b.id, 'Same purchase in the export and the statement']); R.merged.push(a); }
   }
   // 3. Entries waiting for the bank: once the statement or app export shows the purchase, the bank's row stands for it
   const pend = tx.filter(t => t.src === 'Manual' && (t.paid !== 'cash' || isWild(t)) && t.paid !== 'tabby').sort((a, b) => a.date.localeCompare(b.date));
   const bankRows = tx.filter(t => t.src !== 'Manual');
   for (const m of pend) {
     const e = { id: m.id, notWith: m.notWith, amount: m.amount, date: m.date, paid: m.paid, card: m.card, kinds: kindsOf(m), wild: isWild(m), desc: kindOf(m) === 'hand' || (m.ks || []).includes('hand') ? m.desc : (kindOf(m) === 'sms' ? '' : m.desc), at: m.at };
-    const b = findSame(e, bankRows, drop); if (!b) continue;
-    absorb(b, e); drop.add(m.id); R.manual.push(m); months.add(b.date.slice(0, 7));
+    let b = findSame(e, bankRows, drop);
+    if (!b && (e.paid === 'card' || e.paid === 'acct')) { const o = findSame({ ...e, paid: e.paid === 'card' ? 'acct' : 'card', card: '' }, bankRows, drop); if (o && Math.abs(pd(o.date) - pd(e.date)) <= 864e5) b = o; }
+    if (!b) continue;
+    absorb(b, e); drop.add(m.id); into.set(m.id, [b.id, 'Your entry, now on the statement']); R.manual.push(m); months.add(b.date.slice(0, 7));
   }
   // 3b. Before the statement: the same purchase typed in and also caught by SMS or a shortcut is kept once
   const left = pend.filter(m => !drop.has(m.id) && !m.sep);
@@ -2767,7 +2799,7 @@ function reconcile() {
       const keep = rank(x) >= rank(y) ? x : y, gone = keep === x ? y : x;
       months.add(keep.date.slice(0, 7));
       absorb(keep, { id: gone.id, amount: gone.amount, date: gone.date, paid: gone.paid, card: gone.card, kinds: kindsOf(gone), wild: isWild(gone), desc: kindsOf(gone).has('hand') ? gone.desc : '', at: gone.at });
-      drop.add(gone.id); R.manual.push(gone);
+      drop.add(gone.id); into.set(gone.id, [keep.id, 'Same entry twice (typed / SMS / shortcut)']); R.manual.push(gone);
       if (gone === x) break;
     }
   }
@@ -2777,9 +2809,9 @@ function reconcile() {
     const rest = tx.filter(t => t.src === 'Manual' && !drop.has(t.id) && (t.paid === 'acct' || t.paid === 'card'));
     for (const { m, b } of window.__same.cover(rest, tx.filter(t => t.src !== 'Manual'), side)) {
       absorb(b, { id: m.id, amount: m.amount, date: m.date, paid: m.paid, card: m.card, kinds: kindsOf(m), wild: isWild(m), desc: kindsOf(m).has('hand') ? m.desc : '', at: m.at });
-      drop.add(m.id); R.manual.push(m); months.add(b.date.slice(0, 7));
+      drop.add(m.id); into.set(m.id, [b.id, 'Your entry, now on the statement']); R.manual.push(m); months.add(b.date.slice(0, 7));
     } }
-  if (drop.size) { for (const t of tx) if (drop.has(t.id)) months.add(t.date.slice(0, 7)); tx = tx.filter(t => !drop.has(t.id)); }
+  if (drop.size) { for (const t of tx) if (drop.has(t.id)) { months.add(t.date.slice(0, 7)); archive('tx', t, ...(into.get(t.id) || [])); } tx = tx.filter(t => !drop.has(t.id)); }
   // 4. Running balance: each row's balance should be the previous one plus its amount
   sortTx();
   for (const src of new Set(tx.filter(t => !t.onCard && t.balance != null).map(t => t.src))) {
@@ -2798,19 +2830,23 @@ function reconcile() {
   R.dmerged = []; R.dbreaks = [];
   const dRows = dtx.filter(t => !t.manual && t.acct && t.acct !== 'cash');
   const dGone = new Set(), dMonths = new Set();
-  for (const p of window.__same.fold(dRows, t => t.acct)) {
+  for (const p of window.__same.fold(dRows.filter(t => !t.apart), t => t.acct)) {
     if (p.keep.imp && p.keep.imp === p.gone.imp) continue; // two rows of one file are two movements
-    dGone.add(p.gone.id); R.dmerged.push(p.gone); dMonths.add(p.gone.date.slice(0, 7)); dMonths.add(p.keep.date.slice(0, 7));
+    archive('dtx', p.gone, p.keep.id, 'Same payment in two files'); dGone.add(p.gone.id); R.dmerged.push(p.gone); dMonths.add(p.gone.date.slice(0, 7)); dMonths.add(p.keep.date.slice(0, 7));
   }
   // the same rule as UAE: inside a statement's days, every SMS / typed entry belongs to its statement row
   for (const { m, b } of window.__same.cover(dtx.filter(t => t.manual && t.acct && t.acct !== 'cash' && !dGone.has(t.id)), dRows.filter(t => !dGone.has(t.id)), t => t.acct)) {
     const k = m.sms ? 'sms' : String(m.id).startsWith('sc') ? 'sc' : 'hand', mm = (b.mm ||= {});
     mm[mm[k] ? k + ':' + m.id : k] = m.id; if (k === 'hand' && m.label) b.note = m.label;
-    dGone.add(m.id); R.dmerged.push(m); dMonths.add(m.date.slice(0, 7)); dMonths.add(b.date.slice(0, 7));
+    if (apart(m, b)) continue;
+    archive('dtx', m, b.id, 'Your entry, now on the statement'); dGone.add(m.id); R.dmerged.push(m); dMonths.add(m.date.slice(0, 7)); dMonths.add(b.date.slice(0, 7));
   }
   if (dGone.size) { dtx = dtx.filter(t => !dGone.has(t.id)); dpersist([...dMonths], true); }
   for (const a of new Set(dtx.filter(t => !t.manual && t.balance != null).map(t => t.acct)))
     for (const b of window.__same.breaks(dtx.filter(t => t.acct === a && !t.manual && t.balance != null))) R.dbreaks.push({ acct: a, ...b });
+  { const have = new Set([...tx.map(t => t.id), ...dtx.map(t => t.id), ...(settings.folded || []).map(f => f.row.id)]);
+    const lost = [...ids0].filter(id => !have.has(id));
+    if (lost.length) { const o = JSON.parse(snap0); tx = o.tx; dtx = o.dtx; settings.folded = o.f; console.warn('reconcile undone: rows would be lost', lost); R.lost = lost.length; return R; } }
   balanceIssues = [...R.breaks.map(b => ({ where: b.src, row: b.row })), ...R.dbreaks.map(b => ({ where: b.acct, row: b.row, india: true }))];
   if (months.size) persist([...months], true);
   return R;
@@ -3600,7 +3636,23 @@ $('poBudget').addEventListener('change', e => { settings.budget = e.target.value
 $('poMethod').addEventListener('change', e => { settings.method = e.target.value; persist([], true); renderPayoff(); });
 
 /* ---------- imports list ---------- */
+// Matched copies: every row folded into another, still here, with a way back
+function renderFolded() {
+  let box = $('foldedBox');
+  if (!box) { const sec = $('v-statements'); if (!sec) return; box = document.createElement('div'); box.id = 'foldedBox'; sec.appendChild(box); }
+  const F = (settings.folded || []).slice().sort((a, b) => (b.row.date || '').localeCompare(a.row.date || ''));
+  if (!F.length) { box.innerHTML = ''; return; }
+  const all = [...tx, ...dtx, ...(settings.wtx || [])], name = id => { const t = all.find(x => x.id === id); return t ? `${esc(t.label || t.desc)} · ${nice(t.date)}` : 'the statement'; };
+  const cur = f => f.kind === 'dtx' ? 'INR' : 'AED';
+  box.innerHTML = `<h3 class="gh">Matched copies</h3><div class="hcard"><p class="sub" style="margin:0 0 8px">${F.length} cop${F.length === 1 ? 'y' : 'ies'} of payments already in Pocket. Kept here, counted once.</p>` +
+    F.slice(0, 60).map(f => `<div class="item"><span style="flex:1;min-width:0"><b>${esc(f.row.label || f.row.desc)}</b> ${ui.money(f.row.amount, cur(f))}<span class="raw">${nice(f.row.date)} · ${esc(f.why)} · matched to ${name(f.into)}</span></span><button type="button" class="ghost small" data-putback="${esc(f.row.id)}">Put back</button></div>`).join('') + '</div>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-putback]'); if (!b) return;
+  if (await ask('Put this payment back?', 'Put back', false, 'It will count as a separate payment and won’t be matched to the same row again.')) putBackRow(b.dataset.putback);
+});
 function renderImports() {
+  safely('folded', renderFolded);
   $('imports').innerHTML = settings.imports.length ? settings.imports.map(i => `<div class="item"><span style="flex:1">${esc(i.src)}<span class="raw">${i.from ? nice(i.from) + ' – ' + nice(i.to) + ' ' + i.to.slice(0, 4) : ''}</span></span><span class="a">${i.n != null ? i.n + (i.n === 1 ? " row" : " rows") : ""}</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('wipe').addEventListener('click', async () => {
@@ -4239,8 +4291,8 @@ function foldSmsTwins() {
     if (!tw) continue;
     const drop = mv.bal == null ? mv : tw.mv.bal == null ? tw.mv : mv; // keep the balance SMS
     const inD = dtx.findIndex(t => t.id === drop.id), inT = tx.findIndex(t => t.id === drop.id);
-    if (inD >= 0) { const m = dtx[inD].date.slice(0, 7); dtx.splice(inD, 1); dpersist([m], true); n++; }
-    else if (inT >= 0) { const m = tx[inT].date.slice(0, 7); tx.splice(inT, 1); persist([m], true); n++; }
+    if (inD >= 0) { const m = dtx[inD].date.slice(0, 7); archive('dtx', dtx[inD], tw.mv.id === drop.id ? mv.id : tw.mv.id, 'Second SMS about one payment'); dtx.splice(inD, 1); dpersist([m], true); n++; }
+    else if (inT >= 0) { const m = tx[inT].date.slice(0, 7); archive('tx', tx[inT], tw.mv.id === drop.id ? mv.id : tw.mv.id, 'Second SMS about one payment'); tx.splice(inT, 1); persist([m], true); n++; }
     else continue;
     (drop === mv ? x : tw.x).r = 'twin';
   }
@@ -4577,7 +4629,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, CATM, shortAcct: s => shortAcct(s), shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortAcct: s => shortAcct(s), shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
