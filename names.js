@@ -44,8 +44,9 @@ function repairCurrencyNames() {
 let repaired = false;
 C.applyNames = () => {
   if (!repaired) { repaired = true; if (repairCurrencyNames()) { C.persist([], true); C.dpersist([], true); } }
+  const yours = new Set();
   for (const c of ['AE', 'IN']) for (const t of list(c)) {
-    const r = ruleFor(t, c);
+    const r = ruleFor(t, c); if (r) yours.add(t);
     if (r) { if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; }
     else if (t.label0 !== undefined) { t.label = t.label0; delete t.label0; }
     // a name Pocket made from the bank's text (not one you typed) comes from the one name book
@@ -53,7 +54,8 @@ C.applyNames = () => {
   }
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || []) { const n = tidy(t.mer); if (n && n !== t.mer) t.mer = n; }
   sameSpelling([...C.tx, ...C.dtx, ...(C.settings.wtx || [])]);
-  for (const t of C.settings.wtx || []) { const r = ruleFor(t, 'W'); if (r) { if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; } else book(t, 'W'); } // every other country too
+  for (const t of C.settings.wtx || []) { const r = ruleFor(t, 'W'); if (r) { yours.add(t); if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; } else book(t, 'W'); } // every other country too
+  sameShop([...C.tx, ...C.dtx, ...(C.settings.wtx || [])], yours);
 };
 C.nameOf = t => t.label || t.desc;
 
@@ -61,7 +63,7 @@ C.nameOf = t => t.label || t.desc;
    Same shop = same name; the same kind of service = one name (every taxi company is "Taxi", the company stays as
    the shop underneath); moves between your own money get fixed names (Card 7776 Repayment, Tabby, Tamara);
    people are first name + initial; a shop-type word the category already says comes off; at most 18 letters. */
-const TYPEW = /\s+(RESTAURANTS?|CAFETERIA|CAFE|COFFEE SHOP|SUPERMARKET|HYPERMARKET|MINIMART|MINI MART|GROCERY|GROCERIES|PHARMACY|GENTS SALOON|LADIES SALOON|SALOON|SALON|BARBER SHOP|TRADING|SERVICES|L\.?L\.?C)$/i;
+const TYPEW = /\s+(RESTAURANTS?|RESTURANTS?|RESTAURANT AND CAFETERIA|CAFETERIA|CAFTERIA|CAFETRIA|CAFTARIA|CAFETERIYA|CAFE|COFFEE SHOP|SUPERMARKET|HYPERMARKET|MINIMART|MINI MART|GROCERY|GROCERIES|PHARMACY|GENTS SALOON|LADIES SALOON|SALOON|SALON|BARBER SHOP|TRADING|SERVICES|L\.?L\.?C)$/i;
 const TITLES = /^(MR|MRS|MS|MISS|DR|SMT|SHRI|SRI|MOHD\.?)\s+/i;
 const fit = (n, max = 20) => { const w = n.split(' '); let o = ''; for (const x of w) { if ((o + ' ' + x).trim().length > max && o) break; o = (o + ' ' + x).trim(); } return o.replace(/\s+(Al|El|The|Of|And|&|New)$/i, '') || o; };
 const person = (s) => { const w = String(s).replace(TITLES, '').replace(TITLES, '').trim().split(/\s+/).filter(Boolean); if (!w.length) return ''; const f = tidy(w[0].toUpperCase()); const i = w.length > 1 && !/^[A-Z]$/i.test(w[0]) ? ' ' + w[1][0].toUpperCase() + '.' : ''; return f + i; };
@@ -128,6 +130,23 @@ function sameSpelling(rows) {
   const best = {}; for (const [k, v] of Object.entries(by)) best[k] = Object.entries(v).sort((a, b) => b[1] - a[1])[0][0];
   for (const t of rows) { const k = String(t.label || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (best[k] && best[k] !== t.label) t.label = best[k]; }
 }
+// One shop, one name: when one name is the start of another in the same category ("Jericho" and
+// "Jericho Cafteria"), every payment takes the shorter name and the longer one stays as the shop underneath.
+// Works for any bank, any country and any source; names you gave yourself are never touched.
+function sameShop(rows, yours) {
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const skip = t => !t.label || yours.has(t) || /^(To|From|Card) /.test(t.label);
+  const byCat = {};
+  for (const t of rows) if (!skip(t)) { const M = (byCat[t.cat || 'other'] ||= new Map()), k = norm(t.label); if (k && !M.has(k)) M.set(k, t.label); }
+  const to = new Map();
+  for (const [cat, M] of Object.entries(byCat)) for (const k of [...M.keys()].sort((a, b) => a.length - b.length)) {
+    const w = k.split(' ');
+    for (let n = w.length - 1; n >= 1; n--) { const pre = w.slice(0, n).join(' '); if (pre.length >= 4 && M.has(pre)) { to.set(cat + '|' + k, to.get(cat + '|' + pre) || M.get(pre)); break; } }
+  }
+  if (!to.size) return;
+  for (const t of rows) if (!skip(t)) { const s = to.get((t.cat || 'other') + '|' + norm(t.label)); if (s && s !== t.label) { if (!t.shop) t.shop = t.label; t.label = s; } }
+}
+C.sameShop = sameShop;
 // One name cleaner for every bank and every source (statement, SMS, typed): bank channel words glued to the name
 // come off, and names written in capitals get proper casing. Short words like DEWA or ATM stay as they are.
 const CHAN = /^(AUTOPAY|NACH|ACH|ECOM|POS|NEFT|IMPS|RTGS|UPI|MB|IB|BIL|BILLPAY)[\s\/:-]*(?=[A-Z])/;
