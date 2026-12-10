@@ -68,7 +68,7 @@ const TITLES = /^(MR|MRS|MS|MISS|DR|SMT|SHRI|SRI|MOHD\.?)\s+/i;
 const fit = (n, max = 20) => { const w = n.split(' '); let o = ''; for (const x of w) { if ((o + ' ' + x).trim().length > max && o) break; o = (o + ' ' + x).trim(); } return o.replace(/\s+(Al|El|The|Of|And|&|New)$/i, '') || o; };
 const person = (s) => { const w = String(s).replace(TITLES, '').replace(TITLES, '').trim().split(/\s+/).filter(Boolean); if (!w.length) return ''; const f = tidy(w[0].toUpperCase()); const i = w.length > 1 && !/^[A-Z]$/i.test(w[0]) ? ' ' + w[1][0].toUpperCase() + '.' : ''; return f + i; };
 function bookName(t, c) {
-  const src = String(t.desc || t.label || ''), D = src.toUpperCase(), L = String(t.label || ''), out = t.amount < 0;
+  const src = C.bankText(t.desc || t.label), D = src.toUpperCase(), L = String(t.label || ''), out = t.amount < 0;
   let m;
   // moves between your own money
   if ((m = D.match(/^CC NO\.?-?\s*\d{4,6}[*X]+(\d{4})/)) || (m = L.match(/^Payment to credit card ••(\d{4})/))) return { name: `Card ${m[1]} Repayment`, cat: 'ccpay', fixed: 1 };
@@ -84,6 +84,7 @@ function bookName(t, c) {
   if (/LATE (PAYMENT )?(FEE|CHARGE)/.test(D)) return { name: 'Late Fee', cat: 'charges', fixed: 1 };
   if (/CASH ADVANCE FEE|CASH WITHDRAWAL FEE/.test(D)) return { name: 'Cash Advance Fee', cat: 'charges', fixed: 1 };
   if (/^VAT\b|\bVAT ON\b/.test(D)) return { name: 'VAT', cat: 'charges', fixed: 1 };
+  if (out && /\bATM\b.*\b(CHGS?|CHARGES?|FEES?|INSUF)/.test(D)) return { name: 'ATM Charges', cat: 'charges', fixed: 1 };
   if (out && /\bATM\b|CASH WITHDRAWAL/.test(D)) return { name: 'ATM Withdrawal', cat: 'cash', fixed: 1 };
   if (!out && /CASH DEP|CDM/.test(D)) return { name: 'Cash Deposit', cat: 'cash', fixed: 1 };
   // the same kind of service, one name; the company stays as the shop
@@ -102,8 +103,7 @@ function bookName(t, c) {
     if (/EMIRATES NBD|ENBD/i.test(who)) return { name: `${m[1]} UAE`, fixed: 1 };
     return { name: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${person(who)}` };
   }
-  if ((m = D.match(/^IPP\s+\d{8}\S*.*?AED\s*[\d.,]+\s+([A-Z][A-Z ]+?)(?=\s+(?:FAMILY|SUPPORT|GIFT|LOAN|RENT|SALARY|PAYMENT|$))/))) return { name: `${out ? 'To' : 'From'} ${person(m[1])}`, cat: out ? 'transfer' : 'received', fixed: 1 };
-  if (/^RMA \d/.test(D)) { const ib = D.match(/AE\d{2}[\d*]{6,}/g); return { name: 'Bank Transfer', shop: ib ? 'Account …' + ib[ib.length - 1].slice(-4) : '', cat: out ? 'transfer' : 'received', fixed: 1 }; }
+  if (/^RMA \d/.test(D)) { const a = (C.describe(src, t.amount).label.match(/…\d{4}$/) || [''])[0]; return { name: 'Bank Transfer', shop: a ? 'Account ' + a : '', cat: out ? 'transfer' : 'received', fixed: 1 }; } // the account number as describe() reads it
   // shops: the clean shop name, without the shop-type word, short enough for any screen
   let n = shop.replace(TYPEW, '').replace(TYPEW, '');
   if (!n.trim()) n = shop;
@@ -118,8 +118,11 @@ function book(t, c) {
   const b = bookName({ ...t, label: t.label0 }, c);
   if (b.name && b.name !== t.label) t.label = b.name;
   if (b.shop) t.shop = b.shop; else delete t.shop;
-  const mine = C.settings.rules && C.settings.rules[t.key];
-  if (b.cat && !mine && (b.fixed || WEAK.test(t.cat || ''))) t.cat = b.cat;
+  const mine = ((c === 'IN' ? C.dom.rules : C.settings.rules) || {})[t.key];
+  // an imported row filed as cash that the book says isn't cash got there by the old ATM reading of the branch text; your own entries keep theirs
+  const stuck = t.cat === 'cash' && b.cat !== 'cash' && !t.manual && t.src !== 'Manual';
+  if (stuck && !mine && !b.cat) t.cat = (c === 'IN' ? C.dDescribe(t.desc || '', t.amount) : C.describe(t.desc || '', t.amount)).cat || t.cat;
+  if (b.cat && !mine && (b.fixed || stuck || WEAK.test(t.cat || ''))) t.cat = b.cat;
   if (b.sub) t.sub = b.sub;
   if (!t.note && t.desc) { const fx = String(t.desc).match(/\s([\d,]+\.\d{2})\s+([A-Z]{3})(?:\s*\(|$)/); if (fx && !['AED', 'INR'].includes(fx[2])) t.note = `${fx[2]} ${fx[1]}`; } // a foreign spend keeps its own amount
 }
