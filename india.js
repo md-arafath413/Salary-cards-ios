@@ -730,11 +730,11 @@ function acctInfo(a) {
   const intRead = C.dtx.filter(t => t.acct === a.id && t.cat === 'interest' && t.date >= fy).reduce((s2, t) => s2 + t.amount, 0);
   const intY = a.intYear != null && a.intYear !== '' ? +a.intYear : intRead || null;
   $('aiT').textContent = `${a.bank || 'Bank'}${a.last4 ? ' ••' + a.last4 : ''}`;
-  $('aiList').innerHTML = [['Account holder name', a.holder, a.holder], ['Account type', acctType(a)], ['Account number', a.acctNo || (a.last4 ? '•••• ' + a.last4 : ''), a.acctNo], ['Bank IFSC', a.ifsc, a.ifsc], ['Branch', [a.branch, a.branchCode && 'code ' + a.branchCode].filter(Boolean).join(', ')], ['Account status', a.status || 'Open'], ['Opened on', a.opened && nice(a.opened) + ' ' + a.opened.slice(0, 4)], ['Nominee', a.nominee], ['Available balance', a.balance != null ? fR2(acctBalNow(a)) : ''], ['Interest this year', intY != null ? fR2(intY) : '']]
+  $('aiList').innerHTML = [['Account holder name', a.holder, a.holder], ['Account type', acctType(a)], ['Account number', a.acctNo || (a.last4 ? '•••• ' + a.last4 : ''), a.acctNo], ['Debit card', a.card4 && '•••• ' + a.card4], ['Bank IFSC', a.ifsc, a.ifsc], ['Branch', [a.branch, a.branchCode && 'code ' + a.branchCode].filter(Boolean).join(', ')], ['Account status', a.status || 'Open'], ['Opened on', a.opened && nice(a.opened) + ' ' + a.opened.slice(0, 4)], ['Nominee', a.nominee], ['Available balance', a.balance != null ? fR2(acctBalNow(a)) : ''], ['Interest this year', intY != null ? fR2(intY) : '']]
     .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cp(c, l) : ''}</span></div>`).join('');
   const all = [['Name', a.holder], ['Account number', a.acctNo], ['IFSC', a.ifsc], ['Bank', a.bank], ['Branch', a.branch]].filter(r => r[1]).map(([l, v]) => `${l}: ${v}`).join('\n');
   $('aiCopyAll').dataset.copy = all; $('aiCopyAll').classList.toggle('hide', !a.acctNo);
-  $('aiEdit').dataset.acct = a.id; $('aiEdit').classList.remove('hide');
+  $('aiEdit').dataset.acct = a.id; $('aiEdit').dataset.enbd = ''; $('aiEdit').classList.remove('hide');
   $('acctInfoDlg').showModal();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-dinfo]'); if (b) { const a = acctById(b.dataset.dinfo); if (a) acctInfo(a); } });
@@ -809,7 +809,7 @@ function renderDHome() {
   }
   $('dUae').innerHTML = `<h2>Money home from the UAE</h2>${rows.length ? `<div class="scroll"><table><thead><tr><th>Month</th><th class="num">Sent (ENBD)</th><th class="num">In rupees</th><th class="num">Received in India</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">Nothing sent home yet</p>'}`;
 }
-const daFields = ['bank', 'nick', 'type', 'last4', 'ifsc', 'branch', 'balance', 'asOf', 'minAmb', 'acctNo', 'holder', 'status', 'branchCode', 'opened', 'nominee', 'intYear'];
+const daFields = ['bank', 'nick', 'type', 'last4', 'card4', 'ifsc', 'branch', 'balance', 'asOf', 'minAmb', 'acctNo', 'holder', 'status', 'branchCode', 'opened', 'nominee', 'intYear'];
 function openAcctForm(id) {
   const a = id && id !== 'new' ? acctById(id) : null; dEditAcct = a ? a.id : null;
   for (const f of daFields) { const el = $('da_' + f); el.value = a ? (a[f] ?? (f === 'status' ? 'Open' : '')) : f === 'type' ? 'Savings' : f === 'status' ? 'Open' : f === 'asOf' ? iso(new Date()) : ''; }
@@ -830,7 +830,7 @@ $('daSave').addEventListener('click', () => {
   const oldBal = a.balance;
   for (const f of daFields) a[f] = ['balance', 'minAmb'].includes(f) ? (v(f) === '' ? null : parseFloat(v(f))) : v(f);
   if (a.balance !== oldBal) a.balAt = Date.now(); // a typed balance is the new bank figure
-  a.acctNo = (a.acctNo || '').replace(/\s/g, ''); if (a.acctNo && !a.last4) a.last4 = a.acctNo.slice(-4); a.last4 = (a.last4 || '').replace(/\D/g, '').slice(-4); a.ifsc = (a.ifsc || '').toUpperCase(); a.intYear = a.intYear === '' ? null : a.intYear == null ? null : +a.intYear;
+  a.acctNo = (a.acctNo || '').replace(/\s/g, ''); if (a.acctNo && !a.last4) a.last4 = a.acctNo.slice(-4); a.last4 = C.four(a.last4); a.card4 = C.four(a.card4); a.ifsc = (a.ifsc || '').toUpperCase(); a.intYear = a.intYear === '' ? null : a.intYear == null ? null : +a.intYear;
   if (!dEditAcct) C.dom.accounts.push(a);
   dSel = a.id; dEditAcct = null; $('dAcctForm').open = false; $('dAcctForm').hidden = true; dpersist([], true); C.renderAll();
 });
@@ -1359,7 +1359,7 @@ function importClaude(text) {
   if (j && (j.stmts || j.tx) && C.importTabby) return C.importTabby(JSON.stringify(j));
   if (!j || !j.inAcct) return 'That doesn’t look like details from Claude.';
   const { match = {}, set = {} } = j.inAcct;
-  let a = C.dom.accounts.find(x => match.last4 && x.last4 === match.last4) || C.dom.accounts.find(x => x.bank === match.bank && C.dom.accounts.filter(y => y.bank === match.bank).length === 1);
+  let a = C.dom.accounts.find(x => C.holds(x, match.last4)) || C.dom.accounts.find(x => x.bank === match.bank && C.dom.accounts.filter(y => y.bank === match.bank).length === 1);
   const isNew = !a; if (!a) { a = { id: 'a' + Date.now().toString(36), bank: match.bank, last4: match.last4 || '' }; C.dom.accounts.push(a); }
   Object.assign(a, set); dSel = a.id; try { localStorage.setItem('sc.dacct', dSel); } catch (e) {}
   dpersist([], true); C.renderAll();

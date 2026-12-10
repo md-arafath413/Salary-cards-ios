@@ -18,7 +18,7 @@ const WHY = 'Sign in to add your accounts, cards and payments.';
 const ask = why => window.__auth?.ask ? window.__auth.ask(why || WHY) : null;
 
 /* ---------- 1. before: add buttons, add/edit sheets, file pickers ---------- */
-const ADD = '#hubAdd,[data-addbank],[data-acct="new"],#addCard,#mAdd,#dmAdd,#smsAdd,[data-dq],#pfPhotoBtn,#pfPhoto2';
+const ADD = '#hubAdd,[data-addbank],[data-acct="new"],#mAdd,#dmAdd,#smsAdd,[data-dq],#pfPhotoBtn,#pfPhoto2,#aiEdit';
 document.addEventListener('click', e => {
   if (!isDemo()) return;
   const t = e.target.closest && e.target.closest(ADD + ',input[type=file]');

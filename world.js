@@ -228,15 +228,16 @@ function paintAdd() {
   if (s.step === 'bank') {
     b.innerHTML = `<label for="waBank">Bank</label><input id="waBank" placeholder="e.g. Chase, Barclays, HSBC" autocomplete="off">
       <div class="row2"><div><label for="waType">Type</label><select id="waType"><option value="current">Current account</option><option value="savings">Savings account</option><option value="card">Credit card</option></select></div><div><label for="waL4">Last 4 digits</label><input id="waL4" inputmode="numeric" maxlength="4" placeholder="1234"></div></div>
+      <div class="wa-acct">${C.cardField('waC4')}</div>
       <div class="row2"><div><label for="waBal" id="waBalL">Balance now</label><input id="waBal" type="text" inputmode="decimal" placeholder="0.00"></div><div><label for="waCur">Currency</label><input id="waCur" value="${curOf(c)}" maxlength="3" autocapitalize="characters"></div></div>
       <p class="sub" style="font-size:13px">Starts from the balance you type.</p>
       <p class="amsg" id="waMsg"></p>
       <div class="row"><button type="button" id="waSave">Add account</button><button type="button" class="ghost" data-wback>Back</button></div>`;
-    $('waType').addEventListener('change', () => { $('waBalL').textContent = $('waType').value === 'card' ? 'Owed on the card now' : 'Balance now'; });
+    $('waType').addEventListener('change', () => { $('waBalL').textContent = $('waType').value === 'card' ? 'Owed on the card now' : 'Balance now'; b.querySelector('.wa-acct').hidden = $('waType').value === 'card'; });
     $('waSave').addEventListener('click', () => {
       const bank = $('waBank').value.trim(); if (!bank) { $('waMsg').textContent = 'Type the bank’s name.'; return; }
       const n = parseFloat(String($('waBal').value).replace(/[^\d.-]/g, '')) || 0;
-      const B = { id: 'b' + Date.now().toString(36), country: c, bank, type: $('waType').value, last4: $('waL4').value.replace(/\D/g, '').slice(-4), bal: n, asOf: iso(new Date()), balAt: Date.now(), cur: ($('waCur').value || curOf(c)).toUpperCase().slice(0, 3) };
+      const B = { id: 'b' + Date.now().toString(36), country: c, bank, type: $('waType').value, last4: C.four($('waL4').value), ...($('waType').value !== 'card' && C.four($('waC4').value) ? { card4: C.four($('waC4').value) } : {}), bal: n, asOf: iso(new Date()), balAt: Date.now(), cur: ($('waCur').value || curOf(c)).toUpperCase().slice(0, 3) };
       (C.settings.banks ||= []).push(B); done(`${bank} added in ${CN(c)}`);
     });
     return;
@@ -305,7 +306,7 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   C.persist([], true); C.renderAll(); return '';
 };
 C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
-C.worldCountries = () => countries(); C.worldBanksNow = () => active().filter(x => x.id.startsWith('bank:') && !x.card).map(x => ({ name: x.name, acct: x.id, country: x.country, cur: x.ref.cur || curOf(x.country), v: bankBal(x.ref) })); C.accC = () => accC; C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => l4 && String(b.ref.last4 || '').endsWith(String(l4).slice(-4))) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
+C.worldCountries = () => countries(); C.worldBanksNow = () => active().filter(x => x.id.startsWith('bank:') && !x.card).map(x => ({ name: x.name, acct: x.id, country: x.country, cur: x.ref.cur || curOf(x.country), v: bankBal(x.ref) })); C.accC = () => accC; C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => C.holds(b.ref, l4)) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
 
 // months with no rows at all between an account's first and last row: one rule for every account, card and country
 C.monLabel = m => `${C.MNAME[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
