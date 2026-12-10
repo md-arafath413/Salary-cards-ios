@@ -122,7 +122,7 @@ document.addEventListener('click', e => {
 function lenderOptions() {
   const its = C.worldItems().filter(x => x.active && (x.cat === 'banks' || x.cat === 'cards' || x.cat === 'bnpl' || x.cat === 'emi'));
   const cs = [...new Set(its.map(x => x.country))];
-  return cs.map(c => `<optgroup label="${flag(c)} ${esc(cname(c))}">${its.filter(x => x.country === c).map(x => `<option value="${esc(x.id)}">${esc(x.name + (x.id === 'bnpl:AE:Tabby' ? '' : x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : '') + (x.cat === 'cards' && x.id !== 'bnpl:AE:Tabby' ? ' credit card' : ''))}</option>`).join('')}</optgroup>`).join('') + '<option value="__other">Another lender…</option>';
+  return cs.map(c => `<optgroup label="${flag(c)} ${esc(cname(c))}">${its.filter(x => x.country === c).map(x => `<option value="${esc(x.id)}">${esc(C.look(x).title + (x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : ''))}</option>`).join('')}</optgroup>`).join('') + '<option value="__other">Another lender…</option>';
 }
 function defaultType(id) { return id.startsWith('card:') || /^bank:/.test(id) && /card/i.test(id) ? 'card' : id.startsWith('bnpl:') ? 'split' : 'loan'; }
 function openDlg(p, lender) {

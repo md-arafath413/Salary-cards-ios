@@ -56,7 +56,7 @@ C.sendRates = () => { const L = sendRates(); if (!L.length) return null; const a
 function missing() {
   const by = {}; const since = iso(new Date(Date.now() - 400 * 864e5));
   for (const x of items()) if (x.d >= since && x.acct && !/^cash|^bnpl|tabby/.test(x.acct)) (by[x.acct] ||= { w: x.w, d: [] }).d.push(x.d);
-  return Object.entries(by).map(([acct, e]) => ({ acct, w: C.wLabel ? C.wLabel(e.w) : e.w, g: C.gapMonths ? C.gapMonths(e.d) : [] })).filter(x => x.g.length);
+  return Object.entries(by).map(([acct, e]) => ({ acct, w: e.w, g: C.gapMonths ? C.gapMonths(e.d) : [] })).filter(x => x.g.length);
 }
 
 /* ---------- 8. Lent and borrowed ---------- */
@@ -80,7 +80,7 @@ async function markLoan(x) {
   const v = await C.sheet({ title: 'Lent or borrowed', fields: [
     { id: 'dir', label: 'This money was', options: x && x.a > 0 ? [['borrowed', 'Borrowed from someone'], ['lent', 'Lent to someone']] : [['lent', 'Lent to someone'], ['borrowed', 'Borrowed from someone']] },
     { id: 'who', label: 'Person', value: x ? String(x.t).replace(/^(To|From)\s+/i, '') : '' },
-    ...(x ? [] : [{ id: 'amt', label: 'Amount', type: 'number', value: '' }, { id: 'cur', label: 'Money', options: [...new Set(['AED', 'INR', ...items().map(y => y.cur)])].map(c => [c, c]) }, { id: 'via', label: 'Given in', options: [['cash', 'Cash in hand'], ['other', 'Another way (not in Pocket)']] }]),
+    ...(x ? [] : [{ id: 'amt', label: 'Amount', type: 'number', value: '' }, { id: 'cur', label: 'Money', options: [...new Set(['AED', 'INR', ...items().map(y => y.cur)])].map(c => [c, c]) }, { id: 'via', label: 'Given in', options: [['cash', C.placeName('', 'cash')], ['other', 'Another way (not in Pocket)']] }]),
     { id: 'due', label: 'Pay back by (optional)', type: 'date', value: '' }], ok: 'Save' });
   if (!v || !v.who.trim()) return;
   const amt = x ? Math.abs(x.a) : parseFloat(String(v.amt).replace(/[^\d.]/g, '')); if (!(amt > 0)) return;
@@ -188,7 +188,7 @@ const links = () => (C.settings.links ||= {});
 const ctryOf = x => x.k && String(x.k).startsWith('w:') ? x.k.slice(2) : x.cur === 'INR' ? 'IN' : 'AE';
 C.linkOf = id => links()[id] || null;
 C.linkedIds = () => new Set(Object.entries(links()).filter(([, l]) => l.to !== 'none').map(([id]) => id));
-C.linkLabel = id => { const l = links()[id]; return !l ? '' : l.to === 'cash' ? 'Linked · Cash in hand' : l.to === 'acct' ? 'Linked · ' + (l.name || 'your account') : l.to === 'none' ? '' : ''; };
+C.linkLabel = id => { const l = links()[id]; return !l ? '' : l.to === 'cash' ? 'Linked · ' + C.placeName('', 'cash') : l.to === 'acct' ? 'Linked · ' + (l.name || 'your account') : l.to === 'none' ? '' : ''; };
 // cash in hand: a deposit takes cash out, a withdrawal brings it in; loans paid or lent in cash too
 C.cashLinked = (c, sinceAt) => {
   const since = iso(new Date(sinceAt || 0)); let v = 0;
@@ -203,7 +203,7 @@ async function linkRow(x) {
   const cur = links()[x.id], c = ctryOf(x);
   // the same amount the other way, within 5 days, in another of your accounts
   const twins = items().filter(y => y.acct !== x.acct && Math.abs(y.a + x.a) < 0.01 && Math.abs(pd(y.d) - pd(x.d)) <= 5 * 864e5).slice(0, 5);
-  const opts = [['cash', 'Cash in hand'], ...twins.map(y => ['acct:' + y.id, `${y.w || 'Account'} · ${C.nice(y.d)}`]), ['person', x.a < 0 ? 'Lent to someone' : 'Borrowed from someone'], ['none', 'Not a move (real income or spending)'], ...(cur ? [['unlink', 'Unlink']] : [])];
+  const opts = [['cash', C.placeName('', 'cash')], ...twins.map(y => ['acct:' + y.id, `${y.w || 'Account'} · ${C.nice(y.d)}`]), ['person', x.a < 0 ? 'Lent to someone' : 'Borrowed from someone'], ['none', 'Not a move (real income or spending)'], ...(cur ? [['unlink', 'Unlink']] : [])];
   const v = await C.sheet({ title: 'Link', lines: [[x.t, C.ui.money(x.a, x.cur)], [C.nice(x.d), x.w || '']], fields: [{ id: 'to', label: x.a > 0 ? 'Where did this money come from?' : 'Where did this money go?', options: opts }], ok: 'Save' });
   if (!v) return;
   if (v.to === 'person') { markLoan(x); return; }
@@ -220,7 +220,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-link]')) {
 function cashToLink() { return items().filter(x => x.cat === 'cash' && !links()[x.id] && x.d >= iso(new Date(Date.now() - 400 * 864e5))); }
 async function linkCash() {
   const L = cashToLink().slice(0, 10); if (!L.length) return;
-  const v = await C.sheet({ title: 'Link cash', text: 'Where did each one come from or go?', fields: L.map((x, i) => ({ id: 'c' + i, label: `${x.t} · ${C.nice(x.d)} · ${C.ui.money(x.a, x.cur)}`, options: [['', 'Later'], ['cash', 'Cash in hand'], ['none', 'Not a move']] })), ok: 'Save' });
+  const v = await C.sheet({ title: 'Link cash', text: 'Where did each one come from or go?', fields: L.map((x, i) => ({ id: 'c' + i, label: `${x.t} · ${C.nice(x.d)} · ${C.ui.money(x.a, x.cur)}`, options: [['', 'Later'], ['cash', C.placeName('', 'cash')], ['none', 'Not a move']] })), ok: 'Save' });
   if (!v) return; let n = 0;
   L.forEach((x, i) => { const to = v['c' + i]; if (to) { links()[x.id] = { to, amt: x.a, d: x.d, c: ctryOf(x), cur: x.cur }; n++; } });
   if (n) { C.persist([], true); C.renderAll(); }
