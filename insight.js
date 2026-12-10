@@ -23,7 +23,7 @@ function scopeOf(v) {
 // Moves between your own accounts aren't spending: a card bill paid from the bank is counted once, on the card.
 const MOVES = [[/^(ccpay|cc)$/, a => /card/.test(a) && a !== 'tabby-card'], [/^bnpl$/, a => a === 'tabby-card' || /^bnpl/.test(a)]];
 
-let scope = null, per = 'm', off = 0;
+let scope = null, per = 'm', off = 0, lastL = [], lastCur = 'AED';
 function range() {
   const now = new Date(), n = per === 'm' ? 1 : per === 'q' ? 3 : 12;
   const end = new Date(now.getFullYear(), now.getMonth() - off * n + 1, 0), start = new Date(end.getFullYear(), end.getMonth() - n + 1, 1);
@@ -49,7 +49,7 @@ function donut(parts, total, cur, label) {
   const R = 54, L = 2 * Math.PI * R; let at = 0;
   const arcs = top.map(p => { const f = total ? p.v / total : 0, d = Math.max(0, f * L - (top.length > 1 ? 2 : 0)); const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${p.col}" stroke-width="16" stroke-dasharray="${d} ${L - d}" stroke-dashoffset="${-at}"/>`; at += f * L; return s; }).join('');
   const rows = top.map(p => `<button class="ins-row" ${p.rest ? 'disabled' : `data-insq="${esc(p.k)}"`}><i style="background:${p.col}"></i><span>${esc(p.k)}</span><b>${C.ui.money(p.v, cur, { dec: 0 })}</b><em>${total ? Math.round(p.v / total * 100) : 0}%</em></button>`).join('');
-  return `<div class="hcard ins-card"><div class="ins-h">${esc(label)}<b>${C.ui.money(total, cur, { dec: 0 })}</b></div>
+  return `<div class="hcard ins-card" data-sign="${label === 'Came in' ? 'in' : 'out'}"><div class="ins-h">${esc(label)}<b>${C.ui.money(total, cur, { dec: 0 })}</b></div>
     ${total ? `<div class="ins-pie"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(label)}"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--line,rgba(127,127,127,.15))" stroke-width="16"/><g transform="rotate(-90 70 70)">${arcs}</g></svg></div><div class="ins-rows">${rows}</div>` : '<p class="sub" style="margin:6px 0 0">Nothing in this period</p>'}</div>`;
 }
 function list(title, rows) { return rows.length ? `<h3 class="gh">${esc(title)}</h3><div class="hcard ins-list">${rows.join('')}</div>` : ''; }
@@ -62,6 +62,7 @@ function render() {
   const cur = Object.keys(curs).sort((a, b) => curs[b] - curs[a])[0] || 'AED';
   const all = all0.filter(x => x.cur === cur);
   const r = range(), L = itemsIn(all, r.from, r.to), S = sums(L), P = sums(itemsIn(all, r.pFrom, r.pTo));
+  lastL = L; lastCur = cur;
   const kept = S.I - S.O, pk = P.I - P.O;
   const seg = [['m', 'Month'], ['q', '3 months'], ['y', 'Year']].map(([k, t]) => `<button type="button" role="radio" data-insp="${k}" aria-checked="${per === k}">${t}</button>`).join('');
   const oldest = all.reduce((a, x) => x.d < a ? x.d : a, r.from);
@@ -93,5 +94,38 @@ document.addEventListener('click', e => {
   if (e.target.closest('#insBtn')) { C.openInsight(e.target.closest('#insBtn').dataset.v); return; }
   const p = e.target.closest('[data-insp]'); if (p) { per = p.dataset.insp; off = 0; render(); return; }
   const o = e.target.closest('[data-insoff]'); if (o && !o.disabled) { off = Math.max(0, off + +o.dataset.insoff); render(); return; }
-  const q = e.target.closest('[data-insq]'); if (q && scope) { const r = range(); C.openActivity(scope.kind || 'all', scope.acct || '', { q: q.dataset.insq, month: per === 'm' ? r.from.slice(0, 7) : '' }); }
+  const q = e.target.closest('[data-insq]'); if (q && scope) openSlice(q.dataset.insq, q.closest('.ins-card') && q.closest('.ins-card').dataset.sign === 'in' ? 1 : -1);
 });
+
+/* ---------- One pop-up for every slice, on the same page: category → names → shops → transactions ---------- */
+document.body.insertAdjacentHTML('beforeend', `<dialog id="insDlg" class="sheet-dlg"><div class="sheet-in"><div class="ins-dh"><button type="button" class="ib" id="insBack" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><h2 id="insDT"></h2><button type="button" class="ghost small" id="insClose">Close</button></div><p class="sub" id="insDS" style="margin:0 0 6px"></p><div id="insDB" class="ins-dl"></div></div></dialog>`);
+let stack = [];
+const catName = x => (C.CAT[x.cat] || C.CAT.other).name;
+function group(rows, key) { const m = new Map(); for (const x of rows) { const k = key(x) || 'Other'; const e = m.get(k) || { k, v: 0, n: 0, rows: [] }; e.v += Math.abs(x.a); e.n++; e.rows.push(x); m.set(k, e); } return [...m.values()].sort((a, b) => b.v - a.v); }
+function paintDlg() {
+  const top = stack[stack.length - 1]; if (!top) { $('insDlg').close(); return; }
+  $('insDT').textContent = top.title; $('insBack').style.visibility = stack.length > 1 ? 'visible' : 'hidden';
+  const tot = top.rows.reduce((a, x) => a + Math.abs(x.a), 0);
+  $('insDS').textContent = `${C.ui.money(tot, lastCur, { dec: 0 })} · ${top.rows.length} payment${top.rows.length === 1 ? '' : 's'}`;
+  if (top.level === 'tx') {
+    $('insDB').innerHTML = [...top.rows].sort((a, b) => b.d.localeCompare(a.d)).map((x, i) => `<button type="button" class="ins-li ins-friend" data-insx="${i}"><span><b>${esc(C.nice(x.d))}</b><span>${esc(x.shop || x.w || '')}</span></span><b>${C.ui.money(x.a, x.cur)}</b></button>`).join('');
+    top.sorted = [...top.rows].sort((a, b) => b.d.localeCompare(a.d)); return;
+  }
+  const G = group(top.rows, top.level === 'names' ? x => x.t : x => x.shop || x.t);
+  top.groups = G;
+  $('insDB').innerHTML = G.map((g, i) => `<button type="button" class="ins-li ins-friend" data-insg="${i}"><span><b>${esc(g.k)}</b><span>${g.n} payment${g.n === 1 ? '' : 's'}</span></span><b>${C.ui.money(g.v, lastCur, { dec: 0 })}</b></button>`).join('');
+}
+function openSlice(cat, sign) {
+  const rows = lastL.filter(x => catName(x) === cat && Math.sign(x.a) === sign);
+  stack = [{ title: cat, level: 'names', rows }]; paintDlg(); $('insDlg').showModal();
+}
+$('insClose').addEventListener('click', () => $('insDlg').close());
+$('insBack').addEventListener('click', () => { stack.pop(); paintDlg(); });
+$('insDB').addEventListener('click', e => {
+  const top = stack[stack.length - 1]; if (!top) return;
+  const g = e.target.closest('[data-insg]');
+  if (g) { const G = top.groups[+g.dataset.insg]; const shops = new Set(G.rows.map(x => x.shop || x.t)); stack.push({ title: G.k, level: top.level === 'names' && shops.size > 1 ? 'shops' : 'tx', rows: G.rows }); paintDlg(); return; }
+  const t = e.target.closest('[data-insx]');
+  if (t) { const x = top.sorted[+t.dataset.insx]; $('insDlg').close(); const tmp = document.createElement('div'); tmp.innerHTML = `<button ${x.attr}></button>`; tmp.hidden = true; document.body.appendChild(tmp); tmp.firstChild.click(); tmp.remove(); }
+});
+document.head.insertAdjacentHTML('beforeend', '<style>.ins-dh{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:6px}.ins-dh h2{margin:0;font-size:20px;text-align:center}.ins-dl{max-height:60vh;overflow:auto}</style>');

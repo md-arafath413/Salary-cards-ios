@@ -135,7 +135,7 @@ function lenderRows(c, cat) {
     const sub = ps.length ? `${ps.length} plan${ps.length > 1 ? 's' : ''}${nx ? ' · next ' + nice(nx) : ''}${cat === 'emi' && L.id.startsWith('card:') ? ' · on the card bill' : ''}` : 'No plans running';
     // the card the plan sits on carries an EMI badge; a pay-later shows its own brand card
     const art = L.id.startsWith('card:') ? (C.artOf(L.id) || (L.country === 'AE' ? C.artOf('cc') : '')) : C.artOf(L.id);
-    return row(`data-go="plans" data-lender="${esc(L.id)}"`, C.miniCard({ name: L.name, art, badge: cat === 'emi' ? 'EMI' : '' }), L.name, esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(-left, L.cur)}<small>In card balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>');
+    return row(`data-go="plans" data-lender="${esc(L.id)}"`, C.miniCard({ name: L.name, art, badge: cat === 'emi' ? 'EMI' : '' }), C.shortAcct(L.name), esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(-left, L.cur)}<small>In card balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>');
   }).join('');
 }
 C.worldAccounts = ({ ae, ind, parts = {} }) => {
@@ -320,7 +320,7 @@ C.renderWorldStatements = () => {
     : x.up === 'csv' ? `<button type="button" class="st-btn" data-uppill data-wup="csv" data-item="${esc(x.id)}">Upload</button>` : '';
   const dlBtn = x => `<button type="button" class="st-btn ghost" data-wdl="${esc(x.id)}">Download</button>`;
   const span = x => { const r = rowsFor(x, () => true); if (!r || !r.length) return x.kind === 'bnpl' ? 'No statements, added by hand' : 'Nothing yet'; const d = r.map(y => y[0]).sort(); const m = v => `${C.MNAME ? C.MNAME[+v.slice(5, 7) - 1] : v.slice(5, 7)} ${v.slice(0, 4)}`; return `${r.length} transaction${r.length === 1 ? '' : 's'} · ${m(d[0])}${m(d[0]) === m(d[d.length - 1]) ? '' : ' – ' + m(d[d.length - 1])}`; };
-  const miss = x => { if (x.kind === 'bnpl' || x.kind === 'cash') return ''; const r = rowsFor(x, () => true) || []; const g = C.gapMonths(r.map(y => y[0])); return g.length ? `<span class="st-miss">Missing: ${g.slice(0, 3).map(C.monLabel).join(', ')}${g.length > 3 ? ` +${g.length - 3}` : ''}</span>` : ''; };
+  const miss = x => { if (x.kind === 'bnpl' || x.kind === 'cash') return ''; const r = rowsFor(x, () => true) || []; const g = C.gapMonths(r.map(y => y[0])); return g.length ? `<span class="st-miss">${g.length === 1 ? 'Missing ' + C.monLabel(g[0]) : `Missing ${g.length} months`}</span>` : ''; };
   const rowOf = x => `<div class="st-src st-row2"><span class="bi">${C.miniCard({ name: x.name, kind: x.kind === 'cash' ? 'cash' : '', art: C.artOf(x.id) || (x.id === 'enbd-card' ? C.artOf('cc') : x.id === 'enbd-acct' ? C.artOf('ae') : x.id === 'tabby-card' ? C.artOf('tc') : '') })}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span>${miss(x)}</span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
   box.innerHTML = L.map(c => {
     const xs = it.filter(x => x.country === c); if (!xs.length) return '';
