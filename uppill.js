@@ -33,12 +33,15 @@
       fill(p, a + .04);
       const tick = setInterval(() => { t += .08; fill(p, a + (b - a) * (1 - Math.exp(-t)) * .9); }, 120);
       const n0 = log ? log.children.length : 0;
+      if (files.length > 1) { let pp = document.getElementById('progPill'); if (!pp) { pp = document.createElement('div'); pp.id = 'progPill'; pp.className = 'offline-pill'; document.body.appendChild(pp); } pp.hidden = false; pp.textContent = `Reading ${i + 1} of ${files.length}`; }
       try { await fn(files[i]); } catch (e) { bad++; }
+      await new Promise(r => setTimeout(r, 0)); // let the phone breathe between files
       clearInterval(tick); fill(p, b);
       const box = log && log.children.length > n0 ? log.firstElementChild : null;
       if (!box) wait++; else if (box.classList.contains('ok') || box.classList.contains('warn')) ok++; else { bad++; box.classList.add('up-failed'); lastBad = box; }
     }
     await new Promise(r => setTimeout(r, 250));
+    { const pp = document.getElementById('progPill'); if (pp) pp.hidden = true; }
     if (hold) await C.stmtEnd(hold, bad ? (lastBad ? lastBad.textContent.replace(/\s+/g, ' ').trim().slice(0, 140) : 'A file couldn’t be read') : wait ? 'pw' : '');
     p.classList.remove('busy');
     if (ok && !bad) { p.classList.add('done'); lab(p, ok > 1 ? `${ok} uploaded` : 'Uploaded'); p.querySelector('.up-ico').innerHTML = OK; bubbles(p); }
