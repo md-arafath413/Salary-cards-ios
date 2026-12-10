@@ -279,7 +279,7 @@ function loanPrepay(L, c, x) {
 const BANKS = ['State Bank of India', 'Indian Bank', 'Indian Overseas Bank', 'Canara Bank', 'Bank of Baroda', 'Punjab National Bank', 'Union Bank of India', 'Bank of India', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra Bank', 'IDFC FIRST Bank', 'Federal Bank', 'South Indian Bank', 'Karur Vysya Bank', 'City Union Bank', 'Tamilnad Mercantile Bank', 'IndusInd Bank', 'Yes Bank', 'India Post', 'Co-operative bank'];
 const ALLB = () => [...new Set([...BANKS.filter(b => b !== 'Co-operative bank' && b !== 'India Post'), ...((window.POCKET_BANKS || {}).india || [])])];
 const acctById = id => id === 'cash' ? { id: 'cash', bank: 'Cash', nick: 'Cash' } : C.dom.accounts.find(a => a.id === id);
-const acctName = a => a ? `${a.nick || a.bank}${a.last4 ? ' ••' + a.last4 : ''}` : 'Account';
+const acctName = a => a ? `${a.nick || C.placeName(a.bank, 'savings', C.acctProduct(a.type))}${a.last4 ? ' ••' + a.last4 : ''}` : 'Account';
 const dChron = (a, b) => a.date.localeCompare(b.date) || (a.seq || 0) - (b.seq || 0);
 const dMonths = () => [...new Set(C.dtx.map(t => t.date.slice(0, 7)))].sort().reverse();
 const thisMonth = () => iso(today()).slice(0, 7);
@@ -340,7 +340,7 @@ function intlTotals() {
 // Until you count it once, Pocket doesn't guess (no made-up negative cash).
 const cashList = c => c === 'AE' ? C.tx.filter(isCash) : c === 'IN' ? C.dtx.filter(t => t.acct === 'cash') : (C.settings.wtx || []).filter(t => t.item === 'cash:' + c);
 C.cashNow = c => { const st = (C.settings.cashStart || {})[c]; if (!st) return null; return Math.round((st.amt + cashList(c).filter(t => (t.at || 0) > st.at).reduce((a, t) => a + t.amount, 0) + (C.cashLinked ? C.cashLinked(c, st.at) : 0)) * 100) / 100; }; // plus deposits, withdrawals and loans you linked to cash
-C.cashRow = (c, cur) => { const v = C.cashNow(c); return row(`data-cashset="${c}"`, C.miniCard({ kind: 'cash' }), 'Cash in hand', v == null ? 'Tap to count your cash' : 'Tap to update', v == null ? '<small>Set</small>' : C.ui.amount(v, cur)); };
+C.cashRow = (c, cur) => { const v = C.cashNow(c); return row(`data-cashset="${c}"`, C.tile('', 'cash'), C.placeName('', 'cash'), v == null ? 'Tap to count your cash' : 'Tap to update', v == null ? '<small>Set</small>' : C.ui.amount(v, cur)); };
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cashset]'); if (!b) return; const c = b.dataset.cashset;
   const v = await C.sheet({ title: 'Cash in hand now', fields: [{ id: 'a', label: 'Amount', type: 'number', value: C.cashNow(c) ?? '' }], ok: 'Save' }); if (!v) return;
@@ -412,15 +412,15 @@ function renderHub() {
   const TB = (C.tabbyNow && C.tabbyNow()) || { avail: W.tbAvail ?? W.tbLimit };
   walletCards = [
     // Every card: one way to record money on it, one way to open it
-    I.has ? { id: 'ae', name: 'Current Account – Emirates NBD Bank', v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? (C.lowMsg ? C.lowMsg('enbd-acct') : '') : 'Add your Emirates NBD statement', acts: [['!q:uae:acct', 'plus', 'Add spend'], ['!ovacc', 'send', 'Open']] } : { id: 'ae', name: 'Current Account – Emirates NBD Bank', setup: 'Add your Emirates NBD statement', acts: [['statements', 'doc', 'Add statement']] },
-    !cs.length ? { id: 'cc', name: 'Credit Card – Emirates NBD Bank', setup: 'Add your card statement', acts: [['statements', 'doc', 'Add statement']] }
-      : ccAv != null ? { id: 'cc', name: 'Credit Card – Emirates NBD Bank', v: -ccOut, cur: 'AED', lab: 'Owed', meta: `Available ${hid ? '••••' : fmt(ccAv)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)}` : ''}`, acts: [['!q:uae:card', 'plus', 'Add spend'], ['!ovcrd', 'send', 'Open']] }
-      : { id: 'cc', name: 'Credit Card – Emirates NBD Bank', v: -ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'send', 'Open']] },
-    tbOk ? { id: 'tc', name: 'Tabby Card', v: -(TB.owed || 0), cur: 'AED', lab: 'Owed', meta: `Available ${hid ? '••••' : fmt(TB.avail ?? 0)}${TB.next ? ` · due ${nice(TB.next.date)}` : ''}`, acts: [['!tbadd', 'plus', 'Add purchase'], ['!tb:card', 'send', 'Open']] }
-      : { id: 'tc', name: 'Tabby Card', setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up']] },
+    I.has ? { id: 'ae', name: C.placeName('Emirates NBD', 'current'), v: I.bal, cur: 'AED', lab: 'Available', meta: I.has ? (C.lowMsg ? C.lowMsg('enbd-acct') : '') : 'Add your Emirates NBD statement', acts: [['!q:uae:acct', 'plus', 'Add spend'], ['!ovacc', 'send', 'Open']] } : { id: 'ae', name: C.placeName('Emirates NBD', 'current'), setup: 'Add your Emirates NBD statement', acts: [['statements', 'doc', 'Add statement']] },
+    !cs.length ? { id: 'cc', name: C.placeName('Emirates NBD', 'card'), setup: 'Add your card statement', acts: [['statements', 'doc', 'Add statement']] }
+      : ccAv != null ? { id: 'cc', name: C.placeName('Emirates NBD', 'card'), v: -ccOut, cur: 'AED', lab: 'Owed', meta: `Available ${hid ? '••••' : fmt(ccAv)}${ccLim ? ` of ${hid ? '••••' : fmt0(ccLim)}` : ''}`, acts: [['!q:uae:card', 'plus', 'Add spend'], ['!ovcrd', 'send', 'Open']] }
+      : { id: 'cc', name: C.placeName('Emirates NBD', 'card'), v: -ccOut, cur: 'AED', lab: 'Owed', meta: 'Add your limit to see what’s available', acts: [['@cc', 'plus', 'Add limit'], ['!ovcrd', 'send', 'Open']] },
+    tbOk ? { id: 'tc', name: C.placeName('Tabby', 'card'), v: -(TB.owed || 0), cur: 'AED', lab: 'Owed', meta: `Available ${hid ? '••••' : fmt(TB.avail ?? 0)}${TB.next ? ` · due ${nice(TB.next.date)}` : ''}`, acts: [['!tbadd', 'plus', 'Add purchase'], ['!tb:card', 'send', 'Open']] }
+      : { id: 'tc', name: C.placeName('Tabby', 'card'), setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up']] },
     W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['@cash', 'pen', 'Update balance'], ['!tb:cash', 'send', 'Open']] }
       : { id: 'tk', name: 'Tabby Cash', setup: 'Add your balance from the Tabby app', acts: [['@cash', 'plus', 'Set up']] },
-    C.dom.accounts.length ? { id: 'in', name: `${acctType(acctById(dSel) || C.dom.accounts[0]).replace(/\baccount\b/, 'Account')} – ${(acctById(dSel) || C.dom.accounts[0]).bank || 'Bank'}`, v: D.bal, cur: 'INR', lab: 'Available', meta: '', acts: [['!q:india:' + ((acctById(dSel) || C.dom.accounts[0]).id), 'plus', 'Add spend'], ['!dgo', 'send', 'Open']] }
+    C.dom.accounts.length ? { id: 'in', name: (a => C.placeName(a.bank, 'savings', C.acctProduct(a.type)))(acctById(dSel) || C.dom.accounts[0]), v: D.bal, cur: 'INR', lab: 'Available', meta: '', acts: [['!q:india:' + ((acctById(dSel) || C.dom.accounts[0]).id), 'plus', 'Add spend'], ['!dgo', 'send', 'Open']] }
       : { id: 'in', name: 'Savings Account', setup: 'Add your bank in India', acts: [['statements', 'doc', 'Add statement']] },
   ];
   // Only accounts and cards you have added appear in the stack, all shown the same way
@@ -440,7 +440,7 @@ function renderHub() {
     </button>
     <button class="rc" data-go="cards" role="listitem" aria-label="Credit card">
       <img src="cards/enbd-credit.webp" alt="Emirates NBD U By Emaar Visa credit card" loading="lazy" width="880" height="552">
-      <span class="rc-t"><span>Credit card${C.settings.cards[0] && C.settings.cards[0].last4 ? ' ••' + C.settings.cards[0].last4 : ''}</span>${ccC && !ccC.setup ? `<b>${amtT(ccC.v, 'AED')}</b><em>${ccC.lab === 'Owed' ? 'Owed – add your limit to see what’s available' : esc(ccC.meta || 'Available')}</em>` : '<b>Set up</b><em>Add your card statement</em>'}</span>
+      <span class="rc-t"><span>${esc(C.placeName('Emirates NBD', 'card'))}${C.settings.cards[0] && C.settings.cards[0].last4 ? ' ••' + C.settings.cards[0].last4 : ''}</span>${ccC && !ccC.setup ? `<b>${amtT(ccC.v, 'AED')}</b><em>${ccC.lab === 'Owed' ? 'Owed – add your limit to see what’s available' : esc(ccC.meta || 'Available')}</em>` : '<b>Set up</b><em>Add your card statement</em>'}</span>
     </button>`;
   $('cardsRail').innerHTML = ''; // the Cards page shows each card once, in its own block
   // Coming up
@@ -448,31 +448,16 @@ function renderHub() {
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: x.cur || 'AED' })).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
   $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRowAny(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
   // Accounts
-  const SHORT = { 'state bank of india': 'SBI', 'indian bank': 'IB', 'indian overseas bank': 'IOB', 'canara bank': 'CB', 'bank of baroda': 'BOB', 'punjab national bank': 'PNB', 'hdfc bank': 'HDFC', 'icici bank': 'ICICI', 'axis bank': 'AXIS', 'kotak mahindra bank': 'KMB', 'city union bank': 'CUB', 'karur vysya bank': 'KVB', 'tamilnad mercantile bank': 'TMB', 'federal bank': 'FED' };
-  const ini = n => { const k = String(n || '').trim().toLowerCase(); return esc(SHORT[k] || k.split(/\s+/).filter(w => w && w !== 'bank' && w !== 'of').map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?'); };
-  C.bankIni = ini; // the same initials everywhere
   const last = {};
   for (const x of C.acctLatest()) last[x.src] = { src: x.src, d: x.d, b: x.b };
   // the same up-to-date figure as the account page and Home: newest statement or SMS balance, plus entries since
   { const L = Object.values(last).sort((x, y) => y.d.localeCompare(x.d))[0]; if (L && C.acctPending) L.b = Math.round((L.b + C.acctPending()) * 100) / 100; }
-  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const nm = (m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '') || 'Account'; return `<button class="brow" data-ovgo="acc" aria-label="Open Emirates NBD"><span class="bi">${C.cardIcon('ae')}</span><span class="bn"><b>Emirates NBD</b><span>${esc(titleCase(nm))}${m ? ' ••' + m[2] : ''}${C.lastUpd && C.lastUpd('enbd-acct') ? ' · ' + esc(C.lastUpd('enbd-acct')) : ''}</span></span><span class="bv">${C.ui.amount(x.b, 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`; }).join('');
-  const inRows = C.dom.accounts.map(a => `<button class="brow" data-dgo="${esc(a.id)}" aria-label="Open ${esc(a.bank || 'bank')}"><span class="bi">${C.miniCard({ name: a.bank || 'Bank', art: (C.settings.cardArt || {})['in:' + a.id] || INCARD[a.bank] || '' })}</span><span class="bn"><b>${esc(a.bank || 'Bank')}</b><span>${esc(a.nick || a.type || 'Account')}${a.last4 ? ' ••' + esc(a.last4) : ''}${C.lastUpd && C.lastUpd('in:' + a.id) ? ' · ' + esc(C.lastUpd('in:' + a.id)) : ''}</span></span><span class="bv">${C.ui.amount(acctBalNow(a) || 0, 'INR')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
-  const obRow = b => `<button class="brow" data-ovgo="${b.type === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}" aria-label="Open ${esc(b.bank)}"><span class="bi">${esc(b.bank.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span><span class="bn"><b>${esc(b.bank)}</b><span>${b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings' : 'Current'}${b.last4 ? ' ••' + esc(b.last4) : ''}</span></span><span class="bv">${C.ui.amount(b.type === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED')}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const pr = C.acctProduct((m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '')); return row('data-ovgo="acc"', C.tile('Emirates NBD', 'current'), C.placeName('Emirates NBD', 'current', pr), (m ? '••' + m[2] : '') + (C.lastUpd && C.lastUpd('enbd-acct') ? ' · ' + esc(C.lastUpd('enbd-acct')) : ''), C.ui.amount(x.b, 'AED')); }).join('');
+  const inRows = C.dom.accounts.map(a => row(`data-dgo="${esc(a.id)}"`, C.tile(a.bank, 'savings'), C.placeName(a.bank, 'savings', C.acctProduct(a.type)), esc(a.nick ? a.nick + (a.last4 ? ' · ' : '') : '') + (a.last4 ? '••' + esc(a.last4) : '') + (C.lastUpd && C.lastUpd('in:' + a.id) ? ' · ' + esc(C.lastUpd('in:' + a.id)) : ''), C.ui.amount(acctBalNow(a) || 0, 'INR'))).join('');
+  const obRow = b => { const k = b.type === 'card' ? 'card' : b.type === 'savings' ? 'savings' : 'current'; return row(`data-ovgo="${k === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}"`, C.tile(b.bank, k), C.placeName(b.bank, k), b.last4 ? '••' + esc(b.last4) : '', C.ui.amount(k === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED')); };
   const obL = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE');
   const obRows = obL.map(obRow).join(''), obBank = obL.filter(b => b.type !== 'card').map(obRow).join(''), obCard = obL.filter(b => b.type === 'card').map(obRow).join('');
   $('hubAccts').innerHTML = aeRows + obRows + inRows + (C.worldHubRows ? C.worldHubRows() : '') || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet</p><button type="button" class="ghost small" data-wadd="">Add an account</button>';
-  // What you owe: cards, pay-later, loans
-  const plans = C.settings.plans.filter(p => !p.viaCard && planLeft(p));
-  const nextPlan = plans.map(p => ({ p, d: toPay().find(x => x.what && x.what.includes(p.name)) })).filter(x => x.d).sort((a, b) => a.d.date.localeCompare(b.d.date))[0];
-  const dots = arr => `<span class="dots">${arr.length > 2 ? `<span>+${arr.length - 2}</span>` : ''}${arr.slice(0, 2).map(x => `<span>${esc(String(x).trim()[0] || '•').toUpperCase()}</span>`).join('')}</span>`;
-  const daysTxt = d => { const n = daysTo(d); return d.late || n < 0 ? 'Overdue' : n === 0 ? 'Due today' : `Due in ${n} day${n === 1 ? '' : 's'}`; };
-  let owe = '';
-  if (C.settings.cards.length) { const nxc = toPay().find(x => /card/i.test(x.what)); owe += `<button class="ucard" data-go="cards"><div class="u-top"><span class="u-lab">Credit cards</span>${dots(C.settings.cards.map(c => c.name || 'C'))}</div><div class="u-n">${C.ui.hero(C.ledger().AE.card, 'AED')}</div><div class="u-sub">${nxc ? daysTxt(nxc) : 'Nothing due right now'}</div></button>`; }
-  if (TB.owed > 0) owe += `<button class="ucard" data-go="tabby"><div class="u-top"><span class="u-lab">Tabby Card</span>${dots(['T'])}</div><div class="u-n">${C.ui.hero(TB.owed, 'AED')}</div><div class="u-sub">${TB.next ? daysTxt(TB.next) : 'Nothing due right now'}</div></button>`;
-  if (plans.length) owe += `<button class="ucard" data-go="plans"><div class="u-top"><span class="u-lab">Pay later plans</span>${dots(plans.map(p => p.prov))}</div><div class="u-n">${C.ui.hero(I.bnpl, 'AED')}</div><div class="u-sub">${nextPlan ? daysTxt(nextPlan.d) : plans.length + ' running'}</div></button>`;
-  const loans = C.dom.loans.filter(l => !l.closed);
-  if (loans.length) owe += `<button class="ucard" data-go="d-loans"><div class="u-top"><span class="u-lab">Loans in India</span>${dots(loans.map(l => l.kind || 'L'))}</div><div class="u-n">${C.ui.hero(D.loans, 'INR')}</div><div class="u-sub">EMIs ${fR(D.emis)} a month</div></button>`;
-  $('hubOwe').innerHTML = owe;
   if (C.worldHide) C.worldHide($('hubAccts'));
   renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank, obCard, inRows });
   renderEmis(D);
@@ -497,20 +482,6 @@ function cardFace(c, inA) {
 }
 C.cardFace = cardFace;
 // a row in a list shows the card's own picture when Pocket has one, the same face as the stack
-C.cardIcon = id => { const a = (C.settings.cardArt || {})[id] || WART[id]; return a ? `<img src="${a}" alt="">` : 'EN'; };
-// One small card for every row in Pocket: the card's picture if there is one, a brand card for pay-later,
-// a banknote for cash, otherwise a card in a colour made from the bank's name with its initials. Badges say EMI or wallet.
-const BRAND = { tabby: ['#3BFFC1', '#0b0b0b', 'tabby'], tamara: ['linear-gradient(135deg,#f7b267,#ea5d98 55%,#8f62f2)', '#fff', 'tamara'], postpay: ['#1b1b1f', '#fff', 'postpay'], cashew: ['#f4e7d0', '#3a2a12', 'cashew'], spotii: ['#ff4f5a', '#fff', 'spotii'] };
-const HUES = ['#1d3557', '#2a6f97', '#6a4c93', '#8c2f39', '#2d6a4f', '#7f5539', '#3d405b', '#005f73'];
-C.miniCard = ({ name = '', art = '', badge = '', kind = '' } = {}) => {
-  const tag = badge ? `<i class="mc-b">${esc(badge)}</i>` : '';
-  if (art) return `<span class="mcard"><img src="${esc(art)}" alt="">${tag}</span>`;
-  if (kind === 'cash') return `<span class="mcard mc-cash"><svg viewBox="0 0 46 30" aria-hidden="true"><circle cx="23" cy="15" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h4M37 22h4" stroke="currentColor" stroke-width="1.6"/></svg>${tag}</span>`;
-  const n = String(name || '').trim(), b = BRAND[n.toLowerCase().split(/\s+/)[0]];
-  let h = 0; for (const ch of n.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `<span class="mcard${b ? ' mc-brand' : ''}" style="background:${b ? b[0] : HUES[h % HUES.length]};color:${b ? b[1] : '#fff'}"><b>${b ? b[2] : C.bankIni ? C.bankIni(n) : esc(n.slice(0, 2).toUpperCase())}</b>${tag}</span>`;
-};
-C.artOf = id => (C.settings.cardArt || {})[id] || WART[id] || '';
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
   const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.fig(c.v, c.cur);
@@ -1187,10 +1158,10 @@ const isCash = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
 function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank = '', obCard = '', inRows }) {
   const box = $('accBody'); if (!box) return;
   const cards = C.settings.cards;
-  const ccRow = cards.length ? row('data-ovgo="crd"', C.cardIcon('cc'), 'Emirates NBD', `Credit card${cards[0].last4 ? ' ••' + esc(cards[0].last4) : ''}${ccAv != null ? ' · ' + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
-  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', C.cardIcon('tc'), 'Tabby Card', TB.owed ? `Owes ${C.fmtH(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(-(TB.owed || 0)))
-    : row('data-go="tabby" data-tbmode="card"', C.cardIcon('tc'), 'Tabby Card', 'Add your limit from the Tabby app', '<small>Set up</small>');
-  const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', C.miniCard({ name: 'Tabby', art: C.artOf('tk'), badge: 'Cash' }), 'Tabby Cash', W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
+  const ccRow = cards.length ? row('data-ovgo="crd"', C.tile('Emirates NBD', 'card'), C.placeName('Emirates NBD', 'card'), `${cards[0].last4 ? '••' + esc(cards[0].last4) : ''}${ccAv != null ? (cards[0].last4 ? ' · ' : '') + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
+  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', C.tile('Tabby', 'card'), C.placeName('Tabby', 'card'), TB.owed ? `Owes ${C.fmtH(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(-(TB.owed || 0)))
+    : row('data-go="tabby" data-tbmode="card"', C.tile('Tabby', 'card'), C.placeName('Tabby', 'card'), 'Add your limit from the Tabby app', '<small>Set up</small>');
+  const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', C.tile('Tabby', 'wallet'), C.placeName('Tabby', 'wallet'), W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
   const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
   const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);
   const inHand = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);
@@ -1198,7 +1169,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
   const enbd = aeRows; // only banks you added; "Add an account" is under each country
   const LG = ledger(), aeNet = LG.AE.net;
   const deps = C.dom.deposits.filter(d => !d.closed);
-  const depRow = deps.length ? row('data-go="d-deposits"', icon('bank'), 'Fixed deposits', `${deps.length} running`, inr(D.dep)) : '';
+  const depRow = deps.length ? row('data-go="d-deposits"', C.tile('', 'deposit'), 'Fixed Deposits', `${deps.length} running`, inr(D.dep)) : '';
   const inBody = inRows;
   const dCash = C.dtx.filter(t => t.acct === 'cash'), dHand = dCash.reduce((a, t) => a + t.amount, 0);
   const dOut = dCash.filter(t => t.date.startsWith(cm) && t.amount < 0).reduce((a, t) => a - t.amount, 0);
@@ -1211,7 +1182,7 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
       <h3 class="acc-sub">Bank</h3>${inBody}${depRow}
       <h3 class="acc-sub">Cash</h3>${inCash}</div>`;
   // One set of categories everywhere: Banks · Cards · Wallet · Bank EMI · Pay later · Cash
-  const loanRows = C.dom.loans.filter(l => !l.closed).map(L => { const c = loanCalc(L); return c.done ? '' : row('data-go="d-loans"', icon('loan'), loanName(L), c.bullet ? 'Repay by ' + nice(c.due) : `EMI ${fR(c.emi)} · ${c.k} of ${c.n} paid`, inr(-c.out)); }).join('');
+  const loanRows = C.dom.loans.filter(l => !l.closed).map(L => { const c = loanCalc(L); return c.done ? '' : row('data-go="d-loans"', C.tile(L.bank || L.lender || '', 'loan'), loanName(L), c.bullet ? 'Repay by ' + nice(c.due) : `EMI ${fR(c.emi)} · ${c.k} of ${c.n} paid`, inr(-c.out)); }).join('');
   const parts = {
     AE: { banks: enbd + obBank, cards: ccRow + (tbOk || C.settings.tabby ? tbRow : '') + obCard, wallet: tkRow, cash: cashRow, net: aeNet, cur: 'AED' },
     IN: { banks: inBody + depRow, emiExtra: loanRows, cash: inCash, net: LG.IN.net, cur: 'INR' }
@@ -1239,15 +1210,6 @@ function renderEmis(D) {
 }
 
 /* ----- Activity tab: every transaction, newest first ----- */
-// Where the money moved, short and the same everywhere: "ENBD Bank", "ENBD Credit Card", "Indian Bank", "Cash", "Tabby Card"
-const wLabel = w => {
-  let t = String(w || '').replace(/ · pending$/, '').trim();
-  if (!t || /^cash$/i.test(t) || /tabby/i.test(t)) return t;
-  const card = /\bcard$/i.test(t);
-  t = t.replace(/\s*(credit\s*)?card$/i, '').replace(/^Emirates NBD$/i, 'ENBD').trim();
-  return card ? `${t} Card` : /\bbank$/i.test(t) ? t : `${t} Bank`;
-};
-C.wLabel = wLabel;
 let actKind = 'all', actAcct = '', actMonth = '', actLimit = 60;
 // one icon per category, for every country
 const ICON = k => ({ ...DCI, ...C.CI })[k] || 'card';
@@ -1256,11 +1218,11 @@ function actItems() { if (actVer === C.dataVer && actCache) return actCache; act
 function actItems0() {
   const out = [], ae = C.CAT, add = (x, cat, cmap) => out.push({ ...x, c: (cmap[cat] || cmap.other || {}).name || 'Other', col: (cmap[cat] || cmap.other || {}).color, ic: ICON(cat), cat });
   for (const t of C.tx) { const cash = isCash(t), card = !cash && (t.paid === 'card' || t.onCard);
-    add({ id: t.id, note: t.note, shop: t.shop, attr: `data-txid="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: cash ? 'Cash' : card ? 'Emirates NBD card' : 'Emirates NBD', acct: cash ? 'cash:AE' : card ? 'enbd-card' : 'enbd-acct', a: t.amount, cur: 'AED', k: cash ? 'cash' : 'uae' }, t.cat, ae); }
+    add({ id: t.id, note: t.note, shop: t.shop, attr: `data-txid="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: cash ? C.placeName('', 'cash') : card ? C.placeName('Emirates NBD', 'card') : C.placeName('Emirates NBD', 'current'), acct: cash ? 'cash:AE' : card ? 'enbd-card' : 'enbd-acct', a: t.amount, cur: 'AED', k: cash ? 'cash' : 'uae' }, t.cat, ae); }
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || [])
-    add({ id: t.id, attr: `data-tbedit="${esc(t.id)}"`, d: t.date, t: t.mer, w: 'Tabby Card', acct: 'tabby-card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby' }, t.cat, ae);
-  const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, a.bank || 'Indian bank']));
-  for (const t of C.dtx) add({ id: t.id, shop: t.shop, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? 'Cash' : bank[t.acct] || 'India', acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
+    add({ id: t.id, attr: `data-tbedit="${esc(t.id)}"`, d: t.date, t: t.mer, w: C.placeName('Tabby', 'card'), acct: 'tabby-card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby' }, t.cat, ae);
+  const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, C.placeName(a.bank, 'savings', C.acctProduct(a.type))]));
+  for (const t of C.dtx) add({ id: t.id, shop: t.shop, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? C.placeName('', 'cash') : bank[t.acct] || 'India', acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
   if (C.worldActItems) for (const x of C.worldActItems()) out.push({ ...x, attr: x.attr || `data-go="${esc(x.go || 'accounts')}"`, ic: ICON(x.cat), col: (C.CATM[x.cat] || [])[2] });
   return out;
 }
@@ -1270,15 +1232,15 @@ function pairHome(list) {
   for (const x of list) {
     if (x.cat !== 'remit' || x.a >= 0) continue;
     const d0 = pd(x.d), m = ins.find(y => !used.has(y) && (pd(y.d) - d0) / 864e5 >= -1 && (pd(y.d) - d0) / 864e5 <= 6 && y.a / -x.a > 10 && y.a / -x.a < 40);
-    if (m) { used.add(m); x.sub = `${wLabel(x.w)} → ${wLabel(m.w)}`; x.pair = m; }
+    if (m) { used.add(m); x.sub = `${x.w} → ${m.w}`; x.pair = m; }
   }
   return list.filter(x => !used.has(x));
 }
 // accounts the Activity can be narrowed to, in the order they were filtered by country
-function actAccounts(list) { const m = new Map(); for (const x of list) if (x.acct && !m.has(x.acct)) m.set(x.acct, wLabel(x.w.split(' → ')[0]) + (/^cash:/.test(x.acct) ? ` · ${x.acct === 'cash:AE' ? 'UAE' : x.acct === 'cash:IN' ? 'India' : x.acct.slice(5)}` : '')); return [...m]; }
+function actAccounts(list) { const m = new Map(); for (const x of list) if (x.acct && !m.has(x.acct)) m.set(x.acct, x.w.split(' → ')[0] + (/^cash:/.test(x.acct) ? ` · ${x.acct === 'cash:AE' ? 'UAE' : x.acct === 'cash:IN' ? 'India' : x.acct.slice(5)}` : '')); return [...m]; }
 C.actItems = () => actItems();
 // every bank account's balance now, for any country: what Watch uses to look ahead
-C.bankNow = () => { const out = []; try { const I = intlTotals(); if (I.has) out.push({ name: 'ENBD Bank', acct: 'enbd-acct', country: 'AE', cur: 'AED', v: I.bal }); } catch (e) {}
+C.bankNow = () => { const out = []; try { const I = intlTotals(); if (I.has) out.push({ name: C.placeName('Emirates NBD', 'current'), acct: 'enbd-acct', country: 'AE', cur: 'AED', v: I.bal }); } catch (e) {}
   for (const a of C.dom.accounts || []) out.push({ name: a.bank || 'Bank', acct: 'in:' + a.id, country: 'IN', cur: 'INR', v: acctBalNow(a) || 0 });
   return out.concat(C.worldBanksNow ? C.worldBanksNow() : []); };
 // what Activity is showing now, for Insight
@@ -1315,7 +1277,7 @@ function renderActivity() {
     if (x.d !== last) { if (last) html += '</div>'; html += `<h3 class="gh">${esc(dayName(x.d))}</h3><div class="hcard act-day">`; last = x.d; }
     // the same row as every other list in Pocket; on one account's list the line under shows the category instead
     const rt = SR && SR.by[x.id] ? ` · ${SR.by[x.id].toFixed(2)} per ${SR.from}${SR.by[x.id] >= SR.avg ? ' ▲' : ' ▼'}` : '';
-    html += C.ui.tx({ attr: x.attr, ic: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${x.a > 0 ? 'in' : x.ic}"/></svg>`, color: x.col, title: String(x.t || ''), sub: esc((C.linkLabel && C.linkLabel(x.id)) || (actAcct ? x.c : x.sub || wLabel(x.w)) + rt), v: x.a, cur: x.cur, inn: x.a > 0 });
+    html += C.ui.tx({ attr: x.attr, ic: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${x.a > 0 ? 'in' : x.ic}"/></svg>`, color: x.col, title: String(x.t || ''), sub: esc((C.linkLabel && C.linkLabel(x.id)) || (actAcct ? x.c : x.sub || x.w) + rt), v: x.a, cur: x.cur, inn: x.a > 0 });
   }
   html = totals + html + '</div>';
   if (list.length > actLimit) html += `<button class="ghost act-more" id="actMore">Show more (${list.length - actLimit} left)</button>`;
@@ -1373,7 +1335,7 @@ let stRng = 'm';
 function stSources() {
   const out = [];
   const cards = C.settings.cards || [];
-  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd', name: 'ENBD Bank', cur: 'AED' });
+  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd', name: C.placeName('Emirates NBD', 'current'), cur: 'AED' });
   for (const c of cards.length ? cards : C.tx.some(t => t.onCard) ? [{ last4: '' }] : []) out.push({ id: 'cc:' + (c.last4 || ''), name: 'ENBD credit card' + (c.last4 ? ' ' + c.last4 : ''), cur: 'AED' });
   if ((C.settings.tabby && C.settings.tabby.tx || []).length) out.push({ id: 'tabby', name: 'Tabby Card', cur: 'AED' });
   if (C.tx.some(isCash)) out.push({ id: 'cash', name: 'Cash (UAE)', cur: 'AED' });

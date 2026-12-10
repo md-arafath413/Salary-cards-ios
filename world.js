@@ -39,15 +39,15 @@ const planType = p => p.type || (p.viaCard || /card emi|\bemi\b/i.test(p.prov ||
 function baseItems() {
   const s = C.settings, w = W(), out = [], dom = C.dom || { accounts: [] };
   // UAE: Emirates NBD current account and cards
-  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd-acct', country: 'AE', kind: 'bank', cat: 'banks', name: 'Emirates NBD', sub: 'Current account', up: 'enbd', open: 'acc' });
-  for (const c of s.cards || []) out.push({ id: 'card:' + c.last4, country: 'AE', kind: 'bank', cat: 'cards', card: true, name: 'Emirates NBD', sub: 'Credit card' + (c.last4 ? ' ••' + c.last4 : ''), up: 'enbd', open: 'crd', ref: c });
+  if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd-acct', country: 'AE', kind: 'bank', cat: 'banks', name: 'Emirates NBD', sub: '', up: 'enbd', open: 'acc' });
+  for (const c of s.cards || []) out.push({ id: 'card:' + c.last4, country: 'AE', kind: 'bank', cat: 'cards', card: true, name: 'Emirates NBD', sub: c.last4 ? '••' + c.last4 : '', up: 'enbd', open: 'crd', ref: c });
   // other banks (any country)
-  for (const b of s.banks || []) out.push({ id: 'bank:' + b.id, country: b.country || 'AE', kind: 'bank', cat: b.type === 'card' ? 'cards' : 'banks', card: b.type === 'card', name: b.bank, sub: (b.type === 'card' ? 'Credit card' : b.type === 'savings' ? 'Savings account' : 'Current account') + (b.last4 ? ' ••' + b.last4 : ''), up: 'csv', cur: b.cur, ref: b });
+  for (const b of s.banks || []) out.push({ id: 'bank:' + b.id, country: b.country || 'AE', kind: 'bank', cat: b.type === 'card' ? 'cards' : 'banks', card: b.type === 'card', name: b.bank, sub: (b.last4 ? '••' + b.last4 : ''), up: 'csv', cur: b.cur, ref: b });
   // India
-  for (const a of dom.accounts || []) out.push({ id: 'in:' + a.id, country: 'IN', kind: 'bank', cat: 'banks', name: a.bank || 'Bank', sub: (a.type || 'Savings') + ' account' + (a.last4 ? ' ••' + a.last4 : ''), up: 'india', ref: a });
+  for (const a of dom.accounts || []) out.push({ id: 'in:' + a.id, country: 'IN', kind: 'bank', cat: 'banks', name: a.bank || 'Bank', sub: a.last4 ? '••' + a.last4 : '', up: 'india', ref: a });
   // Tabby Card (a card) and Tabby Cash (a wallet)
   const tb = s.tabby || {}, wl = dom.wallet || {};
-  if ((tb.tx || []).length || wl.tbLimit || wl.tbCash != null) out.push({ id: 'bnpl:AE:Tabby', country: 'AE', kind: 'bnpl', cat: 'cards', name: 'Tabby', sub: 'Tabby Card' + (wl.tbCash != null ? ' · Tabby Cash' : ''), open: 'tabby' });
+  if ((tb.tx || []).length || wl.tbLimit || wl.tbCash != null) out.push({ id: 'bnpl:AE:Tabby', country: 'AE', kind: 'bnpl', cat: 'cards', name: 'Tabby', sub: wl.tbCash != null ? 'with Tabby Cash' : '', open: 'tabby' });
   // cash
   // cash is an account of every country you use, as Accounts shows it
   if (out.some(x => x.country === 'AE') || C.tx.some(isCashAE) || w.cash.includes('AE')) out.push({ id: 'cash:AE', country: 'AE', kind: 'cash', cat: 'cash', name: 'Cash', sub: 'AED' });
@@ -57,7 +57,7 @@ function baseItems() {
 }
 function planLender(p) {
   const c = p.country || 'AE', t = planType(p), base = baseItems();
-  const named = id => { const x = base.find(i => i.id === id); return x ? `${x.name}${x.card ? ' Credit Card' : ''}${x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : ''}` : null; };
+  const named = id => { const x = base.find(i => i.id === id); return x ? `${look(x).title}${x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : ''}` : null; };
   let id = p.lender;
   if (!id) {
     if (p.viaCard || (t === 'card' && c === 'AE')) id = 'card:' + (p.viaCard || ((C.settings.cards || [])[0] || {}).last4 || '');
@@ -69,6 +69,18 @@ function planLender(p) {
   return { id, country: c, cat, name, cur: p.cur || curOf(c), type: t };
 }
 C.planLender = planLender; C.planType = planType;
+/* One name and one icon for anything in the registry or a lender: the shared provider + product rule (index.html).
+   A lender on a card or bank takes that account's provider ("ENBD Card EMIs"); a pay-later app is its own ("Tabby Pay Later"). */
+function look(x) {
+  const id = x.id || '', base = /^(card|bank|in):/.test(id) && x.cat === 'emi' ? baseItems().find(i => i.id === id) : null;
+  // a lender whose card or bank is gone keeps the bank named in its plan: "Card EMI (Emirates NBD)" → Emirates NBD
+  const of = base || x, prov = of.kind === 'cash' ? '' : base ? base.name : x.cat === 'emi' ? ((String(x.name || '').match(/\(([^)]+)\)/) || [])[1] || x.name) : x.name;
+  const kind = of.kind === 'cash' ? 'cash' : x.cat === 'emi' ? (of.card || id.startsWith('card:') ? 'emi' : 'loan') : x.cat === 'bnpl' ? 'paylater' // Tabby's plans are "Tabby Pay Later"; Tabby itself, in Cards, is "Tabby Card"
+    : of.card || id === 'bnpl:AE:Tabby' ? 'card' : (of.ref && of.ref.type === 'savings') || id.startsWith('in:') ? 'savings' : 'current'; // a bank with no type is a current account, as its form says
+  const product = !x.cat || x.cat === 'banks' ? (id.startsWith('in:') && of.ref ? C.acctProduct(of.ref.type) : '') : '';
+  return { title: id.startsWith('other:') ? x.name : C.placeName(prov, kind, product), tile: C.tile(prov, kind) };
+}
+C.look = look; // also used by Plans (instal.js)
 // Everything you've added, with where it lives. Closed items are kept (history) but marked.
 function items() {
   const w = W(), out = baseItems();
@@ -133,9 +145,7 @@ function lenderRows(c, cat) {
   return [...by.values()].map(({ L, ps }) => {
     const left = ps.reduce((a, p) => a + (p.remaining ?? C.planLeft(p) * p.amt), 0), nx = ps.map(p => C.planNext(p)).filter(Boolean).sort()[0];
     const sub = ps.length ? `${ps.length} plan${ps.length > 1 ? 's' : ''}${nx ? ' · next ' + nice(nx) : ''}${cat === 'emi' && L.id.startsWith('card:') ? ' · on the card bill' : ''}` : 'No plans running';
-    // the card the plan sits on carries an EMI badge; a pay-later shows its own brand card
-    const art = L.id.startsWith('card:') ? (C.artOf(L.id) || (L.country === 'AE' ? C.artOf('cc') : '')) : C.artOf(L.id);
-    return row(`data-go="plans" data-lender="${esc(L.id)}"`, C.miniCard({ name: L.name, art, badge: cat === 'emi' ? 'EMI' : '' }), C.shortAcct(L.name), esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(-left, L.cur)}<small>In card balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>');
+    const lk = look({ ...L, cat }); return row(`data-go="plans" data-lender="${esc(L.id)}"`, lk.tile, lk.title, esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(-left, L.cur)}<small>In card balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>');
   }).join('');
 }
 C.worldAccounts = ({ ae, ind, parts = {} }) => {
@@ -152,7 +162,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
     let net = P.net;
     if (c !== 'AE' && c !== 'IN') {
       const banks = it.filter(x => x.country === c && x.id.startsWith('bank:')), cash = it.find(x => x.id === 'cash:' + c);
-      const r = x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, C.miniCard({ name: x.name, art: C.artOf(x.id) }), x.name, esc(x.sub + (C.lastUpd && C.lastUpd(x.id) ? ' · ' + C.lastUpd(x.id) : '')), money(x.card ? -v : v, x.cur || cur)); };
+      const r = x => { const v = bankBal(x.ref), lk = look(x); return row(`data-wbank="${esc(x.ref.id)}"`, lk.tile, lk.title, esc([x.sub, C.lastUpd && C.lastUpd(x.id)].filter(Boolean).join(' · ')), money(x.card ? -v : v, x.cur || cur)); };
       sec.banks = banks.filter(x => !x.card).map(r).join(''); sec.cards = banks.filter(x => x.card).map(r).join('');
       sec.cash = cash ? C.cashRow(c, cur) : '';
       net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
@@ -164,7 +174,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   };
   // closed accounts are kept but not shown; they can be reopened from here
   const closedOf = c => items().filter(x => !x.active && x.country === c);
-  const reopen = c => closedOf(c).length ? `<details class="acc-closed"><summary>Closed (${closedOf(c).length})</summary>${closedOf(c).map(x => `<div class="mrow"><span class="mt"><b>${esc(x.name)}</b><span>${esc(x.sub)} · history kept</span></span><button type="button" class="ghost small" data-wopen="${esc(x.id)}">Reopen</button></div>`).join('')}</details>` : '';
+  const reopen = c => closedOf(c).length ? `<details class="acc-closed"><summary>Closed (${closedOf(c).length})</summary>${closedOf(c).map(x => `<div class="mrow"><span class="mt"><b>${esc(look(x).title)}</b><span>${esc(x.sub)} · history kept</span></span><button type="button" class="ghost small" data-wopen="${esc(x.id)}">Reopen</button></div>`).join('')}</details>` : '';
   const nets = [], panes = L.map(c => [c, pane(c)]);
   // everything together, in your first country's money
   const home = curOf(L[0]), all = nets.reduce((a, [v, cur]) => a + (C.fxTo ? C.fxTo(v, cur, home) : (cur === home ? v : 0)), 0);
@@ -207,7 +217,7 @@ function paintAdd() {
   if (s.step === 'manage') {
     const xs = items().filter(x => x.country === c);
     b.innerHTML = `<p class="sub">Closed accounts are hidden. History is kept.</p>
-      <div class="card" style="margin:0">${xs.map(x => `<div class="mrow"><span class="mt"><b>${esc(x.name)}</b><span>${esc(x.sub)}${x.active ? '' : ' · closed'}</span></span><button type="button" class="${x.active ? 'ghost ' : ''}small" data-wtog="${esc(x.id)}">${x.active ? 'Close' : 'Reopen'}</button></div>`).join('') || '<p class="sub">Nothing added here yet.</p>'}</div>
+      <div class="card" style="margin:0">${xs.map(x => `<div class="mrow"><span class="mt"><b>${esc(look(x).title)}</b><span>${esc(x.sub)}${x.active ? '' : ' · closed'}</span></span><button type="button" class="${x.active ? 'ghost ' : ''}small" data-wtog="${esc(x.id)}">${x.active ? 'Close' : 'Reopen'}</button></div>`).join('') || '<p class="sub">Nothing added here yet.</p>'}</div>
       <div class="row" style="margin-top:10px"><button type="button" class="ghost" data-wadd="${c}">Add more</button></div>`;
     return;
   }
@@ -295,7 +305,7 @@ document.addEventListener('click', e => {
 $('wBankX').addEventListener('click', () => $('wBankDlg').close());
 
 /* ---------------- + sheet: entries for countries outside UAE / India ---------------- */
-C.worldPayOpts = c => active().filter(x => x.country === c && (x.kind === 'bank' || x.kind === 'cash')).map(x => [x.kind === 'cash' ? 'cash:' + c : x.id, x.kind === 'cash' ? 'Cash' : x.name + (x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : '')]);
+C.worldPayOpts = c => active().filter(x => x.country === c && (x.kind === 'bank' || x.kind === 'cash')).map(x => [x.kind === 'cash' ? 'cash:' + c : x.id, look(x).title + (x.ref && x.ref.last4 ? ' ••' + x.ref.last4 : '')]);
 C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   const n = parseFloat(amt); if (!(n > 0)) return 'Type an amount.';
   if (!pay) return `Add a bank or cash wallet in ${CN(c)} first (Accounts › +).`;
@@ -324,7 +334,7 @@ C.renderWorldStatements = () => {
   // every statement of this account checked against the bank's own totals when it was read
   const chk = x => { const mine = (C.settings.imports || []).filter(i => i.ok != null && (x.id === 'enbd-card' ? /card/i.test(i.src) : x.id === 'enbd-acct' ? !/card/i.test(i.src) && /emirates nbd/i.test(i.src) : false)); if (!mine.length) return ''; const bad = mine.filter(i => !i.ok); return bad.length ? `<span class="st-miss">${bad.length} statement${bad.length === 1 ? '' : 's'} off · ${C.monLabel(bad[0].to.slice(0, 7))}</span>` : `<span class="bchk ok" style="display:block;font-size:12px">Matches the bank ✓ (${mine.length})</span>`; };
   const miss = x => { if (x.kind === 'bnpl' || x.kind === 'cash') return ''; const r = rowsFor(x, () => true) || []; const g = C.gapMonths(r.map(y => y[0])); return g.length ? `<span class="st-miss">${g.length === 1 ? 'Missing ' + C.monLabel(g[0]) : `Missing ${g.length} months`}</span>` : ''; };
-  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${C.miniCard({ name: x.name, kind: x.kind === 'cash' ? 'cash' : '', art: C.artOf(x.id) || (x.id === 'enbd-card' ? C.artOf('cc') : x.id === 'enbd-acct' ? C.artOf('ae') : x.id === 'tabby-card' ? C.artOf('tc') : '') })}</span><span class="bn"><b>${esc(x.name)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span>${miss(x)}${chk(x)}</span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
+  const rowOf = x => `<div class="st-src st-row2"><span class="bi">${look(x).tile}</span><span class="bn"><b>${esc(look(x).title)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span>${miss(x)}${chk(x)}</span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
   box.innerHTML = L.map(c => {
     const xs = it.filter(x => x.country === c); if (!xs.length) return '';
     const grp = (k, t) => { const g = xs.filter(x => x.cat === k); return g.length ? `<h3 class="acc-sub">${t}</h3>${g.map(rowOf).join('')}` : ''; };
@@ -431,9 +441,9 @@ function buildDl() {
     const rows = rowsFor(x, inR); if (rows == null) continue;
     n += rows.length; const cur = x.ref && x.ref.cur || (x.country === 'AE' ? 'AED' : x.country === 'IN' ? 'INR' : curOf(x.country));
     const out = rows.reduce((a, r) => a + (r[3] || 0), 0), inn = rows.reduce((a, r) => a + (r[4] || 0), 0);
-    sum.push([`${x.name}${x.sub ? ' – ' + x.sub : ''}`, cur, rows.length, out, inn, inn - out]);
+    sum.push([`${look(x).title}${x.sub ? ' ' + x.sub : ''}`, cur, rows.length, out, inn, inn - out]);
     const hasBal = rows.some(r => r[5] != null);
-    sheets.push({ name: `${x.name} ${x.sub || ''}`.trim(), cols: hasBal ? TXC : TXC.filter(c => c.h !== 'Balance'), rows: hasBal ? rows : rows.map(r => r.filter((_, i) => i !== 5)), total: true });
+    sheets.push({ name: `${look(x).title} ${x.sub || ''}`.trim(), cols: hasBal ? TXC : TXC.filter(c => c.h !== 'Balance'), rows: hasBal ? rows : rows.map(r => r.filter((_, i) => i !== 5)), total: true });
   }
   const bn = xs.filter(x => x.kind === 'bnpl');
   if (bn.length) {
@@ -450,7 +460,7 @@ function buildDl() {
 }
 function openDl(id) {
   dl.id = id; const x = active().find(i => i.id === id);
-  $('wdT').textContent = id === '*' ? 'Download everything' : `Download ${x ? x.name + (x.sub ? ' · ' + x.sub : '') : ''}`;
+  $('wdT').textContent = id === '*' ? 'Download everything' : `Download ${x ? look(x).title + (x.sub ? ' ' + x.sub : '') : ''}`;
   try { dl.rng = localStorage.getItem('sc.dlrng') || 'm'; } catch (e) {}
   $('wdRange').innerHTML = gsw([{ v: 'm', label: 'This month' }, { v: 'lm', label: 'Last month' }, { v: '3', label: '3 mo' }, { v: '12', label: '12 mo' }, { v: 'c', label: 'Custom' }], dl.rng, 'data-wrng');
   $('wdDates').classList.toggle('hide', dl.rng !== 'c'); $('wdMsg').textContent = '';
@@ -477,10 +487,10 @@ C.worldDlFile = () => dl.file;
 // every bank and card you add (any country) gets a card in the Home stack, drawn by the same card face
 C.worldStackCards = () => active().filter(x => x.id.startsWith('bank:')).map(x => {
   const v = bankBal(x.ref), cur = x.cur || curOf(x.country);
-  return { id: 'w' + x.ref.id, name: `${x.card ? 'Credit Card' : 'Account'} – ${x.name}`, v: x.card ? -v : v, cur, lab: x.card ? 'Owed' : 'Available', meta: '',
+  return { id: 'w' + x.ref.id, name: look(x).title, v: x.card ? -v : v, cur, lab: x.card ? 'Owed' : 'Available', meta: '',
     face: { bank: x.name, type: x.card ? 'Credit card' : 'Account', last4: x.ref.last4 }, acts: [['accounts', 'send', 'Open']] };
 });
-C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { acct: t.item, cat: t.cat, d: t.date, t: t.desc, c: catN(t.cat), w: it ? (it.kind === 'cash' ? 'Cash' : it.name + (it.card ? ' card' : '')) : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
+C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { acct: t.item, cat: t.cat, d: t.date, t: t.desc, c: catN(t.cat), w: it ? look(it).title : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
 
 /* ---------------- hide closed accounts wherever the built-in pages list them ---------------- */
 const SEL = id => id === 'enbd-acct' ? '[data-ovgo="acc"]:not([data-ovbank])' : id.startsWith('card:') ? '[data-ovgo="crd"]:not([data-ovbank])'
@@ -491,7 +501,7 @@ C.worldHide = root => {
   // a heading left with nothing under it goes too
   root.querySelectorAll('h3.acc-sub').forEach(h => { const n = h.nextElementSibling; if (!n || n.tagName === 'H3' || n.classList.contains('acc-add')) h.remove(); });
 };
-C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, C.miniCard({ name: x.name, art: C.artOf(x.id) }), x.name, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country))); }).join('');
+C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, look(x).tile, look(x).title, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country))); }).join('');
 // Activity filter: All · each country · Cash (· Tabby), as a glass switch
 let actSig = '';
 C.worldActSeg = (el, cur) => {
