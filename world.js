@@ -392,7 +392,7 @@ $('wPick').addEventListener('change', async e => {
       const m = manual.find(t => !gone.has(t.id) && Math.abs(t.amount - r.amount) < 0.005 && Math.abs(pd(t.date) - pd(r.date)) / 864e5 <= 3); if (m) gone.add(m.id);
       C.settings.wtx.push({ id: 'ws' + C.hashId(key(r) + csvItem), item: csvItem, country: B.country, date: r.date, desc: r.desc, amount: r.amount, cat: C.describe(r.desc.toUpperCase(), r.amount).cat, manual: false, cur: B.cur || curOf(B.country) });
     }
-    if (gone.size) C.settings.wtx = C.settings.wtx.filter(t => !gone.has(t.id));
+    if (gone.size) { for (const t of C.settings.wtx) if (gone.has(t.id)) C.archive('wtx', t, '', 'Your entry, now on the statement'); C.settings.wtx = C.settings.wtx.filter(t => !gone.has(t.id)); }
     const last = window.__same.chainEnd(got); // shared rule: where the balance chain ends; newest figure wins
     if (last && window.__same.newer({ asOf: last.date, at: Date.now() }, { asOf: B.asOf, at: B.balAt })) { B.bal = B.type === 'card' ? Math.abs(last.balance) : last.balance; B.asOf = last.date; B.balAt = Date.now(); }
     C.persist([], true); C.renderAll();

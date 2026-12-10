@@ -1125,11 +1125,11 @@ async function dImportFile(file, password) {
   C.dom.imports.unshift({ acct: acct.id, name: file.name, from, to, n: parsed.rows.length, at: iso(new Date()) });
   { // a hand-added or SMS entry on this account is dropped once the statement shows the same amount within 3 days
     const used = new Set(), gone = new Set(), dd = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
-    for (const m of C.dtx.filter(t => t.manual && t.acct === acct.id)) {
+    for (const m of C.dtx.filter(t => t.manual && t.acct === acct.id && !t.apart)) {
       const b = C.dtx.find(t => !t.manual && t.acct === acct.id && !used.has(t.id) && Math.abs(t.amount - m.amount) < 0.005 && dd(t.date, m.date) <= (m.sms ? 7 : 3));
       if (b) { used.add(b.id); gone.add(m.id); if (m.sms && !b.note) b.note = 'Matched your SMS'; ms.add(m.date.slice(0, 7)); }
     }
-    if (gone.size) C.dtx = C.dtx.filter(t => !gone.has(t.id));
+    if (gone.size) { for (const t of C.dtx) if (gone.has(t.id)) C.archive('dtx', t, '', 'Your entry, now on the statement'); C.dtx = C.dtx.filter(t => !gone.has(t.id)); }
   }
   dpersist([...ms], true);
   const ok = parsed.withBal > 0 && parsed.checked === parsed.withBal, bad = parsed.withBal - parsed.checked;
