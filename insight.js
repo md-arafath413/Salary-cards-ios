@@ -60,7 +60,8 @@ function render() {
   const all0 = C.actItems().filter(scope.f);
   const curs = {}; for (const x of all0) curs[x.cur] = (curs[x.cur] || 0) + 1;
   const cur = Object.keys(curs).sort((a, b) => curs[b] - curs[a])[0] || 'AED';
-  const all = all0.filter(x => x.cur === cur);
+  // other currencies are converted into this page's money at Pocket's rate; only ones with no rate are left out, and that is said
+  let off_ = 0; const all = all0.map(x => x.cur === cur ? x : (() => { const v = C.fxTo ? C.fxTo(x.a, x.cur, cur) : 0; if (!v) { off_++; return null; } return { ...x, a: v, cur }; })()).filter(Boolean);
   const r = range(), L = itemsIn(all, r.from, r.to), S = sums(L), P = sums(itemsIn(all, r.pFrom, r.pTo));
   lastL = L; lastCur = cur;
   const kept = S.I - S.O, pk = P.I - P.O;
@@ -84,7 +85,8 @@ function render() {
     ${list('Paid most', top)}
     ${list('Every month', repeats)}
     ${fees ? list('Fees', [line('Bank charges and fees', C.ui.money(fees, cur))]) : ''}
-    ${C.friendsHtml ? C.friendsHtml(cur) : ''}`;
+    ${C.friendsHtml ? C.friendsHtml(cur) : ''}
+    ${off_ ? `<p class="sub" style="font-size:12px">${off_} payment${off_ === 1 ? '' : 's'} in another currency not included (no rate yet)</p>` : ''}`;
 }
 
 C.openInsight = (v, o = {}) => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; if (o.per) per = o.per; C.show('insight'); render(); };

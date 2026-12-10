@@ -1260,7 +1260,9 @@ C.wLabel = wLabel;
 let actKind = 'all', actAcct = '', actMonth = '', actLimit = 60;
 // one icon per category, for every country
 const ICON = k => ({ ...DCI, ...C.CI })[k] || 'card';
-function actItems() {
+let actCache = null, actVer = -1;
+function actItems() { if (actVer === C.dataVer && actCache) return actCache; actVer = C.dataVer; return (actCache = actItems0()); }
+function actItems0() {
   const out = [], ae = C.CAT, add = (x, cat, cmap) => out.push({ ...x, c: (cmap[cat] || cmap.other || {}).name || 'Other', col: (cmap[cat] || cmap.other || {}).color, ic: ICON(cat), cat });
   for (const t of C.tx) { const cash = isCash(t), card = !cash && (t.paid === 'card' || t.onCard);
     add({ id: t.id, note: t.note, shop: t.shop, attr: `data-txid="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: cash ? 'Cash' : card ? 'Emirates NBD card' : 'Emirates NBD', acct: cash ? 'cash:AE' : card ? 'enbd-card' : 'enbd-acct', a: t.amount, cur: 'AED', k: cash ? 'cash' : 'uae' }, t.cat, ae); }
