@@ -14,6 +14,8 @@
     if ((m = D.match(/IMPS\/(?:P2[AM]\/)?(\d{9,14})(?!\d)/))) return 'I' + m[1];          // IMPS reference
     if ((m = D.match(/(?:^|[^A-Z])([A-Z]{4}[NRH]\d{12,})/))) return 'N' + m[1];           // NEFT / RTGS UTR
     if ((m = D.match(/SEQNO(\d{8,})/))) return 'A' + m[1];                                 // ATM withdrawal
+    if ((m = String(desc || '').toUpperCase().match(/^RMA\s+\S+\s+(\d{12}[0-9A-Z]{4,})\s+(\d{6,})/))) return 'T' + m[1] + m[2]; // ENBD transfer: the same two numbers in the statement and the app export
+    if ((m = D.match(/(?:^|[^0-9])(\d{6})(\d{2}-\d{2}-\d{4})/))) return 'C' + m[1] + m[2];      // card purchase: authorisation code + purchase date
     if ((m = D.match(/(?:RMAREFNO\.?-?|RMAREF:?|BNKREF\.?-?|REF(?:NO)?\.?[-:]?)([A-Z0-9]{8,})/))) return 'R' + m[1]; // Emirates NBD
     return '';
   }
