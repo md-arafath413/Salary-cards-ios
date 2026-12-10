@@ -52,6 +52,10 @@ async def main():
         await pg.evaluate("location.hash='reminders'"); await pg.wait_for_timeout(500)
         nt = await pg.evaluate("document.getElementById('v-reminders').innerText")
         check('notifications page lists the bank SMS', 'Bank SMS' in nt and 'AutoPay' in nt)
+        # one channel-word rule for every bank (index.html stripChannel)
+        cases = {'POS KFC': 'KFC', 'ECOM DU': 'du', 'AUTOPAY GOOGLE PLAY': 'Google', 'POSITIVE PHARMACY': 'Positive Pharmacy', 'AutoPay · Bha': 'AutoPay · Bha'}
+        got = await pg.evaluate("c => Object.fromEntries(Object.keys(c).map(k => [k, window.__core.shortName(k)]))", cases)
+        check(f'channel words come off the same way everywhere: {got}', got == cases)
         if errs: print('ERRORS', errs[:4]); fails += 1
         await b.close(); sys.exit(1 if fails else 0)
 asyncio.run(main())

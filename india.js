@@ -477,11 +477,6 @@ function renderHub() {
   renderEmis(D);
   renderActivity();
   renderStatements();
-  // UAE net worth, shown on the Emirates NBD page
-  const showAe = I.has || C.settings.cards.length || plans.length;
-  $('uaeNet').classList.add('hide'); // net worth lives on Accounts only
-  const LG = ledger(), aeNet = LG.AE.net;
-  if (false) $('uaeNet').innerHTML = `<span>UAE net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '\u2212' : ''}${C.MH(Math.abs(aeNet), 'AED', 0)}</b></span><span>In accounts <b>${C.fmtH0(I.bal)}</b></span><span>Cards owed <b>${C.fmtH0(LG.AE.card + LG.AE.tabbyOwed)}</b></span>`;
   // Converter
   paintFx();
 }
@@ -759,8 +754,6 @@ function renderDHome() {
   const A = C.dom.accounts;
   if (!A.some(x => x.id === dSel)) dSel = (A[0] || {}).id || '';
   const a = acctById(dSel);
-  $('dHero').classList.add('hide'); // net worth lives on Accounts only
-  if (false) $('dHero').innerHTML = `<span>India net worth <b class="${D.net < 0 ? 'neg' : ''}">${D.net < 0 ? '−' : ''}${fR(Math.abs(D.net))}</b></span><span>In accounts <b>${fR(D.bal)}</b></span><span>Deposits <b>${fR(D.dep)}</b></span><span>Loans owed <b>${fR(D.loans)}</b></span>`;
   $('dChips').classList.toggle('hide', A.length < 2);
   $('dChips').innerHTML = A.map(x => `<button type="button" role="tab" data-dchip="${esc(x.id)}" aria-selected="${x.id === dSel}"><i style="background:${INCOL[x.bank] || '#3d3a36'}"></i>${esc(x.bank || 'Bank')}${x.last4 ? ' ••' + esc(x.last4) : ''}</button>`).join('') + '<button type="button" data-acct="new" aria-label="Add a bank">+</button>';
   const m = thisMonth();
@@ -1071,7 +1064,6 @@ function dHeader(text) {
   const branchCode = (T.match(/Branch\s*Code\s*:?\s*(\d{3,6})/i) || [])[1] || '';
   return { last4: acno.slice(-4), acctNo: acno, holder, branchCode, ifsc, branch: titleCase(branch), type, bank: IFSC_BANK[ifsc.slice(0, 4)] || '' };
 }
-let dPending = null;
 async function dImportFile(file, password) {
   const log = $('dImpLog'), box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
   let acct = acctById($('dImpAcct').value), parsed = null, headText = '', created = false;
@@ -1080,7 +1072,7 @@ async function dImportFile(file, password) {
     if (buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44) {
       let pages;
       try { pages = await pdfLines(buf, password); }
-      catch (e) { if (e && e.name === 'PasswordException') { box.remove(); if (window.upPill && window.upPill.locked(file)) return; dPending = file; $('dPwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved). Indian banks often use part of your name with your date of birth, or your customer ID.`; $('dPwBox').classList.remove('hide'); $('dPw').value = ''; $('dPw').focus(); return; } throw e; }
+      catch (e) { if (e && e.name === 'PasswordException') { if (window.upPill.locked(file)) box.remove(); else { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This PDF is password-protected. Add it with the upload button to enter the password.`; } return; } throw e; }
       const lines = pages.flat().map(l => l.items.map(i => i.s).join(' ')); headText = lines.slice(0, 60).join(' ');
       parsed = dParseTextRows(lines);
     } else if ((buf[0] === 0x50 && buf[1] === 0x4b) || (buf[0] === 0xd0 && buf[1] === 0xcf)) {
@@ -1139,8 +1131,6 @@ async function dImportFile(file, password) {
   if (ms.size) { const m = [...ms].sort().pop(); diMonth = m; dtMonth = m; }
   C.renderAll();
 }
-$('dPwGo').addEventListener('click', () => { const f = dPending; dPending = null; $('dPwBox').classList.add('hide'); if (f) dImportFile(f, $('dPw').value); });
-$('dPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('dPwGo').click(); });
 const ddrop = $('dDrop');
 ddrop.addEventListener('click', () => $('dPick').click());
 ddrop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('dPick').click(); } });
