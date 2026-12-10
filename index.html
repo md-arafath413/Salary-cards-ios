@@ -1320,6 +1320,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <label for="bnBank">Bank</label><input id="bnBank" data-bankpick="uae" readonly list="bnBanks" placeholder="e.g. Mashreq, HSBC" autocomplete="off"><datalist id="bnBanks"></datalist>
     <div class="row2"><div><label for="bnType">Type</label><select id="bnType"><option value="current">Current account</option><option value="savings">Savings account</option><option value="card">Credit card</option></select></div><div><label for="bnLast4">Last 4 digits</label><input id="bnLast4" inputmode="numeric" maxlength="4" placeholder="1234"></div></div>
     <div class="row2"><div><label for="bnBal" id="bnBalL">Balance (AED)</label><input id="bnBal" type="number" step="0.01" inputmode="decimal"></div><div class="bn-card"><label for="bnLimit">Credit limit (AED)</label><input id="bnLimit" type="number" step="1" min="0" inputmode="decimal"></div></div>
+    <div class="bn-acct" data-cardfield="bnCard4"></div>
     <div class="row2 bn-card"><div><label for="bnDue">Payment due</label><input id="bnDue" type="date"></div><div><label for="bnMin">Minimum to pay</label><input id="bnMin" type="number" step="0.01" min="0" inputmode="decimal" placeholder="optional"></div></div>
     <p class="amsg" id="bnMsg"></p>
     <div class="row"><button value="save" id="bnSave">Add bank</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="bnDel" formnovalidate>Remove</button></div>
@@ -1509,7 +1510,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="rail hide" id="cardsRail" role="list" aria-label="Your cards"></div>
     <div id="cardAlerts"></div>
     <div class="grid g3" id="cardList"></div>
-    <button class="hide" id="addCard" hidden></button><!-- a credit card is added from Accounts › Add an account, like every account -->
     <div class="grid g2">
       <div class="card"><h2>Fees you paid</h2><div class="list" id="chargeList"></div><div class="list hide" id="feeList"></div></div>
     </div>
@@ -1670,7 +1670,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 136</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 137</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1790,6 +1790,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
         <div><label for="da_nick">Nickname</label><input id="da_nick" placeholder="e.g. Salary account"></div>
         <div><label for="da_type">Account type</label><select id="da_type"><option>Savings</option><option>NRE</option><option>NRO</option><option>Current</option><option>Salary</option><option>Joint</option></select></div>
         <div><label for="da_last4">Last 4 digits of account</label><input id="da_last4" inputmode="numeric" maxlength="4" placeholder="1234"></div>
+        <div data-cardfield="da_card4"></div>
         <div><label for="da_ifsc">IFSC</label><input id="da_ifsc" placeholder="SBIN0000xxx"></div>
         <div><label for="da_branch">Branch</label><input id="da_branch" placeholder="e.g. Thanjavur main"></div>
         <div><label for="da_balance">Balance now (₹)</label><input id="da_balance" type="number" step="0.01" inputmode="decimal"></div>
@@ -2637,7 +2638,7 @@ async function importFile(file, password) {
   if (!st) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>This statement layout isn't supported yet. Send one to Claude in chat and the app will learn it.`; return; }
   if (!st.rows.length) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>No transactions found in this statement.`; return; }
   const named = `${st.bank} ${st.type} ••${st.account}`, src = acctSrcs().find(x => x === named) || named; // a masked name already here is renamed to this clearer one by unifyAcctSrcs
-  if (st.info) { settings.acctInfo = settings.acctInfo || {}; const pv = settings.acctInfo[src]; if (!pv || (st.to || '') >= (pv.to || '')) settings.acctInfo[src] = { ...st.info, to: st.to }; }
+  if (st.info) { settings.acctInfo = settings.acctInfo || {}; const pv = settings.acctInfo[src]; if (!pv || (st.to || '') >= (pv.to || '')) settings.acctInfo[src] = { ...st.info, to: st.to, ...(pv && pv.card4 ? { card4: pv.card4 } : {}) }; } // a newer statement keeps the card number you typed
   const have = new Set(tx.map(t => t.id)); let added = 0; const months = new Set();
   for (const r of st.rows) {
     const id = hashId([src, r.date, r.amount, r.balance, r.desc].join('|'));
@@ -3269,16 +3270,22 @@ function renderBanks() {
 let editBank = null;
 // ONE sheet to add or update a bank or card in any country (India accounts use their statement form)
 let bankC = 'AE';
+// Card numbers, one rule for every account and card: an account keeps its card's last 4 digits (card4) beside its own
+// (last4), so a message that names either one finds the account. One field, one matcher, used by every form and reader.
+const four = v => String(v || '').replace(/\D/g, '').slice(-4);
+const holds = (x, l4) => !!(l4 = four(l4)) && !!x && (four(x.last4) === l4 || four(x.card4) === l4);
+const cardField = (id, v = '') => `<label for="${id}">Debit card, last 4</label><input id="${id}" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="e.g. 1234" value="${esc(four(v))}">`;
+document.querySelectorAll('[data-cardfield]').forEach(el => { el.innerHTML = cardField(el.dataset.cardfield); });
 function openBank(b, c) {
   editBank = b ? b.id : null; bankC = (b && b.country) || c || 'AE';
   $('bnBanks').innerHTML = [...new Set([...Object.keys(BANKS), ...((window.POCKET_BANKS || {}).uae || [])])].map(n => `<option value="${esc(n)}">`).join('');
   const cn = window.__core.worldName ? window.__core.worldName(bankC) : bankC;
   $('bkT').textContent = b ? `Update ${b.bank}` : `Add a bank in ${cn}`; $('bnSave').textContent = b ? 'Save' : 'Add bank'; $('bnDel').classList.toggle('hide', !b);
-  $('bnBank').value = b ? b.bank : ''; $('bnType').value = b ? b.type : 'current'; $('bnLast4').value = b ? b.last4 || '' : '';
+  $('bnBank').value = b ? b.bank : ''; $('bnType').value = b ? b.type : 'current'; $('bnLast4').value = b ? b.last4 || '' : ''; $('bnCard4').value = b ? four(b.card4) : '';
   $('bnBal').value = b ? b.bal ?? '' : ''; $('bnLimit').value = b ? b.limit ?? '' : ''; $('bnDue').value = b ? b.due || '' : ''; $('bnMin').value = b ? b.min ?? '' : ''; $('bnMsg').textContent = '';
   paintBankType(); $('bankDlg').showModal();
 }
-function paintBankType() { const card = $('bnType').value === 'card'; document.querySelectorAll('#bankDlg .bn-card').forEach(e => e.classList.toggle('hide', !card)); const cur = window.__core.worldCurOf ? window.__core.worldCurOf(bankC) : 'AED'; $('bnBalL').textContent = card ? `Owed now (${cur})` : `Balance (${cur})`; }
+function paintBankType() { const card = $('bnType').value === 'card'; document.querySelectorAll('#bankDlg .bn-card').forEach(e => e.classList.toggle('hide', !card)); document.querySelectorAll('#bankDlg .bn-acct').forEach(e => e.classList.toggle('hide', card)); const cur = window.__core.worldCurOf ? window.__core.worldCurOf(bankC) : 'AED'; $('bnBalL').textContent = card ? `Owed now (${cur})` : `Balance (${cur})`; }
 $('bnType').addEventListener('change', paintBankType);
 $('bankForm').addEventListener('submit', e => {
   const v = e.submitter && e.submitter.value; if (v === 'cancel') return;
@@ -3288,7 +3295,7 @@ $('bankForm').addEventListener('submit', e => {
   if (!bank) { e.preventDefault(); $('bnMsg').textContent = 'Which bank?'; return; }
   if (/emirates nbd|^enbd$/i.test(bank)) { e.preventDefault(); $('bnMsg').textContent = 'Emirates NBD is already in Pocket – add its statements instead.'; return; }
   const b = { id: editBank || 'bk' + Date.now().toString(36), bank: (Object.keys(BANKS).find(k => k.toLowerCase() === bank.toLowerCase()) || bank), type, last4: $('bnLast4').value.replace(/\D/g, '').slice(-4), bal: n('bnBal'), asOf: iso(new Date()), balAt: Date.now(), country: bankC, cur: window.__core.worldCurOf ? window.__core.worldCurOf(bankC) : 'AED' };
-  if (type === 'card') Object.assign(b, { limit: n('bnLimit'), due: $('bnDue').value || '', min: n('bnMin') });
+  if (type === 'card') Object.assign(b, { limit: n('bnLimit'), due: $('bnDue').value || '', min: n('bnMin') }); else if (four($('bnCard4').value)) b.card4 = four($('bnCard4').value);
   settings.banks = editBank ? bankList().map(x => x.id === editBank ? b : x) : bankList().concat(b);
   curBank = b.id; try { localStorage.setItem('sc.bank', curBank); } catch (er) {}
   persist([], true); show(bankC === 'AE' ? 'overview' : 'accounts'); renderAll();
@@ -3305,15 +3312,21 @@ document.addEventListener('click', e => {
   if (og) { curBank = og.dataset.ovbank || 'enbd'; ovMode = og.dataset.ovgo === 'crd' ? 'crd' : 'acc'; try { localStorage.setItem('sc.ovmode', ovMode); localStorage.setItem('sc.bank', curBank); } catch (er) {} show('overview'); try { history.replaceState(null, '', '#overview'); } catch (er) {} renderBanks(); renderEnbdTop(); }
 });
 let enbdInfoData = null;
+$('aiEdit').addEventListener('click', async () => { // Emirates NBD's own account has no form: its one typed detail is the card number
+  const src = $('aiEdit').dataset.enbd; if ($('aiEdit').dataset.acct || !src) return;
+  const I = ((settings.acctInfo ||= {})[src] ||= {});
+  const v = await sheet({ title: 'Debit card', text: 'Last 4 digits on the card', fields: [{ id: 'c4', label: 'Debit card, last 4', value: four(I.card4) }], ok: 'Save' });
+  if (!v) return; if (four(v.c4)) I.card4 = four(v.c4); else delete I.card4; persist([], true); renderAll();
+});
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-enbdinfo]') || !enbdInfoData) return;
   const { a, info, typeName } = enbdInfoData, last = (a.src.match(/(\d{4})$/) || [])[1];
   $('aiT').textContent = `Emirates NBD${last ? ' ••' + last : ''}`;
-  $('aiList').innerHTML = [['Account holder name', info.name, info.name], ['Account type', typeName], ['IBAN', info.iban && fmtIban(info.iban), info.iban], ['Account number', info.acctNo, info.acctNo], ['Branch', info.branch], ['Currency', info.currency || 'AED'], ['Balance', MH(a.b, 'AED') + ' (' + nice(a.d) + ')'], ['Last statement up to', info.to && nice(info.to) + ' ' + info.to.slice(0, 4)]]
+  $('aiList').innerHTML = [['Account holder name', info.name, info.name], ['Account type', typeName], ['IBAN', info.iban && fmtIban(info.iban), info.iban], ['Account number', info.acctNo, info.acctNo], ['Branch', info.branch], ['Debit card', info.card4 && '•••• ' + info.card4], ['Currency', info.currency || 'AED'], ['Balance', MH(a.b, 'AED') + ' (' + nice(a.d) + ')'], ['Last statement up to', info.to && nice(info.to) + ' ' + info.to.slice(0, 4)]]
     .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cpBtn(c, l) : ''}</span></div>`).join('')
     + (info.name ? '' : '<p class="sub" style="font-size:13px;margin:8px 0 0">Add your latest account statement again to fill in the name, IBAN and branch.</p>');
   const all = [['Name', info.name], ['IBAN', info.iban], ['Account number', info.acctNo], ['Bank', 'Emirates NBD'], ['Branch', info.branch]].filter(r => r[1]).map(([l, v]) => `${l}: ${v}`).join('\n');
-  $('aiCopyAll').dataset.copy = all; $('aiCopyAll').classList.toggle('hide', !info.iban); $('aiEdit').classList.add('hide');
+  $('aiCopyAll').dataset.copy = all; $('aiCopyAll').classList.toggle('hide', !info.iban); $('aiEdit').removeAttribute('data-acct'); $('aiEdit').dataset.enbd = a.src; $('aiEdit').classList.remove('hide'); // no data-acct: that opens the India form
   $('acctInfoDlg').showModal();
 });
 let ovMode = (() => { try { return localStorage.getItem('sc.ovmode') === 'crd' ? 'crd' : 'acc'; } catch (e) { return 'acc'; } })();
@@ -3581,7 +3594,6 @@ $('cardList').addEventListener('change', e => {
   }, 0);
 });
 $('cardList').addEventListener('click', e => { const b = e.target.closest('[data-delcard]'); if (!b) return; settings.cards = settings.cards.filter(c => c.id !== b.dataset.delcard); persist([], true); renderAll(); });
-$('addCard').addEventListener('click', () => { settings.cards.push({ id: 'c' + Date.now().toString(36), last4: '', name: 'Credit card', limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false }); persist([], true); renderAll(); });
 
 /* ---------- payoff ---------- */
 const acctMonths = () => [...new Set(tx.filter(t => !t.onCard).map(t => t.date.slice(0, 7)))].sort().reverse();
@@ -4215,7 +4227,7 @@ function smsItems(withSkipped) {
     if (st === 'done' || (st === 'skip' && !withSkipped)) return;
     // the same name Activity shows: "Indian Bank · H Alla Bakeer"
     const ent = tx.find(t => t.id === rid || (t.abs || []).some(a => a.id === rid)) || dtx.find(t => t.id === rid || Object.values(t.mm || {}).includes(rid));
-    const where = !p ? '' : p.tabby ? 'Tabby Card' : p.where === 'india' ? ((dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0] || {}).bank || 'India') : (p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) ? 'ENBD Credit Card' : 'ENBD Bank';
+    const where = !p ? '' : p.tabby ? 'Tabby Card' : p.where === 'india' ? ((dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0] || {}).bank || 'India') : (p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) ? 'ENBD Credit Card' : 'ENBD Bank';
     const name = ent ? ent.label || ent.desc : /card \/ bank payment|money in/i.test(p ? p.who : '') ? '' : p ? p.who : '';
     const head = p ? `${where}${name ? ' · ' + name : ''} · ${p.inc ? '+' : '−'}${MH(p.amt, p.cur)}` : pl ? `${pl.lname} plan · ${MH(pl.amt, pl.cur)}` : x.t.slice(0, 44) + (x.t.length > 44 ? '…' : '');
     out.push({ i, at: x.at, st, head, t: x.t });
@@ -4256,7 +4268,7 @@ function smsToEntry(sms, opt) {
   const p = parseSms(sms); if (!p) return 'skip';
   let pay = 'cash';
   if (p.where === 'india') {
-    const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0]; pay = a ? a.id : 'cash';
+    const a = dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0]; pay = a ? a.id : 'cash';
     const d = p.date || opt.date || iso(new Date());
     opt = { ...opt, setBal: a && p.bal != null && window.__same.newer({ asOf: d, at: Date.now() }, { asOf: a.asOf, at: a.balAt }) ? { a, bal: p.bal, d } : null };
   }
@@ -4307,7 +4319,7 @@ function smsMove(p, pay, text, date, id) {
 // Pairs that came in before this rule: the confirmation SMS's entry goes, the balance SMS's entry stays.
 function foldSmsTwins() {
   let L = []; try { L = smsLogGet(); } catch (e) { return 0; }
-  const seen = [], acctOf = p => p.where === 'india' ? ((dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))) || dom.accounts[0] || {}).id || 'cash')
+  const seen = [], acctOf = p => p.where === 'india' ? ((dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0] || {}).id || 'cash')
     : p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
   let n = 0; const M = (settings.smsMoves ||= []);
   for (const x of L.slice().reverse()) {
@@ -4325,7 +4337,7 @@ function foldSmsTwins() {
   }
   // a balance an older reader missed ("Avl Bal- Rs …"): the newest one per account becomes its figure
   for (const x of L) { if (!x.t || (x.r !== 'added' && x.r !== 'twin')) continue; const p = parseSms(x.t); if (!p || p.where !== 'india' || p.bal == null) continue;
-    const a = dom.accounts.find(a => p.last4 && String(a.last4 || '').endsWith(p.last4.slice(-4))); const d = p.date || iso(new Date(x.at));
+    const a = dom.accounts.find(a => holds(a, p.last4)); const d = p.date || iso(new Date(x.at));
     if (a && window.__same.newer({ asOf: d, at: x.at }, { asOf: a.asOf, at: a.balAt }) && +a.balance !== p.bal) { a.balance = p.bal; a.asOf = d; a.balAt = Date.now(); dpersist([], true); n++; }
     break; }
   if (n) { try { smsLogSet(L); } catch (e) {} persist([], true); renderAll(); }
@@ -4656,7 +4668,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortAcct: s => shortAcct(s), shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), four, holds, cardField, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortAcct: s => shortAcct(s), shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
