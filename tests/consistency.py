@@ -40,11 +40,11 @@ DATA['dom']['accounts'][0]['balance'] = 42000
 
 # figure -> pages that must show it
 CHECKS = [
-  ('UAE net worth', lambda L: L['AE']['net'], 'fmt0', ['accounts', 'overview']),
+  ('UAE net worth', lambda L: L['AE']['net'], 'fmt0', ['accounts']),  # net worth lives on Accounts only (build 115)
   ('Credit card owed', lambda L: L['AE']['card'], 'fmt', ['hub', 'accounts', 'cards']),
   ('ENBD account balance', lambda L: L['AE']['bank'], 'fmt', ['hub', 'accounts', 'overview']),
   ('Cash in hand (UAE)', lambda L: L['AE']['cash'], 'fmt', ['accounts']),
-  ('Pay later owed', lambda L: L['AE']['bnpl'], 'fmt', ['hub', 'accounts']),
+  ('Pay later owed', lambda L: L['AE']['bnpl'], 'fmt', ['accounts']),  # Home shows cards; pay later is on Accounts
   ('India bank balance', lambda L: L['IN']['bank'], 'fmt', ['hub', 'accounts', 'd-home']),
   ('India net worth', lambda L: L['IN']['net'], 'fmt0', ['accounts']),
 ]
