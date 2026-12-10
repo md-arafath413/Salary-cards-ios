@@ -40,8 +40,7 @@ const DIN = [
   ['fd', /\bFD\b|FIXED DEP|TERM DEP|\bRD\b|MATURITY|CLOSURE PROCEEDS|PREMAT/],
 ];
 function dDescribe(desc, amount) {
-  // Indian Bank adds "/BRANCH : ATM SERVICE BRANCH" to every row; it isn't part of the payment, so drop it before reading.
-  const D = String(desc).toUpperCase().replace(/\s+/g, ' ').replace(/\s*\/\s*BRANCH\s*:[^/]*\/?\s*$/, '').replace(/^BRANCH\s*:\s*[A-Z .]+\//, '').trim();
+  const D = C.bankText(desc).toUpperCase(); // the one bank-text cleaner (index.html)
   let name = '', m, to = '';
   if ((m = D.match(/^([A-Z][A-Z .']{2,40}?)\s*\/\s*TRANSFER TO\b/))) { name = m[1]; to = 'To '; }
   else if ((m = D.match(/MERCHNT:\s*(?:\d+\s*)?(.+?)\s+IN\s+POS\b/))) name = /THANJAV$/.test(m[1]) ? m[1].replace(/\s*THANJAV$/, '') : m[1].replace(/\s+[A-Z]{4,9}$/, '');
@@ -60,6 +59,8 @@ function dDescribe(desc, amount) {
   else { const k = DKW.find(([, re]) => re.test(D)); cat = k ? k[0] : /UPI|^[A-Z]{4}0[A-Z0-9]{6}\//.test(D) ? 'upi' : /NEFT|IMPS|RTGS|TRANSFER|TRF/.test(D) ? 'transfer' : 'other'; }
   return { label, key: label.toUpperCase(), cat };
 }
+
+C.dDescribe = dDescribe;
 
 /* ----- statement parsing (any Indian bank: PDF text, CSV, TSV, HTML-as-XLS) ----- */
 const DMON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
