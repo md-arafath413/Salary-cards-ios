@@ -149,12 +149,11 @@ function sameShop(rows, yours) {
 C.sameShop = sameShop;
 // One name cleaner for every bank and every source (statement, SMS, typed): bank channel words glued to the name
 // come off, and names written in capitals get proper casing. Short words like DEWA or ATM stay as they are.
-const CHAN = /^(AUTOPAY|NACH|ACH|ECOM|POS|NEFT|IMPS|RTGS|UPI|MB|IB|BIL|BILLPAY)[\s\/:-]*(?=[A-Z])/;
 const KEEP = /^(ATM|UPI|NEFT|IMPS|DEWA|SEWA|ADDC|ENOC|ADNOC|EPPCO|LIC|SBI|HDFC|ICICI|IOB|BSNL|JIO|DU|RTA|AED|INR|USD|VAT|TT|EMI|FD|RD|ID|UAE|LLC|FZ|FZE|KFC|IKEA)$/;
 const tidy = s => {
   let n = String(s || '').replace(/\s+/g, ' ').trim(); if (!n) return n;
   const caps = n === n.toUpperCase() && /[A-Z]{3}/.test(n);
-  if (caps) n = n.replace(CHAN, '').trim() || n;
+  if (caps) n = C.stripChannel(n).trim() || n; // the one channel rule (index.html stripChannel)
   if (caps) n = n.toLowerCase().replace(/[a-z0-9][a-z0-9'.&]*/g, w => KEEP.test(w.toUpperCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1));
   return n;
 };
