@@ -48,12 +48,84 @@ C.applyNames = () => {
     const r = ruleFor(t, c);
     if (r) { if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; }
     else if (t.label0 !== undefined) { t.label = t.label0; delete t.label0; }
-    // a name Pocket made from the bank's text (not one you typed) is made again by the one cleaner
-    if (!r) { const own = t.label && t.desc && t.label.toLowerCase().replace(/\s+/g, ' ') !== t.desc.toLowerCase().replace(/\s+/g, ' '); const n = tidy(own ? t.label : t.desc || t.label); if (n && n !== t.label) t.label = n; }
+    // a name Pocket made from the bank's text (not one you typed) comes from the one name book
+    if (!r) book(t, c);
   }
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || []) { const n = tidy(t.mer); if (n && n !== t.mer) t.mer = n; }
+  sameSpelling([...C.tx, ...C.dtx, ...(C.settings.wtx || [])]);
+  for (const t of C.settings.wtx || []) { const r = ruleFor(t, 'W'); if (r) { if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; } else book(t, 'W'); } // every other country too
 };
 C.nameOf = t => t.label || t.desc;
+
+/* ---------- The name book: one short, clean name for every payment, from any bank, any source ----------
+   Same shop = same name; the same kind of service = one name (every taxi company is "Taxi", the company stays as
+   the shop underneath); moves between your own money get fixed names (Card 7776 Repayment, Tabby, Tamara);
+   people are first name + initial; a shop-type word the category already says comes off; at most 18 letters. */
+const TYPEW = /\s+(RESTAURANTS?|CAFETERIA|CAFE|COFFEE SHOP|SUPERMARKET|HYPERMARKET|MINIMART|MINI MART|GROCERY|GROCERIES|PHARMACY|GENTS SALOON|LADIES SALOON|SALOON|SALON|BARBER SHOP|TRADING|SERVICES|L\.?L\.?C)$/i;
+const TITLES = /^(MR|MRS|MS|MISS|DR|SMT|SHRI|SRI|MOHD\.?)\s+/i;
+const fit = (n, max = 20) => { const w = n.split(' '); let o = ''; for (const x of w) { if ((o + ' ' + x).trim().length > max && o) break; o = (o + ' ' + x).trim(); } return o.replace(/\s+(Al|El|The|Of|And|&|New)$/i, '') || o; };
+const person = (s) => { const w = String(s).replace(TITLES, '').replace(TITLES, '').trim().split(/\s+/).filter(Boolean); if (!w.length) return ''; const f = tidy(w[0].toUpperCase()); const i = w.length > 1 && !/^[A-Z]$/i.test(w[0]) ? ' ' + w[1][0].toUpperCase() + '.' : ''; return f + i; };
+function bookName(t, c) {
+  const src = String(t.desc || t.label || ''), D = src.toUpperCase(), L = String(t.label || ''), out = t.amount < 0;
+  let m;
+  // moves between your own money
+  if ((m = D.match(/^CC NO\.?-?\s*\d{4,6}[*X]+(\d{4})/)) || (m = L.match(/^Payment to credit card ••(\d{4})/))) return { name: `Card ${m[1]} Repayment`, cat: 'ccpay', fixed: 1 };
+  if (t.onCard && t.amount > 0 && (/PAYMENT RECEIVED|TRANSFER PAYMENT|PAYMENT - THANK|PAYMENT THANK/.test(D) || /^Card payment$/i.test(L))) return { name: `Card ${t.card || ''} Repayment`.replace('  ', ' '), cat: 'ccpay', fixed: 1 };
+  if (out && /TABB(Y|\*)/.test(D)) return { name: 'Tabby', cat: 'bnpl', sub: 'Tabby', fixed: 1 };
+  if (out && /TAMARA/.test(D)) return { name: 'Tamara', cat: 'bnpl', sub: 'Tamara', fixed: 1 };
+  if (/SALARY|PAYROLL/.test(D) && !out) return { name: 'Salary', cat: 'salary', fixed: 1 };
+  if (/^Sent home/i.test(L) || /RMA REF:.*INR/.test(D)) return { name: 'Sent Home', cat: 'remit', fixed: 1 };
+  if (/FINANCE CHARGE/.test(D) || /^Interest( \(finance charges\))?$/i.test(L)) return { name: 'Interest', cat: 'charges', fixed: 1 };
+  if ((m = src.match(/(?:EMI|INSTAL+MENT PLAN)[^(]*\((\d+\/\d+)\)/i)) || (m = L.match(/^Card EMI (\d+\/\d+)/))) return { name: `Card EMI ${m[1]}`, cat: 'loan', fixed: 1 };
+  if (/ANNUAL FEE/.test(D)) return { name: 'Annual Fee', cat: 'charges', fixed: 1 };
+  if (/LATE (PAYMENT )?(FEE|CHARGE)/.test(D)) return { name: 'Late Fee', cat: 'charges', fixed: 1 };
+  if (/CASH ADVANCE FEE|CASH WITHDRAWAL FEE/.test(D)) return { name: 'Cash Advance Fee', cat: 'charges', fixed: 1 };
+  if (/^VAT\b|\bVAT ON\b/.test(D)) return { name: 'VAT', cat: 'charges', fixed: 1 };
+  if (out && /\bATM\b|CASH WITHDRAWAL/.test(D)) return { name: 'ATM Withdrawal', cat: 'cash', fixed: 1 };
+  if (!out && /CASH DEP|CDM/.test(D)) return { name: 'Cash Deposit', cat: 'cash', fixed: 1 };
+  // the same kind of service, one name; the company stays as the shop
+  const raw = /^(card no|cc no|rma\b|ipp\b)/i.test(L) || !L ? src : L; // the bank's text, or the clean name already made from it
+  const shop = C.shortName ? C.shortName(raw.replace(/^CARD NO\.?\s*\d{4,6}[*X]+\d{4}\s+/i, '')) : tidy(raw);
+  if (/TAXI|CAREEM(?! ?FOOD)|\bUBER\b(?! ?EATS)|\bHALA\b|YANGO|\bBOLT\b/.test(D)) return { name: 'Taxi', cat: 'transport', shop, fixed: 1 };
+  if (/BUS ON DEMAND|\bNOL\b|METRO|\bRTA\b/.test(D)) return { name: 'Bus & Metro', cat: 'transport', shop, fixed: 1 };
+  if (/SALIK/.test(D)) return { name: 'Salik', cat: 'transport', fixed: 1 };
+  if (!out && /^SDM\b|\bCDM\b|CASH DEP/.test(D)) return { name: 'Cash Deposit', cat: 'cash', fixed: 1 };
+  if (/^KFC\b|KUWAIT FOOD/.test(D)) return { name: 'KFC', cat: 'food', shop, fixed: 1 };
+  // money between people, from any bank's wording: To / From first name + initial
+  if ((m = D.match(/TRANSFER (FROM|TO)\s+([A-Z][A-Z .]+?)(?=\s+(?:AE\d|[A-Z]{2}\d{2}|MOBIL|BNK|ACC|IBAN|REF|\d)|$)/)) || (m = D.match(/^(?:UPI|IMPS|NEFT)\/(?:(DR|CR))\/\d+\/([A-Z][A-Z .]+?)(?:\/|$)/))) return { name: `${/FROM|CR/.test(m[1]) ? 'From' : 'To'} ${person(m[2])}`, cat: out ? 'transfer' : 'received', fixed: 1 };
+  // people: To / From first name + initial; money from your own account abroad says where from
+  if ((m = L.match(/^(To|From)\s+(.+)$/i))) {
+    const who = m[2].replace(/\(([^)]*)\)\s*$/, '').trim();
+    if (/EMIRATES NBD|ENBD/i.test(who)) return { name: `${m[1]} UAE`, fixed: 1 };
+    return { name: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${person(who)}` };
+  }
+  if ((m = D.match(/^IPP\s+\d{8}\S*.*?AED\s*[\d.,]+\s+([A-Z][A-Z ]+?)(?=\s+(?:FAMILY|SUPPORT|GIFT|LOAN|RENT|SALARY|PAYMENT|$))/))) return { name: `${out ? 'To' : 'From'} ${person(m[1])}`, cat: out ? 'transfer' : 'received', fixed: 1 };
+  if (/^RMA \d/.test(D)) { const ib = D.match(/AE\d{2}[\d*]{6,}/g); return { name: 'Bank Transfer', shop: ib ? 'Account …' + ib[ib.length - 1].slice(-4) : '', cat: out ? 'transfer' : 'received', fixed: 1 }; }
+  // shops: the clean shop name, without the shop-type word, short enough for any screen
+  let n = shop.replace(TYPEW, '').replace(TYPEW, '');
+  if (!n.trim()) n = shop;
+  // money back from a shop is a refund, whatever the bank calls it
+  return { name: fit(n), shop: n !== shop || fit(n) !== n ? shop : '', cat: !out && (t.onCard || /REFUND|REVERSAL/.test(D)) ? 'refund' : C.guessCat ? C.guessCat(src + ' ' + shop) : '', fixed: !out && t.onCard ? 1 : 0 };
+}
+// what the book says for this payment; your own renames and categories always win
+const WEAK = /^(other|transfer|received|)$/;
+function book(t, c) {
+  if (!t.desc && !t.label) return;
+  if (t.label0 === undefined) t.label0 = t.label ?? t.desc;
+  const b = bookName({ ...t, label: t.label0 }, c);
+  if (b.name && b.name !== t.label) t.label = b.name;
+  if (b.shop) t.shop = b.shop; else delete t.shop;
+  const mine = C.settings.rules && C.settings.rules[t.key];
+  if (b.cat && !mine && (b.fixed || WEAK.test(t.cat || ''))) t.cat = b.cat;
+  if (b.sub) t.sub = b.sub;
+}
+C.bookName = bookName;
+C.personName = s => person(String(s || '').toUpperCase()) || String(s || '');
+function sameSpelling(rows) {
+  const by = {}; for (const t of rows) { const k = String(t.label || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (k.length < 4) continue; (by[k] ||= {})[t.label] = (by[k][t.label] || 0) + 1; }
+  const best = {}; for (const [k, v] of Object.entries(by)) best[k] = Object.entries(v).sort((a, b) => b[1] - a[1])[0][0];
+  for (const t of rows) { const k = String(t.label || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (best[k] && best[k] !== t.label) t.label = best[k]; }
+}
 // One name cleaner for every bank and every source (statement, SMS, typed): bank channel words glued to the name
 // come off, and names written in capitals get proper casing. Short words like DEWA or ATM stay as they are.
 const CHAN = /^(AUTOPAY|NACH|ACH|ECOM|POS|NEFT|IMPS|RTGS|UPI|MB|IB|BIL|BILLPAY)[\s\/:-]*(?=[A-Z])/;

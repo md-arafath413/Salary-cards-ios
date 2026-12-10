@@ -93,7 +93,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-loanmark]')) { const d = e.target.closest('dialog'); if (d) d.close(); markLoan(lastItem); return; }
   if (e.target.closest('[data-loanadd]')) { markLoan(null); return; }
   const o = e.target.closest('[data-loan]'); if (o) { openLoan(o.dataset.loan); return; }
-  const a = e.target.closest('[data-nfact]'); if (a) { const [k, lid, xid] = a.dataset.nfact.split('|'); if (k === 'pb') payback(lid, xid); if (k === 'yr') C.openInsight && C.openInsight('accounts', { per: 'y' }); }
+  const a = e.target.closest('[data-nfact]'); if (a) { const [k, lid, xid] = a.dataset.nfact.split('|'); if (k === 'pb') payback(lid, xid); if (k === 'yr') C.openInsight && C.openInsight('accounts', { per: 'y' }); if (k === 'sort') sortThese(); }
 });
 async function payback(lid, xid) {
   const l = loans().find(y => y.id === lid), x = items().find(y => y.id === xid); if (!l || !x) return;
@@ -111,7 +111,7 @@ async function openLoan(id) {
 // Insight › Friends: everyone who still owes you, or whom you owe, and the settled ones under
 C.friendsHtml = cur => {
   const L = loans().filter(l => !cur || l.cur === cur);
-  const row = l => `<button class="ins-li ins-friend" data-loan="${esc(l.id)}"><span><b>${esc(l.who)}</b><span>${owed(l) ? (l.dir === 'lent' ? 'Owes you' : 'You owe') + (l.due ? ' · by ' + C.nice(l.due) : '') + ` · ${money(owed(l), l.cur)} of ${money(l.amt, l.cur)}` : 'Settled'}</span></span><b class="${owed(l) && l.dir === 'lent' ? 'pos' : ''}">${owed(l) ? money(owed(l), l.cur) : '✓'}</b></button>`;
+  const row = l => `<button class="ins-li ins-friend" data-loan="${esc(l.id)}"><span><b>${esc(C.personName(l.who))}</b><span>${owed(l) ? (l.dir === 'lent' ? 'Owes you' : 'You owe') + (l.due ? ' · by ' + C.nice(l.due) : '') + ` · ${money(owed(l), l.cur)} of ${money(l.amt, l.cur)}` : 'Settled'}</span></span><b class="${owed(l) && l.dir === 'lent' ? 'pos' : ''}">${owed(l) ? money(owed(l), l.cur) : '✓'}</b></button>`;
   const open = L.filter(owed), done = L.filter(l => !owed(l));
   return `<h3 class="gh">Friends</h3><div class="hcard ins-list">${open.map(row).join('') || '<p class="sub" style="margin:4px 0">No money lent or borrowed</p>'}${done.length ? `<details><summary class="sub">Settled (${done.length})</summary>${done.map(row).join('')}</details>` : ''}<button type="button" class="ghost small" data-loanadd style="margin-top:8px">Add lent or borrowed</button></div>`;
 };
@@ -122,7 +122,7 @@ C.loanTx = () => new Set(loans().map(l => l.tx).concat(loans().flatMap(l => (l.b
 C.watchDue = days => {
   const t0 = iso(new Date()), end = iso(new Date(Date.now() + days * 864e5)), out = [];
   for (const s of salaries()) if (!s.late && s.next >= t0 && s.next <= end) out.push({ date: s.next, what: 'Salary', amt: s.amt, cur: s.cur, income: true });
-  for (const l of loans()) if (owed(l) && l.due && l.due <= end) out.push({ date: l.due, what: l.dir === 'lent' ? `${l.who} pays you back` : `Pay ${l.who} back`, amt: owed(l), cur: l.cur, income: l.dir === 'lent', late: l.due < t0 });
+  for (const l of loans()) if (owed(l) && l.due && l.due <= end) out.push({ date: l.due, what: l.dir === 'lent' ? `${C.personName(l.who)} repays` : `Repay ${C.personName(l.who)}`, amt: owed(l), cur: l.cur, income: l.dir === 'lent', late: l.due < t0 });
   return out;
 };
 
@@ -132,8 +132,9 @@ C.watchAlerts = () => {
   try {
     for (const s of salaries()) if (s.late) out.push({ k: 'sal:' + s.c + s.next, t: 'Salary not in yet', s: `Usually by ${C.nice(s.next)} · ${money(s.amt, s.cur)}`, go: 'activity' });
     for (const b of lowAhead()) out.push({ k: 'low:' + b.acct, t: `${b.name} may run low`, s: `About ${money(b.left, b.cur)} left by ${C.nice(b.until)}, after what’s due`, go: 'accounts' });
-    for (const p of paybacks()) out.push({ k: 'pb:' + p.x.id, t: `${p.l.who} ${p.l.dir === 'lent' ? 'paying back' : 'paid back'}?`, s: `${C.ui.money(Math.abs(p.x.a), p.x.cur)} on ${C.nice(p.x.d)}`, act: `pb|${p.l.id}|${p.x.id}` });
+    for (const p of paybacks()) out.push({ k: 'pb:' + p.x.id, t: `${C.personName(p.l.who)} ${p.l.dir === 'lent' ? 'paying back' : 'paid back'}?`, s: `${C.ui.money(Math.abs(p.x.a), p.x.cur)} on ${C.nice(p.x.d)}`, act: `pb|${p.l.id}|${p.x.id}` });
     for (const m of missing()) out.push({ k: 'miss:' + m.acct + m.g.join(), t: `${m.w}: statement missing`, s: m.g.slice(0, 3).map(C.monLabel).join(', ') + (m.g.length > 3 ? ` +${m.g.length - 3}` : ''), go: 'statements' });
+    const un = unsorted(); if (un.length) out.push({ k: 'sort:' + un.length, t: 'Sort these', s: `${un.length} name${un.length === 1 ? '' : 's'} Pocket couldn’t place`, act: 'sort' });
     const n = new Date(); if (n.getMonth() === 11 && n.getDate() >= 20 || n.getMonth() === 0 && n.getDate() <= 10) out.push({ k: 'yr' + n.getFullYear(), t: `Your ${n.getMonth() === 11 ? n.getFullYear() : n.getFullYear() - 1} in review`, s: 'What came in, went out and what you kept', act: 'yr' });
   } catch (e) { console.warn('watch', e); }
   return out;
@@ -159,3 +160,22 @@ C.balCheck = acct => {
   if (!rowsOf(acct).some(t => t.balance != null || t.bal != null)) return '';
   return I.length ? `<span class="bchk bad" data-go="statements">Doesn’t add up around ${C.nice(I.sort((a, b) => b.row.date.localeCompare(a.row.date))[0].row.date)}</span>` : '<span class="bchk ok">Matches the bank ✓</span>';
 };
+
+/* ---------- Sort these: only the names Pocket couldn't place, one tap each ---------- */
+function unsorted() {
+  const since = iso(new Date(Date.now() - 2 * 366 * 864e5)), m = new Map();
+  for (const t of [...C.tx, ...C.dtx]) if (t.date >= since && t.amount < 0 && (!t.cat || t.cat === 'other') && t.label) m.set(t.label, (m.get(t.label) || 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+}
+async function sortThese() {
+  const names = unsorted().slice(0, 12); if (!names.length) return;
+  const opts = [['', 'Leave as Other'], ...Object.entries(C.CATM || {}).filter(([k, v]) => v[1] !== 'in' && !['cc', 'emi', 'other'].includes(k)).map(([k, v]) => [k, v[0]])];
+  const v = await C.sheet({ title: 'Sort these', text: 'Each name keeps its category from now on', fields: names.map((n, i) => ({ id: 's' + i, label: n, options: opts })), ok: 'Save' });
+  if (!v) return;
+  const mu = new Set(), mi = new Set();
+  names.forEach((name, i) => { const cat = v['s' + i]; if (!cat) return;
+    for (const t of C.tx) if (t.label === name) { t.cat = cat; if (t.key) C.settings.rules[t.key] = cat; mu.add(t.date.slice(0, 7)); }
+    for (const t of C.dtx) if (t.label === name) { t.cat = cat; if (t.key) C.settings.rules[t.key] = cat; mi.add(t.date.slice(0, 7)); } });
+  if (mu.size || mi.size) { C.persist([...mu], true); if (mi.size && C.dpersist) C.dpersist([...mi], true); C.renderAll(); }
+}
+C.sortThese = sortThese;

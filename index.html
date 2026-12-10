@@ -1675,7 +1675,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 128</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 129</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1931,16 +1931,16 @@ const titleCase = s => String(s).toLowerCase().replace(/\b[a-z]/g, c => c.toUppe
 const CATM = {
   salary: ['Salary', 'in', '#0b7a55'], received: ['Money received', 'in', '#3aa37f'], fromuae: ['From abroad', 'in', '#2f9e74'], interest: ['Interest', 'in', '#5bb894'], refund: ['Refunds', 'in', '#7cc8a9'],
   food: ['Food & dining', 'spend', '#ff2e7e'], groceries: ['Groceries', 'spend', '#ff7aa8'], transport: ['Transport', 'spend', '#1f6f8b'], fuel: ['Fuel & car', 'spend', '#3d93b1'],
-  shopping: ['Shopping', 'spend', '#8b5cf6'], bills: ['Bills & telecom', 'spend', '#b07ad9'], mobile: ['Mobile recharge', 'spend', '#4dabf7'], rent: ['Rent & housing', 'spend', '#5b4fd1'],
+  shopping: ['Shopping', 'spend', '#8b5cf6'], bills: ['Bills & utilities', 'spend', '#b07ad9'], mobile: ['Mobile & internet', 'spend', '#4dabf7'], rent: ['Rent', 'spend', '#5b4fd1'], gov: ['Government fees', 'spend', '#7b8794'], care: ['Personal care', 'spend', '#f783ac'],
   subs: ['Subscriptions', 'spend', '#c084fc'], health: ['Health', 'spend', '#e05d5d'], education: ['Education', 'spend', '#d98b2b'], fun: ['Entertainment & travel', 'spend', '#f2b544'],
-  family: ['Family & household', 'spend', '#ae3ec9'], insurance: ['Insurance', 'spend', '#1098ad'], upi: ['UPI payments', 'spend', '#868e96'],
-  cash: ['Cash withdrawal', 'spend', '#8a8f98'], transfer: ['Transfers', 'spend', '#6c8a96'], other: ['Other', 'spend', '#a7b6bd'],
+  family: ['Household', 'spend', '#ae3ec9'], insurance: ['Insurance', 'spend', '#1098ad'], upi: ['UPI payments', 'spend', '#868e96'],
+  cash: ['Cash', 'spend', '#8a8f98'], transfer: ['Transfers', 'spend', '#6c8a96'], other: ['Other', 'spend', '#a7b6bd'],
   invest: ['Investments', 'save', '#2b8a3e'], fd: ['Deposits', 'save', '#37b24d'],
-  remit: ['Family & savings', 'remit', '#06222e'], ccpay: ['Credit card payment', 'debt', '#ff8c42'], cc: ['Credit card payment', 'debt', '#ff8c42'], bnpl: ['Pay later payment', 'debt', '#ffb07a'],
-  loan: ['Loan / EMI', 'debt', '#ffcba4'], emi: ['Loan / EMI', 'debt', '#ffcba4'], charges: ['Bank charges & fees', 'fees', '#d7263d'],
+  remit: ['Family & savings', 'remit', '#06222e'], ccpay: ['Card repayment', 'debt', '#ff8c42'], cc: ['Card repayment', 'debt', '#ff8c42'], bnpl: ['Pay-later repayment', 'debt', '#ffb07a'],
+  loan: ['Card EMI & loans', 'debt', '#ffcba4'], emi: ['Card EMI & loans', 'debt', '#ffcba4'], charges: ['Card & bank fees', 'fees', '#d7263d'],
 };
 const catRow = id => [id, ...CATM[id]];
-const CATS = ['salary', 'received', 'refund', 'food', 'groceries', 'transport', 'fuel', 'shopping', 'bills', 'rent', 'subs', 'health', 'education', 'fun', 'cash', 'transfer', 'other', 'remit', 'ccpay', 'bnpl', 'loan', 'charges'].map(catRow);
+const CATS = ['salary', 'received', 'refund', 'food', 'groceries', 'transport', 'fuel', 'shopping', 'bills', 'mobile', 'rent', 'gov', 'subs', 'health', 'care', 'education', 'fun', 'family', 'cash', 'transfer', 'other', 'remit', 'ccpay', 'bnpl', 'loan', 'charges'].map(catRow);
 // any category key Pocket doesn't know reads as Other, so no page can break on one
 const catProxy = o => new Proxy(o, { get: (t, k) => (typeof k === 'string' && !(k in t) && t.other && !['then', 'toJSON', 'constructor'].includes(k) ? t.other : t[k]) });
 const CAT = catProxy(Object.fromEntries(Object.entries(CATM).map(([id, [name, group, color]]) => [id, { id, name, group, color }])));
@@ -1953,18 +1953,22 @@ const KW = [
   ['bnpl', /TABBY|TABB\*|TAMARA|POSTPAY|CASHEW|SPOTII/],
   ['loan', /\bLOAN\b|\bEMI\b|INSTAL+MENT|\bIPP\b/],
   ['cash', /\bATM\b|CASH W/],
+  ['gov', /DIGITAL DUBAI|SMART DUBAI|\bICP\b|GDRFA|\bAMER\b|TASHEEL|TAS-HEEL|DUBAI POLICE|\bMOI\b|MOHRE|DUBAI COURTS|DUBAI MUNICIPALITY/],
+  ['care', /SALOON|SALON|BARBER|\bSPA\b|LAUNDRY|TAILOR|COSMETIC/],
+  ['mobile', /\bDU\b|EMIRATES INTEGRATED|ETISALAT|\bE&|INTERNET|RECHARGE|BROADBAND|\bJIO\b|AIRTEL|BSNL|\bVI\b/],
   ['education', /DRIVING|ECO DRIVE|BELHASA|GALADARI|SCHOOL|UNIVERSITY|COURSE|UDEMY|COURSERA/],
   ['fuel', /ENOC|ADNOC|EPPCO|EMARAT|PETROL|CAR WASH|AUTOMOBILE|GARAGE|TYRE/],
-  ['food', /TALABAT|DELIVEROO|CAREEM ?FOOD|NOON ?FOOD|ZOMATO|UBER ?EATS|MCDONALD|KFC|BURGER|PIZZA|SUBWAY|STARBUCKS|COSTA|TIM HORTON|CAFE|COFFEE|RESTAURANT|SHAWARMA|BIRYANI|KITCHEN|GRILL|BAKERY|DOMINO|HARDEE|POPEYES|SHAKE SHACK|\bFOOD\b|LUNCH|DINNER|BREAKFAST|CAFETERIA|\bREST\b|RESTAUR|SMILES FOOD|MANDI|KARAK|KEETA|NOON ?MINUTES/],
-  ['groceries', /CARREFOUR|LULU|SPINNEYS|WAITROSE|UNION CO|CHOITHRAM|GRANDIOSE|\bVIVA\b|NESTO|AL MAYA|KIBSONS|SUPERMARKET|HYPERMARKET|GROCER|BAQALA|WEST ZONE|CO-?OP|INSTASHOP|MINIMA|MINI ?MART|\bMART\b/],
-  ['transport', /\bRTA\b|\bNOL\b|SALIK|CAREEM|UBER|TAXI|\bHALA\b|METRO|PARKING|MAWAQIF|YANGO|\bBOLT\b|DIGITAL DUBAI|\bBUS\b/],
-  ['bills', /\bDU\b|EMIRATES INTEGRATED|ETISALAT|\bE&|DEWA|SEWA|ADDC|FEWA|EMPOWER|TABREED|EMICOOL|INTERNET|RECHARGE/],
+  ['food', /^KFC|KUWAIT FOOD|TALABAT|DELIVEROO|CAREEM ?FOOD|NOON ?FOOD|ZOMATO|UBER ?EATS|MCDONALD|KFC|BURGER|PIZZA|SUBWAY|STARBUCKS|COSTA|TIM HORTON|CAFE|COFFEE|RESTAURANT|SHAWARMA|BIRYANI|KITCHEN|GRILL|BAKERY|DOMINO|HARDEE|POPEYES|SHAKE SHACK|\bFOOD\b|LUNCH|DINNER|BREAKFAST|CAFETERIA|\bREST\b|RESTAUR|SMILES FOOD|MANDI|KARAK|KEETA|NOON ?MINUTES/],
+  ['groceries', /CARREFOUR|LULU|SPINNEYS|WAITROSE|UNION CO|CHOITHRAM|GRANDIOSE|\bVIVA\b|NESTO|AL MAYA|KIBSONS|SUPERMARKET|HYPERMARKET|GROCER|BAQALA|WEST ZONE|CO-?OP|INSTASHOP|MINIMA|MINI ?MART|SUPER M\b|\bMART\b/],
+  ['transport', /\bRTA\b|\bNOL\b|SALIK|CAREEM|UBER|TAXI|\bHALA\b|METRO|PARKING|MAWAQIF|YANGO|\bBOLT\b|\bBUS\b/],
+  ['bills', /DEWA|SEWA|ADDC|FEWA|EMPOWER|TABREED|EMICOOL|INTERNET|RECHARGE/],
   ['rent', /\bRENT\b|EJARI|PROPERTY|REAL ESTATE|BED ?SPACE/],
   ['subs', /NETFLIX|SPOTIFY|APPLE\.COM|ITUNES|GOOGLE|YOUTUBE|\bOSN\b|SHAHID|ANGHAMI|PRIME VIDEO|AMAZON ?PRIME|GOOGLE ONE|DISNEY|OPENAI|CHATGPT|ANTHROPIC|CLAUDE\.AI|ICLOUD|MICROSOFT|ADOBE|PLAYSTATION|XBOX|STEAM/],
-  ['health', /PHARMACY|ASTER|BOOTS|BIN SINA|CLINIC|HOSPITAL|MEDICAL|DENTAL|\bNMC\b|MEDICLINIC|OPTIC/],
-  ['shopping', /AMAZON|\bNOON\b|NAMSHI|SHEIN|TEMU|IKEA|CENTRE ?POINT|CENTER ?POINT|MAX FASHION|SPLASH|H&M|ZARA|DECATHLON|SHARAF DG|EMAX|JUMBO|VIRGIN|\bACE\b|DRAGON MART|\bMALL\b|DAISO|DUTY FREE|ALIEXPRESS|LIFESTYLE|MICROLESS/],
+  ['health', /POLYCLINIC|\bPOLY\b|OPTICAL|PHARMACY|ASTER|BOOTS|BIN SINA|CLINIC|HOSPITAL|MEDICAL|DENTAL|\bNMC\b|MEDICLINIC|OPTIC/],
+  ['shopping', /LANDMARK|AMAZON|\bNOON\b|NAMSHI|SHEIN|TEMU|IKEA|CENTRE ?POINT|CENTER ?POINT|MAX FASHION|SPLASH|H&M|ZARA|DECATHLON|SHARAF DG|EMAX|JUMBO|VIRGIN|\bACE\b|DRAGON MART|\bMALL\b|DAISO|DUTY FREE|ALIEXPRESS|LIFESTYLE|MICROLESS/],
   ['fun', /CINEMA|\bVOX\b|REEL|NOVO|EMIRATES AIRLINE|FLYDUBAI|AIR ARABIA|AIR INDIA|INDIGO|BOOKING\.COM|AGODA|HOTEL|\bGYM\b|FITNESS|TICKET|PLATINUMLIST|GLOBAL VILLAGE/],
 ];
+const guessCat = d => (KW.find(([id, re]) => id !== 'salary' && re.test(String(d || '').toUpperCase())) || [])[0] || '';
 function describe(desc, amount) {
   const D = desc.toUpperCase();
   let label = titleCase(desc).slice(0, 60), note = '', card = '';
@@ -2320,17 +2324,18 @@ const rawCardLabel = desc => titleCase(desc.replace(/\s+(DUBAI|AJMAN|SHARJAH|ABU
 /* One short, clean name for a shop or service, from any bank's text (statement, export or SMS):
    no city or country, no company words (LLC, FZ, Trading), no endings the bank cut off (Restaur → Restaurant),
    no payment-processor prefixes (TAP*, SQ*), and the usual name for big brands (YouTube, Google One, Keeta). */
-const CUTS = { RESTAUR: 'RESTAURANT', RESTAURA: 'RESTAURANT', RESTAURAN: 'RESTAURANT', REST: 'RESTAURANT', RESTRNT: 'RESTAURANT', MINIMA: 'MINIMART', MINIMAR: 'MINIMART', SUPERMAR: 'SUPERMARKET', SUPERMARK: 'SUPERMARKET', SUPERMARKE: 'SUPERMARKET', CAFETERI: 'CAFETERIA', CAFET: 'CAFETERIA', PHARMAC: 'PHARMACY', PHARM: 'PHARMACY', GROCER: 'GROCERY', BAKER: 'BAKERY', SERV: 'SERVICES', SERVI: 'SERVICES', INVESTMEN: 'INVESTMENT' };
-const BRANDS = [[/YOUTUBE/, 'YouTube'], [/GOOGLE\s*\*?\s*ONE/, 'Google One'], [/^GOOGLE\b/, 'Google'], [/^(TAP\s?\*\s?)?KEETA/, 'Keeta'], [/^TABB(Y\b|\*)/, 'Tabby'], [/^TAMARA\b/, 'Tamara'], [/^POSTPAY\b/, 'Postpay'], [/^NOON\s+FOOD/, 'Noon Food'], [/^NOON\b/, 'Noon'], [/^AMAZON|^AMZN/, 'Amazon'], [/^TALABAT/, 'Talabat'], [/^CAREEM/, 'Careem'], [/^UBER\b/, 'Uber'], [/^NETFLIX/, 'Netflix'], [/^SPOTIFY/, 'Spotify'], [/^APPLE\.COM|^APPLE\b/, 'Apple'], [/^Z\s?M\s?C\s+PHARMACY/, 'ZMC Pharmacy'], [/^ZMC\s+HEALTH/, 'ZMC Health Clinic'], [/^(ETISALAT\b|E&)/, 'e&'], [/^DU\b/, 'du'], [/^SMART DUBAI|^DIGITAL DUBAI/, 'Digital Dubai'], [/^LANDMARK/, 'Landmark']];
+const CUTS = { RESTAUR: 'RESTAURANT', RESTAURA: 'RESTAURANT', RESTAURAN: 'RESTAURANT', REST: 'RESTAURANT', RESTRNT: 'RESTAURANT', MINIMA: 'MINIMART', MINIMAR: 'MINIMART', SUPERMAR: 'SUPERMARKET', SUPERMARK: 'SUPERMARKET', SUPERMARKE: 'SUPERMARKET', CAFETERI: 'CAFETERIA', CAFET: 'CAFETERIA', PHARMAC: 'PHARMACY', PHARM: 'PHARMACY', GROCER: 'GROCERY', BAKER: 'BAKERY', SERV: 'SERVICES', SERVI: 'SERVICES', INVESTMEN: 'INVESTMENT', SAL: 'SALOON', SALO: 'SALOON', SALOO: 'SALOON', TRAD: 'TRADING', TRADI: 'TRADING', POLY: 'POLYCLINIC', BRAN: '', BROADB: 'BROADBAND', BROADBA: 'BROADBAND', OPTIC: 'OPTICAL' };
+const BRANDS = [[/YOUTUBE/, 'YouTube'], [/GOOGLE\s*\*?\s*ONE/, 'Google One'], [/^GOOGLE\b/, 'Google'], [/^(TAP\s?\*\s?)?KEETA/, 'Keeta'], [/^TABB(Y\b|\*)/, 'Tabby'], [/^TAMARA\b/, 'Tamara'], [/^POSTPAY\b/, 'Postpay'], [/^NOON\s+FOOD/, 'Noon Food'], [/^NOON\b/, 'Noon'], [/^AMAZON|^AMZN/, 'Amazon'], [/^TALABAT/, 'Talabat'], [/^CAREEM/, 'Careem'], [/^UBER\b/, 'Uber'], [/^NETFLIX/, 'Netflix'], [/^SPOTIFY/, 'Spotify'], [/^APPLE\.COM|^APPLE\b/, 'Apple'], [/^Z\s?M\s?C\s+PHARMACY/, 'ZMC Pharmacy'], [/^ZMC\s+HEALTH/, 'ZMC Health Clinic'], [/^(ETISALAT\b|E&)/, 'e&'], [/^DU\b/, 'du'], [/^SMART DUBAI|^DIGITAL DUBAI/, 'Digital Dubai'], [/^LANDMARK/, 'Landmark'], [/^KFC\b|KUWAIT FOOD/, 'KFC'], [/BHA ?RAT CONNECT/, 'Bharat Broadband'], [/^SPOTIFY/, 'Spotify']];
 const CAPS = new Set(['KFC', 'ADNOC', 'ENOC', 'ZMC', 'DEWA', 'RTA', 'IKEA', 'BMW', 'USA', 'UAE', 'ATM', 'EMI', 'HP', 'LG', 'DHL']);
 function shortName(raw) {
   let s = String(raw || '').toUpperCase().replace(/[−–]/g, '-').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s+\S*:AE\b.*$/, '').replace(/:AE\b.*$/, '').replace(/\s+\d{6}\b.*$/, '').replace(/\s+\d{2}-\d{2}-.*$/, '').replace(/\s+[\d.]+,AED.*$/, '').trim();
   s = s.replace(/\s+\d+(?:\.\d+)?\s+[A-Z]{3}$/, ''); // "6.53 USD" of a foreign spend
   s = s.replace(/\s+(?:DUBAI|AJMAN|SHARJAH|ABU DHABI|AL AIN|RAS AL KHAIMAH|FUJAIRAH|UMM AL QUWAIN)\s+(?:ARE|AE|UAE)$/, '').replace(/\s+[\d-]{7,}(?:\s+[A-Z]{3})?$/, '').replace(/\s+(?:ARE|USA|GBR|IRL|NLD|SGP|LUX|IND)$/, '');
   for (const [re, n] of BRANDS) if (re.test(s)) return n;
-  s = s.replace(/^(?:TAP|SQ|SP|PYPL|PAYPAL|SUMUP|ZTL|IZ)\s?\*\s?/, '').replace(/^\*+\s*/, '');
+  s = s.replace(/^(?:TAP|SQ|SP|PYPL|PAYPAL|SUMUP|ZTL|IZ)\s?\*\s?/, '').replace(/^\*+\s*/, '').replace(/^(?:AUTOPAY|ECOM|POS)\s*/, '');
   s = s.replace(/\s+SUPER M$/, ' SUPERMARKET');
-  const w = s.split(' '); if (CUTS[w[w.length - 1]]) w[w.length - 1] = CUTS[w[w.length - 1]];
+  const w = s.split(' '); if (CUTS[w[w.length - 1]] !== undefined) { w[w.length - 1] = CUTS[w[w.length - 1]]; if (!w[w.length - 1]) w.pop(); }
   else if (w.length > 2 && w[w.length - 1].length <= 2 && !/^(AL|EL|DE|LA|\d+)$/.test(w[w.length - 1])) w.pop(); // a letter or two cut off at the end
   s = w.join(' ');
   for (let i = 0; i < 2; i++) s = s.replace(/\s+(?:L\.?L\.?C|FZ ?LLC|FZE|FZCO|FZ|CO|LL|LTD|LIMITED|GENERAL TRADING|TRADING|INVESTMENTS?|RETAIL INVESTMENT|BR OF .+|DB DELIVERY.*)$/, '');
@@ -2369,7 +2374,7 @@ async function importCard(st, file, box) {
   for (const e of st.emis) {
     const pid = `emi-${I.last4}-${e.start}`;
     const p = settings.plans.find(x => x.id === pid);
-    const plan = { id: pid, prov: 'Card EMI (Emirates NBD)', name: `${e.kind || 'Instalment plan'} on card ••${I.last4}${e.original ? ` (${fmtH0(e.original)})` : ''}`, amt: e.amt, n: e.n || 1, paid: e.k || 0, first: e.start, freq: '1m', fee: 0, viaCard: I.last4, remaining: e.remaining };
+    const plan = { id: pid, prov: 'Card EMI (Emirates NBD)', name: e.kind || 'Instalment plan', of: e.original || null, amt: e.amt, n: e.n || 1, paid: e.k || 0, first: e.start, freq: '1m', fee: 0, viaCard: I.last4, remaining: e.remaining };
     if (!p) settings.plans.push(plan); else if (newer) Object.assign(p, { paid: Math.max(p.paid, plan.paid), amt: plan.amt, remaining: plan.remaining });
   }
   sortTx();
@@ -2690,7 +2695,7 @@ function absorb(t, e) {
   if (e.kinds.has('sms')) t.sms = true;
 }
 function reconcile() {
-  unifyAcctSrcs(); repairRawNames(); // shared repairs, every time data is checked
+  unifyAcctSrcs(); repairRawNames(); repairPlanNames(); // shared repairs, every time data is checked
   const R = { merged: [], manual: [], breaks: [] }, drop = new Set(), months = new Set();
   const norm = d => String(d || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
   const near = (a, b, n) => Math.abs(pd(a.date) - pd(b.date)) <= n * 864e5;
@@ -3033,6 +3038,8 @@ function sortTx() {
   tx.sort((a, b) => b.date.localeCompare(a.date) || ((b.at || 0) - (a.at || 0)) || (b._r - a._r) || (a._i - b._i));
   for (const t of tx) { delete t._i; delete t._r; }
 }
+// Plan names made long by older Pocket ("Balance conversion on card ••7776 (14,749)") become just the plan
+function repairPlanNames() { let n = 0; for (const p of settings.plans || []) { const m = String(p.name || '').match(/^(.+?) on card(?: ••\d{4})?(?: \(([\d,.]+)\))?$/); if (m) { p.name = m[1]; if (m[2] && !p.of) p.of = +m[2].replace(/,/g, ''); n++; } } if (n) settingsDirty = true; }
 // Rows saved with the bank's raw text as their name ("Card No.4987…", "Cc No.-4034…", "Rma Ref…") get a readable one once
 function repairRawNames() {
   let n = 0;
@@ -3297,7 +3304,8 @@ function renderUpcoming() {
 
 /* ---------- transactions ---------- */
 let txCat = '', txQ = '';
-const cardName = c => (!c.name || /^credit card$/i.test(c.name)) ? `${c.bank || 'ENBD'} Credit Card` : c.name;
+const shortAcct = s => String(s || '').replace(/Emirates NBD/i, 'ENBD').replace(/\bCredit Card\b/i, 'Card').replace(/\s+/g, ' ').trim();
+const cardName = c => (!c.name || /^credit card$/i.test(c.name)) ? `${shortAcct(c.bank || 'ENBD')} Card${c.last4 ? ' ' + c.last4 : ''}` : shortAcct(c.name);
 const catOptions = sel => CATS.map(([id, name]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(name)}</option>`).join('');
 function renderTx() {
   const ms = months();
@@ -4547,7 +4555,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { CATM, shortAcct: s => shortAcct(s), shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;

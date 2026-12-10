@@ -21,7 +21,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .xb-row .xb-bar{height:7px;margin-top:8px}
 .xb-edit{width:100%;margin-top:6px}
 .xs-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.xs-row:first-child{border-top:0}
-.xs-row .bi{flex:none}.xs-n{flex:1;min-width:0}.xs-n b{display:block;font:600 16px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xs-n span{font-size:14px;color:var(--mute)}
+.xs-row .bi{flex:none}.xs-n{flex:1;min-width:0}.xs-n b{display:block;font:600 16px var(--font);overflow-wrap:anywhere}.xs-n span{font-size:14px;color:var(--mute)}
 .xs-a{font:600 16px var(--font);white-space:nowrap}.xs-x{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--fill);color:var(--mute);font-size:17px;flex:none}
 .xs-row.off{opacity:.55}.xs-st{font-style:normal;font-weight:600}.xs-st.on{color:var(--good)}.xs-st.off{color:var(--mute)}
 .xw{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border-radius:24px;padding:16px 18px;margin-bottom:12px;min-height:0;box-shadow:inset 0 0 0 2px var(--pink,#e5484d)}
@@ -72,12 +72,14 @@ function spendsOf(c, m) {
     .concat(((C.settings.tabby || {}).tx || []).filter(t => inM(t) && !t.refund).map(t => ({ ...t, amount: -t.amt, label: t.mer })));
   return (C.settings.wtx || []).filter(t => t.country === c && inM(t) && t.amount < 0);
 }
-const inGroup = (t, g) => (g.names || []).some(n => n && nm(t).toLowerCase() === String(n).toLowerCase()) || (g.cats || []).includes(t.cat);
+// a name in a budget group matches the clean name, the name it had before, or its shop, so cleaning names never drops a payment
+const nmAll = t => [t.label, t.label0, t.shop, t.desc, t.mer].filter(Boolean).map(x => String(x).trim().toLowerCase());
+const inGroup = (t, g) => (g.names || []).some(n => n && nmAll(t).includes(String(n).toLowerCase())) || (g.cats || []).includes(t.cat);
 function budgetMonth(m, c = 'IN') {
   const cfg = BS()[c] || { total: 0, groups: [] }, rows = spendsOf(c, m);
   // a named payment wins over a category, so moving one payment always works
   const per = cfg.groups.map(g => ({ g, spent: 0, rows: [] })), rest = [];
-  for (const t of rows) { const x = per.find(p => (p.g.names || []).some(n => nm(t).toLowerCase() === String(n).toLowerCase())) || per.find(p => (p.g.cats || []).includes(t.cat)); if (x) { x.spent += -t.amount; x.rows.push(t); } else rest.push(t); }
+  for (const t of rows) { const x = per.find(p => (p.g.names || []).some(n => nmAll(t).includes(String(n).toLowerCase()))) || per.find(p => (p.g.cats || []).includes(t.cat)); if (x) { x.spent += -t.amount; x.rows.push(t); } else rest.push(t); }
   const spent = rows.reduce((a, t) => a - t.amount, 0), planned = cfg.groups.reduce((a, g) => a + (+g.plan || 0), 0);
   return { cfg, per, rest, restSum: rest.reduce((a, t) => a - t.amount, 0), spent, planned, left: (+cfg.total || 0) - spent, cur: curOfC(c) };
 }
