@@ -38,7 +38,7 @@ function matchRepayments() {
     used.add(hit.id); out[m] = { amt: -hit.amount, date: hit.date, via: hit.onCard ? `Emirates NBD card${hit.card ? ' ••' + hit.card : ''}` : 'Emirates NBD account', auto: true };
     if (!hit.note) hit.note = `Tabby Card – ${mName(m, true)} statement`;
     // a repayment, not a purchase: never counted as spending on the ENBD side
-    if (hit.cat !== 'bnpl') hit.cat = 'bnpl'; hit.link = 'tabby';
+    hit.cat = 'ccpay'; hit.link = 'tabby'; // the Tabby Card's own repayment: a move, named by the name book
   }
   return out;
 }

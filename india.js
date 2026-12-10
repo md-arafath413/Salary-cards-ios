@@ -338,7 +338,7 @@ function intlTotals() {
 // Cash in hand, one rule for every country: the amount you last counted, plus cash in and out since.
 // Until you count it once, Pocket doesn't guess (no made-up negative cash).
 const cashList = c => c === 'AE' ? C.tx.filter(isCash) : c === 'IN' ? C.dtx.filter(t => t.acct === 'cash') : (C.settings.wtx || []).filter(t => t.item === 'cash:' + c);
-C.cashNow = c => { const st = (C.settings.cashStart || {})[c]; if (!st) return null; return Math.round((st.amt + cashList(c).filter(t => (t.at || 0) > st.at).reduce((a, t) => a + t.amount, 0)) * 100) / 100; };
+C.cashNow = c => { const st = (C.settings.cashStart || {})[c]; if (!st) return null; return Math.round((st.amt + cashList(c).filter(t => (t.at || 0) > st.at).reduce((a, t) => a + t.amount, 0) + (C.cashLinked ? C.cashLinked(c, st.at) : 0)) * 100) / 100; }; // plus deposits, withdrawals and loans you linked to cash
 C.cashRow = (c, cur) => { const v = C.cashNow(c); return row(`data-cashset="${c}"`, C.miniCard({ kind: 'cash' }), 'Cash in hand', v == null ? 'Tap to count your cash' : 'Tap to update', v == null ? '<small>Set</small>' : C.ui.amount(v, cur)); };
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cashset]'); if (!b) return; const c = b.dataset.cashset;
@@ -1322,7 +1322,7 @@ function renderActivity() {
     if (x.d !== last) { if (last) html += '</div>'; html += `<h3 class="gh">${esc(dayName(x.d))}</h3><div class="hcard act-day">`; last = x.d; }
     // the same row as every other list in Pocket; on one account's list the line under shows the category instead
     const rt = SR && SR.by[x.id] ? ` · ${SR.by[x.id].toFixed(2)} per ${SR.from}${SR.by[x.id] >= SR.avg ? ' ▲' : ' ▼'}` : '';
-    html += C.ui.tx({ attr: x.attr, ic: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${x.a > 0 ? 'in' : x.ic}"/></svg>`, color: x.col, title: String(x.t || ''), sub: esc((actAcct ? x.c : x.sub || wLabel(x.w)) + rt), v: x.a, cur: x.cur, inn: x.a > 0 });
+    html += C.ui.tx({ attr: x.attr, ic: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${x.a > 0 ? 'in' : x.ic}"/></svg>`, color: x.col, title: String(x.t || ''), sub: esc((C.linkLabel && C.linkLabel(x.id)) || (actAcct ? x.c : x.sub || wLabel(x.w)) + rt), v: x.a, cur: x.cur, inn: x.a > 0 });
   }
   html = totals + html + '</div>';
   if (list.length > actLimit) html += `<button class="ghost act-more" id="actMore">Show more (${list.length - actLimit} left)</button>`;
@@ -1342,7 +1342,7 @@ $('actSearch').addEventListener('submit', e => { e.preventDefault(); $('actQ').b
 document.addEventListener('click', e => {
   const w = e.target.closest('[data-wallet]'); if (!w || e.target.closest('[data-eye]')) return;
   const W = C.dom.wallet || {};
-  $('tbLimit').value = W.tbLimit ?? ''; $('tbAvail').value = W.tbAvail ?? ''; $('tbCash').value = W.tbCash ?? '';
+  $('tbL4').value = W.tbL4 || ''; $('tbLimit').value = W.tbLimit ?? ''; $('tbAvail').value = W.tbAvail ?? ''; $('tbCash').value = W.tbCash ?? '';
   // one thing at a time: the card's figures, or Tabby Cash's balance
   const m = w.dataset.wallet === 'cash' ? 'cash' : 'card'; $('walletDlg').dataset.m = m; $('tbWT').textContent = m === 'cash' ? 'Tabby Cash' : 'Tabby Card';
   $('walletDlg').showModal();
@@ -1351,7 +1351,7 @@ document.addEventListener('click', e => {
 $('walletDlg').addEventListener('close', () => {
   if ($('walletDlg').returnValue !== 'save') return;
   const num = id => { const v = $(id).value.trim(); return v === '' ? null : Math.max(0, parseFloat(v)); };
-  const old = C.dom.wallet || {}, W = { ...old, tbLimit: num('tbLimit'), tbAvail: num('tbAvail'), tbCash: num('tbCash') };
+  const old = C.dom.wallet || {}, W = { ...old, tbL4: ($('tbL4').value.match(/\d{4}/) || [''])[0], tbLimit: num('tbLimit'), tbAvail: num('tbAvail'), tbCash: num('tbCash') };
   const now = new Date().toISOString();
   if (W.tbAvail !== old.tbAvail || W.tbLimit !== old.tbLimit) { W.tbAsOf = now; W.tbOwedAt = C.tabbyNow ? C.tabbyNow().owed : null; } // from here, "available" moves with what you owe
   if (W.tbCash !== old.tbCash) W.tbCashAsOf = iso(new Date());
