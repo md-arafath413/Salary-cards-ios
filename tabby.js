@@ -35,7 +35,7 @@ function matchRepayments() {
     const from = pd(nextM(m) + '-01'), to = pd(r.due || nextM(m) + '-07'); to.setDate(to.getDate() + 10);
     const hit = rows.find(t => !used.has(t.id) && pd(t.date) >= from && pd(t.date) <= to && [r.amt, r.min].some(v => v && cents(-t.amount) === cents(v)));
     if (!hit) continue;
-    used.add(hit.id); out[m] = { amt: -hit.amount, date: hit.date, via: hit.onCard ? `Emirates NBD card${hit.card ? ' ••' + hit.card : ''}` : 'Emirates NBD account', auto: true };
+    used.add(hit.id); out[m] = { amt: -hit.amount, date: hit.date, via: C.srcName(hit.src), auto: true }; // the account it was paid from, in the shared name
     if (!hit.note) hit.note = `Tabby Card – ${mName(m, true)} statement`;
     // a repayment, not a purchase: never counted as spending on the ENBD side
     hit.cat = 'ccpay'; hit.link = 'tabby'; // the Tabby Card's own repayment: a move, named by the name book
@@ -252,7 +252,7 @@ $('tbStForm').addEventListener('submit', e => {
   const n = id => { const x = $(id).value.trim(); return x === '' ? null : +parseFloat(x).toFixed(2); };
   const r = { ...(T.stmts[m] || {}), amt: n('tsAmt'), due: $('tsDue').value || nextM(m) + '-07', min: n('tsMin'), fee: n('tsFee') };
   if (m >= curM()) r.asOf = new Date().toISOString();
-  const pa = n('tsPaidAmt'); r.paid = pa ? { amt: pa, date: $('tsPaidOn').value || iso(new Date()), via: 'Emirates NBD credit card' } : null;
+  const pa = n('tsPaidAmt'); r.paid = pa ? { amt: pa, date: $('tsPaidOn').value || iso(new Date()), via: C.placeName('Emirates NBD', 'card') } : null;
   for (const k of Object.keys(r)) if (r[k] == null) delete r[k];
   T.stmts[m] = r; save();
 });

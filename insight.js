@@ -12,9 +12,9 @@ function scopeOf(v) {
   const acct = (name, id) => ({ name, acct: id, f: x => x.acct === id });
   const land = c => ({ name: cName(c), kind: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, f: x => ctry(x) === c });
   if (v === 'accounts') return land(C.accC ? C.accC() : 'AE');
-  if (v === 'overview') return C.ovMode === 'crd' ? acct('ENBD Credit Card', 'enbd-card') : acct('ENBD Bank', 'enbd-acct');
-  if (v === 'cards') return acct('ENBD Credit Card', 'enbd-card');
-  if (v === 'tabby') return acct('Tabby Card', 'tabby-card');
+  if (v === 'overview') return C.ovMode === 'crd' ? acct(C.placeName('Emirates NBD', 'card'), 'enbd-card') : acct(C.placeName('Emirates NBD', 'current'), 'enbd-acct');
+  if (v === 'cards') return acct(C.placeName('Emirates NBD', 'card'), 'enbd-card');
+  if (v === 'tabby') return acct(C.placeName('Tabby', 'card'), 'tabby-card');
   if (v === 'd-home') { const id = C.dSelAcct ? C.dSelAcct() : ''; const a = (C.dom.accounts || []).find(x => x.id === id); return a ? acct(a.bank || 'Bank in India', 'in:' + id) : land('IN'); }
   if (v === 'activity' && C.actScope) return C.actScope();
   return null;
