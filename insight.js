@@ -25,7 +25,8 @@ const MOVES = [[/^(ccpay|cc)$/, a => /card/.test(a) && a !== 'tabby-card'], [/^b
 
 let scope = null, per = 'm', off = 0, lastL = [], lastCur = 'AED';
 function range() {
-  const now = new Date(), n = per === 'm' ? 1 : per === 'q' ? 3 : 12;
+  let now = new Date(); const n = per === 'm' ? 1 : per === 'q' ? 3 : 12;
+  if (per === 'y' && now.getMonth() === 0) now = new Date(now.getFullYear() - 1, 11, 31); // in January, the year that just ended
   const end = new Date(now.getFullYear(), now.getMonth() - off * n + 1, 0), start = new Date(end.getFullYear(), end.getMonth() - n + 1, 1);
   const pEnd = new Date(start.getFullYear(), start.getMonth(), 0), pStart = new Date(pEnd.getFullYear(), pEnd.getMonth() - n + 1, 1);
   const lab = (a, b) => a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? `${MN[a.getMonth()]} ${a.getFullYear()}` : `${MN[a.getMonth()]} ${a.getFullYear() !== b.getFullYear() ? a.getFullYear() + ' ' : ''}– ${MN[b.getMonth()]} ${b.getFullYear()}`;
@@ -65,6 +66,8 @@ function render() {
   const r = range(), L = itemsIn(all, r.from, r.to), S = sums(L), P = sums(itemsIn(all, r.pFrom, r.pTo));
   lastL = L; lastCur = cur;
   const kept = S.I - S.O, pk = P.I - P.O;
+  // the same month a year ago, for a month view
+  const ly = per === 'm' ? (() => { const a = r.from, b = r.to; const yA = (+a.slice(0, 4) - 1) + a.slice(4), yB = (+b.slice(0, 4) - 1) + b.slice(4); const Y = sums(itemsIn(all, yA, yB)); return Y.I || Y.O ? Y.I - Y.O : null; })() : null;
   const seg = [['m', 'Month'], ['q', '3 months'], ['y', 'Year']].map(([k, t]) => `<button type="button" role="radio" data-insp="${k}" aria-checked="${per === k}">${t}</button>`).join('');
   const oldest = all.reduce((a, x) => x.d < a ? x.d : a, r.from);
   // who you paid most, and what repeats every month (from the 6 months up to the end of the period)
@@ -79,7 +82,9 @@ function render() {
       <div class="ins-nav"><button type="button" class="ib" data-insoff="1" aria-label="Earlier" ${r.from <= oldest ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><span>${esc(r.label)}</span><button type="button" class="ib" data-insoff="-1" aria-label="Later" ${off ? '' : 'disabled'}><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><use href="#i-back"/></svg></button></div></div>
     <div class="hcard ins-kept"><span>${kept >= 0 ? 'Kept' : 'Spent more than came in'}</span><div class="ins-n">${C.ui.hero(kept, cur, { dec: 0 })}</div>
       <div class="ins-io"><span>In <b class="pos">${C.ui.money(S.I, cur, { dec: 0 })}</b></span><span>Out <b>${C.ui.money(S.O, cur, { dec: 0 })}</b></span></div>
+      ${ly != null ? `<p class="sub ins-vs">Same month last year: kept ${C.ui.money(ly, cur, { dec: 0 })}</p>` : ''}
       ${P.I || P.O ? `<p class="sub ins-vs">${per === 'm' ? 'Month before' : per === 'q' ? '3 months before' : 'Year before'}: kept ${C.ui.money(pk, cur, { dec: 0 })}</p>` : ''}</div>
+    ${!L.length ? `<div class="hcard" style="margin-top:12px;text-align:center"><p class="sub" style="margin:0 0 8px">No transactions in ${esc(r.label)}</p><button type="button" class="ghost small" data-go="statements">Add a statement</button></div>` : ''}
     ${donut(S.ins, S.I, cur, 'Came in')}
     ${donut(S.outs, S.O, cur, 'Went out')}
     ${list('Paid most', top)}

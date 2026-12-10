@@ -1312,7 +1312,7 @@ function renderActivity() {
   mp.innerHTML = `<option value="">All months</option>` + months.map(m => `<option value="${m}"${m === actMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('');
   let list = byKind.filter(x => (!actAcct || x.acct === actAcct) && (!actMonth || x.d.startsWith(actMonth)));
   if (!actAcct) list = pairHome(list);
-  list = list.filter(x => !q || (x.t + ' ' + x.c + ' ' + x.w + ' ' + Math.abs(x.a).toFixed(2)).toLowerCase().includes(q));
+  list = list.filter(x => !q || (x.t + ' ' + x.c + ' ' + x.w + ' ' + (x.note || '') + ' ' + (x.shop || '') + ' ' + Math.abs(x.a).toFixed(2)).toLowerCase().includes(q));
   if (!list.length) { box.innerHTML = `<div class="hcard"><p class="empty" style="text-align:left;padding:4px 0">${q ? 'Nothing matches' : 'No transactions yet'}</p></div>`; return; }
   // totals count both sides of money sent home (the list shows them as one line)
   const tot = {}; for (const x of byKind.filter(x => (!actAcct || x.acct === actAcct) && (!actMonth || x.d.startsWith(actMonth)) && (!q || (x.t + ' ' + x.c + ' ' + x.w).toLowerCase().includes(q)))) { const T = (tot[x.cur] ||= { i: 0, o: 0 }); if (x.a > 0) T.i += x.a; else T.o -= x.a; }
