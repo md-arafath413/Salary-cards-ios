@@ -663,7 +663,7 @@ const rateTxt = r => r >= 100 ? r.toFixed(2) : r >= 1 ? r.toFixed(4).replace(/0{
 function paintFx() {
   const r = pairRate(), fa = autoFx(), own = ownRate(fxA, fxB);
   $('fxFlagA').textContent = curFlag(fxA); $('fxCodeA').textContent = fxA; $('fxFlagB').textContent = curFlag(fxB); $('fxCodeB').textContent = fxB;
-  $('fxRateT').textContent = r ? `1 ${fxA} = ${rateTxt(r)} ${fxB}` : 'Rate loading…';
+  $('fxRateT').textContent = r ? `1 ${fxA} = ${rateTxt(r)} ${fxB}` : 'Getting the rate';
   if (fxFrom === 'a') { if (document.activeElement !== $('fxInr')) $('fxInr').value = r ? fxFmt(fxNum($('fxAed').value) * r) : ''; }
   else if (document.activeElement !== $('fxAed')) $('fxAed').value = r ? fxFmt(fxNum($('fxInr').value) / r) : '';
   const ENBD = '<a href="https://www.emiratesnbd.com/en/foreign-exchange" target="_blank" rel="noopener">See ENBD’s rate</a>';
@@ -1254,7 +1254,7 @@ const wLabel = w => {
   if (!t || /^cash$/i.test(t) || /tabby/i.test(t)) return t;
   const card = /\bcard$/i.test(t);
   t = t.replace(/\s*(credit\s*)?card$/i, '').replace(/^Emirates NBD$/i, 'ENBD').trim();
-  return card ? `${t} Credit Card` : /\bbank$/i.test(t) ? t : `${t} Bank`;
+  return card ? `${t} Card` : /\bbank$/i.test(t) ? t : `${t} Bank`;
 };
 C.wLabel = wLabel;
 let actKind = 'all', actAcct = '', actMonth = '', actLimit = 60;
@@ -1263,11 +1263,11 @@ const ICON = k => ({ ...DCI, ...C.CI })[k] || 'card';
 function actItems() {
   const out = [], ae = C.CAT, add = (x, cat, cmap) => out.push({ ...x, c: (cmap[cat] || cmap.other || {}).name || 'Other', col: (cmap[cat] || cmap.other || {}).color, ic: ICON(cat), cat });
   for (const t of C.tx) { const cash = isCash(t), card = !cash && (t.paid === 'card' || t.onCard);
-    add({ id: t.id, note: t.note, attr: `data-txid="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: cash ? 'Cash' : card ? 'Emirates NBD card' : 'Emirates NBD', acct: cash ? 'cash:AE' : card ? 'enbd-card' : 'enbd-acct', a: t.amount, cur: 'AED', k: cash ? 'cash' : 'uae' }, t.cat, ae); }
+    add({ id: t.id, note: t.note, shop: t.shop, attr: `data-txid="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: cash ? 'Cash' : card ? 'Emirates NBD card' : 'Emirates NBD', acct: cash ? 'cash:AE' : card ? 'enbd-card' : 'enbd-acct', a: t.amount, cur: 'AED', k: cash ? 'cash' : 'uae' }, t.cat, ae); }
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || [])
     add({ id: t.id, attr: `data-tbedit="${esc(t.id)}"`, d: t.date, t: t.mer, w: 'Tabby Card', acct: 'tabby-card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby' }, t.cat, ae);
   const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, a.bank || 'Indian bank']));
-  for (const t of C.dtx) add({ id: t.id, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? 'Cash' : bank[t.acct] || 'India', acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
+  for (const t of C.dtx) add({ id: t.id, shop: t.shop, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? 'Cash' : bank[t.acct] || 'India', acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
   if (C.worldActItems) for (const x of C.worldActItems()) out.push({ ...x, attr: x.attr || `data-go="${esc(x.go || 'accounts')}"`, ic: ICON(x.cat), col: (C.CATM[x.cat] || [])[2] });
   return out;
 }
