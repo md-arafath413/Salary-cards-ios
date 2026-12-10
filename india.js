@@ -1080,7 +1080,7 @@ async function dImportFile(file, password) {
     if (buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44) {
       let pages;
       try { pages = await pdfLines(buf, password); }
-      catch (e) { if (e && e.name === 'PasswordException') { box.remove(); dPending = file; $('dPwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved). Indian banks often use part of your name with your date of birth, or your customer ID.`; $('dPwBox').classList.remove('hide'); $('dPw').value = ''; $('dPw').focus(); return; } throw e; }
+      catch (e) { if (e && e.name === 'PasswordException') { box.remove(); if (window.upPill && window.upPill.locked(file)) return; dPending = file; $('dPwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved). Indian banks often use part of your name with your date of birth, or your customer ID.`; $('dPwBox').classList.remove('hide'); $('dPw').value = ''; $('dPw').focus(); return; } throw e; }
       const lines = pages.flat().map(l => l.items.map(i => i.s).join(' ')); headText = lines.slice(0, 60).join(' ');
       parsed = dParseTextRows(lines);
     } else if ((buf[0] === 0x50 && buf[1] === 0x4b) || (buf[0] === 0xd0 && buf[1] === 0xcf)) {
@@ -1144,10 +1144,10 @@ $('dPw').addEventListener('keydown', e => { if (e.key === 'Enter') $('dPwGo').cl
 const ddrop = $('dDrop');
 ddrop.addEventListener('click', () => $('dPick').click());
 ddrop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('dPick').click(); } });
-$('dPick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; C.autoBackup && C.autoBackup('upload'); const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('dDrop'); window.__upTarget = null; await window.upPill.run(tgt, fs, f => dImportFile(f), 'dImpLog'); });
+$('dPick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; C.autoBackup && C.autoBackup('upload'); const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('dDrop'); window.__upTarget = null; await window.upPill.run(tgt, fs, (f, pw) => dImportFile(f, pw), 'dImpLog'); });
 ['dragenter', 'dragover'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => ddrop.addEventListener(t, e => { e.preventDefault(); ddrop.classList.remove('on'); }));
-ddrop.addEventListener('drop', async e => { await window.upPill.run($('dDrop'), [...e.dataTransfer.files], f => dImportFile(f), 'dImpLog'); });
+ddrop.addEventListener('drop', async e => { await window.upPill.run($('dDrop'), [...e.dataTransfer.files], (f, pw) => dImportFile(f, pw), 'dImpLog'); });
 function renderDImports() {
   const sel = $('dImpAcct').value;
   $('dImpAcct').innerHTML = C.dom.accounts.length ? acctOpts(sel || C.dom.accounts[0].id) : '<option value="">New account (read from the statement)</option>';

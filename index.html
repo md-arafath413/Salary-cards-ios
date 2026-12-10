@@ -1676,7 +1676,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 132</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 133</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2618,7 +2618,7 @@ async function importFile(file, password) {
   }
   try { pages = await pdfLines(buf0, password); }
   catch (e) {
-    if (e && e.name === 'PasswordException') { box.remove(); pending = file; $('pwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved).`; $('pwBox').classList.remove('hide'); $('pw').value = ''; $('pw').focus(); return; }
+    if (e && e.name === 'PasswordException') { box.remove(); if (window.upPill && window.upPill.locked(file)) return; pending = file; $('pwLabel').textContent = `${file.name} is password-protected. Enter the PDF password (it isn't saved).`; $('pwBox').classList.remove('hide'); $('pw').value = ''; $('pw').focus(); return; }
     box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't open this PDF. Is it a statement downloaded from online banking?`; return;
   }
   const cs = parseEnbdCard(pages);
@@ -2837,10 +2837,10 @@ $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwGo').clic
 const drop = $('drop');
 drop.addEventListener('click', () => $('pick').click());
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('pick').click(); } });
-$('pick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; autoBackup('upload'); const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('enbdPill'); window.__upTarget = null; await window.upPill.run(tgt, fs, f => importFile(f), 'importLog'); });
+$('pick').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; autoBackup('upload'); const tgt = window.__upTarget && window.__upTarget.isConnected ? window.__upTarget : $('enbdPill'); window.__upTarget = null; await window.upPill.run(tgt, fs, (f, pw) => importFile(f, pw), 'importLog'); });
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
-drop.addEventListener('drop', async e => { await window.upPill.run($('enbdPill'), [...e.dataTransfer.files].filter(f => /\.(pdf|xlsx)$/i.test(f.name)), f => importFile(f), 'importLog'); });
+drop.addEventListener('drop', async e => { await window.upPill.run($('enbdPill'), [...e.dataTransfer.files].filter(f => /\.(pdf|xlsx)$/i.test(f.name)), (f, pw) => importFile(f, pw), 'importLog'); });
 
 /* ---------- helpers ---------- */
 const months = () => [...new Set(tx.map(t => t.date.slice(0, 7)))].sort().reverse();
