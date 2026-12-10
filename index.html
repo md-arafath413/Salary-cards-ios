@@ -1676,7 +1676,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 130</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 131</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2046,6 +2046,7 @@ function dpersist(months, sett) {
   if (sett) dSettDirty = true;
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
 }
+const lastPart = {}; let dataVer = 0;
 async function flush() {
   if (held) return; // a statement is waiting for you to say Add; nothing is saved until then
   if (mode === 'demo') { dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
@@ -2055,7 +2056,15 @@ async function flush() {
   const col = db.collection('data/users/' + uid);
   const put = (id, body) => { writeChain[id] = (writeChain[id] || Promise.resolve()).then(() => col.doc(id).set(body)); return writeChain[id]; };
   for (const m of dirtyMonths) jobs.push(put('tx-' + m, { items: tx.filter(t => t.date.slice(0, 7) === m) }));
-  if (settingsDirty) jobs.push(put('settings', JSON.parse(JSON.stringify(settings))));
+  if (settingsDirty) {
+    const S = JSON.parse(JSON.stringify(settings)), W = S.wtx || [], TT = (S.tabby && S.tabby.tx) || [];
+    delete S.wtx; if (S.tabby) delete S.tabby.tx; const LOG = S.smsLog; delete S.smsLog;
+    jobs.push(put('settings', S));
+    // other countries' rows by month, Tabby rows and the SMS log on their own; only what changed is written
+    const parts = { 'tabbytx': { items: TT }, 'smslog': { items: LOG || [] } }; for (const t of W) ((parts['wtx-' + t.date.slice(0, 7)] ||= { items: [] }).items).push(t);
+    for (const k of Object.keys(lastPart)) if (k.startsWith('wtx-') && !parts[k]) parts[k] = { items: [] };
+    for (const [k, b] of Object.entries(parts)) { const j = JSON.stringify(b); if (lastPart[k] !== j) { lastPart[k] = j; jobs.push(put(k, b)); } }
+  }
   for (const m of dDirtyMonths) jobs.push(put('dtx-' + m, { items: dtx.filter(t => t.date.slice(0, 7) === m) }));
   if (dSettDirty) jobs.push(put('domestic', JSON.parse(JSON.stringify(dom))));
   dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false;
@@ -2067,7 +2076,10 @@ async function flush() {
 function applyDocs(docs) {
   tx = []; settings = blank(); dom = dblank(); dtx = [];
   for (const { id, b } of docs) {
-    if (id === 'settings') settings = Object.assign(blank(), b);
+    if (id === 'settings') { const has = a => Array.isArray(a) && a.length; settings = Object.assign(blank(), b, { wtx: has(settings.wtx) ? settings.wtx : b.wtx || [], smsLog: has(settings.smsLog) ? settings.smsLog : b.smsLog, tabby: Object.assign({}, b.tabby, { tx: has(settings.tabby && settings.tabby.tx) ? settings.tabby.tx : (b.tabby && b.tabby.tx) || [] }) }); }
+    else if (id.startsWith('wtx-')) { (settings.wtx ||= []).push(...(b.items || [])); lastPart[id] = JSON.stringify(b); }
+    else if (id === 'tabbytx') { (settings.tabby ||= {}).tx = b.items || []; lastPart[id] = JSON.stringify(b); }
+    else if (id === 'smslog') { settings.smsLog = b.items || []; lastPart[id] = JSON.stringify(b); }
     else if (id === 'domestic') dom = Object.assign(dblank(), b);
     else if (id.startsWith('tx-')) tx.push(...(b.items || []));
     else if (id.startsWith('dtx-')) dtx.push(...(b.items || []));
@@ -2223,6 +2235,7 @@ function parseEnbdAccount(pages) {
 /* Emirates NBD "Statement Details" PDF (the newer, authenticated account statement): Date, Details, Debit, Credit, Balance.
    Each row's text sits above and below its date line; a card payment carries the day you paid inside its text (02−11−2026),
    and that day is used, so the row matches the same payment from the app export or an SMS. */
+const info_ok = I => I && I.check ? Object.values(I.check).every(Boolean) : null; // the statement's own totals add up to its rows
 function parseEnbdAccount2(pages) {
   const all = pages.flat().map(l => l.items.map(i => i.s).join(' ')).join('\n');
   if (!/Statement Details/i.test(all) || !/Statement period/i.test(all)) return null;
@@ -2380,7 +2393,8 @@ async function importCard(st, file, box) {
   }
   sortTx();
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === I.from && i.to === I.to));
-  settings.imports.unshift({ src, from: I.from, to: I.to, n: st.rows.length, at: iso(new Date()) });
+  settings.imports = settings.imports.filter(i => !(i.src === src && i.from === I.from && i.to === I.to));
+  settings.imports.unshift({ src, from: I.from, to: I.to, n: st.rows.length, at: iso(new Date()), ok: info_ok(st.info) });
   persist([...months], true);
   const ck = I.check, okAll = ck && ck.purchases && ck.credits && ck.charges && ck.total;
   box.className = 'alert ' + (okAll ? 'ok' : 'warn');
@@ -2629,7 +2643,8 @@ async function importFile(file, password) {
   }
   sortTx();
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === st.from && i.to === st.to));
-  settings.imports.unshift({ src, from: st.from, to: st.to, n: st.rows.length, at: iso(new Date()) });
+  settings.imports = settings.imports.filter(i => !(i.src === src && i.from === st.from && i.to === st.to));
+  settings.imports.unshift({ src, from: st.from, to: st.to, n: st.rows.length, at: iso(new Date()), ok: st.bad === undefined ? null : !st.bad });
   settings.acctImpAt = Date.now();
   persist([...months], true);
   const check = st.bad ? `<br><span class="neg">${st.bad} balance step${st.bad > 1 ? 's' : ''} didn't add up – please check those rows.</span>` : '<br>Running balance checks out on every row.';
@@ -4246,7 +4261,11 @@ function smsLogPut(t, r, at) {
     if (i >= 0) L[i] = v; else L.unshift(v);
     smsLogSet(L.slice(0, 60)); } catch (e) {}
 }
+// an SMS that arrives while a statement preview is open waits on the phone (never lost if the app closes) and is taken in after
+const SMS_HOLD = 'sc.smsq';
+function drainSmsQueue() { let q = []; try { q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); localStorage.removeItem(SMS_HOLD); } catch (e) {} for (const x of q) takeSms(x.t, x.at, x.again); }
 function takeSms(t, at, again) {
+  if (held) { try { const q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); q.push({ t, at, again }); localStorage.setItem(SMS_HOLD, JSON.stringify(q)); } catch (e) {} return null; }
   const seen = (settings.smsSeen ||= []), S = (settings.smsSkipped ||= []), k = hashId(t.replace(/\s+/g, ' ')), id = 'rs' + k;
   const drop = () => { const i = S.findIndex(x => x.k === k); if (i >= 0) S.splice(i, 1); };
   const have = tx.some(x => x.id === id || (x.abs || []).some(a => a.id === id)) || dtx.some(x => x.id === id) || ((settings.tabby || {}).tx || []).some(x => x.id === id);
@@ -4263,6 +4282,7 @@ function takeSms(t, at, again) {
   return r;
 }
 function retrySkippedSms() {
+  drainSmsQueue(); // anything that waited during a statement preview, first
   const S = (settings.smsSkipped ||= []);
   // older Pocket kept skipped messages only in this phone's log: take those in too
   try { for (const x of smsLogGet()) if (x.r === 'skipped' && x.t) { const k = hashId(x.t.replace(/\s+/g, ' ')); if (!S.some(y => y.k === k)) S.push({ k, t: x.t, at: x.at }); } } catch (e) {}
@@ -4556,7 +4576,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { CATM, shortAcct: s => shortAcct(s), shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, CATM, shortAcct: s => shortAcct(s), shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
@@ -4626,7 +4646,9 @@ function stmtBegin() {
 }
 function stmtRestore(snap) {
   const o = JSON.parse(snap);
-  const mt = new Set([...tx, ...o.tx].map(t => t.date.slice(0, 7))), md = new Set([...dtx, ...o.dtx].map(t => t.date.slice(0, 7)));
+  const byM = L => { const m = {}; for (const t of L) (m[t.date.slice(0, 7)] ||= []).push(t); return m; };
+  const diff = (a, b) => { const A = byM(a), B = byM(b); return new Set([...new Set([...Object.keys(A), ...Object.keys(B)])].filter(k => JSON.stringify(A[k] || []) !== JSON.stringify(B[k] || []))); };
+  const mt = diff(tx, o.tx), md = diff(dtx, o.dtx);
   tx = o.tx; dtx = o.dtx; putBack(settings, o.settings); putBack(dom, o.dom);
   for (const m of mt) dirtyMonths.add(m); for (const m of md) dDirtyMonths.add(m); settingsDirty = true; dSettDirty = true;
 }
@@ -4650,7 +4672,7 @@ async function stmtEnd(h, problems) {
   const lines = Object.entries(by).map(([w, ds]) => { ds.sort(); return [w, `${ds.length} read · ${mon(ds[0])}${mon(ds[0]) !== mon(ds[ds.length - 1]) ? ' – ' + mon(ds[ds.length - 1]) : ''}`]; });
   lines.push(['New', String(net)]); if (merged) lines.push(['Already in Pocket', String(Math.min(merged, fresh.length) || merged)]);
   if (problems && problems !== 'pw') lines.push([problems, '']);
-  held = false;
+  held = false; setTimeout(drainSmsQueue, 0);
   if (!fresh.length && !merged) {
     stmtRestore(h.snap); flush(); renderAll();
     if (problems === 'pw') { show('statements'); return; } // the password box waits on the Statements page
@@ -4664,6 +4686,7 @@ async function stmtEnd(h, problems) {
   undoToast('Statement added', `${net} new`, () => { stmtRestore(h.snap); flush(); renderAll(); });
 }
 function renderAll() {
+  dataVer++;
   safely('settings', paintSettingValues);
   safely('sms', fixSmsLive);
   if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }
