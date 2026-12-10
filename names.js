@@ -119,6 +119,7 @@ function book(t, c) {
   const mine = C.settings.rules && C.settings.rules[t.key];
   if (b.cat && !mine && (b.fixed || WEAK.test(t.cat || ''))) t.cat = b.cat;
   if (b.sub) t.sub = b.sub;
+  if (!t.note && t.desc) { const fx = String(t.desc).match(/\s([\d,]+\.\d{2})\s+([A-Z]{3})(?:\s*\(|$)/); if (fx && !['AED', 'INR'].includes(fx[2])) t.note = `${fx[2]} ${fx[1]}`; } // a foreign spend keeps its own amount
 }
 C.bookName = bookName;
 C.personName = s => person(String(s || '').toUpperCase()) || String(s || '');

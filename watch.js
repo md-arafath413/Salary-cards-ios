@@ -68,8 +68,9 @@ function paybacks() {
   const out = []; const all = items();
   for (const l of loans()) {
     if (!owed(l)) continue; const nm = first(l.who); if (nm.length < 3) continue;
+    const ini = (String(l.who).trim().split(/\s+/)[1] || '')[0]; // first name and the next initial, so two people called Mohamed aren't mixed
     const want = l.dir === 'lent' ? 1 : -1, seen = new Set([...(l.back || []).map(p => p.id), ...(l.skip || []), l.tx]);
-    for (const x of all) if (Math.sign(x.a) === want && x.d >= l.date && x.cur === l.cur && !seen.has(x.id) && String(x.t).toLowerCase().split(/[^a-z]+/).includes(nm)) out.push({ l, x });
+    for (const x of all) if (Math.sign(x.a) === want && x.d >= l.date && x.cur === l.cur && !seen.has(x.id) && String(x.t).toLowerCase().split(/[^a-z]+/).includes(nm) && (!ini || new RegExp('\\b' + nm + '\\s+' + ini.toLowerCase(), 'i').test(String(x.t) + ' ' + (x.shop || '')))) out.push({ l, x });
   }
   return out;
 }
