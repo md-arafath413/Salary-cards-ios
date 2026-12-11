@@ -1663,7 +1663,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 143</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 144</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1954,7 +1954,9 @@ function describe(desc, amount) {
   else if ((m = D.match(/^IPP\s+\S+.*?AED\s*[\d.,]+\s+([A-Z][A-Z ]+?)(?=\s+(?:FAMILY|SUPPORT|GIFT|LOAN|RENT|SALARY|PAYMENT|EDUCATION|OTHERS?|MEDICAL|BUSINESS|TRAVEL|PERSONAL|SAVINGS|INVESTMENT|BILLS?|FEES?|DONATION|CHARITY)\b|\s*$)/))) label = `${amount < 0 ? 'To' : 'From'} ${titleCase(m[1].trim())}`;
   else if ((m = D.match(/TRANSFER TO\s+(.+?)\s+(MOBIL|BNK|ACC|IBAN)/))) label = `To ${titleCase(m[1])}`;
   else if ((m = D.match(/TRANSFER FROM\s+(.+?)\s+(MOBIL|BNK|ACC|IBAN)/))) label = `From ${titleCase(m[1])}`;
-  else if ((m = D.match(/CARD NO\.?\s*\d{4,6}[*X]+(\d{4})\s+(.+?)(?=\s+\S*:AE\b|\s+(?:DUBAI|SHARJAH|ABU DHABI|AJMAN|AL AIN)\b|\s+\d{6}\b|\s+\d{2}-\d{2}-|:AE\b|$)/))) label = shortName(m[2].replace(/\s+HTTPS?:.*$/, ''));
+  else if (/\b(SWITCH WDL|ATM WDL|CASH WITHDRAWAL)\b/.test(D) && !/\b(FEES?|CHGS?|CHARGES?)\b/.test(D)) label = 'ATM Withdrawal';
+  // the merchant after the card number, written 498778XXXXXX5599 or 4987-7XXX-XXXX-5599 (2023–2025 statements)
+  else if ((m = D.match(/CARD NO\.?\s*[\dX*-]{8,}?(\d{4})\s+(.+?)(?=\s+(?:ABU\s+)?\S*:AE\b|\s+(?:DUBAI|SHARJAH|ABU DHABI|AJMAN|AL AIN|FUJAIRAH)\b|\s+\d{6}\b|\s+\d{2}-\d{2}-|:AE\b|$)/)) && !/^\d+$/.test(m[2])) label = shortName(m[2].replace(/\s+HTTPS?:.*$/, ''));
   const nm = D.match(/BNK REF\.?-?[\d-]+\s+([A-Z][A-Z .]{1,30})$/);
   if (nm) note = titleCase(nm[1]);
   // category
@@ -2207,40 +2209,56 @@ function parseEnbdAccount(pages) {
     currency: (all.match(/Currency\s+([A-Z]{3})\b/) || [])[1] || 'AED' };
   return { kind: 'account', bank: 'Emirates NBD', info, account: acct.slice(-4), type, from: per ? toIso(per[1]) : '', to: per ? toIso(per[2]) : '', rows, bad };
 }
-/* Emirates NBD "Statement Details" PDF (the newer, authenticated account statement): Date, Details, Debit, Credit, Balance.
-   Each row's text sits above and below its date line; a card payment carries the day you paid inside its text (02−11−2026),
-   and that day is used, so the row matches the same payment from the app export or an SMS. */
+/* Emirates NBD "Statement Details" PDF, both versions of it:
+   - newer: Date, Details, Debit, Credit, Balance; dates 02/11/2026; each row's text sits above and below its date line
+   - 2023–2025: Date, Description, Debits, Credits, Balance; dates 03MAR23; the text runs below the date line and the
+     amounts sit on the row's last line; pages end in CARRIED FORWARD and start with BROUGHT FORWARD
+   A card payment carries the day you paid inside its text (02−11−2026 or 03-03-2023), and that day is used, so the row
+   matches the same payment from the app export or an SMS. */
 const info_ok = I => I && I.check ? Object.values(I.check).every(Boolean) : null; // the statement's own totals add up to its rows
 function parseEnbdAccount2(pages) {
   const all = pages.flat().map(l => l.items.map(i => i.s).join(' ')).join('\n');
   if (!/Statement Details/i.test(all) || !/Statement period/i.test(all)) return null;
-  const dm = s => { const m = String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
-  const per = all.match(/(\d{2})[−-](\d{2})[−-](\d{4})\s+to\s+(\d{2})[−-](\d{2})[−-](\d{4})/);
-  const acct = (all.match(/Account number\s+(\d{6,})/) || [])[1] || '';
+  const MONU = Object.fromEntries(Object.entries(MON).map(([k, v]) => [k.toUpperCase(), String(v + 1).padStart(2, '0')]));
+  const dm = s => { let m = String(s).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (m) return `${m[3]}-${m[2]}-${m[1]}`; m = String(s).match(/^(\d{2})([A-Z]{3})(\d{2})$/); return m && MONU[m[2]] ? `20${m[3]}-${MONU[m[2]]}-${m[1]}` : ''; };
+  const per = all.match(/(\d{2})[−\/-](\d{2})[−\/-](\d{4})\s+to\s+(\d{2})[−\/-](\d{2})[−\/-](\d{4})/);
+  const acct = (all.match(/Account (?:number|No\.?)\s+(\d{6,})/i) || [])[1] || '';
   const type = titleCase((all.match(/Account type\s+([A-Z ]+ACCOUNT)/) || [])[1] || 'Account');
-  const rows = []; let open = null;
+  const rows = [], all2 = []; let open = null, carry = null; // carry: the last row of the page before, whose last line can run onto this page
+  let pn = 0;
   for (const lines of pages) {
-    const hi = lines.findIndex(l => ['Debit', 'Credit', 'Balance'].every(w => l.items.some(i => i.s === w)));
+    pn++;
+    const hi = lines.findIndex(l => [/^Debits?$/, /^Credits?$/, /^Balance$/].every(w => l.items.some(i => w.test(i.s))));
     if (hi < 0) continue;
-    const col = w => { const it = lines[hi].items.find(i => i.s === w); return it.x + it.w / 2; };
-    const cx = { d: col('Debit'), c: col('Credit'), b: col('Balance') };
+    const col = w => { const it = lines[hi].items.find(i => w.test(i.s)); return it.x + it.w / 2; };
+    const cx = { d: col(/^Debits?$/), c: col(/^Credits?$/), b: col(/^Balance$/) };
     const body = lines.slice(hi + 1), stop = body.findIndex(l => /correctness of the statement|electronically generated|Head O/i.test(l.items.map(i => i.s).join(' ')) || /[؀-ۿ]/.test(l.items[0].s));
     const B = stop < 0 ? body : body.slice(0, stop);
-    const heads = B.filter(l => dm(l.items[0].s));
-    const pageRows = heads.map(l => { const r = { y: l.y, date: dm(l.items[0].s), desc: [], amount: 0, balance: null };
-      for (const it of l.items.slice(1)) { const v = num(it.s.replace(/\s+(?=Cr|Dr)/i, ' ')), c = it.x + it.w / 2;
+    // a row starts with a date in the Date column, the leftmost column; a date inside the text (03/03/2023 09:04) sits further right
+    const dx = Math.min(...B.filter(l => dm(l.items[0].s)).map(l => l.items[0].x)), isHead = l => dm(l.items[0].s) && l.items[0].x <= dx + 20;
+    const heads = B.filter(isHead), below = heads.some(l => /^\d{2}[A-Z]{3}\d{2}$/.test(l.items[0].s)); // 2023–2025: text below the date
+    // a line's amounts go to its row: in the Debit, Credit or Balance column by where they sit
+    const take = (r, l, items) => { for (const it of items) { const v = num(it.s.replace(/\s+(?=Cr|Dr)/i, ' ')), c = it.x + it.w / 2;
         if (v !== null && c > cx.d - 60) { const near = Object.entries(cx).sort((a, b) => Math.abs(a[1] - c) - Math.abs(b[1] - c))[0][0]; if (near === 'b') r.balance = v; else if (near === 'd') r.amount = -Math.abs(v); else r.amount = Math.abs(v); }
-        else r.desc.push({ y: l.y, s: it.s }); }
-      return r; });
-    // every text line belongs to the nearest date line
-    for (const l of B) { if (dm(l.items[0].s) || !pageRows.length) continue; const r = pageRows.reduce((a, b) => Math.abs(b.y - l.y) < Math.abs(a.y - l.y) ? b : a); if (Math.abs(r.y - l.y) < 16) r.desc.push(...l.items.filter(i => i.x < cx.d - 40).map(i => ({ y: l.y, s: i.s }))); }
-    for (const r of pageRows) {
-      const text = r.desc.sort((a, b) => b.y - a.y).map(d => d.s).join(' ').replace(/\s+/g, ' ').trim();
+        else r.desc.push({ y: l.y, p: pn, s: it.s }); } };
+    const pageRows = heads.map(l => { const r = { y: l.y, date: dm(l.items[0].s), desc: [], amount: 0, balance: null, fwd: /BROUGHT FORWARD/i.test(l.items.map(i => i.s).join(' ')) }; take(r, l, l.items.slice(1)); return r; });
+    // every other text line belongs to its row: the date line above it (2023–2025) or the nearest one (newer)
+    for (const l of B) {
+      if (isHead(l) || !pageRows.length || (below && /^(CARRIED|BROUGHT) FORWARD/i.test(l.items.map(i => i.s).join(' ')))) continue;
+      let r = below ? pageRows.filter(p => p.y >= l.y).pop() : pageRows.reduce((a, b) => Math.abs(b.y - l.y) < Math.abs(a.y - l.y) ? b : a);
+      if (below && r && r.fwd && carry) r = carry; // the rest of last page's row, under this page's BROUGHT FORWARD
+      if (!r) continue;
+      if (below) take(r, l, l.items); // the 2023–2025 layout puts the amounts on a row's last line
+      else if (Math.abs(r.y - l.y) < 16) r.desc.push(...l.items.filter(i => i.x < cx.d - 40).map(i => ({ y: l.y, p: pn, s: i.s })));
+    }
+    all2.push(...pageRows); carry = pageRows.filter(r => !r.fwd).pop() || carry;
+  }
+  for (const r of all2) {
+      const text = r.desc.sort((a, b) => a.p - b.p || b.y - a.y).map(d => d.s).join(' ').replace(/\s+/g, ' ').trim(); // reading order: page by page, top to bottom
       if (/BROUGHT FORWARD/i.test(text)) { if (open == null) open = r.balance; continue; }
-      const paid = text.match(/\b(\d{2})[−-]\s?(\d{2})[−-]\s?(\d{4})\b/);
+      const paid = text.match(/\b(\d{2})[−-]\s?(\d{2})[−-]\s?(\d{4})\b/); // the day paid, written inside the text
       const d = paid ? `${paid[3]}-${paid[2]}-${paid[1]}` : r.date;
       rows.push({ date: d <= r.date && d >= iso(new Date(pd(r.date) - 10 * 864e5)) ? d : r.date, desc: text.replace(/−/g, '-'), amount: r.amount, balance: r.balance });
-    }
   }
   let bad = 0;
   for (let i = 1; i < rows.length; i++) if (rows[i].balance != null && rows[i - 1].balance != null && Math.abs(rows[i - 1].balance + rows[i].amount - rows[i].balance) > 0.01) bad++;
