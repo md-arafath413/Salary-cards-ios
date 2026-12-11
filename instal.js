@@ -8,7 +8,7 @@ const curOf = c => C.worldCurOf ? C.worldCurOf(c) : 'AED';
 const TYPES = [['card', 'Card instalment'], ['split', 'Pay-later split'], ['loan', 'Loan'], ['other', 'Other']];
 const typeName = t => (TYPES.find(x => x[0] === t) || TYPES[3])[1];
 const money = (v, cur) => C.ui.money(v, cur);
-let instC = (() => { try { return localStorage.getItem('sc.instc') || 'all'; } catch (e) { return 'all'; } })();
+let instC = 'all', seenRegion = ''; // All, or the app's one country (C.region): a country picked on another page shows here too
 
 /* ---------- page ---------- */
 function groups() {
@@ -34,13 +34,14 @@ C.renderInstalments = box => {
   if (!box) return;
   const G = groups(), running = G.filter(g => g.ps.some(p => C.planLeft(p)) || (g.loans || []).length);
   const cs = [...new Set(running.map(g => g.L.country))];
+  if (C.regionReady() && seenRegion !== C.region()) { if (seenRegion) instC = C.region(); seenRegion = C.region(); }
   if (instC !== 'all' && !cs.includes(instC)) instC = 'all';
   const show = running.filter(g => instC === 'all' || g.L.country === instC);
   const tot = {}, per = {}; let next = null;
   for (const g of show) for (const p of g.ps) { if (!C.planLeft(p)) continue; const c = g.L.cur; tot[c] = (tot[c] || 0) + (p.remaining ?? C.planLeft(p) * p.amt); per[c] = (per[c] || 0) + C.planMonthly(p); const d = C.planNext(p); if (d && (!next || d < next)) next = d; }
   const curs = Object.keys(tot).sort((a, b) => (a === 'AED' ? -1 : b === 'AED' ? 1 : a.localeCompare(b)));
   const main = curs[0] || 'AED';
-  const sw = cs.length > 1 && C.gsw ? C.gsw([{ v: 'all', label: 'All' }].concat(cs.map(c => ({ v: c, label: `${flag(c)} ${esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : c)}` }))), instC, 'data-instc') : '';
+  const sw = cs.length > 1 && C.gsw ? C.gsw([{ v: 'all', label: 'All' }].concat(cs.map(c => ({ v: c, label: C.countryLabel(c) }))), instC, 'data-instc') : '';
   const body = show.map(g => {
     const act = g.ps.filter(p => C.planLeft(p));
     const loans = (g.loans || []).map(l => `<button type="button" class="ip-row" data-go="d-loans"><span class="ip-rt"><b>${esc(l.kind || 'Loan')}</b><span>Open loan</span></span><span class="ip-ra">›</span></button>`).join('');
@@ -80,7 +81,7 @@ $('ivX').addEventListener('click', () => $('ivDlg').close());
 let undoId = null;
 document.addEventListener('click', async e => {
   const v = e.target.closest('[data-iview]'); if (v) { openView(v.dataset.iview); return; }
-  const s = e.target.closest('[data-instc]'); if (s) { instC = s.dataset.instc; try { localStorage.setItem('sc.instc', instC); } catch (er) {} C.renderAll(); return; }
+  const s = e.target.closest('[data-instc]'); if (s) { instC = s.dataset.instc; if (instC !== 'all') { seenRegion = instC; C.setRegion(instC, true); } else C.renderAll(); return; }
   if (e.target.closest('#toast') && $('toast').dataset.go === 'iundo' && undoId) { const p = C.settings.plans.find(x => x.id === undoId); undoId = null; $('toast').dataset.go = 'reminders'; if (p) { p.paid = Math.max(0, p.paid - 1); C.persist([], true); C.renderAll(); } return; }
   const b = e.target.closest('[data-ipay],[data-iedit],[data-idel]'); if (b) {
     const id = b.dataset.ipay || b.dataset.iedit || b.dataset.idel, p = C.settings.plans.find(x => x.id === id); if (!p) return;

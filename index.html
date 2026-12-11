@@ -121,14 +121,17 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .gsw button{position:relative;z-index:1;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:600 14px var(--font);min-height:38px;padding:0 6px;border-radius:999px;opacity:.6;transition:opacity .25s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gsw button[aria-checked=true],.gsw button[aria-selected=true]{opacity:1}
 .gsw.seg,.gsw.ov-seg{display:grid!important;grid-template-columns:repeat(var(--n),minmax(0,1fr))!important;gap:0;padding:4px;border-radius:999px;background:var(--lg-bg,var(--fill))!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim,rgba(255,255,255,.2)),0 0 0 1px var(--line)}
-.gsw .tg-knob,.gsw .acc-knob{display:none!important}
+.gsw .tg-knob{display:none!important}
 .gsw.seg button,.gsw.ov-seg button{font:600 14px var(--font);min-height:38px}
 @media (prefers-reduced-motion:reduce){.gsw-b{transition:none}}
 
 
 
 
-.acc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.acc-all{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:15px;color:var(--mute)}.acc-all b{color:var(--ink);font-size:17px}.acc-top .gsw{flex:1}
+.acc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+/* a page's tabs stay in reach while you scroll: they stick under the top bar, on every page */
+.acc-top,#actSeg,.xb-sw{position:sticky!important;top:calc(env(safe-area-inset-top) + var(--navh, 52px));z-index:25}
+.acc-top{background:var(--bg);padding:4px 0 8px}.acc-all{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:15px;color:var(--mute)}.acc-all b{color:var(--ink);font-size:17px}.acc-top .gsw{flex:1}
 .acc-one{flex:1;font:700 17px var(--font)}
 .acc-plus{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
 .acc-track[style*="--n"]{transform:translateX(calc(var(--i)*-100%))}
@@ -137,7 +140,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .acc-closed{margin-top:10px;font-size:14px;color:var(--mute)}.acc-closed summary{cursor:pointer;padding:6px 2px}
 .qk-where{margin-bottom:12px}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
 .sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.cc2-link{display:block;width:100%;text-align:left;font:inherit;color:inherit}#walletDlg[data-m=card] .tbw-cash,#walletDlg[data-m=cash] .tbw-card{display:none}.act-acct#actAcct,.act-acct#actMonth{display:inline-block;width:calc(50% - 4px);vertical-align:top}.act-acct#actAcct{margin-right:8px}.act-tot{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:14px;color:var(--mute)}.act-tot b{color:var(--ink);font-weight:600}.act-tot b.pos{color:var(--good)}.mrow .mt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}button.small,.ghost.small,.fx-info{min-height:40px}.sub a,.note a{display:inline-block;padding:8px 0}section[role=tabpanel]{padding-bottom:calc(120px + env(safe-area-inset-bottom))}.iban .cp[data-enbdinfo],.iban .cp[data-dinfo]{width:auto;padding:0 12px;border-radius:999px;font:600 13px var(--font);min-height:34px}.bi:has(img){width:46px;height:30px;border-radius:6px;overflow:hidden;background:none;padding:0}.bi img{width:100%;height:100%;object-fit:cover;display:block}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
-.st-intro{margin:0 0 6px}.sh-ok{margin:4px 0;color:var(--good);font-weight:600}.st-src .bn .st-span{font-size:12px;color:var(--mute);opacity:.85}
+.sh-ok{margin:4px 0;color:var(--good);font-weight:600}.st-src .bn .st-span{font-size:12px;color:var(--mute);opacity:.85}
 .st-row2{cursor:default;grid-template-columns:44px minmax(0,1fr)}.st-acts{grid-column:2;display:flex;gap:8px;margin-top:-2px}.st-acts .st-btn{border:0;min-height:40px;font-size:14px;padding:0 16px}
 .wd-range{margin:12px 0}.wd-range .gsw button{font-size:12.5px}
 .wd-count{font:600 15px var(--font);margin:6px 0 12px}
@@ -750,9 +753,6 @@ html.hideamt .tst-a,html.hideamt .tbx-a,html.hideamt .tcat>span:last-child{filte
 .tbx-r{text-align:right;display:grid;gap:1px}.tbx-b{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 html.hideamt .tbx-b{filter:blur(8px)}
 /* Banks: country switch, bank chips, typed-in banks */
-.reg-seg{display:none!important}
-body:not([data-sec=intl]):not([data-sec=dom]) .reg-seg{display:none}
-body[data-sec=intl]:not([data-view=overview]) .reg-seg,body[data-sec=dom]:not([data-view=d-home]) .reg-seg{display:none}
 .bchips{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px;scrollbar-width:none}
 .bchips button{flex:none;display:flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);color:var(--ink);font:600 14px var(--font);box-shadow:0 0 0 1px var(--line)}
 .bchips button[aria-selected=true]{background:var(--ink);color:var(--on)}
@@ -874,26 +874,20 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
 .st-link>span{display:grid;gap:2px}.st-link>span span{font-size:13px;color:var(--mute)}.st-link>svg:first-child{width:24px;height:24px}
 
 /* Accounts: UAE / India switch with a sliding page */
-.acc-reg{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px;padding:4px;border-radius:999px;background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge)}
-.acc-reg button{position:relative;z-index:1;background:none!important;color:var(--ink);font:600 15px var(--font);min-height:40px;border-radius:999px;opacity:.6;transition:opacity .25s}
-.acc-reg button[aria-checked=true]{opacity:1}
-.acc-knob{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--card);box-shadow:0 2px 8px -2px rgba(17,17,17,.18),inset 0 1px 0 var(--lg-rim);transition:transform .4s cubic-bezier(.2,.85,.25,1)}
-.acc-reg[data-reg=india] .acc-knob{transform:translateX(100%)}
-#accBody{overflow:hidden}
+#accBody{overflow-x:clip} /* clip, not hidden: hidden would stop its tabs sticking */
+@supports not (overflow:clip){#accBody{overflow:hidden}}
 .acc-track{display:flex;width:100%;transition:transform .45s cubic-bezier(.2,.85,.25,1);will-change:transform}
 .acc-track.drag{transition:none}
-.acc-track[data-reg=india]{transform:translateX(-100%)}
 .acc-pane{flex:0 0 100%;min-width:0}
 
 /* Country switch is now a round flag button in the top bar */
-.reg-seg{display:none!important}
 .reg-ib span{font-size:21px;line-height:1}
 /* Account / Card switch: same glass toggle as Accounts */
 .ov-seg{position:relative;display:grid!important;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--lg-bg)!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge)}
 .ov-seg button{position:relative;z-index:1;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:600 15px var(--font);min-height:40px;border-radius:999px;opacity:.6;transition:opacity .25s}
 .ov-seg button[aria-selected=true]{opacity:1}
 .ov-seg .tg-knob{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--card);box-shadow:0 2px 8px -2px rgba(17,17,17,.18),inset 0 1px 0 var(--lg-rim);transition:transform .4s cubic-bezier(.2,.85,.25,1)}
-html[data-theme=dark] .ov-seg .tg-knob,html[data-theme=dark] .acc-knob{background:rgba(255,255,255,.16)}
+html[data-theme=dark] .ov-seg .tg-knob{background:rgba(255,255,255,.16)}
 .ov-seg[data-on=crd] .tg-knob,.ov-seg[data-on=cash] .tg-knob{transform:translateX(100%)}
 #tbTop>*:not(.ov-seg){transition:opacity .22s,transform .22s}#tbTop.ov-swap>*:not(.ov-seg){opacity:0}#tbTop.ov-swap.to-l>*:not(.ov-seg){transform:translateX(-24px)}#tbTop.ov-swap.to-r>*:not(.ov-seg){transform:translateX(24px)}
 #tbTop .tiles2.one{grid-template-columns:1fr}
@@ -1025,8 +1019,8 @@ html[lang=hi] body{--font:-apple-system,"Kohinoor Devanagari","Devanagari Sangam
 html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-serif}
 /* Right-to-left (Arabic) */
 [dir=rtl] .chev,[dir=rtl] .go,[dir=rtl] #back svg,[dir=rtl] .hc-h svg,[dir=rtl] .hme svg:not(.avatar svg){transform:scaleX(-1)}
-[dir=rtl] .acc-knob,[dir=rtl] .tg-knob{left:auto;right:4px}
-[dir=rtl] .acc-reg[data-reg=india] .acc-knob,[dir=rtl] .ov-seg[data-on=crd] .tg-knob,[dir=rtl] .ov-seg[data-on=cash] .tg-knob{transform:translateX(-100%)}
+[dir=rtl] .tg-knob{left:auto;right:4px}
+[dir=rtl] .ov-seg[data-on=crd] .tg-knob,[dir=rtl] .ov-seg[data-on=cash] .tg-knob{transform:translateX(-100%)}
 [dir=rtl] .acc-track{direction:ltr}[dir=rtl] .acc-pane{direction:rtl}
 [dir=rtl] .fx-swap{right:auto;left:0}
 [dir=rtl] .fx-foot{justify-content:flex-start;margin:6px 0 -8px -6px}
@@ -1448,7 +1442,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 </nav>
 <div class="wrap">
   <div class="lt"><h1 id="title">Home</h1><div class="save" id="saveState">Loading…</div></div>
-  <div class="seg reg-seg" id="regSeg" role="tablist" aria-label="Country"><button type="button" role="tab" data-region="uae"><span aria-hidden="true">🇦🇪</span> UAE</button><button type="button" role="tab" data-region="india"><span aria-hidden="true">🇮🇳</span> India</button></div>
 
   <!-- OVERVIEW -->
   <section id="v-overview" role="tabpanel">
@@ -1613,7 +1606,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 
   <!-- STATEMENTS: every upload and download in one place -->
   <section id="v-statements" role="tabpanel" hidden>
-    <p class="sub st-intro">Upload or download any account.</p>
     <div id="stWorld"></div>
     <div id="importLog"></div><div id="dImpLog"></div>
     <input type="file" id="wPick" accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -1663,7 +1655,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 144</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 145</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3322,8 +3314,6 @@ document.addEventListener('click', e => {
   const eb = e.target.closest('[data-editbank]'); if (eb) { openBank(bankList().find(x => x.id === eb.dataset.editbank)); return; }
   const bk = e.target.closest("[data-bankchip]");
   if (bk) { curBank = bk.dataset.bankchip; try { localStorage.setItem('sc.bank', curBank); } catch (er) {} renderBanks(); renderEnbdTop(); window.scrollTo(0, 0); return; }
-  const rg = e.target.closest('[data-region]');
-  if (rg) { const to = rg.dataset.region === 'india' ? 'd-home' : 'overview'; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} if (to === 'overview') renderBanks(); return; }
   // From Home: open a bank page on the right side
   const og = e.target.closest('[data-ovgo]');
   if (og) { curBank = og.dataset.ovbank || 'enbd'; ovMode = og.dataset.ovgo === 'crd' ? 'crd' : 'acc'; try { localStorage.setItem('sc.ovmode', ovMode); localStorage.setItem('sc.bank', curBank); } catch (er) {} show('overview'); try { history.replaceState(null, '', '#overview'); } catch (er) {} renderBanks(); renderEnbdTop(); }
@@ -3751,6 +3741,7 @@ $('wipe').addEventListener('click', async () => {
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-deposits', 'd-loans']; // 'd-insights' is an old link: it opens the one Insight page
 const SETV = ['set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
+const ROOTS = ['hub', 'accounts', 'emis', 'activity']; // the bottom bar's pages
 const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'insight', 'profile', 'settings', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
 const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
@@ -3766,15 +3757,14 @@ function show(v, back) {
   if ((v === 'transactions' || v === 'd-activity') && window.__core.openActivity) { window.__core.openActivity(v === 'transactions' ? 'uae' : 'india', ''); return; }
   if (!VIEWS.includes(v)) v = 'hub';
   if (!back && v !== curView && $('v-' + curView) && !$('v-' + curView).hidden) { navStack.push(curView); if (navStack.length > 40) navStack.shift(); }
-  if (v === 'hub') navStack.length = 0;
+  if (ROOTS.includes(v)) navStack.length = 0;
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   const sec = secOf(v); document.body.dataset.sec = sec; document.body.dataset.view = v; curView = v;
-  document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.region === 'india') === (sec === 'dom'))));
   document.querySelectorAll('#htabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
   const prev = navStack[navStack.length - 1] || 'hub';
-  $('back').classList.toggle('hide', v === 'hub');
+  $('back').classList.toggle('hide', ROOTS.includes(v)); // a bottom-bar page is a starting point: no back button
   $('backT').textContent = 'Back'; $('back').setAttribute('aria-label', 'Back to ' + (prev === 'hub' ? 'Home' : TITLES[prev] || 'previous page'));
   requestAnimationFrame(placeLens);
   if (v === 'profile' && window.__auth) window.__auth.paint();

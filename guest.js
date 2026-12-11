@@ -40,7 +40,7 @@ HTMLInputElement.prototype.click = function () {
 
 /* ---------- 2. always: any save in sample mode ---------- */
 let gest = 0, gestNav = false, pending = false;
-const NAV = '[data-go],[data-v],[role=tab],.tabbar,#back,[data-region],[data-ovmode]';
+const NAV = '[data-go],[data-v],[role=tab],.tabbar,#back,[data-ovmode]';
 for (const ev of ['click', 'submit', 'change'])
   document.addEventListener(ev, e => { gest = Date.now(); gestNav = !!(e.target.closest && e.target.closest(NAV)) && ev === 'click'; }, true);
 let lastQuiet = 0;

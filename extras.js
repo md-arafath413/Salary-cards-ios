@@ -62,7 +62,7 @@ const BS = () => {
   if (old && !s.budgets.IN && old.buckets) s.budgets.IN = { total: +old.total || 0, groups: old.buckets.map(b => ({ id: b.id, name: b.name, plan: +b.plan || 0, cats: b.rule === 'cash' ? ['cash'] : String(b.rule || '').startsWith('cat:') ? [b.rule.slice(4)] : [], names: b.rule === 'word' && b.word ? [b.word] : [] })) };
   return s.budgets;
 };
-let bC = (() => { try { return localStorage.getItem('sc.budc') || ''; } catch (e) { return ''; } })(), bMonth = iso(new Date()).slice(0, 7);
+let bC = 'AE', bMonth = iso(new Date()).slice(0, 7); // the country is the app's one choice (C.region)
 const ownAcct = t => (C.dom.accounts || []).some(a => a.id === t.acct);
 const nm = t => String(t.label || t.desc || t.mer || '').trim();
 // what a budget counts: the month's spending in that country, by the app's one counting rule (count.js)
@@ -87,9 +87,9 @@ const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() 
 const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 let openRest = false;
 function renderBudget() {
-  const L = budgetCountries(); if (!L.includes(bC)) bC = BS().IN ? 'IN' : L[0];
+  const L = budgetCountries(); bC = L.includes(C.region()) ? C.region() : L[0];
   const R = budgetMonth(bMonth, bC), T = +R.cfg.total || 0, cur = R.cur, M = v => C.ui.money(Math.abs(v), cur);
-  const now = iso(new Date()).slice(0, 7), sw = L.length > 1 ? `<div class="xb-sw">${C.gsw(L.map(c => ({ v: c, label: cName(c) })), bC, 'data-budc')}</div>` : '';
+  const now = iso(new Date()).slice(0, 7), sw = L.length > 1 ? `<div class="xb-sw">${C.gsw(L.map(c => ({ v: c, label: C.countryLabel(c) })), bC, 'data-budc')}</div>` : '';
   const head = `<div class="xb-top"><div class="xb-mon"><button class="xb-arr" data-bm="-1" aria-label="Previous month">‹</button><b>${mLabel(bMonth)}</b><button class="xb-arr" data-bm="1" aria-label="Next month" ${bMonth >= now ? 'disabled' : ''}>›</button></div><button class="xb-pen" data-bedit aria-label="Edit budget"><svg class="i" viewBox="0 0 24 24"><use href="#i-pen"/></svg></button></div>`;
   if (!T && !R.cfg.groups.length) { vBudget.innerHTML = sw + `<div class="hcard"><b>No budget for ${esc(cName(bC))} yet</b><p class="sub" style="margin:4px 0 12px">Set a monthly amount and groups.</p><button data-bedit>Set a budget</button></div>`; return; }
   const restPlan = Math.max(0, T - R.planned);
@@ -108,7 +108,7 @@ function renderBudget() {
 vBudget.addEventListener('click', e => {
   const a = e.target.closest('[data-bm]');
   if (a) { const d = new Date(bMonth + '-01T00:00:00'); d.setMonth(d.getMonth() + +a.dataset.bm); const m = iso(d).slice(0, 7); if (m <= iso(new Date()).slice(0, 7)) bMonth = m; renderBudget(); return; }
-  const c = e.target.closest('[data-budc]'); if (c) { bC = c.dataset.budc; try { localStorage.setItem('sc.budc', bC); } catch (er) {} renderBudget(); return; }
+  const c = e.target.closest('[data-budc]'); if (c) { bC = c.dataset.budc; C.setRegion(bC, true); return; } // every page, this one included, draws with it
   if (e.target.closest('[data-brest]')) { openRest = !openRest; renderBudget(); return; }
   const g = e.target.closest('[data-bgrp]'); if (g) { openBudgetEdit(+g.dataset.bgrp); return; }
   if (e.target.closest('[data-bedit]')) openBudgetEdit();
@@ -128,7 +128,7 @@ function budgetCard() {
     return `<button type="button" class="xb-row" data-go="d-budget" data-budc="${c}"><div class="xb-rh"><b>${esc(cName(c))}</b><span>${C.ui.money(Math.abs(R.left), R.cur)} ${R.left < 0 ? 'over' : 'left'}</span></div>${bar(T ? R.spent / T : 0, R.left < 0)}</button>`; }).join('')
     : `<p class="empty" style="text-align:left;padding:4px 0">No budget yet</p><button type="button" class="ghost small" data-go="d-budget">Set a budget</button>`);
 }
-document.addEventListener('click', e => { const b = e.target.closest('#xBudgetCard [data-budc]'); if (b) { bC = b.dataset.budc; try { localStorage.setItem('sc.budc', bC); } catch (er) {} } }, true);
+document.addEventListener('click', e => { const b = e.target.closest('#xBudgetCard [data-budc]'); if (b) { bC = b.dataset.budc; C.setRegion(bC, true); } }, true);
 // edit sheet: total, and each group's amount, categories and named payments
 document.body.insertAdjacentHTML('beforeend', `<dialog id="xBudDlg" class="sheet-dlg"><form method="dialog" class="sheet-in" id="xBudForm">
   <h2 id="xbT">Budget</h2>
