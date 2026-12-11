@@ -65,12 +65,12 @@ const BS = () => {
 let bC = (() => { try { return localStorage.getItem('sc.budc') || ''; } catch (e) { return ''; } })(), bMonth = iso(new Date()).slice(0, 7);
 const ownAcct = t => (C.dom.accounts || []).some(a => a.id === t.acct);
 const nm = t => String(t.label || t.desc || t.mer || '').trim();
+// what a budget counts: the month's spending in that country, by the app's one counting rule (count.js)
+const ctryOf = x => String(x.k || '').startsWith('w:') ? x.k.slice(2) : x.cur === 'INR' ? 'IN' : 'AE';
 function spendsOf(c, m) {
-  const inM = t => String(t.date).startsWith(m);
-  if (c === 'IN') return (C.dtx || []).filter(t => (ownAcct(t) || t.acct === 'cash') && inM(t) && t.amount < 0 && !['cc', 'fd', 'invest'].includes(t.cat));
-  if (c === 'AE') return (C.tx || []).filter(t => inM(t) && t.amount < 0 && t.cat !== 'ccpay' && !t.pending)
-    .concat(((C.settings.tabby || {}).tx || []).filter(t => inM(t) && !t.refund).map(t => ({ ...t, amount: -t.amt, label: t.mer })));
-  return (C.settings.wtx || []).filter(t => t.country === c && inM(t) && t.amount < 0);
+  const mine = C.actItems().filter(x => ctryOf(x) === c), accts = new Set(mine.map(x => x.acct));
+  return C.tally(mine, m + '-01', m + '-31', a => accts.has(a)).L.filter(x => x.kind === 'spend')
+    .map(x => ({ id: x.id, date: x.d, amount: x.a, cat: x.cat, label: x.t, label0: x.label0, shop: x.shop, desc: x.desc, mer: x.t }));
 }
 // a name in a budget group matches the clean name, the name it had before, or its shop, so cleaning names never drops a payment
 const nmAll = t => [t.label, t.label0, t.shop, t.desc, t.mer].filter(Boolean).map(x => String(x).trim().toLowerCase());
