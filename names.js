@@ -103,7 +103,7 @@ function bookName(t, c) {
     if (/EMIRATES NBD|ENBD/i.test(who)) return { name: `${m[1]} UAE`, fixed: 1 };
     return { name: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${person(who)}` };
   }
-  if (/^RMA \d/.test(D)) { const a = (C.describe(src, t.amount).label.match(/…\d{4}$/) || [''])[0]; return { name: 'Bank Transfer', shop: a ? 'Account ' + a : '', cat: out ? 'transfer' : 'received', fixed: 1 }; } // the account number as describe() reads it
+  if (/^RMA \d/.test(D)) { const a = (C.readBank(src, t.amount, c).label.match(/…\d{4}$/) || [''])[0]; return { name: 'Bank Transfer', shop: a ? 'Account ' + a : '', cat: out ? 'transfer' : 'received', fixed: 1 }; } // the account number as the bank reader reads it
   // shops: the clean shop name, without the shop-type word, short enough for any screen
   let n = shop.replace(TYPEW, '').replace(TYPEW, '');
   if (!n.trim()) n = shop;
@@ -121,7 +121,7 @@ function book(t, c) {
   const mine = ((c === 'IN' ? C.dom.rules : C.settings.rules) || {})[t.key];
   // an imported row filed as cash that the book says isn't cash got there by the old ATM reading of the branch text; your own entries keep theirs
   const stuck = t.cat === 'cash' && b.cat !== 'cash' && !t.manual && t.src !== 'Manual';
-  if (stuck && !mine && !b.cat) t.cat = (c === 'IN' ? C.dDescribe(t.desc || '', t.amount) : C.describe(t.desc || '', t.amount)).cat || t.cat;
+  if (stuck && !mine && !b.cat) t.cat = C.readBank(t.desc || '', t.amount, c).cat || t.cat;
   if (b.cat && !mine && (b.fixed || stuck || WEAK.test(t.cat || ''))) t.cat = b.cat;
   if (b.sub) t.sub = b.sub;
   if (!t.note && t.desc) { const fx = String(t.desc).match(/\s([\d,]+\.\d{2})\s+([A-Z]{3})(?:\s*\(|$)/); if (fx && !['AED', 'INR'].includes(fx[2])) t.note = `${fx[2]} ${fx[1]}`; } // a foreign spend keeps its own amount
