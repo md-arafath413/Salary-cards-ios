@@ -742,7 +742,7 @@ function renderDHome() {
     const intRead = C.dtx.filter(t => t.acct === a.id && t.cat === 'interest' && t.date >= fy).reduce((s2, t) => s2 + t.amount, 0);
     const intY = a.intYear != null && a.intYear !== '' ? +a.intYear : intRead || null;
     const img = INCARD[a.bank];
-    const recent = C.dtx.filter(t => t.acct === a.id).sort((x, y) => -dChron(x, y)).slice(0, 10);
+    const recent = C.dtx.filter(t => t.acct === a.id).sort((x, y) => -dChron(x, y)).slice(0, 5); // the latest 5; See all opens Activity
     const cp = (v, l) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(l)}"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>` : '';
     $('dTop').innerHTML = `<div class="etile acc">
         ${img ? `<img class="et-card" src="${img}" alt="${esc(a.bank)} debit card" width="365" height="235">` : `<div class="gcard" style="--bc:${INCOL[a.bank] || '#3d3a36'}"><b>${esc(a.bank || 'Bank')}</b><span>${esc(acctType(a))}</span><em>${a.last4 ? '•••• ' + esc(a.last4) : ''}</em></div>`}
@@ -1048,7 +1048,7 @@ ddrop.addEventListener('drop', async e => { await window.upPill.run($('dDrop'), 
 function renderDImports() {
   const sel = $('dImpAcct').value;
   $('dImpAcct').innerHTML = C.dom.accounts.length ? acctOpts(sel || C.dom.accounts[0].id) : '<option value="">New account (read from the statement)</option>';
-  { const none = !C.dom.imports.length && !C.settings.imports.length; $('stAddedH').classList.toggle('hide', none); $('stAdded').classList.toggle('hide', none); }
+  { const none = !C.dom.imports.length && !C.settings.imports.length; $('stAdded').classList.toggle('hide', none); }
   $('dImports').innerHTML = C.dom.imports.length ? C.dom.imports.map(i => `<div class="item"><span style="flex:1">${esc(acctName(acctById(i.acct)))}<span class="raw">${esc(i.name)} · ${nice(i.from)} – ${nice(i.to)} ${i.to.slice(0, 4)}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('dWipe').addEventListener('click', async () => {
@@ -1132,7 +1132,7 @@ function renderEmis(D) {
 }
 
 /* ----- Activity tab: every transaction, newest first ----- */
-let actKind = 'all', actAcct = '', actMonth = '', actLimit = 60, seenRegion = '';
+let actKind = 'all', actAcct = '', actMonth = '', actLimit = 30, seenRegion = ''; // 30 rows, then Show more
 // one icon per category, for every country
 for (const [k, v] of Object.entries(DCI)) if (!(k in C.CI)) C.CI[k] = v; // India's categories join the one icon map
 let actCache = null, actVer = -1;
@@ -1166,7 +1166,7 @@ C.bankNow = () => { const out = []; try { const I = intlTotals(); if (I.has) out
 C.actScope = () => { const k = actKind, a = actAcct; const name = a ? (actAccounts(actItems()).find(([x]) => x === a) || [, 'Account'])[1] : k === 'all' ? 'Everything' : k === 'uae' ? 'UAE' : k === 'india' ? 'India' : k.startsWith('w:') ? k.slice(2) : k;
   return { name, kind: k, acct: a, f: x => (k === 'all' || x.k === k || (k === 'uae' && x.cur === 'AED' && !String(x.k).startsWith('w:')) || (k === 'india' && x.cur === 'INR' && !String(x.k).startsWith('w:'))) && (!a || x.acct === a) }; };
 C.dSelAcct = () => dSel || (C.dom.accounts[0] || {}).id || '';
-C.openActivity = (kind, acct, o = {}) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 60; actMonth = o.month || ''; $('actQ').value = o.q || ''; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} renderActivity(); };
+C.openActivity = (kind, acct, o = {}) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 30; actMonth = o.month || ''; $('actQ').value = o.q || ''; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} renderActivity(); };
 function renderActivity() {
   const box = $('actBody'); if (!box) return;
   if (C.region && C.regionReady() && seenRegion !== C.region()) { if (seenRegion && !actAcct) actKind = C.actOfRegion(C.region()); seenRegion = C.region(); } // a country picked on another page shows here too; All stays until then
@@ -1176,20 +1176,23 @@ function renderActivity() {
   const byKind = actItems().filter(x => actKind === 'all' || x.k === actKind || (actKind === 'uae' && x.cur === 'AED' && !String(x.k).startsWith('w:')) || (actKind === 'india' && x.cur === 'INR' && !String(x.k).startsWith('w:')) || (actKind === 'cash' && x.w === 'Cash'));
   const accts = actAccounts(byKind.sort((a, b) => b.d.localeCompare(a.d)));
   if (actAcct && !accts.some(([k]) => k === actAcct)) actAcct = '';
-  let pick = $('actAcct'); if (!pick) { pick = document.createElement('select'); pick.id = 'actAcct'; pick.className = 'act-acct'; pick.setAttribute('aria-label', 'Account'); box.before(pick); pick.addEventListener('change', () => { actAcct = pick.value; actLimit = 60; renderActivity(); }); }
+  let pick = $('actAcct'); if (!pick) { pick = document.createElement('select'); pick.id = 'actAcct'; pick.className = 'act-acct'; pick.setAttribute('aria-label', 'Account'); box.before(pick); pick.addEventListener('change', () => { actAcct = pick.value; actLimit = 30; renderActivity(); }); }
   pick.innerHTML = `<option value="">All accounts</option>` + accts.map(([k, n]) => `<option value="${esc(k)}"${k === actAcct ? ' selected' : ''}>${esc(n)}</option>`).join('');
   pick.hidden = accts.length < 2;
   // month, and money in / out for what's shown
-  let mp = $('actMonth'); if (!mp) { mp = document.createElement('select'); mp.id = 'actMonth'; mp.className = 'act-acct'; mp.setAttribute('aria-label', 'Month'); pick.after(mp); mp.addEventListener('change', () => { actMonth = mp.value; actLimit = 60; renderActivity(); }); }
+  let mp = $('actMonth'); if (!mp) { mp = document.createElement('select'); mp.id = 'actMonth'; mp.className = 'act-acct'; mp.setAttribute('aria-label', 'Month'); pick.after(mp); mp.addEventListener('change', () => { actMonth = mp.value; actLimit = 30; renderActivity(); }); }
   const months = [...new Set(byKind.map(x => x.d.slice(0, 7)))].sort().reverse();
   mp.innerHTML = `<option value="">All months</option>` + months.map(m => `<option value="${m}"${m === actMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('');
   let list = byKind.filter(x => (!actAcct || x.acct === actAcct) && (!actMonth || x.d.startsWith(actMonth)));
   if (!actAcct) list = pairHome(list);
   list = list.filter(x => !q || (x.t + ' ' + x.c + ' ' + x.w + ' ' + (x.note || '') + ' ' + (x.shop || '') + ' ' + Math.abs(x.a).toFixed(2)).toLowerCase().includes(q));
   if (!list.length) { box.innerHTML = `<div class="hcard"><p class="empty" style="text-align:left;padding:4px 0">${q ? 'Nothing matches' : 'No transactions yet'}</p></div>`; return; }
-  // totals count both sides of money sent home (the list shows them as one line)
-  const tot = {}; for (const x of byKind.filter(x => (!actAcct || x.acct === actAcct) && (!actMonth || x.d.startsWith(actMonth)) && (!q || (x.t + ' ' + x.c + ' ' + x.w).toLowerCase().includes(q)))) { const T = (tot[x.cur] ||= { i: 0, o: 0 }); if (x.a > 0) T.i += x.a; else T.o -= x.a; }
-  const totals = `<div class="act-tot">${Object.entries(tot).map(([c, T]) => `<span>In <b class="pos">${C.ui.money(T.i, c)}</b></span><span>Out <b>${C.ui.money(T.o, c)}</b></span>`).join('')}</div>`;
+  // a month's in and out, by the app's one counting rule (count.js), per currency; no month chosen, no all-time sum
+  let totals = '';
+  if (actMonth && C.tally) {
+    const shown = byKind.filter(x => (!actAcct || x.acct === actAcct) && (!q || (x.t + ' ' + x.c + ' ' + x.w + ' ' + (x.note || '') + ' ' + (x.shop || '')).toLowerCase().includes(q))), accts = new Set(shown.map(x => x.acct)), curs = [...new Set(shown.map(x => x.cur))];
+    totals = `<div class="act-tot">${curs.map(c => { const T = C.tally(shown.filter(x => x.cur === c), actMonth + '-01', actMonth + '-31', a => accts.has(a)); return T.I || T.O ? `<span>In <b class="pos">${C.ui.money(T.I, c)}</b></span><span>Out <b>${C.ui.money(T.O, c)}</b></span>` : ''; }).join('')}</div>`;
+  }
   const t0 = iso(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const t1 = iso(y);
   const dayName = d => d === t0 ? 'Today' : d === t1 ? 'Yesterday' : nice(d) + (d.slice(0, 4) !== t0.slice(0, 4) ? ' ' + d.slice(0, 4) : '');
   let html = '', last = ''; const SR = C.sendRates ? C.sendRates() : null; // the rate you got when sending home, above or below your average
@@ -1205,12 +1208,12 @@ function renderActivity() {
 }
 document.addEventListener('click', e => {
   const k = e.target.closest('[data-act]');
-  if (k && k.closest('#actSeg,.act-seg')) { actKind = k.dataset.act; actAcct = ''; actLimit = 60; const r = C.regionOfAct(actKind); if (r) { seenRegion = r; C.setRegion(r, true); } else renderActivity(); return; } // a country here is the app's country
+  if (k && k.closest('#actSeg,.act-seg')) { actKind = k.dataset.act; actAcct = ''; actLimit = 30; const r = C.regionOfAct(actKind); if (r) { seenRegion = r; C.setRegion(r, true); } else renderActivity(); return; } // a country here is the app's country
   // a row elsewhere (Cash in hand, Tabby…) opens Activity on that account
   if (k) { const c = (k.closest('[data-c]') || {}).dataset?.c || 'AE', v = k.dataset.act; C.openActivity('all', v === 'cash' ? 'cash:' + c : v === 'tabby' ? 'tabby-card' : ''); return; }
-  if (e.target.closest('#actMore')) { actLimit += 100; renderActivity(); }
+  if (e.target.closest('#actMore')) { actLimit += 60; renderActivity(); }
 });
-$('actQ').addEventListener('input', () => { actLimit = 60; renderActivity(); });
+$('actQ').addEventListener('input', () => { actLimit = 30; renderActivity(); });
 $('actSearch').addEventListener('submit', e => { e.preventDefault(); $('actQ').blur(); });
 
 /* ----- Tabby card + cash (typed in) ----- */
