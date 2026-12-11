@@ -387,7 +387,9 @@ function dUpcoming(days) {
   for (const d of C.dom.deposits) { if (d.closed) continue; const c = depCalc(d), e = pd(c.end); if (e <= end && (e >= t0 || !d.closed)) out.push({ date: c.end, what: `${depName(d)} ${e < t0 ? 'matured – renew or close it' : 'matures'}`, amt: c.maturity, income: true }); }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
-const dueRow = (x, cur) => `<div class="mrow"><span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
+// a due item's icon: the lender's tile when Pocket knows it (Tamara, Tabby, ENBD…), else its first letter in the same square
+const dueIc = x => { const p = String(x.what).split(/\s[–-]\s/)[0]; return !x.income && !x.late && C.provider(p).known ? C.tile(p, /^Card\b|credit card/i.test(p) ? 'card' : 'paylater') : `<span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span>`; };
+const dueRow = (x, cur) => `<div class="mrow">${dueIc(x)}<span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
 const dueRowAny = (x, cur) => x.pass ? `<div class="mrow" data-pass="${esc(x.pass)}"><span class="mic ${x.late ? 'late' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Expired ' : 'Expires '}${nice(x.date)}</span></span><span class="ma">Renew</span></div>` : dueRow(x, cur);
 const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
@@ -719,7 +721,7 @@ function dListHTML(list, both) {
     const c = dcat(t.cat), inn = t.amount > 0;
     const head = t.date !== lastD ? `<div class="tbx-d">${nice(t.date)}${t.date.slice(0, 4) !== y ? ' ' + t.date.slice(0, 4) : ''}</div>` : ''; lastD = t.date;
     const sub = [c.name, both ? acctName(acctById(t.acct)) : ''].filter(Boolean).map(esc).join(' · ');
-    return head + `<button class="tbx" data-dtx="${esc(t.id)}"><span class="tbx-ic${inn ? ' inn' : ''}" style="--c:${c.color}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${inn ? 'in' : DCI[t.cat] || 'card'}"/></svg></span><span class="tbx-t"><b>${esc(t.label || t.desc)}</b><span>${sub}</span></span><span class="tbx-r">${C.ui.amount(t.amount, 'INR', { sign: 'always' })}</span></button>`;
+    return head + C.ui.tx({ attr: `data-dtx="${esc(t.id)}"`, cat: t.cat, color: c.color, title: t.label || t.desc, sub, v: t.amount, cur: 'INR' });
   }).join('');
 }
 function renderDHome() {
@@ -1132,25 +1134,26 @@ function renderEmis(D) {
 /* ----- Activity tab: every transaction, newest first ----- */
 let actKind = 'all', actAcct = '', actMonth = '', actLimit = 60, seenRegion = '';
 // one icon per category, for every country
-const ICON = k => ({ ...DCI, ...C.CI })[k] || 'card';
+for (const [k, v] of Object.entries(DCI)) if (!(k in C.CI)) C.CI[k] = v; // India's categories join the one icon map
 let actCache = null, actVer = -1;
 function actItems() { if (actVer === C.dataVer && actCache) return actCache; actVer = C.dataVer; return (actCache = actItems0()); }
 function actItems0() {
-  const out = [], ae = C.CAT, add = (x, cat, cmap) => out.push({ ...x, c: (cmap[cat] || cmap.other || {}).name || 'Other', col: (cmap[cat] || cmap.other || {}).color, ic: ICON(cat), cat });
+  const out = [], ae = C.CAT, add = (x, cat, cmap) => out.push({ ...x, c: (cmap[cat] || cmap.other || {}).name || 'Other', col: (cmap[cat] || cmap.other || {}).color, cat });
   for (const t of C.tx) { const cash = isCash(t), card = !cash && (t.paid === 'card' || t.onCard);
     add({ id: t.id, note: t.note, shop: t.shop, label0: t.label0, desc: t.desc, attr: `data-txid="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: cash ? C.placeName('', 'cash') : card ? C.placeName('Emirates NBD', 'card') : C.placeName('Emirates NBD', 'current'), acct: cash ? 'cash:AE' : card ? 'enbd-card' : 'enbd-acct', a: t.amount, cur: 'AED', k: cash ? 'cash' : 'uae' }, t.cat, ae); }
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || [])
     add({ id: t.id, attr: `data-tbedit="${esc(t.id)}"`, d: t.date, t: t.mer, w: C.placeName('Tabby', 'card'), acct: 'tabby-card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby' }, t.cat, ae);
   const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, C.placeName(a.bank, 'savings', C.acctProduct(a.type))]));
   for (const t of C.dtx) add({ id: t.id, shop: t.shop, label0: t.label0, desc: t.desc, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? C.placeName('', 'cash') : bank[t.acct] || 'India', acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
-  if (C.worldActItems) for (const x of C.worldActItems()) out.push({ ...x, attr: x.attr || `data-go="${esc(x.go || 'accounts')}"`, ic: ICON(x.cat), col: (C.CATM[x.cat] || [])[2] });
+  if (C.worldActItems) for (const x of C.worldActItems()) out.push({ ...x, attr: x.attr || `data-go="${esc(x.go || 'accounts')}"`, col: (C.CATM[x.cat] || [])[2] });
   return out;
 }
 // money sent home is one move: the AED leaving and the rupees arriving show as one line (paired by the linker, watch.js)
 function pairHome(list) {
   const by = new Map(list.map(x => [x.id, x])), used = new Set();
-  for (const x of list) { if (x.cat !== 'remit' || x.a >= 0) continue; const l = C.linkOf && C.linkOf(x.id), m = l && l.to === 'home' && by.get(l.ref); if (m) { used.add(m); x.sub = `${x.w} → ${m.w}`; x.pair = m; } }
-  return list.filter(x => !used.has(x));
+  const out = [];
+  for (const x of list) { if (used.has(x)) continue; const l = x.cat === 'remit' && x.a < 0 && C.linkOf && C.linkOf(x.id), m = l && l.to === 'home' && by.get(l.ref); if (m) { used.add(m); out.push({ ...x, sub: `${x.w} → ${m.w}`, pair: m }); } else out.push(x); } // a copy: the shared rows stay as they are
+  return out.filter(x => !used.has(x));
 }
 // accounts the Activity can be narrowed to, in the order they were filtered by country
 function actAccounts(list) { const m = new Map(); for (const x of list) if (x.acct && !m.has(x.acct)) m.set(x.acct, x.w.split(' → ')[0] + (/^cash:/.test(x.acct) ? ` · ${x.acct === 'cash:AE' ? 'UAE' : x.acct === 'cash:IN' ? 'India' : x.acct.slice(5)}` : '')); return [...m]; }
@@ -1194,7 +1197,7 @@ function renderActivity() {
     if (x.d !== last) { if (last) html += '</div>'; html += `<h3 class="gh">${esc(dayName(x.d))}</h3><div class="hcard act-day">`; last = x.d; }
     // the same row as every other list in Pocket; on one account's list the line under shows the category instead
     const rt = SR && SR.by[x.id] ? ` · ${SR.by[x.id].toFixed(2)} per ${SR.from}${SR.by[x.id] >= SR.avg ? ' ▲' : ' ▼'}` : '';
-    html += C.ui.tx({ attr: x.attr, ic: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${x.a > 0 ? 'in' : x.ic}"/></svg>`, color: x.col, title: String(x.t || ''), sub: esc((C.linkLabel && C.linkLabel(x.id)) || (actAcct ? x.c : x.sub || x.w) + rt), v: x.a, cur: x.cur, inn: x.a > 0 });
+    html += C.ui.tx({ attr: x.attr, cat: x.cat, color: x.col, title: String(x.t || ''), sub: esc((C.linkLabel && C.linkLabel(x.id)) || (x.sub || x.c) + rt), v: x.a, cur: x.cur }); // under the name: its category (the account is the filter above)
   }
   html = totals + html + '</div>';
   if (list.length > actLimit) html += `<button class="ghost act-more" id="actMore">Show more (${list.length - actLimit} left)</button>`;
