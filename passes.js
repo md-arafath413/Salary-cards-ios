@@ -34,7 +34,9 @@ function renderPasses() {
   let box = $('passBlock'); if (!box) { box = document.createElement('div'); box.id = 'passBlock'; box.className = 'hcard'; home.after(box); }
   const L = P();
   const grp = k => { const g = L.filter(p => p.kind === k); return g.length ? `<h3 class="acc-sub">${KINDS[k]}</h3><div class="pass-grid">${g.map(tile).join('')}</div>` : ''; };
-  box.innerHTML = `<h2 class="hc-h">Other cards</h2>${L.length ? Object.keys(KINDS).map(grp).join('') : '<p class="empty" style="text-align:left;padding:4px 0">Nol, loyalty cards, IDs</p>'}
+  // none yet: one compact row instead of a big empty card
+  if (!L.length) { box.innerHTML = C.ui.row('type="button" data-passadd=""', '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-card"/></svg>', 'Other cards', 'Nol, loyalty cards, IDs', ''); return; }
+  box.innerHTML = `<h2 class="hc-h">Other cards</h2>${Object.keys(KINDS).map(grp).join('')}
     <button type="button" class="ghost small" data-passadd="" style="margin-top:8px">Add other card</button>`;
 }
 // Accounts › Wallet: cards that hold money

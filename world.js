@@ -132,6 +132,13 @@ const paintGsw = (el, cur, attr) => { if (!el) return; const bs = [...el.querySe
 
 /* ---------------- Accounts: one pane per active country ---------------- */
 /* One country for the whole app: pick it on Accounts, Activity or Budget and every page follows. */
+// Home's first line: each country's net worth, the same figure as Accounts; tap opens that country there
+let netBy = {};
+function paintHubSum(L) {
+  const box = $('hubSum'); if (!box) return;
+  box.innerHTML = L.map(c => netBy[c] ? `<button type="button" data-go="accounts" data-sumc="${c}"><small>${C.countryLabel(c)} · net worth</small><b class="${netBy[c][0] < 0 ? 'neg' : ''}">${C.ui.money(netBy[c][0], netBy[c][1], { dec: 0 })}</b></button>` : '').join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-sumc]'); if (b && b.dataset.sumc !== C.region()) C.setRegion(b.dataset.sumc, true); }, true);
 let region = (() => { try { return localStorage.getItem('sc.region') || localStorage.getItem('sc.accc') || 'AE'; } catch (e) { return 'AE'; } })();
 C.region = () => { const L = countries(); return L.includes(region) ? region : L[0] || 'AE'; };
 let regionT = 0;
@@ -160,7 +167,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   const box = $('accBody'); if (!box) return;
   const L = countries();
   // a new Pocket: no country is assumed; the first step is choosing where your money is
-  if (!L.length || !active().length) { box.innerHTML = `<div class="hcard"><b>Where is your money?</b><p class="sub" style="margin:4px 0 12px">Add a country, then its banks and cards</p><button type="button" data-wadd="">${ico('plus')}Add a country</button></div>`; return; }
+  if (!L.length || !active().length) { netBy = {}; paintHubSum([]); box.innerHTML = `<div class="hcard"><b>Where is your money?</b><p class="sub" style="margin:4px 0 12px">Add a country, then its banks and cards</p><button type="button" data-wadd="">${ico('plus')}Add a country</button></div>`; return; }
   const accC = C.region();
   const it = active();
   const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add an account</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button><button type="button" class="ghost small" data-go="statements">Statements</button></div>`;
@@ -175,7 +182,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
       sec.cash = cash ? C.cashRow(c, cur) : '';
       net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
     }
-    net = net || 0; nets.push([net, cur]);
+    net = net || 0; netBy[c] = [net, cur];
     return `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">${flag(c)}</span> ${esc(c === 'AE' ? 'UAE' : CN(c))}</span><span class="acc-net">Net worth <b class="${net < 0 ? 'neg' : ''}">${C.ui.money(net, cur, { dec: 0 })}</b></span></div>
       ${SECTS.map(([k, t]) => sec[k] ? `<h3 class="acc-sub">${t}</h3>${sec[k]}` : '').join('')}
       ${addBtn(c)}</div>`;
@@ -183,7 +190,8 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   // closed accounts are kept but not shown; they can be reopened from here
   const closedOf = c => items().filter(x => !x.active && x.country === c);
   const reopen = c => closedOf(c).length ? `<details class="acc-closed"><summary>Closed (${closedOf(c).length})</summary>${closedOf(c).map(x => `<div class="mrow"><span class="mt"><b>${esc(look(x).title)}</b><span>${esc(x.sub)} · history kept</span></span><button type="button" class="ghost small" data-wopen="${esc(x.id)}">Reopen</button></div>`).join('')}</details>` : '';
-  const nets = [], panes = L.map(c => [c, pane(c)]);
+  netBy = {}; const panes = L.map(c => [c, pane(c)]), nets = Object.values(netBy);
+  paintHubSum(L);
   // everything together, in your first country's money
   const home = curOf(L[0]), all = nets.reduce((a, [v, cur]) => a + (C.fxTo ? C.fxTo(v, cur, home) : (cur === home ? v : 0)), 0);
   const allLine = L.length > 1 ? `<div class="acc-all"><span>All countries</span><b class="${all < 0 ? 'neg' : ''}">${C.ui.money(all, home, { dec: 0 })}</b></div>` : '';
@@ -567,7 +575,7 @@ function renderTabbyCard() {
   if (!C.tabbyReady()) { box.innerHTML = `<div class="card cc2 cc2-tabby"><div class="cc2-top"><span>Tabby Card</span></div><div class="cc2-n">Set up</div><div class="row" style="margin-top:10px"><button type="button" class="ghost small" data-wallet="card">Add your limit</button></div></div>`; return; }
   // Tabby Card lives on its own page; Cards shows it once, as a link with what you owe
   const T = C.tabbyNow();
-  box.innerHTML = `<button type="button" class="card cc2 cc2-tabby cc2-link" data-go="tabby" data-tbmode="card"><div class="cc2-top"><span>Tabby Card</span><span>${T.next ? `Due ${nice(T.next.date)}` : ''}</span></div><div class="cc2-n">${C.ui.hero(-(T.owed || 0), 'AED')}</div><div class="cc2-row"><span>${T.avail != null ? `Available ${C.MH(T.avail, 'AED')}` : ''}</span><span>Open ›</span></div></button>`;
+  box.innerHTML = `<button type="button" class="card cc2 cc2-tabby cc2-link" data-go="tabby" data-tbmode="card"><div class="cc2-top"><span>Tabby Card</span>${(dl => `<span class="${dl.late ? 'neg' : ''}">${T.next ? dl.t : ''}</span>`)(T.next ? C.dueLabel(T.next.date, T.next.s.st === 'minpaid' && 'minimum paid') : {})}</div><div class="cc2-n">${C.ui.hero(-(T.owed || 0), 'AED')}</div><div class="cc2-row"><span>${T.avail != null ? `Available ${C.MH(T.avail, 'AED')}` : ''}</span><span>Open ›</span></div></button>`;
 }
 C.renderWorld = () => { C.renderWorldStatements(); renderTabbyCard(); document.body.classList.toggle('no-india', !countries().includes('IN')); };
 C.renderAll();
