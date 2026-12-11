@@ -84,8 +84,8 @@ function bookName(t, c) {
   if (/LATE (PAYMENT )?(FEE|CHARGE)/.test(D)) return { name: 'Late Fee', cat: 'charges', fixed: 1 };
   if (/CASH ADVANCE FEE|CASH WITHDRAWAL FEE/.test(D)) return { name: 'Cash Advance Fee', cat: 'charges', fixed: 1 };
   if (/^VAT\b|\bVAT ON\b/.test(D)) return { name: 'VAT', cat: 'charges', fixed: 1 };
-  if (out && /\bATM\b.*\b(CHGS?|CHARGES?|FEES?|INSUF)/.test(D)) return { name: 'ATM Charges', cat: 'charges', fixed: 1 };
-  if (out && /\bATM\b|CASH WITHDRAWAL/.test(D)) return { name: 'ATM Withdrawal', cat: 'cash', fixed: 1 };
+  if (out && (/\bATM\b.*\b(CHGS?|CHARGES?|FEES?|INSUF)/.test(D) || /\b(CHGS?|CHARGES?|FEES?)\b.*\bATM\b/.test(D))) return { name: 'ATM Charges', cat: 'charges', fixed: 1 };
+  if (out && /\bATM\b|CASH WITHDRAWAL|\b(SWITCH|ATM) WDL\b/.test(D)) return { name: 'ATM Withdrawal', cat: 'cash', fixed: 1 };
   if (!out && /CASH DEP|CDM/.test(D)) return { name: 'Cash Deposit', cat: 'cash', fixed: 1 };
   // the same kind of service, one name; the company stays as the shop
   const raw = /^(card no|cc no|rma\b|ipp\b)/i.test(L) || !L ? src : L; // the bank's text, or the clean name already made from it

@@ -54,8 +54,11 @@ function countAs(x, inScope = () => true, own = ownSets()) {
 }
 const ownSets = () => new Set([...(C.loanTx ? C.loanTx() : []), ...(C.linkedIds ? C.linkedIds() : [])]);
 
-// The month a row counts in. Salary paid in the first days of a month is last month's pay.
+// The month a row counts in. Salary paid in the first days of a month is last month's pay, unless the bank says which month.
 function countDate(x) {
+  // the statement says which month it's for ("FOR THE MONTH 022023"): that month
+  const fm = x.cat === 'salary' && String(x.desc || '').match(/FOR THE MONTH\s+(\d{2})(\d{4})\b/i);
+  if (fm && +fm[1] >= 1 && +fm[1] <= 12) { const e = new Date(+fm[2], +fm[1], 0); return `${fm[2]}-${fm[1]}-${String(e.getDate()).padStart(2, '0')}`; }
   if (x.cat === 'salary' && x.a > 0 && +x.d.slice(8, 10) <= 10) { const [y, m] = x.d.split('-').map(Number); const e = new Date(y, m - 1, 0); return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`; }
   return x.d;
 }
