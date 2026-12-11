@@ -346,7 +346,7 @@ input[type=checkbox]{appearance:auto;-webkit-appearance:auto;width:22px;min-heig
 button{font:600 17px var(--font);min-height:50px;padding:0 20px;border-radius:14px;border:0;background:var(--tint);color:var(--on);cursor:pointer;transition:transform .15s var(--ease),opacity .15s}
 button:active{transform:scale(.96);opacity:.85}
 button.ghost{background:var(--fill);color:var(--tint)}
-button.small{min-height:34px;padding:0 14px;font-size:15px;border-radius:17px}
+button.small{min-height:44px;padding:0 14px;font-size:15px;border-radius:17px}
 button:disabled{opacity:.35;cursor:not-allowed;transform:none}
 :focus-visible{outline:3px solid var(--tint);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
@@ -432,14 +432,14 @@ body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))
 .et-bar{height:5px;border-radius:3px;background:var(--fill);overflow:hidden}.et-bar b{display:block;height:100%;background:var(--navy)}
 .et-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
 .iban{display:flex;align-items:center;gap:6px;font-size:14px;letter-spacing:.08em;color:var(--mute);font-variant-numeric:tabular-nums;flex-wrap:wrap}
-.cp{background:none;color:var(--navy);min-height:32px;min-width:32px;padding:0;border-radius:8px;display:inline-grid;place-items:center}.cp svg{width:18px;height:18px}.cp.ok{color:var(--good)}
+.cp{background:none;color:var(--navy);min-height:44px;min-width:44px;padding:0;border-radius:8px;display:inline-grid;place-items:center}.cp svg{width:18px;height:18px}.cp.ok{color:var(--good)}
 .vbars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;height:170px;align-items:end;margin:14px 0 30px;border-bottom:1px dashed var(--line)}
 .vb{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;position:relative}
 .vb b{width:min(56px,80%);border-radius:7px 7px 0 0;background:linear-gradient(180deg,#3557e0,#13206b);opacity:.5}.vb b.now{opacity:1}
-.vv{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vv{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .vm{position:absolute;bottom:-24px;font-size:12px;color:var(--mute)}
 .sec-h{display:flex;justify-content:space-between;align-items:center;gap:10px;letter-spacing:.14em;font-size:14px;font-weight:500;color:var(--ink);margin:0 0 6px}
-.sec-h button{background:none;color:var(--navy);min-height:36px;padding:0;letter-spacing:.12em;font-size:13px;font-weight:600}
+.sec-h button{background:none;color:var(--navy);min-height:44px;padding:0;letter-spacing:.12em;font-size:13px;font-weight:600}
 
 
 
@@ -637,7 +637,7 @@ h3{font-size:16px;font-weight:700}
 .card{padding:var(--s5) 20px}
 /* controls: 44px+ targets, pill buttons, clear focus */
 button{min-height:48px;border-radius:999px;font:600 16px var(--font);letter-spacing:0;transition:transform .12s ease,opacity .12s ease,background-color .2s ease}
-button.small{min-height:40px;font-size:15px}
+button.small{min-height:44px;font-size:15px}
 button.ghost{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
 button:active{transform:scale(.97)}
 :focus-visible{outline:2.5px solid var(--ink);outline-offset:3px;border-radius:12px}
@@ -1113,6 +1113,14 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .po-chips{display:flex;flex-wrap:wrap;gap:8px}.po-chip{display:flex;flex-direction:column;padding:8px 12px;border-radius:12px;background:var(--fill)}.po-chip small{font-size:12px;color:var(--mute)}.po-chip b{font-size:16px;font-variant-numeric:tabular-nums}.po-chip.neg b{color:var(--pink)}
 .fee-g+.fee-g{margin-top:10px}.fee-g details summary{list-style:none;display:inline-block;margin:6px 0}
 .st-added{margin-top:16px}.st-added summary{font-weight:600}
+/* the balance check that fails is a button to Statements */
+.bchk.bad{display:inline-flex;align-items:center;min-height:44px;border:0;color:inherit;font:inherit;padding:0 12px;border-radius:999px;background:color-mix(in srgb,var(--pink) 12%,transparent);font-weight:600}
+.bchk.bad::after{content:'›';margin-left:6px}
+.hub-sum{display:flex;gap:10px;overflow-x:auto;margin:0 0 14px;scrollbar-width:none}.hub-sum::-webkit-scrollbar{display:none}
+.hub-sum button{flex:1 0 auto;min-width:46%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:18px;background:var(--card);color:var(--ink);text-align:left}
+.hub-sum small{font-size:13px;color:var(--mute)}.hub-sum b{font-size:19px;font-variant-numeric:tabular-nums}
+.wstack{max-width:88%;margin-left:auto;margin-right:auto} /* a smaller card stack: the summary comes first */
+.fx-box{margin-top:14px}.fx-box summary{font-weight:600}.fx-box .fxc{margin:10px 0 0;padding:0;background:none} /* no card inside the card */
 /* ---------- One row design, every list in Pocket ----------
    names wrap to a second line instead of being cut off; every icon is the same rounded square */
 .bn b,.tbx-t b,.mt b{white-space:normal!important;overflow:hidden;text-overflow:ellipsis!important;overflow-wrap:anywhere;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
@@ -1302,11 +1310,10 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 </dialog>
 <dialog id="txDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
-    <div class="nm-head"><h2 id="txdT">Transaction</h2><button type="button" class="ghost small" data-rename>Rename</button></div>
+    <div class="nm-head"><h2 id="txdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button></span></div>
     <p class="sub" id="txdSub" style="margin:0"></p>
     <p class="sub" id="txdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="txdCat">Category · every payment with this name</label><select id="txdCat"></select>
-    <button type="button" class="ghost small" data-link style="justify-self:start">Link</button>
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="txdDel" formnovalidate>Delete</button></div>
   </form>
 </dialog>
@@ -1388,11 +1395,10 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 </dialog>
 <dialog id="dtxDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
-    <div class="nm-head"><h2 id="dtdT">Transaction</h2><button type="button" class="ghost small" data-rename>Rename</button></div>
+    <div class="nm-head"><h2 id="dtdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button></span></div>
     <p class="sub" id="dtdSub" style="margin:0"></p>
     <p class="sub" id="dtdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="dtdCat">Category · every payment with this name</label><select id="dtdCat"></select>
-    <button type="button" class="ghost small" data-link style="justify-self:start">Link</button>
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="flip" class="ghost" formnovalidate>Swap in / out</button><button value="del" class="ghost danger hide" id="dtdDel" formnovalidate>Delete</button></div>
   </form>
 </dialog>
@@ -1524,7 +1530,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
         <h2>How to clear your cards</h2>
         <div class="form">
           <div><label for="poBudget">Pay to cards each month (AED)</label><input id="poBudget" type="number" min="0" step="50"></div>
-          <div><label for="poMethod">Pay extra to</label><select id="poMethod"><option value="avalanche">Highest interest</option><option value="snowball">Smallest balance</option></select></div>
+          <div><label for="poMethod">Pay extra to</label><select id="poMethod"><option value="avalanche">Top rate</option><option value="snowball">Smallest debt</option></select></div>
         </div>
         <p class="sub" id="poHint" style="margin-top:8px"></p>
         <div id="poResult" style="margin-top:12px"></div>
@@ -1578,11 +1584,19 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       </span>
     </div>
     <div class="hsrow"><form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search everything" enterkeyhint="search"></form></div>
+    <div class="hub-sum" id="hubSum" role="group" aria-label="Net worth by country"></div><!-- first thing on Home: each country's net worth -->
     <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
     <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
     <!-- Home shows each account once: in the card stack. The full list is the Accounts tab. -->
     <div class="hcard" hidden><h2 class="hc-h">Your accounts</h2><div id="hubAccts"></div></div>
     <div id="hubOwe" hidden></div><!-- where Home's Subscriptions card goes (extras.js); what you owe is on Accounts -->
+    <span id="hubDate" hidden></span>
+  </section>
+
+  <!-- ACCOUNTS (hub tab): every account, card and wallet, by country -->
+  <section id="v-accounts" role="tabpanel" hidden>
+    <div id="accBody"></div>
+    <details class="card opt-group fx-box"><summary>Currency converter</summary><!-- was on Home: a tool, not a summary -->
     <div class="fxc" id="hubFx">
       <div class="fx-side"><label for="fxAed">You send</label><input id="fxAed" type="text" inputmode="decimal" autocomplete="off" value="1,000"><button type="button" class="fx-cur" data-fxside="a" aria-label="Choose the currency you send"><span class="flag" id="fxFlagA" aria-hidden="true">🇦🇪</span><span id="fxCodeA">AED</span><svg class="i fx-chev" viewBox="0 0 24 24"><use href="#i-down"/></svg></button></div>
       <div class="fx-mid"><button type="button" class="fx-rate" id="fxRateBtn" aria-label="Change the exchange rate"><span id="fxRateT">1 AED = 24 INR</span><svg class="i" viewBox="0 0 24 24"><use href="#i-pen"/></svg></button><input id="fxRate" class="hide" type="number" step="any" min="0" inputmode="decimal" aria-label="Rate"><button type="button" class="fx-swap" id="fxSwap" aria-label="Swap currencies"><svg class="i" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5 8 5l3.5 3.5M16 5v14M12.5 15.5 16 19l3.5-3.5"/></svg></button></div>
@@ -1590,12 +1604,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <p class="fx-note hide" id="fxNote"></p>
       <div class="fx-foot"><button type="button" class="fx-info" id="fxInfo" aria-label="About this rate" aria-expanded="false" aria-controls="fxNote"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
     </div>
-    <span id="hubDate" hidden></span>
-  </section>
-
-  <!-- ACCOUNTS (hub tab): every account, card and wallet, by country -->
-  <section id="v-accounts" role="tabpanel" hidden>
-    <div id="accBody"></div>
+    </details>
   </section>
 
   <!-- EMIS (hub tab): pay-later plans, card instalments and Indian loans -->
@@ -1664,7 +1673,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 147</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 148</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3167,11 +3176,10 @@ function acctLatest() { // each account's balance now, from the end of its balan
 // The few card figures that matter between statements, for the Cards tile
 function cardKeyFacts(c) {
   const I = c && c.info; if (!I) return '';
-  const lc = liveCalc(c), ps = lc.ps, d = I.due ? Math.round((pd(I.due) - today()) / 864e5) : null;
-  const dueTxt = I.due ? (d < 0 ? (lc.minLeft > 0 ? `Was due ${nice(I.due)}` : `${nice(I.due)}, minimum paid`) : d === 0 ? 'Due today' : `${nice(I.due)}, in ${d} day${d === 1 ? '' : 's'}`) : '–';
+  const lc = liveCalc(c), ps = lc.ps, due = dueLabel(I.due, lc.minLeft <= 0 && 'minimum paid');
   const f = (l, v, cls = '') => `<div><div class="l">${l}</div><div class="n ${cls}">${v}</div></div>`;
   const rows = [
-    f('Payment due', dueTxt, d != null && d < 0 && lc.minLeft > 0 ? 'neg' : ''),
+    f('Payment due', due.t, due.late ? 'neg' : ''),
     f('Minimum still to pay', lc.minLeft > 0 ? MH(lc.minLeft, 'AED') : 'Covered', lc.minLeft > 0 ? '' : 'pos'),
     f('Pay to avoid interest', MH(lc.toAvoid, 'AED')),
     f('Paid since statement', MH(ps, 'AED'), 'pos'),
@@ -3246,6 +3254,13 @@ const CI = { food: 'fork', groceries: 'bag', shopping: 'bag', subs: 'media', fun
 // One icon rule for every payment row: money in, a person, or the category's symbol
 const PERSON = /^(To|From|Sent from|Paid from)\s+[A-Z]/; // only on a transfer: "To Go Cafe" is a shop
 const txIcon = (cat, amount, label) => amount > 0 ? 'in' : /^(transfer|upi|family|other)$/.test(cat || 'other') && PERSON.test(String(label || '')) ? 'user' : CI[cat] || 'card';
+// One wording for a due date on every card and bill: "Was due 7 Dec" once it has passed, "Due today", "7 Dec, in 3 days".
+// paid: what was paid once it has passed (e.g. 'minimum paid') — then it is not late
+function dueLabel(date, paid) {
+  if (!date) return { t: '–', late: false };
+  const d = Math.round((pd(date) - today()) / 864e5);
+  return d < 0 ? (paid ? { t: `${nice(date)}, ${paid}`, late: false } : { t: `Was due ${nice(date)}`, late: true }) : d === 0 ? { t: 'Due today', late: false } : { t: `${nice(date)}, in ${d} day${d === 1 ? '' : 's'}`, late: false };
+}
 // a number chip: a small label over a figure, used instead of a sentence (Pay-off, Cards…)
 const numChip = (l, v, cls = '') => `<span class="po-chip ${cls}"><small>${esc(l)}</small><b>${v}</b></span>`;
 function txListHTML(list, opt = {}) {
@@ -3280,13 +3295,12 @@ function renderBanks() {
   const b = L.find(x => x.id === curBank), box = $('otherBank');
   box.classList.toggle('hide', !b); if (!b) return;
   const card = b.type === 'card', av = card && b.limit ? b.limit - (b.bal || 0) : null, used = card && b.limit ? Math.min(100, Math.max(0, (b.bal || 0) / b.limit * 100)) : 0;
-  const d = b.due ? Math.round((pd(b.due) - today()) / 864e5) : null;
   box.innerHTML = `<div class="etile crd">
       <div class="gcard" style="--bc:${bankColor(b.bank)}"><b>${esc(b.bank)}</b><span>${card ? 'Credit card' : b.type === 'savings' ? 'Savings account' : 'Current account'}</span><em>${b.last4 ? '•••• ' + esc(b.last4) : ''}</em></div>
       <span class="et-row"><span>${card ? (b.limit ? 'Available' : 'Owed') : 'Balance'}</span><span>${b.asOf ? 'Updated ' + nice(b.asOf) : ''}</span></span>
       <span class="et-n">${moneyH(card && b.limit ? av : b.bal || 0)}</span>
       ${card && b.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Owes ${MH(b.bal || 0, 'AED')}</span><span>Limit ${MH(b.limit, 'AED', 0)}</span></span>` : ''}
-      ${card && b.due ? `<div class="facts ckf"><div><div class="l">Payment due</div><div class="n ${d < 0 ? 'neg' : ''}">${d < 0 ? 'Was due ' + nice(b.due) : d === 0 ? 'Due today' : nice(b.due) + ', in ' + d + ' day' + (d === 1 ? '' : 's')}</div></div>${b.min ? `<div><div class="l">Minimum</div><div class="n">${MH(b.min, 'AED')}</div></div>` : ''}</div>` : ''}
+      ${card && b.due ? `<div class="facts ckf"><div><div class="l">Payment due</div><div class="n ${dueLabel(b.due).late ? 'neg' : ''}">${dueLabel(b.due).t}</div></div>${b.min ? `<div><div class="l">Minimum</div><div class="n">${MH(b.min, 'AED')}</div></div>` : ''}</div>` : ''}
       <div class="row"><button class="small" data-editbank="${esc(b.id)}">Update figures</button></div>
     </div>
     <p class="note">Figures you typed.</p>`;
@@ -4723,7 +4737,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;

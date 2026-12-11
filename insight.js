@@ -30,6 +30,7 @@ function range() {
   return { from: iso(start), to: iso(end), pFrom: iso(pStart), pTo: iso(pEnd), label: lab(start, end) };
 }
 // a ring of slices; the six biggest, the rest together
+// a ring only when there are two or more parts to compare; one part is just its row
 function donut(parts, total, cur, label) {
   const top = parts.slice(0, 6), rest = parts.slice(6).reduce((a, x) => a + x.v, 0);
   if (rest > 0) top.push({ k: 'Everything else', v: rest, col: 'var(--mute)', rest: true });
@@ -37,7 +38,7 @@ function donut(parts, total, cur, label) {
   const arcs = top.map(p => { const f = total ? p.v / total : 0, d = Math.max(0, f * L - (top.length > 1 ? 2 : 0)); const s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${p.col}" stroke-width="16" stroke-dasharray="${d} ${L - d}" stroke-dashoffset="${-at}"/>`; at += f * L; return s; }).join('');
   const rows = top.map(p => `<button class="ins-row" ${p.rest ? 'disabled' : `data-insq="${esc(p.k)}"`}><i style="background:${p.col}"></i><span>${esc(p.k)}</span><b>${C.ui.money(p.v, cur, { dec: 0 })}</b><em>${total ? Math.round(p.v / total * 100) : 0}%</em></button>`).join('');
   return `<div class="hcard ins-card" data-sign="${label === 'Came in' ? 'in' : 'out'}"><div class="ins-h">${esc(label)}<b>${C.ui.money(total, cur, { dec: 0 })}</b></div>
-    ${total ? `<div class="ins-pie"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(label)}"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--line,rgba(127,127,127,.15))" stroke-width="16"/><g transform="rotate(-90 70 70)">${arcs}</g></svg></div><div class="ins-rows">${rows}</div>` : '<p class="sub" style="margin:6px 0 0">Nothing in this period</p>'}</div>`;
+    ${total ? (top.length > 1 ? `<div class="ins-pie"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(label)}"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--line,rgba(127,127,127,.15))" stroke-width="16"/><g transform="rotate(-90 70 70)">${arcs}</g></svg></div>` : '') + `<div class="ins-rows">${rows}</div>` : '<p class="sub" style="margin:6px 0 0">Nothing in this period</p>'}</div>`;
 }
 function list(title, rows) { return rows.length ? `<h3 class="gh">${esc(title)}</h3><div class="hcard ins-list">${rows.join('')}</div>` : ''; }
 const line = (a, b, sub) => `<div class="ins-li"><span><b>${esc(a)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span><b>${b}</b></div>`;

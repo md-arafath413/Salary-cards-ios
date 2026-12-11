@@ -164,7 +164,7 @@ C.tidyName = tidy;
 
 /* ---------- the rename sheet: one for the whole app ---------- */
 document.head.insertAdjacentHTML('beforeend', `<style>
-.nm-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.nm-head h2{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nm-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.nm-acts{display:flex;gap:6px;flex-shrink:0}.nm-head h2{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .nm-list{margin:8px 0 4px;border-radius:16px;background:var(--fill);padding:4px 14px}
 .nm-r{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.nm-r:first-child{border-top:0}
 .nm-r span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}

@@ -133,8 +133,8 @@ C.watchAlerts = () => {
     for (const b of lowAhead()) out.push({ k: 'low:' + b.acct, t: `${b.name} may run low`, s: `About ${money(b.left, b.cur)} left by ${C.nice(b.until)}, after what’s due`, go: 'accounts' });
     for (const p of paybacks()) out.push({ k: 'pb:' + p.x.id, t: `${C.personName(p.l.who)} ${p.l.dir === 'lent' ? 'paying back' : 'paid back'}?`, s: `${C.ui.money(Math.abs(p.x.a), p.x.cur)} on ${C.nice(p.x.d)}`, act: `pb|${p.l.id}|${p.x.id}` });
     for (const m of missingRecent()) out.push({ k: 'miss:' + m.acct + m.g.join(), t: `${m.w}: statement missing`, s: m.g.slice(0, 3).map(C.monLabel).join(', ') + (m.g.length > 3 ? ` +${m.g.length - 3}` : ''), go: 'statements' });
-    const lc = cashToLink(); if (lc.length) out.push({ k: 'lc:' + lc.length, t: 'Link cash', s: `${lc.length} deposit${lc.length === 1 ? '' : 's'} or withdrawal${lc.length === 1 ? '' : 's'} to place`, act: 'linkcash' });
-    const un = unsorted(); if (un.length) out.push({ k: 'sort:' + un.length, t: 'Sort these', s: `${un.length} name${un.length === 1 ? '' : 's'} Pocket couldn’t place`, act: 'sort' });
+    const lc = cashToLink(); if (lc.length) out.push({ k: 'lc:' + lc.length, t: 'Link cash', s: `${lc.length} ATM withdrawal${lc.length === 1 ? '' : 's'} or deposit${lc.length === 1 ? '' : 's'}`, act: 'linkcash' });
+    const un = unsorted(); if (un.length) out.push({ k: 'sort:' + un.length, t: 'Sort these', s: un.slice(0, 3).join(', ') + (un.length > 3 ? ` +${un.length - 3}` : ''), act: 'sort' });
     const n = new Date(); if (n.getMonth() === 11 && n.getDate() >= 20 || n.getMonth() === 0 && n.getDate() <= 10) out.push({ k: 'yr' + n.getFullYear(), t: `Your ${n.getMonth() === 11 ? n.getFullYear() : n.getFullYear() - 1} in review`, s: 'What came in, went out and what you kept', act: 'yr' });
   } catch (e) { console.warn('watch', e); }
   return out;
@@ -158,7 +158,7 @@ C.lastUpd = acct => {
 C.balCheck = acct => {
   const I = (C.balanceIssues || []).filter(b => acct.startsWith('in:') ? b.india && b.where === acct.slice(3) : !b.india && acct === 'enbd-acct' && !/card/i.test(b.where));
   if (!rowsOf(acct).some(t => t.balance != null || t.bal != null)) return '';
-  return I.length ? `<span class="bchk bad" data-go="statements">Doesn’t add up around ${C.nice(I.sort((a, b) => b.row.date.localeCompare(a.row.date))[0].row.date)}</span>` : '<span class="bchk ok">Matches the bank ✓</span>';
+  return I.length ? `<button type="button" class="bchk bad" data-go="statements">Balance off · ${C.nice(I.sort((a, b) => b.row.date.localeCompare(a.row.date))[0].row.date)}</button>` : '<span class="bchk ok">Matches the bank ✓</span>';
 };
 
 /* ---------- Statement health: everything that stops the totals being right, one tap each ---------- */
