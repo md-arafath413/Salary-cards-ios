@@ -1663,7 +1663,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 142</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 143</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -2520,6 +2520,7 @@ async function importAccountExport(ex, file, box) {
   const xd = ex.rows.map(r => r.date).sort(), xFrom = xd[0] || '', xTo = xd[xd.length - 1] || '', inX = t => t.date >= xFrom && t.date <= xTo;
   const months = new Set(tx.filter(t => t.fromExport && t.src === src && inX(t)).map(t => t.date.slice(0, 7)));
   for (const t of tx) if (t.fromExport && t.src === src && inX(t) && !ex.rows.some(r => r.amount != null && Math.round(r.amount * 100) === Math.round(t.amount * 100) && r.date === t.date)) archive('tx', t, '', 'Not in the newer app export of these dates');
+  for (const t of tx) if (t.fromExport && t.src === src && inX(t)) t.gone ||= 'Replaced by the newer export';
   tx = tx.filter(t => !(t.fromExport && t.src === src && inX(t)));
   let added = 0, dup = 0, nofx = 0, sentHome = 0, m2; const seen = {};
   for (const r of ex.rows) {
@@ -2567,10 +2568,11 @@ async function importCardExport(ex, file, box) {
   const xd = ex.rows.map(r => r.date).sort(), xFrom = xd[0] || '', xTo = xd[xd.length - 1] || '', inX = t => t.date >= xFrom && t.date <= xTo;
   const ms = new Set(tx.filter(t => t.fromExport && t.onCard && t.card === last4 && inX(t)).map(t => t.date.slice(0, 7)));
   for (const t of tx) if (t.fromExport && t.onCard && t.card === last4 && inX(t) && !ex.rows.some(r => Math.round(r.amount * 100) === Math.round(t.amount * 100) && r.date === t.date)) archive('tx', t, '', 'Not in the newer app export of these dates');
+  for (const t of tx) if (t.fromExport && t.onCard && t.card === last4 && inX(t)) t.gone ||= 'Replaced by the newer export';
   tx = tx.filter(t => !(t.fromExport && t.onCard && t.card === last4 && inX(t)));
   let added = 0, onStmt = 0, pend = 0, foreign = 0; const seen = {};
   for (const r of ex.rows) {
-    if (inStmt(r.date)) { onStmt++; continue; }
+    if (inStmt(r.date)) { onStmt++; continue; } // the statement has these days; an old export row of them is kept aside as replaced
     const base = ['X', last4, r.date, r.amount, r.desc].join('|'); seen[base] = (seen[base] || 0) + 1;
     const d = describe(r.desc, r.amount), label = cardLabel(r.desc), key = label.toUpperCase(), pending = /AUTHORI[SZ]ED|PENDING|REFUNDED/.test(r.status);
     const cat = r.amount > 0 ? (/REFUND/.test(r.status) ? 'refund' : 'ccpay') : (d.cat === 'transfer' ? 'other' : d.cat);
@@ -2714,12 +2716,27 @@ function archive(kind, row, into, why) {
   F.push({ kind, row: JSON.parse(JSON.stringify(row)), into: into || '', why: why || 'Same payment', at: Date.now() });
   settingsDirty = true;
 }
+/* The safety net: no payment ever just disappears. After every change, a row that was here last time and is gone now,
+   and isn't already kept aside, is kept aside (Statements › Kept aside, with Put back). Matching, deleting, any bug: all
+   end up there. Only erasing all data, removing an account with its rows, or undoing an import start a fresh count. */
+let lastRows = null, lastSet = null;
+function keepEveryRow() {
+  const now = new Map(), add = (kind, L) => { for (const t of L || []) if (t && t.id) now.set(kind + '|' + t.id, t); };
+  add('tx', tx); add('dtx', dtx); add('wtx', settings.wtx); add('tabby', (settings.tabby || {}).tx);
+  if (lastRows && lastSet === settings) for (const [k, t] of lastRows) if (!now.has(k)) archive(k.slice(0, k.indexOf('|')), t, '', t.gone || 'Removed');
+  if (settings.folded && settings.folded.some(f => now.has(f.kind + '|' + f.row.id))) { settings.folded = settings.folded.filter(f => !now.has(f.kind + '|' + f.row.id)); settingsDirty = true; } // back in Pocket (put back or imported again): no longer aside
+  lastRows = now; lastSet = settings; // new settings = another person's or a restored copy of the data: a fresh count
+}
+const rebaseRows = () => { lastRows = null; };
 function putBackRow(id) {
   const F = settings.folded || [], i = F.findIndex(f => f.row.id === id); if (i < 0) return;
-  const f = F[i], row = { ...f.row, apart: [...new Set([...(f.row.apart || []), f.into].filter(Boolean))] };
+  const f = F[i], row = { ...f.row, apart: [...new Set([...(f.row.apart || []), f.into].filter(Boolean))] }; delete row.gone;
   F.splice(i, 1);
+  const live = { dtx, wtx: settings.wtx, tabby: (settings.tabby || {}).tx }[f.kind] || tx;
+  if ((live || []).some(t => t.id === row.id)) { settingsDirty = true; flush(); renderAll(); return; } // already back in Pocket: never twice
   if (f.kind === 'dtx') { dtx.push(row); dDirtyMonths.add(row.date.slice(0, 7)); }
   else if (f.kind === 'wtx') (settings.wtx ||= []).push(row);
+  else if (f.kind === 'tabby') ((settings.tabby ||= { stmts: {}, tx: [] }).tx ||= []).push(row);
   else { tx.push(row); dirtyMonths.add(row.date.slice(0, 7)); sortTx(); }
   settingsDirty = true; flush(); renderAll();
 }
@@ -3444,7 +3461,7 @@ document.addEventListener('click', e => {
 let txEdit = null;
 $('txDlg').addEventListener('close', () => {
   const v = $('txDlg').returnValue, t = tx.find(x => x.id === txEdit); if (!t) return;
-  if (v === 'del') { tx = tx.filter(x => x !== t); persist([t.date.slice(0, 7)]); renderAll(); return; }
+  if (v === 'del') { t.gone = 'You deleted it'; tx = tx.filter(x => x !== t); persist([t.date.slice(0, 7)]); renderAll(); return; } // kept aside by the safety net
   if (v !== 'save' || $('txdCat').value === t.cat) return;
   settings.rules[t.key] = $('txdCat').value;
   const ms = new Set();
@@ -3694,9 +3711,9 @@ function renderFolded() {
   const F = (settings.folded || []).slice().sort((a, b) => (b.row.date || '').localeCompare(a.row.date || ''));
   if (!F.length) { box.innerHTML = ''; return; }
   const all = [...tx, ...dtx, ...(settings.wtx || [])], name = id => { const t = all.find(x => x.id === id); return t ? `${esc(t.label || t.desc)} · ${nice(t.date)}` : 'the statement'; };
-  const cur = f => f.kind === 'dtx' ? 'INR' : 'AED';
-  box.innerHTML = `<h3 class="gh">Matched copies</h3><div class="hcard"><p class="sub" style="margin:0 0 8px">${F.length} cop${F.length === 1 ? 'y' : 'ies'} of payments already in Pocket. Kept here, counted once.</p>` +
-    F.slice(0, 60).map(f => `<div class="item"><span style="flex:1;min-width:0"><b>${esc(f.row.label || f.row.desc)}</b> ${ui.money(f.row.amount, cur(f))}<span class="raw">${nice(f.row.date)} · ${esc(f.why)} · matched to ${name(f.into)}</span></span><button type="button" class="ghost small" data-putback="${esc(f.row.id)}">Put back</button></div>`).join('') + '</div>';
+  const cur = f => f.row.cur || (f.kind === 'dtx' ? 'INR' : 'AED'), nm = r => r.label || r.desc || r.mer || 'Payment', amt = r => r.amount ?? (r.refund ? r.amt : -r.amt); // Tabby rows keep mer/amt
+  box.innerHTML = `<h3 class="gh">Kept aside</h3><div class="hcard"><p class="sub" style="margin:0 0 8px">${F.length} payment${F.length === 1 ? '' : 's'}: copies of ones already in Pocket, or removed. Nothing is ever lost; put any back.</p>` +
+    F.slice(0, 60).map(f => `<div class="item"><span style="flex:1;min-width:0"><b>${esc(nm(f.row))}</b> ${ui.money(amt(f.row), cur(f))}<span class="raw">${nice(f.row.date)} · ${esc(f.why)}${f.into ? ' · matched to ' + name(f.into) : ''}</span></span><button type="button" class="ghost small" data-putback="${esc(f.row.id)}">Put back</button></div>`).join('') + '</div>';
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-putback]'); if (!b) return;
@@ -3707,7 +3724,7 @@ function renderImports() {
   $('imports').innerHTML = settings.imports.length ? settings.imports.map(i => `<div class="item"><span style="flex:1">${esc(i.src)}<span class="raw">${i.from ? nice(i.from) + ' – ' + nice(i.to) + ' ' + i.to.slice(0, 4) : ''}</span></span><span class="a">${i.n != null ? i.n + (i.n === 1 ? " row" : " rows") : ""}</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('wipe').addEventListener('click', async () => {
-  const ms = months(); tx = []; settings = blank();
+  const ms = months(); tx = []; settings = blank(); rebaseRows();
   if (mode === 'cloud') { const col = db.collection('data/users/' + uid); try { await Promise.all(ms.map(m => col.doc('tx-' + m).delete()).concat(col.doc('settings').delete())); } catch (e) {} setSave('Everything deleted'); }
   else { lsSave(); }
   renderAll();
@@ -4682,7 +4699,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppea
 applyAppearance();
 window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
-  get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
+  get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
 function fixAcctLive() {
   try {
@@ -4753,7 +4770,7 @@ function stmtRestore(snap) {
   const byM = L => { const m = {}; for (const t of L) (m[t.date.slice(0, 7)] ||= []).push(t); return m; };
   const diff = (a, b) => { const A = byM(a), B = byM(b); return new Set([...new Set([...Object.keys(A), ...Object.keys(B)])].filter(k => JSON.stringify(A[k] || []) !== JSON.stringify(B[k] || []))); };
   const mt = diff(tx, o.tx), md = diff(dtx, o.dtx);
-  tx = o.tx; dtx = o.dtx; putBack(settings, o.settings); putBack(dom, o.dom);
+  tx = o.tx; dtx = o.dtx; putBack(settings, o.settings); putBack(dom, o.dom); rebaseRows(); // undoing an import takes its rows back on purpose
   for (const m of mt) dirtyMonths.add(m); for (const m of md) dDirtyMonths.add(m); settingsDirty = true; dSettDirty = true;
 }
 // where a row lives, in words: works for any bank, card or country
@@ -4789,6 +4806,7 @@ async function stmtEnd(h, problems) {
 }
 function renderAll() {
   dataVer++;
+  keepEveryRow();
   safely('settings', paintSettingValues);
   safely('sms', fixSmsLive);
   if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }

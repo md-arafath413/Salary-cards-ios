@@ -810,7 +810,7 @@ $('daDel').addEventListener('click', () => {
   if (!dEditAcct) return; const id = dEditAcct, n = C.dtx.filter(t => t.acct === id).length;
   if ($('daDel').dataset.sure !== id && n) { $('daDel').dataset.sure = id; $('daDel').textContent = `Also deletes ${n} transactions – tap again`; return; }
   const ms = new Set(C.dtx.filter(t => t.acct === id).map(t => t.date.slice(0, 7)));
-  C.dom.accounts = C.dom.accounts.filter(a => a.id !== id); C.dtx = C.dtx.filter(t => t.acct !== id);
+  C.dom.accounts = C.dom.accounts.filter(a => a.id !== id); C.dtx = C.dtx.filter(t => t.acct !== id); C.rebaseRows(); // you confirmed: the account and its rows go
   $('daDel').textContent = 'Remove account'; delete $('daDel').dataset.sure;
   dEditAcct = null; $('dAcctForm').open = false; $('dAcctForm').hidden = true; dpersist([...ms], true); C.renderAll();
 });
@@ -847,7 +847,7 @@ document.addEventListener('click', e => {
 });
 $('dtxDlg').addEventListener('close', () => {
   const v = $('dtxDlg').returnValue, t = C.dtx.find(x => x.id === dtxEdit); if (!t) return;
-  if (v === 'del') { C.dtx = C.dtx.filter(x => x !== t); dpersist([t.date.slice(0, 7)]); C.renderAll(); return; }
+  if (v === 'del') { t.gone = 'You deleted it'; C.dtx = C.dtx.filter(x => x !== t); dpersist([t.date.slice(0, 7)]); C.renderAll(); return; }
   if (v === 'flip') { t.amount = -t.amount; t.cat = dDescribe(t.desc, t.amount).cat; dpersist([t.date.slice(0, 7)]); C.renderAll(); return; }
   if (v !== 'save' || $('dtdCat').value === t.cat) return;
   C.dom.rules[t.key] = $('dtdCat').value; const ms = new Set();
@@ -1050,7 +1050,7 @@ function renderDImports() {
   $('dImports').innerHTML = C.dom.imports.length ? C.dom.imports.map(i => `<div class="item"><span style="flex:1">${esc(acctName(acctById(i.acct)))}<span class="raw">${esc(i.name)} · ${nice(i.from)} – ${nice(i.to)} ${i.to.slice(0, 4)}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('dWipe').addEventListener('click', async () => {
-  const ms = dMonths(); C.dom = dblank(); C.dtx = [];
+  const ms = dMonths(); C.dom = dblank(); C.dtx = []; C.rebaseRows(); // erasing India data is meant
   if (C.mode === 'cloud') { const col = C.db.collection('data/users/' + C.uid); try { await Promise.all(ms.map(m => col.doc('dtx-' + m).delete()).concat(col.doc('domestic').delete())); } catch (e) {} setSave('Indian bank data deleted'); }
   else lsSave();
   C.renderAll();
