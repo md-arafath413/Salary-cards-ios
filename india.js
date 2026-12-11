@@ -1159,14 +1159,10 @@ function actItems0() {
   if (C.worldActItems) for (const x of C.worldActItems()) out.push({ ...x, attr: x.attr || `data-go="${esc(x.go || 'accounts')}"`, ic: ICON(x.cat), col: (C.CATM[x.cat] || [])[2] });
   return out;
 }
-// money sent home is one move: the AED leaving and the rupees arriving show as one line
+// money sent home is one move: the AED leaving and the rupees arriving show as one line (paired by the linker, watch.js)
 function pairHome(list) {
-  const ins = list.filter(x => x.cat === 'fromuae' && x.a > 0), used = new Set();
-  for (const x of list) {
-    if (x.cat !== 'remit' || x.a >= 0) continue;
-    const d0 = pd(x.d), m = ins.find(y => !used.has(y) && (pd(y.d) - d0) / 864e5 >= -1 && (pd(y.d) - d0) / 864e5 <= 6 && y.a / -x.a > 10 && y.a / -x.a < 40);
-    if (m) { used.add(m); x.sub = `${x.w} → ${m.w}`; x.pair = m; }
-  }
+  const by = new Map(list.map(x => [x.id, x])), used = new Set();
+  for (const x of list) { if (x.cat !== 'remit' || x.a >= 0) continue; const l = C.linkOf && C.linkOf(x.id), m = l && l.to === 'home' && by.get(l.ref); if (m) { used.add(m); x.sub = `${x.w} → ${m.w}`; x.pair = m; } }
   return list.filter(x => !used.has(x));
 }
 // accounts the Activity can be narrowed to, in the order they were filtered by country
