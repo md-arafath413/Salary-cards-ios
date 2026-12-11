@@ -24,7 +24,6 @@ const after = (t, asOf) => { if (!asOf) return false; const at = Date.parse(asOf
 const KNOWN = { 'KEETA': 'food', 'APPLE.COM/BILL': 'subs', 'AMAZON PRIME': 'subs', 'TALABAT': 'food', 'DELIVEROO': 'food', 'NOON': 'shopping', 'NOON FOOD': 'food', 'NOON MINUTES': 'groceries', 'AMAZON.AE': 'shopping', 'CAREEM': 'transport', 'CARREFOUR': 'groceries', 'NAMSHI': 'shopping', 'SHEIN': 'shopping', 'IKEA': 'shopping', 'SHARAF DG': 'shopping', 'ENOC': 'fuel', 'ADNOC': 'fuel', 'DU': 'bills', 'ETISALAT': 'bills' };
 const guessCat = mer => { const k = String(mer || '').trim().toUpperCase(); if (KNOWN[k]) return KNOWN[k]; const past = S().tx.find(t => t.mer.toUpperCase() === k); if (past) return past.cat; const d = describe(k, -1); return d.cat === 'transfer' ? 'other' : d.cat; };
 const SPEND = CATS.filter(c => c[2] === 'spend').map(c => c[0]);
-const CI = { food: 'fork', groceries: 'bag', shopping: 'bag', subs: 'media', fun: 'media', bills: 'globe', transport: 'car', fuel: 'car', health: 'plus', education: 'doc', rent: 'home' };
 
 // Emirates NBD rows that paid Tabby: matched to the statement they paid by exact amount and date window.
 function matchRepayments() {
@@ -143,9 +142,9 @@ function renderTabby() {
   let lastD = '';
   const txHTML = shown.map(x => {
     const head = x.date !== lastD ? `<div class="tbx-d">${nice(x.date)}${x.date.slice(0, 4) !== cm.slice(0, 4) ? ' ' + x.date.slice(0, 4) : ''}</div>` : ''; lastD = x.date;
-    if (x.pay) return head + `<div class="tbx"><span class="tbx-ic pay">${I_('card')}</span><span class="tbx-t"><b>Card repayment</b><span>${esc(x.pay.paid.via || 'Tabby')} · ${mName(x.pay.m)} statement</span></span>${C.ui.amount(x.pay.paid.amt, 'AED', { sign: 'always' })}</div>`;
+    if (x.pay) return head + C.ui.tx({ tag: 'div', cat: 'ccpay', title: 'Card repayment', sub: `${esc(x.pay.paid.via || 'Tabby')} · ${mName(x.pay.m)} statement`, v: x.pay.paid.amt });
     const t = x.t, c = CAT[t.cat] || CAT.other;
-    return head + `<button class="tbx" data-tbedit="${esc(t.id)}"><span class="tbx-ic" style="--c:${c.color}">${I_(CI[t.cat] || 'card')}</span><span class="tbx-t"><b>${esc(t.mer)}</b><span>${esc(c.name)}${t.partner ? ' · split in 4' : ''}${t.refund ? ' · refund' : ''}</span></span>${C.ui.amount(t.refund ? t.amt : -t.amt, 'AED', { sign: 'always' })}</button>`;
+    return head + C.ui.tx({ attr: `data-tbedit="${esc(t.id)}"`, cat: t.cat, color: c.color, title: t.mer, sub: `${esc(c.name)}${t.partner ? ' · split in 4' : ''}${t.refund ? ' · refund' : ''}`, v: t.refund ? t.amt : -t.amt }); // the one payment row
   }).join('');
   // Statements, Tabby-style
   const pill = s => ({ paid: '<span class="tps ok">Paid</span>', upcoming: '', minpaid: '<span class="tps warn">Minimum paid</span>', late: '<span class="tps bad">Overdue</span>', due: `<span class="tps warn">${s.d === 0 ? 'Due today' : `Due in ${s.d} day${s.d === 1 ? '' : 's'}`}</span>` })[s.st];

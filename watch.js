@@ -242,7 +242,7 @@ function autoLinks() {
     (C.planDates ? C.planDates(p) : []).forEach((due, i) => {
       const m = String(due), best = mine.filter(x => !used.has(x.id) && (pd(x.d) - pd(m)) / 864e5 >= -6 && (pd(x.d) - pd(m)) / 864e5 <= 14)
         .sort((a, b) => Math.abs(pd(a.d) - pd(m)) - Math.abs(pd(b.d) - pd(m)))[0];
-      if (best) put(best, { to: 'plan', ref: p.id, auto: true, name: `${Ln.name} · ${p.name} · ${i + 1} of ${p.n}` });
+      if (best) put(best, { to: 'plan', ref: p.id, auto: true, name: `${p.name} · ${i + 1} of ${p.n}` }); // short: the lender is the row's account already
     });
   }
   // card bills: the bank's payment and the card's "payment received", same amount, within 5 days
