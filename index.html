@@ -735,7 +735,7 @@ button.tbx:active{transform:none;opacity:.6}
 .tst{display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:14px;align-items:center;width:100%;padding:8px 0;min-height:0;background:none;color:var(--ink);border-radius:0;text-align:left;font:inherit}
 button.tst:active{transform:none;opacity:.6}
 .tst svg{width:18px;height:18px;color:var(--ink)}
-.tst-d{display:grid;place-items:center;align-content:center;height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--fill);font:600 11px/1.1 var(--font);color:var(--mute);letter-spacing:.02em}
+.tst-d{display:grid;place-items:center;align-content:center;height:56px;border-radius:14px;border:1.5px solid var(--line);background:var(--fill);font:600 12px/1.1 var(--font);color:var(--mute);letter-spacing:.02em}
 .tst-d b{font-size:19px;color:var(--ink);font-weight:600}
 .tst-t>b{display:block;font-weight:500;font-size:17px}
 .tst-t>span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1109,6 +1109,10 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .sl2p.done{background:linear-gradient(90deg,#8fc8f5,#5fa8e6)!important}
 .lq-chip{background:linear-gradient(90deg,#8fc8f5,#5fa8e6)!important;box-shadow:0 10px 24px -10px rgba(95,168,230,.85),inset 0 1px 0 rgba(255,255,255,.45)!important}
 
+/* number chips: a small label over a figure, used instead of sentences */
+.po-chips{display:flex;flex-wrap:wrap;gap:8px}.po-chip{display:flex;flex-direction:column;padding:8px 12px;border-radius:12px;background:var(--fill)}.po-chip small{font-size:12px;color:var(--mute)}.po-chip b{font-size:16px;font-variant-numeric:tabular-nums}.po-chip.neg b{color:var(--pink)}
+.fee-g+.fee-g{margin-top:10px}.fee-g details summary{list-style:none;display:inline-block;margin:6px 0}
+.st-added{margin-top:16px}.st-added summary{font-weight:600}
 /* ---------- One row design, every list in Pocket ----------
    names wrap to a second line instead of being cut off; every icon is the same rounded square */
 .bn b,.tbx-t b,.mt b{white-space:normal!important;overflow:hidden;text-overflow:ellipsis!important;overflow-wrap:anywhere;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
@@ -1301,8 +1305,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="nm-head"><h2 id="txdT">Transaction</h2><button type="button" class="ghost small" data-rename>Rename</button></div>
     <p class="sub" id="txdSub" style="margin:0"></p>
     <p class="sub" id="txdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
-    <label for="txdCat">Category</label><select id="txdCat"></select>
-    <p class="sub" style="font-size:13px;margin:0">Payments with the same name move too.</p>
+    <label for="txdCat">Category · every payment with this name</label><select id="txdCat"></select>
     <button type="button" class="ghost small" data-link style="justify-self:start">Link</button>
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="txdDel" formnovalidate>Delete</button></div>
   </form>
@@ -1388,8 +1391,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="nm-head"><h2 id="dtdT">Transaction</h2><button type="button" class="ghost small" data-rename>Rename</button></div>
     <p class="sub" id="dtdSub" style="margin:0"></p>
     <p class="sub" id="dtdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
-    <label for="dtdCat">Category</label><select id="dtdCat"></select>
-    <p class="sub" style="font-size:13px;margin:0">Payments with the same name move too.</p>
+    <label for="dtdCat">Category · every payment with this name</label><select id="dtdCat"></select>
     <button type="button" class="ghost small" data-link style="justify-self:start">Link</button>
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="flip" class="ghost" formnovalidate>Swap in / out</button><button value="del" class="ghost danger hide" id="dtdDel" formnovalidate>Delete</button></div>
   </form>
@@ -1635,9 +1637,9 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button class="st-src" data-go="plans"><span class="bi">T</span><span class="bn"><b>Tamara</b><span>No statements, so add plans by hand</span></span><span class="st-btn ghost">Open</span></button>
     </div>
     </div>
-    <h3 class="gh" id="stAddedH">Statements added</h3>
-    <div class="card" id="stAdded"><h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
-      <h3 class="acc-sub">India</h3><div class="list" id="dImports"></div></div>
+    <details class="card opt-group st-added" id="stAdded"><summary id="stAddedH">Statements added</summary><!-- folded: the list of every file you added is long -->
+      <h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
+      <h3 class="acc-sub">India</h3><div class="list" id="dImports"></div></details>
 
   </section>
 
@@ -1662,7 +1664,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 146</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 147</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -3231,7 +3233,7 @@ function renderEnbdTop() {
       <button data-ovsee="crd"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
       <button data-go="payoff"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-trend"/></svg></span>Pay-off</button>`;
   const isCardRow = t => t.onCard || (t.src === 'Manual' && t.paid === 'card');
-  const recent = tx.filter(t => acc ? !isCardRow(t) && !(t.src === 'Manual' && t.paid !== 'acct') : isCardRow(t)).slice(0, 10);
+  const recent = tx.filter(t => acc ? !isCardRow(t) && !(t.src === 'Manual' && t.paid !== 'acct') : isCardRow(t)).slice(0, 5); // the latest 5; See all opens Activity
   box.innerHTML = `${seg}
     ${acc ? accTile : crdTile}
     <div class="qa sq" style="margin:4px 0 0">${qa}</div>
@@ -3244,6 +3246,8 @@ const CI = { food: 'fork', groceries: 'bag', shopping: 'bag', subs: 'media', fun
 // One icon rule for every payment row: money in, a person, or the category's symbol
 const PERSON = /^(To|From|Sent from|Paid from)\s+[A-Z]/; // only on a transfer: "To Go Cafe" is a shop
 const txIcon = (cat, amount, label) => amount > 0 ? 'in' : /^(transfer|upi|family|other)$/.test(cat || 'other') && PERSON.test(String(label || '')) ? 'user' : CI[cat] || 'card';
+// a number chip: a small label over a figure, used instead of a sentence (Pay-off, Cards…)
+const numChip = (l, v, cls = '') => `<span class="po-chip ${cls}"><small>${esc(l)}</small><b>${v}</b></span>`;
 function txListHTML(list, opt = {}) {
   let lastD = '', y = String(new Date().getFullYear());
   return list.map(t => {
@@ -3470,11 +3474,12 @@ document.addEventListener('click', e => {
   const t = tx.find(x => x.id === r.dataset.txid); if (!t) return;
   txEdit = t.id; $('txDlg').dataset.tid = t.id; $('txDlg').dataset.c = 'AE';
   $('txdT').textContent = t.label || t.desc;
-  $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}${MH(Math.abs(t.amount), 'AED')} · ${t.onCard ? placeName('Emirates NBD', 'card') + (t.card ? ' ••' + t.card : '') : t.src === 'Manual' ? ({ card: placeName('Emirates NBD', 'card'), acct: placeName('Emirates NBD', 'current'), tabby: placeName('Tabby', 'card') }[t.paid] || placeName('', 'cash')) + (t.sms ? ' · from bank SMS' : String(t.id).startsWith('sc') ? ' · from your shortcut' : ' · typed in Pocket') + (t.paid === 'cash' || t.paid === 'tabby' ? '' : ' · waiting for the statement') : t.fromExport ? 'Account · from the ENBD app export' : 'Account · from the statement'}${t.mm && Object.keys(t.mm).length ? ' · also reported by ' + Object.keys(t.mm).map(k => ({ hand: 'you', sms: 'SMS', sc: 'shortcut' })[k]).join(' and ') + ', counted once' : ''}`;
+  // one short line: when, how much, where (and pending while the statement hasn't come)
+  const held = t.src === 'Manual' && t.paid !== 'cash' && t.paid !== 'tabby';
+  $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}${MH(Math.abs(t.amount), 'AED')} · ${t.onCard ? placeName('Emirates NBD', 'card') : t.src === 'Manual' ? ({ card: placeName('Emirates NBD', 'card'), acct: placeName('Emirates NBD', 'current'), tabby: placeName('Tabby', 'card') }[t.paid] || placeName('', 'cash')) : placeName('Emirates NBD', 'current')}${held ? ' · pending' : ''}`;
   $('txdRaw').textContent = t.desc !== t.label ? t.desc : '';
   $('txdCat').innerHTML = catOptions(t.cat);
   $('txdDel').classList.toggle('hide', t.src !== 'Manual');
-  $('txdDel').textContent = t.src === 'Manual' && [...kindsOf(t)].some(k => k !== 'hand') ? 'Delete (the bank reported this too)' : 'Delete';
   $('txDlg').showModal();
 });
 let txEdit = null;
@@ -3576,11 +3581,10 @@ function renderCards() {
       <div class="cc2-l">Outstanding</div>
       <div class="cc2-n">${ui.hero(total, 'AED')}</div>
       ${lim ? `<div class="cc2-bar"><b style="width:${pct.toFixed(1)}%"></b></div><div class="cc2-row"><span>Available <b>${MH(avail, 'AED')}</b></span><span>of ${fmtH0(lim)}</span></div>` : ''}
-      <div class="cc2-src"><span>${live ? `Matched to the ENBD app on ${nice(c.live.asOf)}` : I.stmtDate ? `Estimated from the ${nice(I.stmtDate)} statement and spends since` : 'Not matched yet'}</span><button type="button" class="ghost small" data-cclive="${esc(c.last4 || '')}">Match ENBD app</button></div>
+      <div class="cc2-src"><span>${live ? `ENBD app · ${nice(c.live.asOf)}` : I.stmtDate ? `Statement ${nice(I.stmtDate)} + spends` : 'Not matched yet'}</span><button type="button" class="ghost small" data-cclive="${esc(c.last4 || '')}">Match ENBD app</button></div>
       ${emi ? `<div class="cc2-split"><span>Card spending <b>${MH(Math.round((total - emi) * 100) / 100, 'AED')}</b></span><span>Instalment plans <b>${MH(emi, 'AED')}</b></span></div>` : ''}
       <h3 class="acc-sub">This month’s bill</h3>
-      <p class="cc2-bill">${billTxt}</p>
-      ${I.stmtDate && toAvoid > 0 ? `<p class="sub" style="margin:4px 0 0">To pay no interest, clear ${MH(toAvoid, 'AED')} by ${dueD ? nice(dueD) : 'the due date'}.</p>` : ''}
+      ${I.stmtDate && minLeft > 0 ? `<div class="po-chips">${numChip('Pay at least', MH(minLeft, 'AED'), dl != null && dl < 0 ? 'neg' : '')}${dueD ? numChip(dl < 0 ? 'Overdue since' : 'Due', nice(dueD) + (dl > 0 ? ` · ${dl}d` : dl === 0 ? ' · today' : ''), dl != null && dl < 0 ? 'neg' : '') : ''}${toAvoid > 0 ? numChip('No interest', MH(toAvoid, 'AED')) : ''}</div>` : `<p class="cc2-bill">${billTxt}</p>`}
       <details class="cc2-more"><summary>More details</summary>
       ${c.info ? cardInfoHtml(c) : ''}
       <details class="edit" data-ed="${esc(c.id)}"${openEdit.has(c.id) ? ' open' : ''}><summary>Edit card details</summary><div class="form">
@@ -3605,7 +3609,10 @@ function renderCards() {
   }).join('') : '<div class="card"><p class="empty">No cards yet</p></div>';
   refreshCards();
   const charges = tx.filter(t => t.cat === 'charges');
-  $('chargeList').innerHTML = charges.length ? charges.map(t => `<div class="item"><span class="when">${nice(t.date)}</span><span style="flex:1">${esc(t.label)}<span class="raw">${esc(explainCharge(t.desc))}</span></span><span class="a neg">${fmtH(-t.amount)}</span></div>`).join('')
+  // one block per kind of fee: what it is, once; its total; the latest 5, the rest behind "All n"
+  const byFee = new Map(); for (const t of charges) { const k = t.label || 'Fee'; (byFee.get(k) || byFee.set(k, []).get(k)).push(t); }
+  const feeRow = t => `<div class="item"><span class="when">${nice(t.date)}</span><span style="flex:1"></span><span class="a neg">${fmtH(-t.amount)}</span></div>`;
+  $('chargeList').innerHTML = charges.length ? [...byFee].map(([k, L]) => `<div class="fee-g"><div class="item"><span style="flex:1"><b>${esc(k)}</b> · ${L.length}×<span class="raw">${esc(explainCharge(L[0].desc))}</span></span><span class="a neg">${fmtH(L.reduce((a, t) => a - t.amount, 0))}</span></div>${L.slice(0, 5).map(feeRow).join('')}${L.length > 5 ? `<details><summary class="ghost small">All ${L.length}</summary>${L.slice(5).map(feeRow).join('')}</details>` : ''}</div>`).join('')
     : '<p class="empty">✓ No fees or interest</p>';
   const a = [];
   for (const c of settings.cards) if (c.balance > 0 && c.stmt > 0 && c.minDue > 0) a.push(['warn', `Minimum only: about ${MH(cardCalc(c).interest, 'AED')} interest a month`, '']);
@@ -3681,19 +3688,18 @@ function renderPayoff() {
   if (document.activeElement !== $('poBudget')) $('poBudget').value = settings.budget ?? '';
   $('poMethod').value = settings.method || 'avalanche';
   const budget = settings.budget ?? Math.max(suggested || 0, Math.ceil(mins));
-  $('poHint').innerHTML = a ? `Free each month: <b class="${raw < 0 ? 'neg' : ''}">${MH(raw, 'AED', 0)}</b> · Minimum now: ${MH(mins, 'AED', 0)}`
-    + (raw < mins ? ` <b>Right now there isn't enough left to pay down the card, so the balance stays or grows.</b> To make progress you'd need about ${MH(Math.max(mins, 500) - raw, 'AED', 0)} a month from lower spending or sending less home for a while.` : '') : 'Add an account statement to get a suggested amount.';
+  // numbers, not sentences: what's free, the minimum, and the gap if there is one
+  $('poHint').innerHTML = a ? `<div class="po-chips">${numChip('Free a month', MH(raw, 'AED', 0), raw < 0 ? 'neg' : '')}${numChip('Minimum', MH(mins, 'AED', 0))}${raw < mins ? numChip('Short by', MH(Math.max(mins, 500) - raw, 'AED', 0), 'neg') : ''}</div>` : 'Add an account statement first.';
   const res = $('poResult');
   if (!cards.length) { res.innerHTML = '<p class="empty">Add a card to see a plan</p>'; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
-  if (budget < mins) { res.innerHTML = `<div class="alert"><b>${MH(budget, 'AED', 0)} is below your minimum payments (${MH(mins, 'AED', 0)})</b>Paying less than the minimum adds a late fee per card each month. Look at the ideas on the right to find the difference.</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
+  if (budget < mins) { res.innerHTML = `<div class="alert"><b>Below the minimum (${MH(mins, 'AED', 0)})</b>A late fee each month</div>`; $('poTable').innerHTML = ''; $('poHead').innerHTML = ''; renderTips(a, budget, mins); return; }
   const plan = simulate(cards, budget, settings.method, false), slow = simulate(cards, budget, settings.method, true);
   const end = new Date(); end.setMonth(end.getMonth() + plan.months);
   res.innerHTML = `<div class="kpis">
     <div class="kpi"><div class="l">Card-free by</div><div class="n">${plan.done ? MNAME[end.getMonth()] + ' ' + end.getFullYear() : '30y+'}</div></div>
     <div class="kpi"><div class="l">Interest you'll pay</div><div class="n neg">${ui.hero(plan.interest, 'AED', { dec: 0 })}</div></div>
     <div class="kpi"><div class="l">Saved vs minimums only</div><div class="n pos">${ui.hero(Math.max(0, slow.interest - plan.interest), 'AED', { dec: 0 })}</div></div></div>
-    <p class="sub" style="margin-top:10px">From today: ${ui.money(settings.cards.reduce((x, c) => x + cardTotal(c).out, 0))}${settings.cards.some(c => emiLeft(c) > 0) ? ` (${ui.money(settings.cards.reduce((x, c) => x + emiLeft(c), 0))} of it is instalments, paid with the EMIs)` : ''}.</p>
-    <p class="sub" style="margin-top:6px">Minimums only: ${slow.done ? Math.floor(slow.months / 12) + ' years ' + (slow.months % 12) + ' months' : 'over 30 years'}.</p>`;
+    <div class="po-chips" style="margin-top:10px">${numChip('Owed today', ui.money(settings.cards.reduce((x, c) => x + cardTotal(c).out, 0), 'AED', { dec: 0 }))}${settings.cards.some(c => emiLeft(c) > 0) ? numChip('of it EMIs', ui.money(settings.cards.reduce((x, c) => x + emiLeft(c), 0), 'AED', { dec: 0 })) : ''}${numChip('Minimums only', slow.done ? Math.floor(slow.months / 12) + 'y ' + (slow.months % 12) + 'm' : '30y+', 'neg')}</div>`;
   $('poHead').innerHTML = `<tr><th>Month</th>${cards.map(c => `<th class="num">Pay ${esc(cardName(c))}</th><th class="num">Left</th>`).join('')}</tr>`;
   const now = new Date();
   $('poTable').innerHTML = plan.rows.slice(0, 24).map(r => { const d = new Date(now.getFullYear(), now.getMonth() + r.m, 1); return `<tr><td>${MNAME[d.getMonth()]} ${d.getFullYear()}</td>${r.pays.map((p, i) => `<td class="num">${fmtH0(p)}</td><td class="num">${fmtH0(r.bals[i])}</td>`).join('')}</tr>`; }).join('');
@@ -3703,20 +3709,20 @@ function renderTips(a, budget, mins) {
   const tips = [];
   const ms = acctMonths().slice(0, 3); const st = ms.map(monthStats);
   const cat = id => st.length ? st.reduce((s, x) => s - (x.by[id] || 0), 0) / st.length : 0;
-  if (a && a.income && a.remit / a.income > 0.3) tips.push(['Send home after the card is paid', `You send about ${MH(a.remit, 'AED', 0)} a month home (${Math.round(a.remit / a.income * 100)}% of income). Pay card minimums first on salary day, then remit. Even AED 300 less a month for a few months cuts interest fast.`]);
+  if (a && a.income && a.remit / a.income > 0.3) tips.push(['Send home after the card bill', `${MH(a.remit, 'AED', 0)} a month · ${Math.round(a.remit / a.income * 100)}% of pay`]);
   const allCard = cardStats(null);
   const cardFood = (allCard.by.food || 0), cardBn = allCard.by.bnpl || 0, cardInt = allCard.by.charges || 0;
-  if (cardInt > 0) tips.push(['Interest is your most expensive bill', `${MH(cardInt, 'AED')} interest on the last card statement – about ${MH(cardInt * 12, 'AED', 0)} a year if it continues. Every dirham you clear from the card balance saves about 3.25% a month.`]);
-  if (cardBn > 0) tips.push(['Stop paying Tabby/Tamara with the credit card', `${MH(cardBn, 'AED')} on the card. Pay from your debit card.`]);
-  if (cardFood > 0) tips.push(['Small daily food spends add up', `${MH(cardFood, 'AED')} on the card. Use debit or cash.`]);
-  if (cat('food') > 300) tips.push(['Food spending', `${MH(cat('food'), 'AED', 0)} a month. Half frees ${MH(cat('food') / 2, 'AED', 0)}.`]);
-  if (cat('transfer') > 300) tips.push(['Transfers to friends', `${MH(cat('transfer'), 'AED', 0)} a month to people.`]);
-  if (settings.plans.filter(p => planLeft(p)).length >= 2) tips.push(['Pause new Tabby / Tamara', 'Hold new plans until a card is cleared.']);
-  tips.push(['Set up a direct debit', 'Never pay a late fee.']); // no one bank's fees for every card
-  tips.push(['Pay before the statement date too', 'Part-payments mid-month cut interest.']);
-  tips.push(['Ask about a Balance Conversion Plan', 'Fixed instalments, often cheaper than card interest.']);
-  tips.push(['Don\'t take cash on the card', 'A fee plus interest from day one.']);
-  if (settings.cards.some(c => c.shield)) tips.push(['Check Credit Shield', 'About 1% of your balance a month. Cancel if not needed.']);
+  if (cardInt > 0) tips.push(['Interest is your most expensive bill', `${MH(cardInt, 'AED')} last statement · ${MH(cardInt * 12, 'AED', 0)} a year`]);
+  if (cardBn > 0) tips.push(['Pay Tabby/Tamara from debit', `${MH(cardBn, 'AED')} on the card · use debit`]);
+  if (cardFood > 0) tips.push(['Daily food on the card', `${MH(cardFood, 'AED')} on the card · use debit or cash`]);
+  if (cat('food') > 300) tips.push(['Food spending', `${MH(cat('food'), 'AED', 0)} a month · half frees ${MH(cat('food') / 2, 'AED', 0)}`]);
+  if (cat('transfer') > 300) tips.push(['Transfers to friends', `${MH(cat('transfer'), 'AED', 0)} a month`]);
+  if (settings.plans.filter(p => planLeft(p)).length >= 2) tips.push(['Pause new Tabby / Tamara', 'Until a card is cleared']);
+  tips.push(['Set up a direct debit', 'No late fees']); // no one bank's fees for every card
+  tips.push(['Pay before the statement date too', 'Mid-month payments cut interest']);
+  tips.push(['Ask for a Balance Conversion', 'Often cheaper than card interest']);
+  tips.push(['Don\'t take cash on the card', 'Fee + interest from day one']);
+  if (settings.cards.some(c => c.shield)) tips.push(['Check Credit Shield', 'About 1% of the balance a month']);
   $('tips').innerHTML = tips.map(([h, b]) => `<div class="item" style="display:block"><b>${esc(h)}</b><div class="sub">${esc(b)}</div></div>`).join('');
 }
 $('poBudget').addEventListener('change', e => { settings.budget = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderPayoff(); });
@@ -3731,8 +3737,9 @@ function renderFolded() {
   if (!F.length) { box.innerHTML = ''; return; }
   const all = [...tx, ...dtx, ...(settings.wtx || [])], name = id => { const t = all.find(x => x.id === id); return t ? `${esc(t.label || t.desc)} · ${nice(t.date)}` : 'the statement'; };
   const cur = f => f.row.cur || (f.kind === 'dtx' ? 'INR' : 'AED'), nm = r => r.label || r.desc || r.mer || 'Payment', amt = r => r.amount ?? (r.refund ? r.amt : -r.amt); // Tabby rows keep mer/amt
+  const keptRow = f => `<div class="item"><span style="flex:1;min-width:0"><b>${esc(nm(f.row))}</b> ${ui.money(amt(f.row), cur(f))}<span class="raw">${nice(f.row.date)} · ${esc(f.why)}${f.into ? ' · matched to ' + name(f.into) : ''}</span></span><button type="button" class="ghost small" data-putback="${esc(f.row.id)}">Put back</button></div>`; // the latest 5 show; the rest open with All
   box.innerHTML = `<h3 class="gh">Kept aside</h3><div class="hcard"><p class="sub" style="margin:0 0 8px">${F.length} payment${F.length === 1 ? '' : 's'}: copies of ones already in Pocket, or removed. Nothing is ever lost; put any back.</p>` +
-    F.slice(0, 60).map(f => `<div class="item"><span style="flex:1;min-width:0"><b>${esc(nm(f.row))}</b> ${ui.money(amt(f.row), cur(f))}<span class="raw">${nice(f.row.date)} · ${esc(f.why)}${f.into ? ' · matched to ' + name(f.into) : ''}</span></span><button type="button" class="ghost small" data-putback="${esc(f.row.id)}">Put back</button></div>`).join('') + '</div>';
+    F.slice(0, 5).map(keptRow).join('') + (F.length > 5 ? `<details><summary class="ghost small">All ${F.length}</summary>${F.slice(5, 200).map(keptRow).join('')}</details>` : '') + '</div>';
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-putback]'); if (!b) return;

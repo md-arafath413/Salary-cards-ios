@@ -27,7 +27,7 @@ const setCard = page.querySelector('.setrow'); smsBox.after(setH); setH.after(se
 
 const seenAt = () => { try { return +localStorage.getItem('sc.nfSeen') || 0; } catch (e) { return 0; } };
 const smsLog = () => C.smsLogGet();
-let smsShow = 10;
+let smsShow = 5; // the latest 5; "Show more" for the rest
 
 function attention() {
   const out = [];
