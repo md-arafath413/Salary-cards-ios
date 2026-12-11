@@ -219,7 +219,7 @@ $('tbTxForm').addEventListener('submit', e => {
   const v = e.submitter && e.submitter.value;
   if (v === 'cancel') return;
   const T = S();
-  if (v === 'del') { e.preventDefault(); C.ask('Delete this purchase?', 'Delete', true).then(ok => { if (!ok) return; T.tx = T.tx.filter(x => x.id !== editTx); save(); $('tbTxDlg').close(); }); return; }
+  if (v === 'del') { e.preventDefault(); C.ask('Delete this purchase?', 'Delete', true).then(ok => { if (!ok) return; const g = T.tx.find(x => x.id === editTx); if (g) g.gone = 'You deleted it'; T.tx = T.tx.filter(x => x.id !== editTx); save(); $('tbTxDlg').close(); }); return; }
   const amt = parseFloat($('tbAmt').value), mer = $('tbMer').value.trim(), date = $('tbDate').value;
   const err = !(amt > 0) ? 'Type the amount.' : !mer ? 'Who did you pay?' : !date ? 'Pick the date.' : '';
   if (err) { e.preventDefault(); $('tbMsg').textContent = err; return; }

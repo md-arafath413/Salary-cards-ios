@@ -37,7 +37,7 @@ async def main():
         check(f"typed card payments joined to the statement: left {r['typed']}", r['typed'] == 0)
         await pg.evaluate("location.hash='statements'"); await pg.wait_for_timeout(500)
         txt = await pg.inner_text('#foldedBox')
-        check('Statements page lists matched copies', 'Matched copies' in txt and 'Eco Drive' in txt)
+        check('Statements page lists kept-aside copies', 'Kept aside' in txt and 'Eco Drive' in txt)
         eco_id = await pg.evaluate("window.__core.folded.find(f=>f.row.amount===-703.4).row.id")
         await pg.evaluate(f"window.__core.putBack('{eco_id}')"); await pg.wait_for_timeout(600)
         e2 = await pg.evaluate("window.__core.tx.filter(t=>t.amount===-703.4).length")

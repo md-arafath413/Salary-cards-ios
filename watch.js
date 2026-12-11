@@ -166,7 +166,7 @@ function health() {
   const out = [], A = C.autoLinks ? C.autoLinks() : new Map();
   const miss = missing(); if (miss.length) out.push({ k: 'miss', t: 'months missing', s: miss.slice(0, 3).map(m => `${m.w}: ${m.g.slice(0, 3).map(C.monLabel).join(', ')}${m.g.length > 3 ? ` +${m.g.length - 3}` : ''}`).join(' · '), n: miss.reduce((a, m) => a + m.g.length, 0) });
   const br = (C.balanceIssues || []); if (br.length) out.push({ k: 'bal', t: 'balance breaks', s: `Latest ${C.nice(br.map(b => b.row.date).sort().pop())} · a row missing or doubled`, n: br.length });
-  const nf = (C.settings.folded || []).length; if (nf) out.push({ k: 'fold', t: 'matched copies', s: 'Counted once, kept aside · check or put back', n: nf, ok: true });
+  const nf = (C.settings.folded || []).length; if (nf) out.push({ k: 'fold', t: 'kept aside', s: 'Copies and removed payments · put any back', n: nf, ok: true });
   const un = unsorted(); if (un.length) out.push({ k: 'sort', t: 'names to sort', s: un.slice(0, 3).join(', ') + (un.length > 3 ? ` +${un.length - 3}` : ''), n: un.length });
   const since = iso(new Date(Date.now() - 400 * 864e5)), lone = {};
   for (const x of items()) if (x.cat === 'bnpl' && x.a < 0 && x.d >= since && !A.get(x.id)) { const p = (String(x.t + ' ' + (x.desc || '')).match(C.PAYLATER) || [, 'Pay later'])[1]; lone[p] = (lone[p] || 0) + 1; }
