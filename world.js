@@ -124,14 +124,22 @@ function glass(el) {
   const i = bs.findIndex(b => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-selected') === 'true');
   if (i >= 0 && !el.classList.contains('drag')) el.style.setProperty('--i', i);
 }
-const glassAll = r => (r.querySelectorAll ? r : document).querySelectorAll('.seg:not(#appearSeg):not(.reg-seg),.ov-seg').forEach(glass);
+const glassAll = r => (r.querySelectorAll ? r : document).querySelectorAll('.seg:not(#appearSeg),.ov-seg').forEach(glass);
 glassAll(document);
-new MutationObserver(ms => { const seen = new Set(); for (const m of ms) { const t = m.target; if (m.type === 'attributes') { const el = t.parentElement; if (el && el.classList.contains('gsw') && !seen.has(el)) { seen.add(el); glass(el); } } else if (t.nodeType === 1) { if (t.matches && t.matches('.seg:not(#appearSeg):not(.reg-seg),.ov-seg')) glass(t); glassAll(t); } } })
+new MutationObserver(ms => { const seen = new Set(); for (const m of ms) { const t = m.target; if (m.type === 'attributes') { const el = t.parentElement; if (el && el.classList.contains('gsw') && !seen.has(el)) { seen.add(el); glass(el); } } else if (t.nodeType === 1) { if (t.matches && t.matches('.seg:not(#appearSeg),.ov-seg')) glass(t); glassAll(t); } } })
   .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected'] });
 const paintGsw = (el, cur, attr) => { if (!el) return; const bs = [...el.querySelectorAll(`[${attr}]`)]; const i = Math.max(0, bs.findIndex(b => b.getAttribute(attr) === cur)); el.style.setProperty('--i', i); bs.forEach((b, k) => b.setAttribute('aria-checked', String(k === i))); };
 
 /* ---------------- Accounts: one pane per active country ---------------- */
-let accC = (() => { try { return localStorage.getItem('sc.accc') || 'AE'; } catch (e) { return 'AE'; } })();
+/* One country for the whole app: pick it on Accounts, Activity or Budget and every page follows. */
+let region = (() => { try { return localStorage.getItem('sc.region') || localStorage.getItem('sc.accc') || 'AE'; } catch (e) { return 'AE'; } })();
+C.region = () => { const L = countries(); return L.includes(region) ? region : L[0] || 'AE'; };
+let regionT = 0;
+C.setRegion = (c, now) => { if (!c || c === region) { if (now) C.renderAll(); return; } region = c; try { localStorage.setItem('sc.region', c); } catch (e) {} clearTimeout(regionT); if (now) C.renderAll(); else regionT = setTimeout(() => C.renderAll(), 520); }; // after Accounts' 450ms slide; now = draw at once
+C.regionReady = () => countries().includes(region); // the stored country exists here (not before your accounts have loaded)
+C.countryLabel = c => `${flag(c)} ${esc(CN(c).length > 9 ? c : CN(c))}`; // every country switch: flag and name (a long name as its code)
+C.actOfRegion = c => c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c; // Activity's filter values
+C.regionOfAct = v => v === 'uae' ? 'AE' : v === 'india' ? 'IN' : String(v).startsWith('w:') ? v.slice(2) : '';
 const row = (...a) => C.ui.row(...a);
 const money = (v, cur) => C.ui.amount(v, cur);
 // ae / ind: the UAE and India panes India's module already builds (their banks, Tabby, cash)
@@ -153,7 +161,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   const L = countries();
   // a new Pocket: no country is assumed; the first step is choosing where your money is
   if (!L.length || !active().length) { box.innerHTML = `<div class="hcard"><b>Where is your money?</b><p class="sub" style="margin:4px 0 12px">Add a country, then its banks and cards</p><button type="button" data-wadd="">${ico('plus')}Add a country</button></div>`; return; }
-  if (!L.includes(accC)) accC = L[0];
+  const accC = C.region();
   const it = active();
   const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add an account</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button><button type="button" class="ghost small" data-go="statements">Statements</button></div>`;
   const pane = c => {
@@ -179,7 +187,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   // everything together, in your first country's money
   const home = curOf(L[0]), all = nets.reduce((a, [v, cur]) => a + (C.fxTo ? C.fxTo(v, cur, home) : (cur === home ? v : 0)), 0);
   const allLine = L.length > 1 ? `<div class="acc-all"><span>All countries</span><b class="${all < 0 ? 'neg' : ''}">${C.ui.money(all, home, { dec: 0 })}</b></div>` : '';
-  const opts = L.map(c => ({ v: c, label: `${flag(c)} ${esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c).length > 9 ? c : CN(c))}` }));
+  const opts = L.map(c => ({ v: c, label: C.countryLabel(c) }));
   box.innerHTML = `<div class="acc-top">${L.length > 1 ? gsw(opts, accC, 'data-accc') : `<span class="acc-one">${flag(L[0])} ${esc(CN(L[0]))}</span>`}<button type="button" class="ib acc-plus" data-wadd="" aria-label="Add a country">${ico('plus')}</button></div>
     <div class="acc-track" style="--n:${L.length};--i:${L.indexOf(accC)}">${L.map(c => `<div class="acc-pane" data-c="${c}"${c === accC ? '' : ' inert'}>${panes.find(p => p[0] === c)[1]}${reopen(c)}</div>`).join('')}</div>${allLine}`;
 
@@ -189,7 +197,7 @@ function afterAcc() {
   if (!items().some(x => x.id === 'bnpl:AE:Tabby')) $('accBody').querySelectorAll('[data-go="tabby"]').forEach(el => el.remove());
   $('accBody').querySelectorAll('.acc-pane').forEach(p => { C.worldHide(p); const c = p.dataset.c; if (w.closed['cash:' + c]) p.querySelectorAll('[data-act="cash"],[data-act="all"]').forEach(el => el.remove()); C.worldHide(p); });
 }
-function setAccC(c) { accC = c; try { localStorage.setItem('sc.accc', c); } catch (e) {} const L = countries(), tr = $('accBody').querySelector('.acc-track'); if (tr) { tr.style.setProperty('--i', L.indexOf(c)); tr.style.transform = ''; [...tr.children].forEach((p, i) => p.toggleAttribute('inert', L[i] !== c)); } paintGsw($('accBody').querySelector('.gsw'), c, 'data-accc'); }
+function setAccC(c) { C.setRegion(c); const L = countries(), tr = $('accBody').querySelector('.acc-track'); if (tr) { tr.style.setProperty('--i', L.indexOf(c)); tr.style.transform = ''; [...tr.children].forEach((p, i) => p.toggleAttribute('inert', L[i] !== c)); } paintGsw($('accBody').querySelector('.gsw'), c, 'data-accc'); }
 $('accBody').addEventListener('click', e => { const b = e.target.closest('[data-accc]'); if (b) setAccC(b.dataset.accc); });
 
 /* ---------------- + Add: country → kind → provider → details ---------------- */
@@ -267,8 +275,8 @@ function addBnpl(prov) {
   done(`${prov} added in ${CN(c)}. Add its plans from EMIs.`);
 }
 function done(msg) {
-  C.persist([], true); accC = addSt.country || accC; try { localStorage.setItem('sc.accc', accC); } catch (e) {}
-  $('wAddDlg').close(); C.renderAll(); const t = $('toast'); if (t) { $('toastT').textContent = msg; $('toastB').textContent = ''; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 3000); }
+  C.persist([], true); if (addSt.country) C.setRegion(addSt.country); 
+  $('wAddDlg').close(); C.renderAll(); // draws with the new country const t = $('toast'); if (t) { $('toastT').textContent = msg; $('toastB').textContent = ''; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 3000); }
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-wadd]'); if (a) { openAdd(a.dataset.wadd); return; }
@@ -316,7 +324,7 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   C.persist([], true); C.renderAll(); return '';
 };
 C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
-C.worldCountries = () => countries(); C.worldBanksNow = () => active().filter(x => x.id.startsWith('bank:') && !x.card).map(x => ({ name: x.name, acct: x.id, country: x.country, cur: x.ref.cur || curOf(x.country), v: bankBal(x.ref) })); C.accC = () => accC; C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => C.holds(b.ref, l4)) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
+C.worldCountries = () => countries(); C.worldBanksNow = () => active().filter(x => x.id.startsWith('bank:') && !x.card).map(x => ({ name: x.name, acct: x.id, country: x.country, cur: x.ref.cur || curOf(x.country), v: bankBal(x.ref) })); C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => C.holds(b.ref, l4)) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
 
 // months with no rows at all between an account's first and last row: one rule for every account, card and country
 C.monLabel = m => `${C.MNAME[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
@@ -510,7 +518,7 @@ C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.countr
 let actSig = '';
 C.worldActSeg = (el, cur) => {
   if (!el) return cur;
-  const L = countries(), opts = [{ v: 'all', label: 'All' }].concat(L.map(c => ({ v: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, label: `${flag(c)}${L.length > 2 ? '' : ' ' + esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : c)}` })));  // countries only; Cash, Tabby and each bank are in the account picker
+  const L = countries(), opts = [{ v: 'all', label: 'All' }].concat(L.map(c => ({ v: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, label: L.length > 2 ? flag(c) : C.countryLabel(c) })));  // countries only; Cash, Tabby and each bank are in the account picker
   if (!opts.some(o => o.v === cur)) cur = 'all';
   const sig = opts.map(o => o.v).join('|');
   if (sig !== actSig || !el.querySelector('.gsw')) { actSig = sig; el.className = 'act-seg act-gsw'; el.innerHTML = gsw(opts, cur, 'data-act'); el.removeAttribute('role'); }
