@@ -310,7 +310,7 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   const n = parseFloat(amt); if (!(n > 0)) return 'Type an amount.';
   if (!pay) return `Add a bank or cash wallet in ${CN(c)} first (Accounts › +).`;
   const it = items().find(x => x.id === pay || (pay === 'cash:' + c && x.id === pay));
-  const amount = inc ? n : -n, d = C.describe(String(note || '').toUpperCase(), amount);
+  const amount = inc ? n : -n, d = C.readBank(String(note || '').toUpperCase(), amount, c);
   if (pay.startsWith('cash:')) { const w = W(); if (!w.cash.includes(c)) w.cash.push(c); }
   C.settings.wtx.push({ id: opt.id || 'w' + Date.now().toString(36), at: Date.now(), item: pay, country: c, date: opt.date || iso(new Date()), desc: note || (inc ? 'Money in' : 'Spend'), amount, cat: d.cat === 'transfer' ? 'other' : d.cat, cur: (it && it.ref && it.ref.cur) || curOf(c) });
   C.persist([], true); C.renderAll(); return '';
@@ -401,7 +401,7 @@ $('wPick').addEventListener('change', async e => {
     for (const r of got) {
       if (have.has(key(r))) continue; have.add(key(r)); added++;
       const m = manual.find(t => !gone.has(t.id) && Math.abs(t.amount - r.amount) < 0.005 && Math.abs(pd(t.date) - pd(r.date)) / 864e5 <= 3); if (m) gone.add(m.id);
-      C.settings.wtx.push({ id: 'ws' + C.hashId(key(r) + csvItem), item: csvItem, country: B.country, date: r.date, desc: r.desc, amount: r.amount, cat: C.describe(r.desc.toUpperCase(), r.amount).cat, manual: false, cur: B.cur || curOf(B.country) });
+      C.settings.wtx.push({ id: 'ws' + C.hashId(key(r) + csvItem), item: csvItem, country: B.country, date: r.date, desc: r.desc, amount: r.amount, cat: C.readBank(r.desc.toUpperCase(), r.amount, B.country).cat, manual: false, cur: B.cur || curOf(B.country) });
     }
     if (gone.size) { for (const t of C.settings.wtx) if (gone.has(t.id)) C.archive('wtx', t, '', 'Your entry, now on the statement'); C.settings.wtx = C.settings.wtx.filter(t => !gone.has(t.id)); }
     const last = window.__same.chainEnd(got); // shared rule: where the balance chain ends; newest figure wins

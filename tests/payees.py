@@ -42,6 +42,9 @@ async def main():
         check(f'IPP named by the person, filed as a transfer: {p1}', p1[0] == 'To Mohamed S.' and p1[1] == 'transfer')
         bt = await pg.evaluate("window.__core.bankText('UPI/123/Pay /BRANCH : ATM SERVICE BRANCH')")
         check(f'bank-text cleaner drops the branch suffix: {bt}', bt == 'UPI/123/Pay')
+        rb = await pg.evaluate("""(()=>{const C=window.__core,u='UPI/DR/385099424865/MYJIO/HDFC/myjio@hdfcbank/Pay /BRANCH : ATM SERVICE BRANCH';
+          return [C.readBank(u,-299,'IN').cat, C.readBank(u,-299,'IN').label, C.readBank('POS  CARREFOUR   DUBAI /BRANCH : MAIN',-50,'AE').label, C.readBank('SALARY  NOV',4500,'GB').cat]})()""")
+        check(f'one reader: India rules for India, branch text gone everywhere: {rb}', rb[0] != 'cash' and 'BRANCH' not in rb[1].upper() and 'BRANCH' not in rb[2].upper() and '  ' not in rb[2] and rb[3] == 'salary')
         n = await pg.evaluate("window.__core.tx.length + window.__core.dtx.length")
         check(f'no row lost: {n}', n == 6)
         check(f'no page errors {errs}', not errs)
