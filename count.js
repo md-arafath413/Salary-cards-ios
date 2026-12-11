@@ -75,5 +75,5 @@ function tally(items, from, to, inScope = () => true) {
   return { L, ins: [...ins.values()], outs: [...outs.values()], I, S, R, O: Math.max(0, S - R) };
 }
 
-C.countAs = countAs; C.countDate = countDate; C.tally = tally;
+C.PAYLATER = PAYLATER; C.countAs = countAs; C.countDate = countDate; C.tally = tally;
 if (C.renderAll) C.renderAll(); // pages drawn before this loaded add up with it now

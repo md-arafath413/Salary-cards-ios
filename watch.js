@@ -53,11 +53,9 @@ function sendRates() {
 C.sendRates = () => { const L = sendRates(); if (!L.length) return null; const avg = L.reduce((a, x) => a + x.r, 0) / L.length; return { avg, best: Math.max(...L.map(x => x.r)), by: Object.fromEntries(L.map(x => [x.id, x.r])), from: L[0].from, to: L[0].to }; };
 
 /* ---------- 6. Missing statements: a month with nothing in it, between an account's first and last ---------- */
-function missing() {
-  const by = {}; const since = iso(new Date(Date.now() - 400 * 864e5));
-  for (const x of items()) if (x.d >= since && x.acct && !/^cash|^bnpl|tabby/.test(x.acct)) (by[x.acct] ||= { w: x.w, d: [] }).d.push(x.d);
-  return Object.entries(by).map(([acct, e]) => ({ acct, w: e.w, g: C.gapMonths ? C.gapMonths(e.d) : [] })).filter(x => x.g.length);
-}
+const missing = () => (C.missingMonths ? C.missingMonths() : []); // the Statements page's own rule (world.js)
+// notifications only nag about the last year or so; Statement health lists every gap
+const missingRecent = () => { const since = iso(new Date(Date.now() - 400 * 864e5)).slice(0, 7); return missing().map(m => ({ ...m, g: m.g.filter(x => x >= since) })).filter(m => m.g.length); };
 
 /* ---------- 8. Lent and borrowed ---------- */
 const loans = () => (C.settings.loans ||= []);
@@ -134,7 +132,7 @@ C.watchAlerts = () => {
     for (const s of salaries()) if (s.late) out.push({ k: 'sal:' + s.c + s.next, t: 'Salary not in yet', s: `Usually by ${C.nice(s.next)} · ${money(s.amt, s.cur)}`, go: 'activity' });
     for (const b of lowAhead()) out.push({ k: 'low:' + b.acct, t: `${b.name} may run low`, s: `About ${money(b.left, b.cur)} left by ${C.nice(b.until)}, after what’s due`, go: 'accounts' });
     for (const p of paybacks()) out.push({ k: 'pb:' + p.x.id, t: `${C.personName(p.l.who)} ${p.l.dir === 'lent' ? 'paying back' : 'paid back'}?`, s: `${C.ui.money(Math.abs(p.x.a), p.x.cur)} on ${C.nice(p.x.d)}`, act: `pb|${p.l.id}|${p.x.id}` });
-    for (const m of missing()) out.push({ k: 'miss:' + m.acct + m.g.join(), t: `${m.w}: statement missing`, s: m.g.slice(0, 3).map(C.monLabel).join(', ') + (m.g.length > 3 ? ` +${m.g.length - 3}` : ''), go: 'statements' });
+    for (const m of missingRecent()) out.push({ k: 'miss:' + m.acct + m.g.join(), t: `${m.w}: statement missing`, s: m.g.slice(0, 3).map(C.monLabel).join(', ') + (m.g.length > 3 ? ` +${m.g.length - 3}` : ''), go: 'statements' });
     const lc = cashToLink(); if (lc.length) out.push({ k: 'lc:' + lc.length, t: 'Link cash', s: `${lc.length} deposit${lc.length === 1 ? '' : 's'} or withdrawal${lc.length === 1 ? '' : 's'} to place`, act: 'linkcash' });
     const un = unsorted(); if (un.length) out.push({ k: 'sort:' + un.length, t: 'Sort these', s: `${un.length} name${un.length === 1 ? '' : 's'} Pocket couldn’t place`, act: 'sort' });
     const n = new Date(); if (n.getMonth() === 11 && n.getDate() >= 20 || n.getMonth() === 0 && n.getDate() <= 10) out.push({ k: 'yr' + n.getFullYear(), t: `Your ${n.getMonth() === 11 ? n.getFullYear() : n.getFullYear() - 1} in review`, s: 'What came in, went out and what you kept', act: 'yr' });
@@ -162,6 +160,40 @@ C.balCheck = acct => {
   if (!rowsOf(acct).some(t => t.balance != null || t.bal != null)) return '';
   return I.length ? `<span class="bchk bad" data-go="statements">Doesn’t add up around ${C.nice(I.sort((a, b) => b.row.date.localeCompare(a.row.date))[0].row.date)}</span>` : '<span class="bchk ok">Matches the bank ✓</span>';
 };
+
+/* ---------- Statement health: everything that stops the totals being right, one tap each ---------- */
+function health() {
+  const out = [], A = C.autoLinks ? C.autoLinks() : new Map();
+  const miss = missing(); if (miss.length) out.push({ k: 'miss', t: 'months missing', s: miss.slice(0, 3).map(m => `${m.w}: ${m.g.slice(0, 3).map(C.monLabel).join(', ')}${m.g.length > 3 ? ` +${m.g.length - 3}` : ''}`).join(' · '), n: miss.reduce((a, m) => a + m.g.length, 0) });
+  const br = (C.balanceIssues || []); if (br.length) out.push({ k: 'bal', t: 'balance breaks', s: `Latest ${C.nice(br.map(b => b.row.date).sort().pop())} · a row missing or doubled`, n: br.length });
+  const nf = (C.settings.folded || []).length; if (nf) out.push({ k: 'fold', t: 'matched copies', s: 'Counted once, kept aside · check or put back', n: nf, ok: true });
+  const un = unsorted(); if (un.length) out.push({ k: 'sort', t: 'names to sort', s: un.slice(0, 3).join(', ') + (un.length > 3 ? ` +${un.length - 3}` : ''), n: un.length });
+  const since = iso(new Date(Date.now() - 400 * 864e5)), lone = {};
+  for (const x of items()) if (x.cat === 'bnpl' && x.a < 0 && x.d >= since && !A.get(x.id)) { const p = (String(x.t + ' ' + (x.desc || '')).match(C.PAYLATER) || [, 'Pay later'])[1]; lone[p] = (lone[p] || 0) + 1; }
+  const lp = Object.entries(lone); if (lp.length) out.push({ k: 'plan', t: 'pay-later, no plan', s: lp.map(([p, n]) => `${p[0] + p.slice(1).toLowerCase()} ${n}`).join(' · ') + ' · add the plans', n: lp.reduce((a, [, n]) => a + n, 0) });
+  return out;
+}
+C.health = health;
+C.renderHealth = () => {
+  const sec = $('v-statements'); if (!sec) return;
+  let box = $('stHealth'); if (!box) { box = document.createElement('div'); box.id = 'stHealth'; sec.insertBefore(box, $('stWorld')); }
+  const H = health(), bad = H.filter(h => !h.ok);
+  const IC = { miss: 'doc', bal: 'info', fold: 'copy', sort: 'list', plan: 'bag' };
+  box.innerHTML = `<h3 class="gh">Statement health</h3><div class="hcard st-health">${!bad.length ? '<p class="sh-ok">Everything adds up ✓</p>' : ''}${H.map(h => C.ui.row(`type="button" data-health="${h.k}"`, `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${IC[h.k]}"/></svg>`, `${h.n} ${h.t}`, esc(h.s), '')).join('')}</div>`; // counts sit in the title: they aren't money, so hidden amounts never hide them
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-health]'); if (!b) return; const k = b.dataset.health;
+  if (k === 'miss') { const r = document.querySelector('#stWorld [data-gap]'); if (r) r.closest('.st-src').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (k === 'fold') { const f = $('foldedBox'); if (f) f.scrollIntoView({ behavior: 'smooth' }); }
+  else if (k === 'sort') sortThese();
+  else if (k === 'plan') C.show('emis');
+  else if (k === 'bal') {
+    const L = (C.balanceIssues || []).slice().sort((a, b) => b.row.date.localeCompare(a.row.date)).slice(0, 8);
+    const acct = b_ => b_.india ? 'in:' + b_.where : 'enbd-acct'; // UAE running balances are checked on the bank account only
+    const v = await C.sheet({ title: 'Balance doesn’t add up', text: 'Open the month to see the row before and after', fields: [{ id: 'i', label: 'Where', options: L.map((x, i) => [String(i), `${C.nice(x.row.date)} · ${x.row.label || x.row.desc || ''}`.slice(0, 60)]) }], ok: 'Open' });
+    if (v) { const x = L[+v.i]; C.openActivity('all', acct(x), { month: x.row.date.slice(0, 7) }); }
+  }
+});
 
 /* ---------- Sort these: only the names Pocket couldn't place, one tap each ---------- */
 function unsorted() {
