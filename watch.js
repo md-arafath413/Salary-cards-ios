@@ -186,9 +186,55 @@ C.sortThese = sortThese;
    A linked row counts once: never as income or spending. Cash in hand follows what you link to it. */
 const links = () => (C.settings.links ||= {});
 const ctryOf = x => x.k && String(x.k).startsWith('w:') ? x.k.slice(2) : x.cur === 'INR' ? 'IN' : 'AE';
-C.linkOf = id => links()[id] || null;
+/* Automatic links, found from your rows every time (nothing stored), so a new statement links itself:
+   - plan: a pay-later or card EMI instalment → its plan ("Tamara · Trendyol · 3 of 6")
+   - bill: a card bill paid from the bank → the payment the card received
+   - home: money sent home → the rupees that arrived (same money, 10–40× the AED, within 6 days)
+   Undo one with Link › Unlink: that saves "not linked" for the row, and the automatic link stops. */
+let autoVer = -1, auto = new Map();
+const near = (a, b) => Math.abs(a - b) <= Math.max(0.05, Math.abs(b) * 0.01);
+function autoLinks() {
+  if (autoVer === C.dataVer) return auto; // every link edit re-renders, which moves dataVer on
+  autoVer = C.dataVer; auto = new Map();
+  const L = items(), used = new Set(), put = (x, l) => { used.add(x.id); auto.set(x.id, l); };
+  const blocked = x => !x.id || !!links()[x.id]; // a row you linked or unlinked yourself is never found again
+  // plans: each due date takes the closest unused instalment of that amount from that lender
+  for (const p of C.settings.plans || []) {
+    const each = (+p.amt || 0) + (+p.fee || 0); if (!each || !p.first) continue;
+    const Ln = C.planLender ? C.planLender(p) : { name: p.prov || '' }, onCard = !!p.viaCard || /^card:/.test(Ln.id || '');
+    // a card EMI is found by its plan name on the card; a pay-later plan by the lender's name. Too short a name finds nothing.
+    const key = onCard ? String(p.name || '').trim() : String(p.prov || '').replace(/\(.*$/, '').trim(); if (key.length < 3) continue;
+    const re = new RegExp('\\b' + key.slice(0, 24).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+    const mine = L.filter(x => x.a < 0 && !used.has(x.id) && !blocked(x) && near(-x.a, each) && (!Ln.cur || !x.cur || x.cur === Ln.cur)
+      && (onCard ? /^(loan|emi)$/.test(x.cat) : x.cat === 'bnpl') && re.test(x.t + ' ' + (x.desc || '')));
+    (C.planDates ? C.planDates(p) : []).forEach((due, i) => {
+      const m = String(due), best = mine.filter(x => !used.has(x.id) && (pd(x.d) - pd(m)) / 864e5 >= -6 && (pd(x.d) - pd(m)) / 864e5 <= 14)
+        .sort((a, b) => Math.abs(pd(a.d) - pd(m)) - Math.abs(pd(b.d) - pd(m)))[0];
+      if (best) put(best, { to: 'plan', ref: p.id, auto: true, name: `${Ln.name} · ${p.name} · ${i + 1} of ${p.n}` });
+    });
+  }
+  // card bills: the bank's payment and the card's "payment received", same amount, within 5 days
+  const cardIn = L.filter(x => x.a > 0 && /^(ccpay|cc)$/.test(x.cat));
+  for (const x of L) {
+    if (!(x.a < 0 && /^(ccpay|cc)$/.test(x.cat)) || used.has(x.id) || blocked(x)) continue;
+    const y = cardIn.find(y => !used.has(y.id) && !blocked(y) && y.acct !== x.acct && Math.abs(y.a + x.a) < 0.01 && (pd(y.d) - pd(x.d)) / 864e5 >= -1 && (pd(y.d) - pd(x.d)) / 864e5 <= 5);
+    if (y) { put(x, { to: 'bill', ref: y.id, acct: y.acct, auto: true, name: `Card bill · ${y.w}` }); put(y, { to: 'bill', ref: x.id, acct: x.acct, auto: true, name: `Paid from ${x.w}` }); }
+  }
+  // money sent home and the money that arrived
+  const arrive = L.filter(x => x.cat === 'fromuae' && x.a > 0);
+  for (const x of L) {
+    if (x.cat !== 'remit' || x.a >= 0 || used.has(x.id) || blocked(x)) continue;
+    const d0 = pd(x.d), y = arrive.find(y => !used.has(y.id) && !blocked(y) && (pd(y.d) - d0) / 864e5 >= -1 && (pd(y.d) - d0) / 864e5 <= 6 && y.a / -x.a > 10 && y.a / -x.a < 40);
+    if (y) { put(x, { to: 'home', ref: y.id, acct: y.acct, auto: true, name: `Arrived · ${y.w}` }); put(y, { to: 'home', ref: x.id, acct: x.acct, auto: true, name: `Sent from ${x.w}` }); }
+  }
+  return auto;
+}
+// the link a row has: yours first; a found one unless you unlinked it
+C.linkNone = id => !!id && (links()[id] || {}).to === 'none';
+C.linkOf = id => { if (!id) return null; const m = links()[id]; return m ? (m.to === 'none' ? null : m) : autoLinks().get(id) || null; };
+C.autoLinks = () => autoLinks();
 C.linkedIds = () => new Set(Object.entries(links()).filter(([, l]) => l.to !== 'none').map(([id]) => id));
-C.linkLabel = id => { const l = links()[id]; return !l ? '' : l.to === 'cash' ? 'Linked · ' + C.placeName('', 'cash') : l.to === 'acct' ? 'Linked · ' + (l.name || 'your account') : l.to === 'none' ? '' : ''; };
+C.linkLabel = id => { const l = C.linkOf(id); return !l ? '' : l.to === 'cash' ? 'Linked · ' + C.placeName('', 'cash') : l.to === 'acct' ? 'Linked · ' + (l.name || 'your account') : l.auto ? l.name : ''; };
 // cash in hand: a deposit takes cash out, a withdrawal brings it in; loans paid or lent in cash too
 C.cashLinked = (c, sinceAt) => {
   const since = iso(new Date(sinceAt || 0)); let v = 0;
@@ -200,15 +246,16 @@ C.cashLinked = (c, sinceAt) => {
 };
 async function linkRow(x) {
   if (!x) return;
-  const cur = links()[x.id], c = ctryOf(x);
+  const cur = C.linkOf(x.id), c = ctryOf(x);
   // the same amount the other way, within 5 days, in another of your accounts
   const twins = items().filter(y => y.acct !== x.acct && Math.abs(y.a + x.a) < 0.01 && Math.abs(pd(y.d) - pd(x.d)) <= 5 * 864e5).slice(0, 5);
-  const opts = [['cash', C.placeName('', 'cash')], ...twins.map(y => ['acct:' + y.id, `${y.w || 'Account'} · ${C.nice(y.d)}`]), ['person', x.a < 0 ? 'Lent to someone' : 'Borrowed from someone'], ['none', 'Not a move (real income or spending)'], ...(cur ? [['unlink', 'Unlink']] : [])];
+  const opts = [['cash', C.placeName('', 'cash')], ...twins.map(y => ['acct:' + y.id, `${y.w || 'Account'} · ${C.nice(y.d)}`]), ['person', x.a < 0 ? 'Lent to someone' : 'Borrowed from someone'], ['none', 'Not a move (real income or spending)'], ...(cur ? [['unlink', 'Unlink']] : C.linkNone(x.id) ? [['relink', 'Let Pocket link it again']] : [])];
   const v = await C.sheet({ title: 'Link', lines: [[x.t, C.ui.money(x.a, x.cur)], [C.nice(x.d), x.w || '']], fields: [{ id: 'to', label: x.a > 0 ? 'Where did this money come from?' : 'Where did this money go?', options: opts }], ok: 'Save' });
   if (!v) return;
   if (v.to === 'person') { markLoan(x); return; }
   const old = JSON.stringify(links());
-  if (v.to === 'unlink') { const o = links()[x.id]; delete links()[x.id]; if (o && o.ref) delete links()[o.ref]; }
+  if (v.to === 'unlink') { const o = C.linkOf(x.id); if (o && o.auto) { links()[x.id] = { to: 'none', ref: o.ref }; if (o.ref && o.to !== 'plan') links()[o.ref] = { to: 'none', ref: x.id }; } else { delete links()[x.id]; if (o && o.ref) delete links()[o.ref]; } } // a found link stays undone
+  else if (v.to === 'relink') { const o = links()[x.id]; delete links()[x.id]; if (o && o.ref && C.linkNone(o.ref)) delete links()[o.ref]; } // let Pocket find it again
   else if (v.to.startsWith('acct:')) { const y = items().find(z => z.id === v.to.slice(5)); links()[x.id] = { to: 'acct', ref: y.id, name: y.w, amt: Math.abs(x.a), d: x.d, c }; links()[y.id] = { to: 'acct', ref: x.id, name: x.w, amt: Math.abs(y.a), d: y.d, c: ctryOf(y) }; }
   else links()[x.id] = { to: v.to, amt: x.a, d: x.d, c, cur: x.cur };
   C.persist([], true); C.renderAll();
