@@ -11,7 +11,7 @@ const cName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : (() => { try { re
 function scopeOf(v) {
   const acct = (name, id) => ({ name, acct: id, f: x => x.acct === id });
   const land = c => ({ name: cName(c), kind: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, f: x => ctry(x) === c });
-  if (v === 'accounts') return land(C.accC ? C.accC() : 'AE');
+  if (v === 'accounts') return land(C.region());
   if (v === 'overview') return C.ovMode === 'crd' ? acct(C.placeName('Emirates NBD', 'card'), 'enbd-card') : acct(C.placeName('Emirates NBD', 'current'), 'enbd-acct');
   if (v === 'cards') return acct(C.placeName('Emirates NBD', 'card'), 'enbd-card');
   if (v === 'tabby') return acct(C.placeName('Tabby', 'card'), 'tabby-card');

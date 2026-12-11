@@ -1120,21 +1120,8 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
     AE: { banks: enbd + obBank, cards: ccRow + (tbOk || C.settings.tabby ? tbRow : '') + obCard, wallet: tkRow, cash: cashRow, net: aeNet, cur: 'AED' },
     IN: { banks: inBody + depRow, emiExtra: loanRows, cash: inCash, net: LG.IN.net, cur: 'INR' }
   };
-  if (C.worldAccounts) { C.worldAccounts({ ae, ind, parts }); return; }
-  box.innerHTML = `<div class="seg acc-reg" role="radiogroup" aria-label="Country"><span class="acc-knob" aria-hidden="true"></span><button type="button" role="radio" data-accreg="uae">🇦🇪 UAE</button><button type="button" role="radio" data-accreg="india">🇮🇳 India</button></div>
-    <div class="acc-track" data-reg="${accReg}"><div class="acc-pane">${ae}</div><div class="acc-pane">${ind}</div></div>`;
-  paintAccReg();
+  if (C.worldAccounts) C.worldAccounts({ ae, ind, parts }); // the Accounts page (world.js, which loads after this file and draws it then)
 }
-/* UAE / India switch on Accounts: tap the switch or swipe the page sideways */
-let accReg = (() => { try { return localStorage.getItem('sc.accreg') || 'uae'; } catch (e) { return 'uae'; } })();
-function paintAccReg() {
-  const box = $('accBody'); if (!box) return;
-  box.querySelectorAll('[data-accreg]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.accreg === accReg)));
-  const seg = box.querySelector('.acc-reg'); if (seg) seg.dataset.reg = accReg;
-  const tr = box.querySelector('.acc-track'); if (tr) { tr.dataset.reg = accReg; tr.style.transform = ''; tr.querySelectorAll('.acc-pane').forEach((p, i) => p.toggleAttribute('inert', (i === 1) !== (accReg === 'india'))); }
-}
-function setAccReg(r) { accReg = r; try { localStorage.setItem('sc.accreg', r); } catch (e) {} paintAccReg(); }
-$('accBody').addEventListener('click', e => { if (C.worldAccounts) return; const b = e.target.closest('[data-accreg]'); if (b) setAccReg(b.dataset.accreg); });
 
 /* ----- EMIs tab: pay-later plans and card instalments (UAE) and loans (India) ----- */
 function renderEmis(D) {
@@ -1143,7 +1130,7 @@ function renderEmis(D) {
 }
 
 /* ----- Activity tab: every transaction, newest first ----- */
-let actKind = 'all', actAcct = '', actMonth = '', actLimit = 60;
+let actKind = 'all', actAcct = '', actMonth = '', actLimit = 60, seenRegion = '';
 // one icon per category, for every country
 const ICON = k => ({ ...DCI, ...C.CI })[k] || 'card';
 let actCache = null, actVer = -1;
@@ -1179,6 +1166,7 @@ C.dSelAcct = () => dSel || (C.dom.accounts[0] || {}).id || '';
 C.openActivity = (kind, acct, o = {}) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 60; actMonth = o.month || ''; $('actQ').value = o.q || ''; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} renderActivity(); };
 function renderActivity() {
   const box = $('actBody'); if (!box) return;
+  if (C.region && C.regionReady() && seenRegion !== C.region()) { if (seenRegion && !actAcct) actKind = C.actOfRegion(C.region()); seenRegion = C.region(); } // a country picked on another page shows here too; All stays until then
   if (C.worldActSeg) { const v = C.worldActSeg($('actSeg'), actKind); if (v !== actKind) actKind = v; }
   else document.querySelectorAll('#actSeg [data-act]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.act === actKind)));
   const q = ($('actQ').value || '').trim().toLowerCase();
@@ -1214,7 +1202,7 @@ function renderActivity() {
 }
 document.addEventListener('click', e => {
   const k = e.target.closest('[data-act]');
-  if (k && k.closest('#actSeg,.act-seg')) { actKind = k.dataset.act; actAcct = ''; actLimit = 60; renderActivity(); return; }
+  if (k && k.closest('#actSeg,.act-seg')) { actKind = k.dataset.act; actAcct = ''; actLimit = 60; const r = C.regionOfAct(actKind); if (r) { seenRegion = r; C.setRegion(r, true); } else renderActivity(); return; } // a country here is the app's country
   // a row elsewhere (Cash in hand, Tabby…) opens Activity on that account
   if (k) { const c = (k.closest('[data-c]') || {}).dataset?.c || 'AE', v = k.dataset.act; C.openActivity('all', v === 'cash' ? 'cash:' + c : v === 'tabby' ? 'tabby-card' : ''); return; }
   if (e.target.closest('#actMore')) { actLimit += 100; renderActivity(); }
