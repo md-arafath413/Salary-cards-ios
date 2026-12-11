@@ -323,8 +323,12 @@ C.monLabel = m => `${C.MNAME[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
 C.gapMonths = dates => { const ms = new Set(dates.map(d => d.slice(0, 7))); if (ms.size < 2) return []; const L = [...ms].sort(); const out = []; let y = +L[0].slice(0, 4), m = +L[0].slice(5, 7); const end = L[L.length - 1]; for (;;) { m++; if (m > 12) { m = 1; y++; } const k = `${y}-${String(m).padStart(2, '0')}`; if (k >= end) break; if (!ms.has(k)) out.push(k); } return out; };
 
 /* ---------------- Statements: every active account, grouped by country, upload + download ---------------- */
+// months with no statement between an account's first and last: one rule for the account rows, health and notifications
+const gapsOf = x => x.kind === 'bnpl' || x.kind === 'cash' ? [] : C.gapMonths((rowsFor(x, () => true) || []).map(y => y[0]));
+C.missingMonths = () => { const seen = new Set(); return active().map(x => ({ acct: x.id, w: look(x).title, g: gapsOf(x) })).filter(x => x.g.length && !seen.has(x.w + x.g) && seen.add(x.w + x.g)); }; // two ENBD cards share their rows: one entry
 C.renderWorldStatements = () => {
   const box = $('stWorld'); if (!box) return;
+  if (C.renderHealth) C.renderHealth(); // what stops the totals being right, above the accounts
   const it = active(), L = countries();
   const upBtn = x => x.up === 'enbd' ? `<button type="button" class="st-btn" data-uppill data-wup="enbd">Upload</button>`
     : x.up === 'india' ? `<button type="button" class="st-btn" data-uppill data-wup="india" data-acct="${esc(x.ref.id)}">Upload</button>`
@@ -333,7 +337,7 @@ C.renderWorldStatements = () => {
   const span = x => { const r = rowsFor(x, () => true); if (!r || !r.length) return x.kind === 'bnpl' ? 'No statements, added by hand' : 'Nothing yet'; const d = r.map(y => y[0]).sort(); const m = v => `${C.MNAME ? C.MNAME[+v.slice(5, 7) - 1] : v.slice(5, 7)} ${v.slice(0, 4)}`; return `${r.length} transaction${r.length === 1 ? '' : 's'} · ${m(d[0])}${m(d[0]) === m(d[d.length - 1]) ? '' : ' – ' + m(d[d.length - 1])}`; };
   // every statement of this account checked against the bank's own totals when it was read
   const chk = x => { const mine = (C.settings.imports || []).filter(i => i.ok != null && (x.id === 'enbd-card' ? /card/i.test(i.src) : x.id === 'enbd-acct' ? !/card/i.test(i.src) && /emirates nbd/i.test(i.src) : false)); if (!mine.length) return ''; const bad = mine.filter(i => !i.ok); return bad.length ? `<span class="st-miss">${bad.length} statement${bad.length === 1 ? '' : 's'} off · ${C.monLabel(bad[0].to.slice(0, 7))}</span>` : `<span class="bchk ok" style="display:block;font-size:12px">Matches the bank ✓ (${mine.length})</span>`; };
-  const miss = x => { if (x.kind === 'bnpl' || x.kind === 'cash') return ''; const r = rowsFor(x, () => true) || []; const g = C.gapMonths(r.map(y => y[0])); return g.length ? `<span class="st-miss">${g.length === 1 ? 'Missing ' + C.monLabel(g[0]) : `Missing ${g.length} months`}</span>` : ''; };
+  const miss = x => { const g = gapsOf(x); return g.length ? `<span class="st-miss" data-gap>${g.length === 1 ? 'Missing ' + C.monLabel(g[0]) : `Missing ${g.length} months`}</span>` : ''; };
   const rowOf = x => `<div class="st-src st-row2"><span class="bi">${look(x).tile}</span><span class="bn"><b>${esc(look(x).title)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span>${miss(x)}${chk(x)}</span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
   box.innerHTML = L.map(c => {
     const xs = it.filter(x => x.country === c); if (!xs.length) return '';
