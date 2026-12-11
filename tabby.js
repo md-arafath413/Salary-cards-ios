@@ -124,10 +124,10 @@ function renderTabby() {
   const cur = L.find(s => s.st === 'due' || s.st === 'late' || s.st === 'minpaid'), open = L.find(s => s.m === cm);
   const lastPaid = L.find(s => s.paid && s.paid.date);
   const f = (l, v, cls = '') => `<div><div class="l">${l}</div><div class="n ${cls}">${v}</div></div>`;
-  const dueTxt = s => s.d < 0 ? `Was due ${nice(s.due)}` : s.d === 0 ? 'Due today' : `${nice(s.due)}, in ${s.d} day${s.d === 1 ? '' : 's'}`;
+  const dueOf = s => C.dueLabel(s.due, s.st === 'minpaid' && 'minimum paid'); // the one wording for due dates
   const facts = [
     cur ? f(`${mName(cur.m)} statement`, C.MH(cur.amt, 'AED')) : f('Nothing due', 'All statements paid', 'pos'),
-    cur ? f('Payment due', dueTxt(cur), cur.d < 0 ? 'neg' : '') : null,
+    cur ? f('Payment due', dueOf(cur).t, dueOf(cur).late ? 'neg' : '') : null,
     cur && cur.r.min ? f('Minimum amount', C.MH(cur.r.min, 'AED') + (cur.r.fee ? ` <small>+ ${C.fmtH(cur.r.fee)} fee next month</small>` : '')) : null,
     cur && cur.paid ? f('Paid so far', C.MH(cur.paid.amt, 'AED'), 'pos') : null,
     open && cur ? f(`${mName(open.m)} so far`, C.MH(open.amt, 'AED')) : null, // with no bill due, it equals what you owe
