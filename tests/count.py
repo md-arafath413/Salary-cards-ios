@@ -30,18 +30,33 @@ async def main():
             refund: k({cat:'refund',a:50,acct:'enbd-card',t:'Amazon'}),
             tabbyBack: k({cat:'received',a:40,t:'TABBY FZ LLC DUBAI ARE'}),
             friend: k({cat:'received',a:100,t:'From Azeez A.'}),
-            homeAll: k({cat:'remit',a:-1000,t:'Sent home'}),
-            homeUae: k({cat:'remit',a:-1000,t:'Sent home'},a=>!/^(in:|cash:IN)/.test(a)),
-            arriveAll: k({cat:'fromuae',a:20000,acct:'in:x',cur:'INR',t:'From UAE'}),
-            arriveIndia: k({cat:'fromuae',a:20000,acct:'in:x',cur:'INR',t:'From UAE'},a=>/^(in:|cash:IN)/.test(a)),
+            homeAlone: k({cat:'remit',a:-1000,t:'Sent home'}), arriveAlone: k({cat:'fromuae',a:20000,acct:'in:x',cur:'INR',t:'From UAE'}),
             indiaBillNoCard: k({cat:'cc',a:-9000,acct:'in:x',cur:'INR',t:'HDFC card payment'}),
             worldCardEmi: (()=>{const w=(C.worldItems()||[]).find(i=>i.card&&i.id.startsWith('bank:'));return w?k({cat:'emi',a:-100,acct:w.id,t:'EMI'}):'move'})(),
             salaryEarly: C.countDate({cat:'salary',a:4500,d:'2026-12-01'}), salaryLate: C.countDate({cat:'salary',a:4500,d:'2025-12-31'}),
           }})()""")
         want = {'billBoth': 'move', 'billBankOnly': 'spend', 'billOnCard': 'move', 'tabbyCardNoBuys': 'spend', 'payLater': 'spend', 'cardEmi': 'move',
-                'conversion': 'move', 'refund': 'refund', 'tabbyBack': 'refund', 'friend': 'income', 'homeAll': 'move', 'homeUae': 'spend',
-                'arriveAll': 'move', 'arriveIndia': 'income', 'indiaBillNoCard': 'spend', 'worldCardEmi': 'move', 'salaryEarly': '2026-11-30', 'salaryLate': '2025-12-31'}
+                'conversion': 'move', 'refund': 'refund', 'tabbyBack': 'refund', 'friend': 'income', 'homeAlone': 'spend', 'arriveAlone': 'income',
+                'indiaBillNoCard': 'spend', 'worldCardEmi': 'move', 'salaryEarly': '2026-11-30', 'salaryLate': '2025-12-31'}
         for k_, v in want.items(): check(f'{k_}: {r[k_]}', r[k_] == v)
+        # the linker on your rows: each kind found, both sides agree, every link undoable
+        lk = await pg.evaluate("""(()=>{const C=window.__core, A=C.autoLinks(), by={}; let bad=0;
+          for (const [id,l] of A) { by[l.to]=(by[l.to]||0)+1; if (l.to!=='plan') { const o=A.get(l.ref); if(!o||o.ref!==id) bad++; } }
+          const L=C.actItems(), home=L.find(x=>x.cat==='remit'&&A.get(x.id)), bill=L.find(x=>x.a<0&&A.get(x.id)&&A.get(x.id).to==='bill');
+          const all=()=>true, uae=a=>!/^(in:|cash:IN)/.test(a), bank=a=>a==='enbd-acct';
+          return {by, bad, homeAll: home&&C.countAs(home,all), homeUae: home&&C.countAs(home,uae), billAll: bill&&C.countAs(bill,all), billBank: bill&&C.countAs(bill,bank),
+            plan: [...A.values()].filter(l=>l.to==='plan').slice(0,3).map(l=>l.name)}})()""")
+        print('    links found:', lk['by'], lk['plan'])
+        check('plans, card bills and sent-home all linked', all(lk['by'].get(k_, 0) > 0 for k_ in ('plan', 'bill', 'home')))
+        check(f'both sides of every pair point at each other ({lk["bad"]} bad)', lk['bad'] == 0)
+        check(f'linked home: move on everything, out on UAE alone ({lk["homeAll"]}, {lk["homeUae"]})', lk['homeAll'] == 'move' and lk['homeUae'] == 'spend')
+        check(f'linked bill: move with the card, out on the bank alone ({lk["billAll"]}, {lk["billBank"]})', lk['billAll'] == 'move' and lk['billBank'] == 'spend')
+        # undoing a found link: the bill counts as spent once, the card's 'payment received' never becomes income; relink brings it back
+        u = await pg.evaluate("""(()=>{const C=window.__core,A=C.autoLinks(),[id,l]=[...A].find(([,l])=>l.to==='bill'&&!/card/.test(C.actItems().find(x=>x.id===A.get(l.ref).ref)?.acct||''));
+          const S=C.settings.links; S[id]={to:'none',ref:l.ref}; S[l.ref]={to:'none',ref:id}; C.renderAll();
+          const L=C.actItems(), a=L.find(x=>x.id===id), b=L.find(x=>x.id===l.ref), r=[C.countAs(a),C.countAs(b),!!C.linkOf(id)];
+          delete S[id]; delete S[l.ref]; C.renderAll(); r.push(!!C.linkOf(id)); return r})()""")
+        check(f'unlinked bill: bank side spend, card side not income, link gone, then back ({u})', u == ['spend', 'move', False, True])
         # every page adds up the same: Budgets spend = Insight spend, for each country and month
         for c, cur in (('AE', 'AED'), ('IN', 'INR')):
             for m in ('2026-09', '2026-10', '2026-11'):

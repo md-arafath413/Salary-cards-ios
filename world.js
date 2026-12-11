@@ -490,7 +490,7 @@ C.worldStackCards = () => active().filter(x => x.id.startsWith('bank:')).map(x =
   return { id: 'w' + x.ref.id, name: look(x).title, v: x.card ? -v : v, cur, lab: x.card ? 'Owed' : 'Available', meta: '',
     face: { bank: x.name, type: x.card ? 'Credit card' : 'Account', last4: x.ref.last4 }, acts: [['accounts', 'send', 'Open']] };
 });
-C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { acct: t.item, cat: t.cat, d: t.date, t: t.desc, c: catN(t.cat), w: it ? look(it).title : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
+C.worldActItems = () => C.settings.wtx.map(t => { const it = items().find(x => x.id === t.item); return { id: t.id, acct: t.item, cat: t.cat, d: t.date, t: t.desc, c: catN(t.cat), w: it ? look(it).title : 'Account', a: t.amount, cur: t.cur || curOf(t.country), k: 'w:' + t.country, go: 'accounts' }; });
 
 /* ---------------- hide closed accounts wherever the built-in pages list them ---------------- */
 const SEL = id => id === 'enbd-acct' ? '[data-ovgo="acc"]:not([data-ovbank])' : id.startsWith('card:') ? '[data-ovgo="crd"]:not([data-ovbank])'

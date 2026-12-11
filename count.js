@@ -37,22 +37,22 @@ function bought(acct, m) {
 // inScope(acct) → true when that account is on the page; leave it out for "everything"
 function countAs(x, inScope = () => true, own = ownSets()) {
   if (own.has(x.id)) return 'move';
-  const cat = x.cat || 'other', card = place(x.acct).card;
+  const cat = x.cat || 'other', card = place(x.acct).card, link = C.linkOf ? C.linkOf(x.id) : null;
+  // a card bill or money sent home that was linked to its other side: a move when that side is on the page too
+  if (link && (link.to === 'bill' || link.to === 'home')) return inScope(link.acct) ? 'move' : x.a > 0 ? (cat === 'fromuae' ? 'income' : 'move') : 'spend';
   if (/^(ccpay|cc)$/.test(cat)) {
     if (x.a > 0) return 'move'; // "payment received" on the card itself is never income
+    if (C.linkNone && C.linkNone(x.id)) return 'spend'; // you said this bill payment isn't a move
     return billFor(x).some(to => inScope(to) && bought(to, x.d.slice(0, 7))) ? 'move' : 'spend'; // a card not in Pocket: the payment is the only record of the spending
   }
   if ((cat === 'loan' || cat === 'emi') && card) return 'move'; // a card EMI: the purchase was counted when it was made
   if (x.a > 0 && /\bBALANCE CONVERSION\b|\bIPP\b.*CONVERSION/i.test(text(x))) return 'move';
-  if (cat === 'remit' && x.a < 0) return scopeAccts(inScope).some(a => place(a).country === 'IN') ? 'move' : 'spend';
-  if (cat === 'fromuae' && x.a > 0) return scopeAccts(inScope).some(a => place(a).country === 'AE') ? 'move' : 'income';
+  // sent home with no arrival found: it went to someone (spending); an arrival with no sending found: income
   if (/^(fd|invest)$/.test(cat)) return 'move'; // saved, not spent; a deposit paid back isn't income
   if (x.a > 0) return cat === 'refund' || (cat === 'received' && PAYLATER.test(text(x))) ? 'refund' : 'income';
   return 'spend';
 }
 const ownSets = () => new Set([...(C.loanTx ? C.loanTx() : []), ...(C.linkedIds ? C.linkedIds() : [])]);
-let allAccts = null, accVer = -1;
-const scopeAccts = inScope => { if (accVer !== C.dataVer || !allAccts) { accVer = C.dataVer; allAccts = new Set(C.actItems().map(y => y.acct)); } return [...allAccts].filter(inScope); };
 
 // The month a row counts in. Salary paid in the first days of a month is last month's pay.
 function countDate(x) {
