@@ -284,12 +284,13 @@ const dChron = (a, b) => a.date.localeCompare(b.date) || (a.seq || 0) - (b.seq |
 const dMonths = () => [...new Set(C.dtx.map(t => t.date.slice(0, 7)))].sort().reverse();
 const thisMonth = () => iso(today()).slice(0, 7);
 const prevMonth = (m, k = 1) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 - k, 1); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; };
-function dMonthStats(m, acct) {
-  const list = C.dtx.filter(t => t.date.startsWith(m) && (!acct || t.acct === acct));
-  const by = {}; for (const t of list) by[t.cat] = (by[t.cat] || 0) + t.amount;
-  const g = grp => Object.entries(by).filter(([c]) => dcat(c).group === grp).reduce((a, [, v]) => a + v, 0);
-  const income = g('in'), spent = -(g('spend') + g('debt') + g('fees')), saved = -g('save');
-  return { list, by, income, spent, saved, left: income - spent - saved, emi: -(by.emi || 0) };
+// a month of India money, counted by the app's one rule (count.js); saved = money put into deposits and investments
+function dMonthStats(m) {
+  const mine = C.actItems().filter(x => x.cur === 'INR' && !String(x.k || '').startsWith('w:')), accts = new Set(mine.map(x => x.acct));
+  const T = C.tally(mine, m + '-01', m + '-31', a => accts.has(a)), by = {};
+  for (const x of T.L) if (x.kind === 'spend') by[x.cat] = (by[x.cat] || 0) + x.a;
+  const saved = -C.dtx.filter(t => t.date.startsWith(m) && /^(fd|invest)$/.test(t.cat)).reduce((a, t) => a + t.amount, 0);
+  return { by, income: T.I, spent: T.O, saved, left: T.I - T.O - saved };
 }
 function dBalAt(acctId, dateStr) {
   let b = null;
@@ -763,12 +764,12 @@ function renderDHome() {
   }
   $('daBanks').innerHTML = ALLB().map(b => `<option value="${esc(b)}">`).join('');
   const ms = dMonths(), cm = ms.includes(m) ? m : ms[0];
-  if (cm) {
+  if (cm && C.tally) { // the counting rule loads last; the first paint before it skips this card
     const s = dMonthStats(cm), cats = Object.entries(s.by).filter(([, v]) => v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]).slice(0, 5), max = cats[0] ? cats[0][1] : 1;
     $('dMonthSum').innerHTML = `<p class="sub">${monthLabel(cm)}</p><div class="facts">${[['Money in', s.income, 'pos'], ['Spent', s.spent, ''], ['Saved & invested', s.saved, ''], ['Left over', s.left, s.left < 0 ? 'neg' : '']].map(([l, v, c]) => `<div><div class="l">${l}</div><div class="n ${c}">${fR(v)}</div></div>`).join('')}</div>
       <div class="bars">${cats.map(([c, v]) => `<div class="bar"><span>${esc(dcat(c).name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${dcat(c).color}"></b></span><span class="v">${fR(v)}</span></div>`).join('')}</div>
       <button class="ghost small" data-go="d-insights" style="margin-top:12px">See all insights</button>`;
-  } else $('dMonthSum').innerHTML = '<p class="empty">Add a statement to see where your rupees go each month.</p><button class="small" data-go="d-import">Add statement</button>';
+  } else if (!cm) $('dMonthSum').innerHTML = '<p class="empty">Add a statement to see where your rupees go each month.</p><button class="small" data-go="d-import">Add statement</button>';
   // money sent from UAE
   const fx = fxRate(), rows = [];
   for (let k = 0; k < 4; k++) {
@@ -868,74 +869,6 @@ $('dmAdd').addEventListener('click', () => {
   dpersist([date.slice(0, 7)]); $('dmAmt').value = ''; $('dmDesc').value = ''; C.renderAll();
 });
 
-/* ----- insights ----- */
-let diMonth = '', diAcct = '';
-function chartMonths() { const ms = dMonths(); const endM = ms[0] || thisMonth(); return Array.from({ length: 12 }, (_, i) => prevMonth(endM, 11 - i)); }
-const niceStep = v => { const p = 10 ** Math.floor(Math.log10(v || 1)), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
-const shortR = v => v >= 1e5 ? (v / 1e5).toFixed(v >= 1e6 ? 0 : 1) + 'L' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v));
-function drawBars() {
-  const s = $('diBars'), W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
-  const data = chartMonths().map(m => { const st = dMonthStats(m, diAcct); return { m, i: st.income, o: st.spent }; });
-  const max = Math.max(1, ...data.flatMap(d => [d.i, d.o])), step = niceStep(max / 4), top = Math.ceil(max / step) * step;
-  const narrow = W < 520, L = narrow ? 34 : 48, B = 22, T = 6, cw = (W - L - 4) / data.length, bw = Math.max(3, Math.min(16, cw / 2 - 3));
-  const y = v => T + (H - T - B) * (1 - v / top);
-  const bar = (x, v, c, lab) => { if (v <= 0) return ''; const h = Math.max(1, y(0) - y(v)), rr = Math.min(4, bw / 2, h); return `<path d="M${x},${y(0)}V${y(0) - h + rr}Q${x},${y(0) - h} ${x + rr},${y(0) - h}H${x + bw - rr}Q${x + bw},${y(0) - h} ${x + bw},${y(0) - h + rr}V${y(0)}Z" fill="${c}"><title>${lab}</title></path>`; };
-  let g = '';
-  for (let v = 0; v <= top + 1e-6; v += step) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v ? .5 : 1}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${shortR(v)}</text>`;
-  data.forEach((d, i) => {
-    const x0 = L + i * cw + cw / 2 - bw - 1, [yr, mo] = d.m.split('-');
-    g += `<rect x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent"><title>${monthLabel(d.m)} – in ${fR(d.i)}, spent ${fR(d.o)}</title></rect>`;
-    g += bar(x0, d.i, 'var(--cIn)', `${monthLabel(d.m)} money in ${fR(d.i)}`) + bar(x0 + bw + 2, d.o, 'var(--cOut)', `${monthLabel(d.m)} spent ${fR(d.o)}`);
-    if (!narrow || i % 2 === 1) g += `<text x="${L + i * cw + cw / 2}" y="${H - 6}" text-anchor="middle" class="ax">${MNAME[+mo - 1]}${mo === '01' || i === 0 ? ' ' + yr.slice(2) : ''}</text>`;
-  });
-  s.innerHTML = g;
-}
-function drawLine() {
-  const s = $('diLine'), W = s.clientWidth, H = s.clientHeight; if (!W || !H) return;
-  const accts = diAcct ? [diAcct] : C.dom.accounts.map(a => a.id);
-  const pts = chartMonths().map(m => { const [yr, mo] = m.split('-').map(Number); const endD = m === thisMonth() ? iso(today()) : `${m}-${p2(new Date(yr, mo, 0).getDate())}`; let sum = null; for (const a of accts) { const b = dBalAt(a, endD); if (b != null) sum = (sum || 0) + b; } return { m, v: sum }; });
-  const vals = pts.filter(p => p.v != null).map(p => p.v);
-  if (!vals.length) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="ax">Balances appear once a statement with a running balance is added</text>`; return; }
-  const lo = Math.min(0, ...vals), hi = Math.max(...vals), step = niceStep((hi - lo) / 3 || 1), top = Math.ceil(hi / step) * step || step, bot = Math.floor(lo / step) * step;
-  const narrow = W < 520, L = narrow ? 34 : 48, B = 22, T = 10, cw = (W - L - 10) / pts.length;
-  const x = i => L + i * cw + cw / 2, y = v => T + (H - T - B) * (1 - (v - bot) / (top - bot || 1));
-  let g = '';
-  for (let v = bot; v <= top + 1e-6; v += step) g += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width=".5"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${shortR(v)}</text>`;
-  let d = '', pen = false;
-  pts.forEach((p, i) => { if (p.v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i)},${y(p.v)}`; pen = true; });
-  g += `<path d="${d}" fill="none" stroke="var(--cIn)" stroke-width="2" stroke-linejoin="round"/>`;
-  pts.forEach((p, i) => { const mo = p.m.slice(5); if (!narrow || i % 2 === 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="ax">${MNAME[+mo - 1]}</text>`; if (p.v != null) g += `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--cIn)" stroke="var(--card)" stroke-width="2"><title>${monthLabel(p.m)}: ${fR(p.v)}</title></circle><rect x="${x(i) - cw / 2}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent"><title>${monthLabel(p.m)} month-end balance ${fR(p.v)}</title></rect>`; });
-  s.innerHTML = g;
-}
-const diRO = new ResizeObserver(() => { if (!$('v-d-insights').hidden) { drawBars(); drawLine(); } });
-diRO.observe($('diBars')); diRO.observe($('diLine'));
-function renderDInsights() {
-  const ms = dMonths();
-  if (!ms.includes(diMonth)) diMonth = ms[0] || '';
-  $('diMonth').innerHTML = ms.map(m => `<option value="${m}"${m === diMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('') || '<option>No data yet</option>';
-  $('diAcct').innerHTML = acctOpts(diAcct, 'All accounts');
-  $('diEmpty').classList.toggle('hide', ms.length > 0); $('diBody').classList.toggle('hide', !ms.length);
-  if (!ms.length) return;
-  const s = dMonthStats(diMonth, diAcct);
-  const avgMs = ms.filter(m => m !== thisMonth()).slice(0, 6), useMs = avgMs.length ? avgMs : ms.slice(0, 1);
-  const st = useMs.map(m => dMonthStats(m, diAcct)), avg = k => st.reduce((a, x) => a + x[k], 0) / st.length;
-  const vs = (v, a) => a ? `${v >= a ? '▲' : '▼'} ${fR(Math.abs(v - a))} vs average` : '';
-  $('diKpis').innerHTML = [['Money in', s.income, 'income'], ['Spent', s.spent, 'spent'], ['Saved & invested', s.saved, 'saved'], ['Left over', s.left, 'left']]
-    .map(([l, v, k]) => `<div class="kpi"><div class="l">${l}</div><div class="n ${k === 'left' && v < 0 ? 'neg' : ''}">${fR(v)}</div><div class="sub" style="font-size:12px">${vs(v, avg(k))}</div></div>`).join('');
-  $('diLeg').innerHTML = `<span><i style="background:var(--cIn)"></i>Money in</span><span><i style="background:var(--cOut)"></i>Spent (incl. EMIs & fees)</span>`;
-  const accts = diAcct ? [diAcct] : C.dom.accounts.map(a => a.id);
-  const ambs = useMs.map(m => accts.reduce((a, id) => { const v = dAMB(id, m); return v == null ? a : (a || 0) + v; }, null)).filter(v => v != null);
-  const rate = avg('income') ? (avg('saved') + Math.max(0, avg('left'))) / avg('income') : null;
-  $('diAvg').innerHTML = `<p class="sub">Over ${useMs.length} month${useMs.length === 1 ? '' : 's'} (${monthLabel(useMs[useMs.length - 1])} – ${monthLabel(useMs[0])})${avgMs.length ? ', not counting this month' : ''}.</p><div class="facts">
-    ${[['Money in', fR(avg('income'))], ['Spent', fR(avg('spent'))], ['Saved & invested', fR(avg('saved'))], ['Left over', fR(avg('left'))], ['EMIs paid', fR(avg('emi'))], ['Average balance', ambs.length ? fR(ambs.reduce((a, v) => a + v, 0) / ambs.length) : '–'], ['Kept or saved', rate == null ? '–' : Math.round(rate * 100) + '% of income']].map(([l, v]) => `<div><div class="l">${l}</div><div class="n">${v}</div></div>`).join('')}</div>`;
-  const cats = Object.entries(s.by).filter(([, v]) => v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]), max = cats[0] ? cats[0][1] : 1;
-  $('diCats').innerHTML = cats.length ? cats.map(([c, v]) => `<div class="bar"><span>${esc(dcat(c).name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${dcat(c).color}"></b></span><span class="v">${fR(v)}</span></div>`).join('') : '<p class="empty">Nothing spent this month.</p>';
-  const ambMs = ms.slice(0, 6).reverse();
-  $('diAmb').innerHTML = `<thead><tr><th>Account</th>${ambMs.map(m => `<th class="num">${MNAME[+m.slice(5) - 1]}</th>`).join('')}<th class="num">Needed</th></tr></thead><tbody>${C.dom.accounts.map(a => `<tr><td>${esc(acctName(a))}</td>${ambMs.map(m => { const v = dAMB(a.id, m); return `<td class="num ${v != null && a.minAmb && v < a.minAmb ? 'neg' : ''}">${v == null ? '–' : fR(v)}</td>`; }).join('')}<td class="num">${a.minAmb ? fR(a.minAmb) : '–'}</td></tr>`).join('')}</tbody>`;
-  requestAnimationFrame(() => { drawBars(); drawLine(); });
-}
-$('diMonth').addEventListener('change', e => { diMonth = e.target.value; renderDInsights(); });
-$('diAcct').addEventListener('change', e => { diAcct = e.target.value; renderDInsights(); });
 
 /* ----- deposits ----- */
 let dEditDep = null;
@@ -1100,7 +1033,7 @@ async function dImportFile(file, password) {
   box.className = 'alert ' + (ok ? 'ok' : 'warn');
   box.innerHTML = `<b>${esc(file.name)}</b>${created ? 'New account added from the statement: ' : ''}${esc(acctName(acct))}, ${nice(from)} – ${nice(to)} ${to.slice(0, 4)}: ${parsed.rows.length} transactions read, ${added} new${added < parsed.rows.length ? ` (${parsed.rows.length - added} already saved)` : ''}.`
     + (parsed.withBal ? (ok ? '<br>Running balance checks out on every row.' : `<br><span class="neg">${bad} row${bad === 1 ? '' : 's'} didn't match the running balance – check them on the Activity tab (⇅ swaps in/out).</span>`) : '<br>No running balance in this file, so money in vs out was read from the wording – check the Activity tab.');
-  if (ms.size) { const m = [...ms].sort().pop(); diMonth = m; dtMonth = m; }
+  if (ms.size) { const m = [...ms].sort().pop(); dtMonth = m; }
   C.renderAll();
 }
 const ddrop = $('dDrop');
@@ -1122,7 +1055,7 @@ $('dWipe').addEventListener('click', async () => {
   else lsSave();
   C.renderAll();
 });
-function renderDom() { renderDHome(); renderDTx(); renderDInsights(); renderDDeps(); renderDLoans(); renderDImports(); }
+function renderDom() { renderDHome(); renderDTx(); renderDDeps(); renderDLoans(); renderDImports(); }
 resetDepForm(); resetLoanForm();
 document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { show('d-activity'); try { history.replaceState(null, '', '#d-activity'); } catch (er) {} $('dManual').open = true; $('dmDesc').focus(); } });
 
@@ -1218,11 +1151,11 @@ function actItems() { if (actVer === C.dataVer && actCache) return actCache; act
 function actItems0() {
   const out = [], ae = C.CAT, add = (x, cat, cmap) => out.push({ ...x, c: (cmap[cat] || cmap.other || {}).name || 'Other', col: (cmap[cat] || cmap.other || {}).color, ic: ICON(cat), cat });
   for (const t of C.tx) { const cash = isCash(t), card = !cash && (t.paid === 'card' || t.onCard);
-    add({ id: t.id, note: t.note, shop: t.shop, attr: `data-txid="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: cash ? C.placeName('', 'cash') : card ? C.placeName('Emirates NBD', 'card') : C.placeName('Emirates NBD', 'current'), acct: cash ? 'cash:AE' : card ? 'enbd-card' : 'enbd-acct', a: t.amount, cur: 'AED', k: cash ? 'cash' : 'uae' }, t.cat, ae); }
+    add({ id: t.id, note: t.note, shop: t.shop, label0: t.label0, desc: t.desc, attr: `data-txid="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: cash ? C.placeName('', 'cash') : card ? C.placeName('Emirates NBD', 'card') : C.placeName('Emirates NBD', 'current'), acct: cash ? 'cash:AE' : card ? 'enbd-card' : 'enbd-acct', a: t.amount, cur: 'AED', k: cash ? 'cash' : 'uae' }, t.cat, ae); }
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || [])
     add({ id: t.id, attr: `data-tbedit="${esc(t.id)}"`, d: t.date, t: t.mer, w: C.placeName('Tabby', 'card'), acct: 'tabby-card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby' }, t.cat, ae);
   const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, C.placeName(a.bank, 'savings', C.acctProduct(a.type))]));
-  for (const t of C.dtx) add({ id: t.id, shop: t.shop, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? C.placeName('', 'cash') : bank[t.acct] || 'India', acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
+  for (const t of C.dtx) add({ id: t.id, shop: t.shop, label0: t.label0, desc: t.desc, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? C.placeName('', 'cash') : bank[t.acct] || 'India', acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
   if (C.worldActItems) for (const x of C.worldActItems()) out.push({ ...x, attr: x.attr || `data-go="${esc(x.go || 'accounts')}"`, ic: ICON(x.cat), col: (C.CATM[x.cat] || [])[2] });
   return out;
 }

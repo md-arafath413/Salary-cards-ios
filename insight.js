@@ -20,9 +20,6 @@ function scopeOf(v) {
   return null;
 }
 
-// Moves between your own accounts aren't spending: a card bill paid from the bank is counted once, on the card.
-const MOVES = [[/^(ccpay|cc)$/, a => /card/.test(a) && a !== 'tabby-card'], [/^bnpl$/, a => a === 'tabby-card' || /^bnpl/.test(a)]];
-
 let scope = null, per = 'm', off = 0, lastL = [], lastCur = 'AED';
 function range() {
   let now = new Date(); const n = per === 'm' ? 1 : per === 'q' ? 3 : 12;
@@ -31,17 +28,6 @@ function range() {
   const pEnd = new Date(start.getFullYear(), start.getMonth(), 0), pStart = new Date(pEnd.getFullYear(), pEnd.getMonth() - n + 1, 1);
   const lab = (a, b) => a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? `${MN[a.getMonth()]} ${a.getFullYear()}` : `${MN[a.getMonth()]} ${a.getFullYear() !== b.getFullYear() ? a.getFullYear() + ' ' : ''}– ${MN[b.getMonth()]} ${b.getFullYear()}`;
   return { from: iso(start), to: iso(end), pFrom: iso(pStart), pTo: iso(pEnd), label: lab(start, end) };
-}
-function itemsIn(all, from, to) {
-  const L = all.filter(x => x.d >= from && x.d <= to);
-  const accts = new Set(all.map(x => x.acct));
-  const lent = new Set([...(C.loanTx ? C.loanTx() : []), ...(C.linkedIds ? C.linkedIds() : [])]); // money lent, paid back or linked between your own money isn't spending or income
-  return L.filter(x => !lent.has(x.id) && !(accts.size > 1 && MOVES.some(([re, has]) => re.test(x.cat) && [...accts].some(has))));
-}
-function sums(L) {
-  const by = (sign) => { const m = new Map(); for (const x of L) if (Math.sign(x.a) === sign) { const k = (C.CAT[x.cat] || C.CAT.other).name; const e = m.get(k) || { k, v: 0, col: (C.CAT[x.cat] || C.CAT.other).color, cat: x.cat }; e.v += Math.abs(x.a); m.set(k, e); } return [...m.values()].sort((a, b) => b.v - a.v); };
-  const ins = by(1), outs = by(-1), I = ins.reduce((a, x) => a + x.v, 0), O = outs.reduce((a, x) => a + x.v, 0);
-  return { ins, outs, I, O };
 }
 // a ring of slices; the six biggest, the rest together
 function donut(parts, total, cur, label) {
@@ -63,18 +49,20 @@ function render() {
   const cur = Object.keys(curs).sort((a, b) => curs[b] - curs[a])[0] || 'AED';
   // other currencies are converted into this page's money at Pocket's rate; only ones with no rate are left out, and that is said
   let off_ = 0; const all = all0.map(x => x.cur === cur ? x : (() => { const v = C.fxTo ? C.fxTo(x.a, x.cur, cur) : 0; if (!v) { off_++; return null; } return { ...x, a: v, cur }; })()).filter(Boolean);
-  const r = range(), L = itemsIn(all, r.from, r.to), S = sums(L), P = sums(itemsIn(all, r.pFrom, r.pTo));
+  // one counting rule for the whole app (count.js): what's on this page decides which moves drop out
+  const accts = new Set(all.map(x => x.acct)), inScope = a => accts.has(a);
+  const r = range(), S = C.tally(all, r.from, r.to, inScope), L = S.L, P = C.tally(all, r.pFrom, r.pTo, inScope);
   lastL = L; lastCur = cur;
   const kept = S.I - S.O, pk = P.I - P.O;
   // the same month a year ago, for a month view
-  const ly = per === 'm' ? (() => { const a = r.from, b = r.to; const yA = (+a.slice(0, 4) - 1) + a.slice(4), yB = (+b.slice(0, 4) - 1) + b.slice(4); const Y = sums(itemsIn(all, yA, yB)); return Y.I || Y.O ? Y.I - Y.O : null; })() : null;
+  const ly = per === 'm' ? (() => { const a = r.from, b = r.to; const yA = (+a.slice(0, 4) - 1) + a.slice(4), yB = (+b.slice(0, 4) - 1) + b.slice(4); const Y = C.tally(all, yA, yB, inScope); return Y.I || Y.O ? Y.I - Y.O : null; })() : null;
   const seg = [['m', 'Month'], ['q', '3 months'], ['y', 'Year']].map(([k, t]) => `<button type="button" role="radio" data-insp="${k}" aria-checked="${per === k}">${t}</button>`).join('');
   const oldest = all.reduce((a, x) => x.d < a ? x.d : a, r.from);
   // who you paid most, and what repeats every month (from the 6 months up to the end of the period)
-  const payees = new Map(); for (const x of L) if (x.a < 0 && !/^(remit|ccpay|cc)$/.test(x.cat)) { const e = payees.get(x.t) || { n: 0, v: 0 }; e.n++; e.v -= x.a; payees.set(x.t, e); }
+  const payees = new Map(); for (const x of L) if (x.kind === 'spend' && x.cat !== 'remit') { const e = payees.get(x.t) || { n: 0, v: 0 }; e.n++; e.v -= x.a; payees.set(x.t, e); }
   const top = [...payees].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([t, e]) => line(t, C.ui.money(e.v, cur, { dec: 0 }), `${e.n} payment${e.n === 1 ? '' : 's'}`));
   const s6 = new Date(+r.to.slice(0, 4), +r.to.slice(5, 7) - 6, 1), rep = new Map();
-  for (const x of all) if (x.a < 0 && x.d >= iso(s6) && x.d <= r.to) { const e = rep.get(x.t) || { m: new Set(), v: 0, n: 0 }; e.m.add(x.d.slice(0, 7)); e.v -= x.a; e.n++; rep.set(x.t, e); }
+  for (const x of C.tally(all, iso(s6), r.to, inScope).L) if (x.kind === 'spend') { const e = rep.get(x.t) || { m: new Set(), v: 0, n: 0 }; e.m.add(x.d.slice(0, 7)); e.v -= x.a; e.n++; rep.set(x.t, e); }
   const repeats = [...rep].filter(([, e]) => e.m.size >= 3).sort((a, b) => b[1].v / b[1].m.size - a[1].v / a[1].m.size).slice(0, 6).map(([t, e]) => line(t, C.ui.money(e.v / e.m.size, cur, { dec: 0 }), `${e.m.size} of the last 6 months`));
   const fees = L.filter(x => x.cat === 'charges' && x.a < 0).reduce((a, x) => a - x.a, 0);
   box.innerHTML = `<div class="ins-top"><h2>${esc(scope.name)}</h2>
@@ -86,7 +74,8 @@ function render() {
       ${P.I || P.O ? `<p class="sub ins-vs">${per === 'm' ? 'Month before' : per === 'q' ? '3 months before' : 'Year before'}: kept ${C.ui.money(pk, cur, { dec: 0 })}</p>` : ''}</div>
     ${!L.length ? `<div class="hcard" style="margin-top:12px;text-align:center"><p class="sub" style="margin:0 0 8px">No transactions in ${esc(r.label)}</p><button type="button" class="ghost small" data-go="statements">Add a statement</button></div>` : ''}
     ${donut(S.ins, S.I, cur, 'Came in')}
-    ${donut(S.outs, S.O, cur, 'Went out')}
+    ${donut(S.outs, S.S, cur, 'Went out')}
+    ${S.R ? list('Money back', [line('Refunds, taken off what went out', C.ui.money(S.R, cur, { dec: 0 }))]) : ''}
     ${list('Paid most', top)}
     ${list('Every month', repeats)}
     ${fees ? list('Fees', [line('Bank charges and fees', C.ui.money(fees, cur))]) : ''}
@@ -123,7 +112,7 @@ function paintDlg() {
   $('insDB').innerHTML = G.map((g, i) => `<button type="button" class="ins-li ins-friend" data-insg="${i}"><span><b>${esc(g.k)}</b><span>${g.n} payment${g.n === 1 ? '' : 's'}</span></span><b>${C.ui.money(g.v, lastCur, { dec: 0 })}</b></button>`).join('');
 }
 function openSlice(cat, sign) {
-  const rows = lastL.filter(x => catName(x) === cat && Math.sign(x.a) === sign);
+  const rows = lastL.filter(x => catName(x) === cat && (sign > 0 ? x.kind === 'income' : x.kind === 'spend')); // the slice holds what it counted
   stack = [{ title: cat, level: 'names', rows }]; paintDlg(); $('insDlg').showModal();
 }
 $('insClose').addEventListener('click', () => $('insDlg').close());

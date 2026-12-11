@@ -415,8 +415,6 @@ body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))
 
 .acct .amb{color:var(--good);font-size:12px}.acct .amb.low{color:var(--pink)}
 .acct.add{align-items:center;justify-content:center;color:var(--tint);border:1.5px dashed var(--tint);background:transparent}
-.fig{position:relative;height:240px;margin-top:10px}.fig.short{height:190px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ax{font:12px var(--font);fill:var(--mute)}
 .card.dim{opacity:.55}
 .row.month{gap:8px}
 .enbd{display:grid;gap:14px;margin-bottom:22px}
@@ -1665,7 +1663,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 138</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 139</p>
   </section>
 
   <!-- SETTINGS › App settings -->
@@ -1834,22 +1832,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     </details>
   </section>
 
-  <!-- DOMESTIC INSIGHTS -->
-  <section id="v-d-insights" role="tabpanel" hidden>
-    <div class="row month"><select id="diMonth" aria-label="Month"></select><select id="diAcct" aria-label="Account"></select></div>
-    <div id="diEmpty" class="card hide"><h2>No statements yet</h2><p>Add a statement to see where your money goes</p><button data-go="d-import">Add statement</button></div>
-    <div id="diBody">
-      <div class="card"><div class="kpis" id="diKpis"></div></div>
-      <div class="card" style="margin-top:16px"><h2>Money in and spent, last 12 months</h2><div class="legend" id="diLeg"></div><div class="fig"><svg id="diBars" role="img" aria-label="Money in and spent by month"></svg></div></div>
-      <div class="grid g2" style="margin-top:16px">
-        <div class="card"><h2>Monthly averages</h2><div id="diAvg"></div></div>
-        <div class="card"><h2>Where it went</h2><div class="bars" id="diCats"></div></div>
-      </div>
-      <div class="card" style="margin-top:16px"><h2>Month-end balance</h2><div class="fig short"><svg id="diLine" role="img" aria-label="Month-end balance"></svg></div></div>
-      <div class="card" style="margin-top:16px"><h2>Average monthly balance</h2><p class="sub">Average of each day’s closing balance.</p><div class="scroll"><table id="diAmb"></table></div></div>
-    </div>
-  </section>
-
+  
   <!-- DOMESTIC DEPOSITS -->
   <section id="v-d-deposits" role="tabpanel" hidden>
     <div class="card kpis" id="ddKpis" style="margin-bottom:16px"></div>
@@ -3727,7 +3710,7 @@ $('wipe').addEventListener('click', async () => {
 });
 
 /* ---------- tabs ---------- */
-const DVIEWS = ['d-home', 'd-activity', 'd-insights', 'd-deposits', 'd-loans'];
+const DVIEWS = ['d-home', 'd-activity', 'd-deposits', 'd-loans']; // 'd-insights' is an old link: it opens the one Insight page
 const SETV = ['set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
 const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'insight', 'profile', 'settings', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
 const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
@@ -4845,6 +4828,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script type="module" src="notify.js"></script>
 <script type="module" src="insight.js"></script>
 <script type="module" src="watch.js"></script>
+<script type="module" src="count.js"></script><!-- last: the counting rule reads every module's rows -->
 <div class="offline-pill" id="offPill" hidden>Saved on phone · syncs later</div>
 <script>(()=>{const p=document.getElementById('offPill'),f=()=>{p.hidden=navigator.onLine};addEventListener('online',f);addEventListener('offline',f);f();})();</script>
 </body>
