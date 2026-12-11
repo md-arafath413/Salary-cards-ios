@@ -211,17 +211,18 @@ function findSubs() {
   return out.sort((a, b) => (a.stopped - b.stopped) || b.monthly - a.monthly);
 }
 const ini = n => esc((String(n || '?').trim()[0] || '?').toUpperCase());
+// one subscription row: a letter tile, the name (tap to rename), how often and when, the price, and ×
+const subRow = x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span><em class="xs-st ${x.stopped ? 'off' : 'on'}">${x.stopped ? 'Ended' : 'Active'}</em> · ${x.stopped ? 'last ' + nice(x.lastD) : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`;
 function renderSubs() {
-  const L = findSubs(), on = L.filter(x => !x.stopped);
+  const L = findSubs(), on = L.filter(x => !x.stopped), off = L.filter(x => x.stopped); // ended ones fold away under Ended
   const tot = cur => on.filter(x => x.cur === cur).reduce((a, x) => a + x.monthly, 0);
   const a = tot('AED'), r = tot('INR');
   vSubs.innerHTML = `<div class="hcard">
       <div class="xs-sum">${a || !r ? `<div><div class="xb-big">${money(a, 'AED')}</div><div class="xb-cap">a month in the UAE</div></div>` : ''}${r ? `<div><div class="xb-big">${inr(r)}</div><div class="xb-cap">a month in India</div></div>` : ''}</div>
       <div class="xb-cap" style="margin-top:8px">${on.length} active</div></div>
-    <div class="hcard">${L.length ? L.map(x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span><em class="xs-st ${x.stopped ? 'off' : 'on'}">${x.stopped ? 'Ended' : 'Active'}</em> · ${x.stopped ? 'last ' + nice(x.lastD) : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`).join('')
-      : '<p class="empty" style="text-align:left;padding:6px 0">None found yet</p>'}</div>
+    ${on.length ? `<div class="hcard">${on.map(subRow).join('')}</div>` : ''}${off.length ? `<details class="card opt-group xs-ended"><summary>Ended (${off.length})</summary>${off.map(subRow).join('')}</details>` : ''}${L.length ? '' : '<div class="hcard"><p class="empty" style="text-align:left;padding:6px 0">None found yet</p></div>'}
     <button type="button" class="ghost" data-subadd style="width:100%">Add a subscription</button>
-    ${(C.settings.subsHide || []).length ? `<details class="card opt-group" style="margin-top:12px"><summary>Hidden (${C.settings.subsHide.length})</summary>${C.settings.subsHide.map((g, i) => `<div class="sw-row"><span><b>${esc(String(g).split('|')[1] || g)}</b></span><button type="button" class="ghost small" data-subshow="${i}">Show</button></div>`).join('')}</details>` : ''}`;
+    ${(C.settings.subsHide || []).length ? `<details class="card opt-group" style="margin-top:12px"><summary>Hidden (${C.settings.subsHide.length})</summary>${C.settings.subsHide.map((g, i) => `<div class="sw-row"><span><b>${esc(C.shortName(String(g).split('|')[1] || g))}</b></span><button type="button" class="ghost small" data-subshow="${i}">Show</button></div>`).join('')}</details>` : ''}`;
 }
 vSubs.addEventListener('click', e => {
   const rn = e.target.closest('[data-subren]');
