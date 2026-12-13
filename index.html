@@ -1106,6 +1106,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .pf-indigo{background:radial-gradient(120% 90% at 100% 100%,#6a4fc2 0%,#2d2557 42%,#17142b 80%)}
 .wcard .pface{height:100%;border-radius:inherit}
 .wstack.plain .wtag{display:none} /* plain cards carry their balance on the face */
+.wstack.plain .wcard.back .pf-top{top:2.6cqw} /* tucked behind: the logo row sits up in its strip */
 .ws-head{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;color:var(--mute);font-size:13px}
 .cs-btn{width:44px;height:44px;margin:-8px -8px -8px 0;border-radius:50%;background:none;display:grid;place-items:center;color:var(--ice,#cfe8ff)}
 .cs-btn span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
@@ -1585,7 +1586,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 150</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 151</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
