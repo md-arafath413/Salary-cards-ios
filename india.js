@@ -470,7 +470,7 @@ function renderHub() {
   paintFx();
 }
 /* ----- wallet: Apple Wallet-style stack of the real card pictures ----- */
-let wSpread = false, wPeek = null, wDragged = 0; // the stack: spread out by a press-and-drag
+let wSpread = false, wPeek = null, wDragged = 0; // the stack: spread out by a press-and-drag (wPeek: 0 stacked … 1 spread, while dragging)
 let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
 const WART = { ae: 'cards/enbd-debit.webp', cc: 'cards/enbd-credit.webp', tc: 'cards/tabby-card.webp', tk: 'cards/tabby-cash.webp' };
 // ONE card face for every card: Photo style shows your own picture or the bank's picture; Plain style, and any card with
@@ -537,58 +537,69 @@ function wDetails(c) {
   const acts = c.acts.concat(c.id === 'new' ? [] : [['!art', 'doc', 'Card']]).map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!art' ? `<button data-cardart="${esc(c.id)}">${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
   return `${onFace ? '' : `<div class="wd-name">${esc(c.name)}</div>`}${big}<div class="wd-acts">${acts}</div>`;
 }
+// write a class / style only when it changes: a drag re-places the cards every frame, and needless writes make the faces repaint (blink)
+const setCls = (el, k, on) => { if (el.classList.contains(k) !== !!on) el.classList.toggle(k, !!on); };
+const setSt = (el, k, v) => { if (el.style[k] !== String(v)) el.style[k] = v; };
+/* ONE layout for the closed stack, the spread and every frame of a drag between them: wPeek is how far it's spread (0 = stack,
+   1 = spread), and each card moves from its place in the stack to its place in the spread, in the same order, so nothing jumps */
 function layoutWallet(animate = true) {
   const box = $('wStack'), det = $('wDet'); if (!box || !det) return;
-  const W = box.clientWidth || 360, H = W / 1.594, peek = Math.round(wPeek != null ? wPeek : wSpread ? H + 12 : Math.min(66, H * 0.3));
+  const W = box.clientWidth || 360, H = W / 1.594;
   const cards = [...box.querySelectorAll('.wcard')];
-  box.classList.toggle('noanim', !animate); box.classList.toggle('open', wOpen);
-  if (!wOpen && wPeek == null && !wSpread) {
+  setCls(box, 'noanim', !animate); setCls(box, 'open', wOpen);
+  if (!cards.some(el => el.dataset.wid === wSel) && cards[0]) wSel = cards[0].dataset.wid;
+  if (!wOpen) {
+    setCls(det, 'on', false);
+    const t = wPeek != null ? wPeek : wSpread ? 1 : 0;
     // the stack: your card in front, up to three tucked behind it at the top, each a little smaller
-    det.classList.remove('on');
-    if (!cards.some(el => el.dataset.wid === wSel) && cards[0]) wSel = cards[0].dataset.wid;
-    // plain cards show their logo and ending in the strip above the front card, so their strips are a little taller
+    // (plain cards show their logo and ending in the strip above the front card, so their strips are a little taller)
     const back = cards.filter(el => el.dataset.wid !== wSel), nb = Math.min(3, back.length), S = cardStyle() === 'plain' ? Math.round(W * 0.115) : 20;
-    cards.forEach(el => { el.classList.remove('sel', 'pile', 'back'); el.setAttribute('aria-expanded', 'false'); });
-    back.forEach((el, j) => { const d = j + 1, vis = d <= nb; el.style.transform = vis ? `translateY(${(nb - d) * S}px) scale(${1 - 0.06 * d})` : `translateY(${nb * S}px) scale(.8)`; el.style.zIndex = vis ? 10 - d : 1; el.style.opacity = vis ? 1 : 0; el.classList.add('back'); });
-    const f = cards.find(el => el.dataset.wid === wSel); if (f) { f.style.transform = `translateY(${nb * S}px)`; f.style.zIndex = 20; f.style.opacity = 1; f.classList.add('sel'); }
-    box.dataset.more = back.length > 3 ? '+' + (back.length - 3) : '';
-    box.style.height = (nb * S + H) + 'px';
-  } else if (!wOpen) {
-    det.classList.remove('on'); box.dataset.more = '';
-    cards.forEach((el, i) => { el.style.transform = `translateY(${i * peek}px)`; el.style.zIndex = i + 1; el.style.opacity = 1; el.classList.remove('sel', 'pile', 'back'); el.setAttribute('aria-expanded', 'false'); });
-    box.style.height = ((cards.length - 1) * peek + H) + 'px';
+    const order = [...back].reverse().concat(cards.filter(el => el.dataset.wid === wSel)), gap = H + 12, n = order.length;
+    order.forEach((el, k) => {
+      const d = n - 1 - k, vis = d <= nb, sel = d === 0; // d: how far behind the front card
+      const y0 = vis ? (nb - d) * S : nb * S, s0 = sel ? 1 : vis ? 1 - 0.06 * d : 0.8, o0 = vis ? 1 : 0;
+      const y = y0 + (k * gap - y0) * t, sc = s0 + (1 - s0) * t, o = o0 + (1 - o0) * t;
+      setSt(el, 'transform', `translateY(${Math.round(y * 10) / 10}px)${sc < 1 ? ` scale(${Math.round(sc * 1000) / 1000})` : ''}`);
+      setSt(el, 'zIndex', sel ? 20 : vis ? 10 - d : 1); setSt(el, 'opacity', Math.round(o * 1000) / 1000);
+      setCls(el, 'sel', sel && t === 0); setCls(el, 'back', !sel && t === 0); setCls(el, 'pile', false);
+      if (el.getAttribute('aria-expanded') !== 'false') el.setAttribute('aria-expanded', 'false');
+    });
+    const more = back.length > 3 && t === 0 ? '+' + (back.length - 3) : ''; if (box.dataset.more !== more) box.dataset.more = more;
+    setSt(box, 'height', Math.round(nb * S + H + ((n - 1) * gap - nb * S) * t) + 'px');
   } else {
     const c = walletCards.find(x => x.id === wSel);
-    det.innerHTML = wDetails(c); det.style.top = (H + 14) + 'px'; det.classList.add('on');
+    det.innerHTML = wDetails(c); det.style.top = (H + 14) + 'px'; setCls(det, 'on', true);
     const pileTop = H + 14 + det.offsetHeight + 16; let j = 0;
     box.dataset.more = '';
     cards.forEach(el => {
-      el.style.opacity = 1; el.classList.remove('back');
-      if (el.dataset.wid === wSel) { el.style.transform = 'translateY(0)'; el.style.zIndex = 60; el.classList.add('sel'); el.classList.remove('pile'); el.setAttribute('aria-expanded', 'true'); }
-      else { el.style.transform = `translateY(${pileTop + j * 12}px) scale(.94)`; el.style.zIndex = 10 + j; el.classList.add('pile'); el.classList.remove('sel'); el.setAttribute('aria-expanded', 'false'); j++; }
+      el.style.opacity = 1; setCls(el, 'back', false);
+      if (el.dataset.wid === wSel) { el.style.transform = 'translateY(0)'; el.style.zIndex = 60; setCls(el, 'sel', true); setCls(el, 'pile', false); el.setAttribute('aria-expanded', 'true'); }
+      else { el.style.transform = `translateY(${pileTop + j * 12}px) scale(.94)`; el.style.zIndex = 10 + j; setCls(el, 'pile', true); setCls(el, 'sel', false); el.setAttribute('aria-expanded', 'false'); j++; }
     });
     box.style.height = (pileTop + Math.max(0, j - 1) * 12 + 58) + 'px';
   }
-  if (!animate) requestAnimationFrame(() => box.classList.remove('noanim'));
+  if (!animate) requestAnimationFrame(() => setCls(box, 'noanim', false));
 }
 addEventListener('resize', () => layoutWallet(false));
-// Every card stack: press and hold, then drag down to spread the cards out, up to stack them again
+// Every card stack: press and hold, then drag down to spread the cards out, up to stack them again.
+// The cards follow your finger frame by frame (one layout per frame, nothing rebuilt), and let go they settle open or closed.
 {
-  let hold = null, y0 = 0, p0 = 0, on = false;
+  let hold = null, y0 = 0, t0 = 0, on = false, frame = 0, want = 0;
   const box = () => $('wStack');
-  const dims = () => { const W = box().clientWidth || 360, H = W / 1.594; return { H, lo: Math.round(Math.min(66, H * 0.3)), hi: Math.round(H + 12) }; };
+  const range = () => (box().clientWidth || 360) / 1.594 * 1.6; // how far you drag for a full spread
   document.addEventListener('touchstart', e => {
     const c = e.target.closest('#wStack .wcard'); if (!c || wOpen) return;
     y0 = e.touches[0].clientY; clearTimeout(hold);
-    hold = setTimeout(() => { on = true; const d = dims(); p0 = wSpread ? d.hi : d.lo; box().classList.add('drag'); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} }, 280);
+    hold = setTimeout(() => { on = true; t0 = wSpread ? 1 : 0; box().classList.add('drag'); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} }, 280);
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (!on) { if (hold && Math.abs(e.touches[0].clientY - y0) > 8) { clearTimeout(hold); hold = null; } return; }
-    e.preventDefault(); const d = dims(); wPeek = Math.max(d.lo, Math.min(d.hi, p0 + (e.touches[0].clientY - y0) / 2)); layoutWallet(false);
+    e.preventDefault(); want = Math.max(0, Math.min(1, t0 + (e.touches[0].clientY - y0) / range()));
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (!on) return; wPeek = want; layoutWallet(true); });
   }, { passive: false });
   const end = () => {
-    clearTimeout(hold); hold = null; if (!on) return; on = false; box().classList.remove('drag');
-    const d = dims(); wSpread = wPeek != null && wPeek > (d.lo + d.hi) / 2; wPeek = null; wDragged = Date.now(); layoutWallet(true);
+    clearTimeout(hold); hold = null; if (!on) return; on = false; cancelAnimationFrame(frame); frame = 0; box().classList.remove('drag');
+    wSpread = (wPeek != null ? wPeek : t0) > 0.5; wPeek = null; wDragged = Date.now(); layoutWallet(true);
   };
   document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
   document.addEventListener('contextmenu', e => { if (e.target.closest('#wStack')) e.preventDefault(); });
@@ -1065,12 +1076,13 @@ async function dImportFile(file, password) {
   C.dom.imports = C.dom.imports.filter(x => !(x.acct === acct.id && x.from === from && x.to === to));
   C.dom.imports.unshift({ acct: acct.id, name: file.name, from, to, n: parsed.rows.length, at: iso(new Date()) });
   { // a hand-added or SMS entry on this account is dropped once the statement shows the same amount within 3 days
-    const used = new Set(), gone = new Set(), dd = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
+    const used = new Set(), gone = new Map(), dd = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
     for (const m of C.dtx.filter(t => t.manual && t.acct === acct.id && !t.apart)) {
       const b = C.dtx.find(t => !t.manual && t.acct === acct.id && !used.has(t.id) && Math.abs(t.amount - m.amount) < 0.005 && dd(t.date, m.date) <= (m.sms ? 7 : 3));
-      if (b) { used.add(b.id); gone.add(m.id); if (m.sms && !b.note) b.note = 'Matched your SMS'; ms.add(m.date.slice(0, 7)); }
+      if (b) { used.add(b.id); gone.set(m.id, b.id); if (m.sms && !b.note) b.note = 'Matched your SMS'; ms.add(m.date.slice(0, 7)); }
     }
-    if (gone.size) { for (const t of C.dtx) if (gone.has(t.id)) C.archive('dtx', t, '', 'Your entry, now on the statement'); C.dtx = C.dtx.filter(t => !gone.has(t.id)); }
+    // folded into the statement row it matched: every link to the entry moves with it (C.archive)
+    if (gone.size) { for (const t of C.dtx) if (gone.has(t.id)) C.archive('dtx', t, gone.get(t.id), 'Your entry, now on the statement'); C.dtx = C.dtx.filter(t => !gone.has(t.id)); }
   }
   dpersist([...ms], true);
   const ok = parsed.withBal > 0 && parsed.checked === parsed.withBal, bad = parsed.withBal - parsed.checked;
