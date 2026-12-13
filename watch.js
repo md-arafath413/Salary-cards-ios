@@ -118,7 +118,7 @@ C.friendsHtml = cur => {
 C.loanTx = () => new Set(loans().map(l => l.tx).concat(loans().flatMap(l => (l.back || []).map(p => p.id))));
 
 /* ---------- Coming up: expected salary and pay-back dates ---------- */
-C.watchDue = days => {
+const watchDue = days => {
   const t0 = iso(new Date()), end = iso(new Date(Date.now() + days * 864e5)), out = [];
   for (const s of salaries()) if (!s.late && s.next >= t0 && s.next <= end) out.push({ date: s.next, what: 'Salary', amt: s.amt, cur: s.cur, income: true });
   for (const l of loans()) if (owed(l) && l.due && l.due <= end) out.push({ date: l.due, what: l.dir === 'lent' ? `${C.personName(l.who)} repays` : `Repay ${C.personName(l.who)}`, amt: owed(l), cur: l.cur, income: l.dir === 'lent', late: l.due < t0 });
@@ -305,3 +305,4 @@ async function linkCash() {
   if (n) { C.persist([], true); C.renderAll(); }
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-nfact]'); if (a && a.dataset.nfact === 'linkcash') linkCash(); });
+C.addReminders('watch', watchDue); // salary and money people owe you, into the one reminder list

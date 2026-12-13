@@ -1121,6 +1121,9 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .hub-sum small{font-size:13px;color:var(--mute)}.hub-sum b{font-size:19px;font-variant-numeric:tabular-nums}
 .wstack{max-width:88%;margin-left:auto;margin-right:auto} /* a smaller card stack: the summary comes first */
 .fx-box{margin-top:14px}.fx-box summary{font-weight:600}.fx-box .fxc{margin:10px 0 0;padding:0;background:none} /* no card inside the card */
+.rem-i{gap:10px;align-items:center}.rem-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rem-t b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.rem-t>span{font-size:13px;color:var(--mute)}
+.rem-acts{display:flex;gap:6px;flex-shrink:0}.rem-acts button{padding:0 12px}
 /* ---------- One row design, every list in Pocket ----------
    names wrap to a second line instead of being cut off; every icon is the same rounded square */
 .bn b,.tbx-t b,.mt b{white-space:normal!important;overflow:hidden;text-overflow:ellipsis!important;overflow-wrap:anywhere;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
@@ -1657,6 +1660,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h3 class="gh">Account</h3>
     <div class="card menu set-menu">
       <button type="button" data-go="profile" class="acct-row"><span class="avatar" data-avatar></span><span class="me-t"><b id="stName">Your profile</b><span id="stMail">Name, picture, sign-in</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" data-go="set-history" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2"/></svg></span><span class="me-t"><b>History</b><span>Every change, with Undo</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-app" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg></span><span class="me-t"><b>Backup</b><span id="setBkV">Automatic, every day</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Automatic</h3>
@@ -1673,8 +1677,11 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
-    <p class="note set-ver" data-noi18n>Pocket · build 148</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 149</p>
   </section>
+
+  <!-- SETTINGS › History: every change, newest first, with Undo -->
+  <section id="v-set-history" role="tabpanel" hidden><div id="histList"></div></section>
 
   <!-- SETTINGS › App settings -->
   <section id="v-set-app" role="tabpanel" hidden>
@@ -2017,7 +2024,7 @@ let db = null, uid = null, mode = 'loading';
 const dirtyMonths = new Set(); let settingsDirty = false, saveTimer = null;
 const dDirtyMonths = new Set(); let dSettDirty = false;
 const writeChain = {};
-function lsLoad() { try { const s = JSON.parse(localStorage.getItem('salaryCards') || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {} }
+function lsLoad() { try { const s = JSON.parse(localStorage.getItem('salaryCards') || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {} histBase(); }
 function lsSave() { try { localStorage.setItem('salaryCards', JSON.stringify({ tx, settings, dom, dtx })); } catch (e) {} }
 // the save line only speaks up when something needs you (offline, full); routine saving is silent
 function setSave(t) { $('saveState').textContent = t; $('saveState').hidden = !t || /^(Saved on this device|Synced to your account|Saving…|Syncing…|Saved to your Claude account|Loading…)$/.test(t); }
@@ -2038,6 +2045,7 @@ const lastPart = {}; let dataVer = 0;
 async function flush() {
   if (held) return; // a statement is waiting for you to say Add; nothing is saved until then
   if (mode === 'demo') { dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
+  recordChange();
   if (mode !== 'cloud') { lsSave(); setSave(mode === 'local' ? 'Saved on this device' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
   setSave('Saving…');
   const jobs = [];
@@ -2046,10 +2054,10 @@ async function flush() {
   for (const m of dirtyMonths) jobs.push(put('tx-' + m, { items: tx.filter(t => t.date.slice(0, 7) === m) }));
   if (settingsDirty) {
     const S = JSON.parse(JSON.stringify(settings)), W = S.wtx || [], TT = (S.tabby && S.tabby.tx) || [];
-    delete S.wtx; if (S.tabby) delete S.tabby.tx; const LOG = S.smsLog; delete S.smsLog;
+    delete S.wtx; if (S.tabby) delete S.tabby.tx; const LOG = S.smsLog; delete S.smsLog; const HIST = S.history; delete S.history;
     jobs.push(put('settings', S));
     // other countries' rows by month, Tabby rows and the SMS log on their own; only what changed is written
-    const parts = { 'tabbytx': { items: TT }, 'smslog': { items: LOG || [] } }; for (const t of W) ((parts['wtx-' + t.date.slice(0, 7)] ||= { items: [] }).items).push(t);
+    const parts = { 'tabbytx': { items: TT }, 'smslog': { items: LOG || [] }, 'history': { items: HIST || [] } }; for (const t of W) ((parts['wtx-' + t.date.slice(0, 7)] ||= { items: [] }).items).push(t);
     for (const k of Object.keys(lastPart)) if (k.startsWith('wtx-') && !parts[k]) parts[k] = { items: [] };
     for (const [k, b] of Object.entries(parts)) { const j = JSON.stringify(b); if (lastPart[k] !== j) { lastPart[k] = j; jobs.push(put(k, b)); } }
   }
@@ -2060,20 +2068,105 @@ async function flush() {
   try { await Promise.all(jobs); setSave('Synced to your account'); }
   catch (e) { setSave(e && e.code === 'quota_exceeded' ? 'Storage is full – delete old statements' : 'Saved on this device – will sync when online'); }
 }
+/* ---------- Change history: one log for every change Pocket saves ----------
+   Every save goes through flush(), so flush() is the one place that notes what changed: for each payment (by id) and each
+   setting, the value before and a fingerprint of the value after. Undo puts the "before" back, only when nothing has
+   changed it since, and that Undo is itself logged, so it can be undone too. No page writes history itself. */
+const H_SKIP = new Set(['history', 'wtx', 'smsLog', 'smsSeen', 'smsHealth', 'lastBackup', 'acctImpAt', 'acctLive', 'remAdded']); // kept elsewhere, or bookkeeping that changes by itself
+const H_DSKIP = new Set(['fx']);
+const H_MAX = 400e3, H_DAYS = 365; // the log stays under 400 KB and a year, newest kept
+const rowJ = r => JSON.stringify(r, (k, v) => k[0] === '_' ? undefined : v); // _i/_r are display order, not data
+const hFp = s => s == null ? '' : s.length + ':' + hashId(s);
+const hCols = () => ({ tx, dtx, wtx: (settings.wtx ||= []), ttx: settings.tabby ? (settings.tabby.tx ||= []) : [] }); // the real arrays, so Undo writes into them
+const hObjs = () => {
+  const S = {}, D = {};
+  for (const [k, v] of Object.entries(settings)) if (!H_SKIP.has(k)) S[k] = k === 'tabby' && v ? JSON.stringify({ ...v, tx: undefined }) : JSON.stringify(v);
+  for (const [k, v] of Object.entries(dom)) if (!H_DSKIP.has(k)) D[k] = JSON.stringify(v);
+  return { S, D };
+};
+let hBase = null;
+function histBase() {
+  const c = {}; for (const [k, L] of Object.entries(hCols())) c[k] = new Map(L.map(r => [r.id, rowJ(r)]));
+  hBase = { c, ...hObjs() };
+}
+// what a change was, in a few words: the setting's name, or what happened to the payments
+const H_NAMES = { names: 'Payment names', rules: 'Categories', plans: 'EMI plans', cards: 'Cards', budget: 'Budget', budgets: 'Budget', loans: 'Lending', passes: 'Other cards',
+  subsHide: 'Subscriptions', subsManual: 'Subscriptions', remState: 'Reminders', remindDays: 'Reminders', banks: 'Accounts', world: 'Accounts', acctInfo: 'Accounts', accounts: 'Accounts',
+  folded: 'Kept aside', links: 'Links', tabby: 'Tabby', cashStart: 'Cash in hand', cardArt: 'Card design', imports: 'Statements', deposits: 'Deposits', wallet: 'Wallet', salary: 'Salary' };
+const H_FIELDS = { label: 'Renamed', cat: 'Category', link: 'Linked', note: 'Note', amount: 'Amount', date: 'Date', card: 'Card', shop: 'Shop' };
+function histLabel(rows, keys) {
+  const add = rows.filter(r => r[2] == null).length, del = rows.filter(r => r[3] === '').length, ch = rows.filter(r => r[2] != null && r[3] !== '');
+  const pl = n => `${n} payment${n === 1 ? '' : 's'}`, out = [];
+  if (add) out.push(`Added ${pl(add)}`); if (del) out.push(`Removed ${pl(del)}`);
+  if (ch.length) {
+    const f = new Set(); let name = '';
+    for (const [c, id, b] of ch) { const o = JSON.parse(b), n = hCols()[c].find(x => x.id === id) || {}; name ||= n.label || n.desc || '';
+      for (const k of new Set([...Object.keys(o), ...Object.keys(n)])) if (k[0] !== '_' && JSON.stringify(o[k]) !== JSON.stringify(n[k])) f.add(H_FIELDS[k] || 'Changed'); }
+    out.push(`${[...f].slice(0, 2).join(', ') || 'Changed'} · ${ch.length === 1 && name ? name : pl(ch.length)}`);
+  }
+  const s = [...new Set(keys.map(k => H_NAMES[k] || 'Settings'))]; if (s.length && !out.length) out.push(s.slice(0, 2).join(', '));
+  return out.join(' · ') || 'Changed';
+}
+let hNote = ''; // an Undo names itself
+function recordChange() {
+  if (!hBase || mode === 'demo') return null;
+  const now = { c: hCols(), ...hObjs() }, rows = [], keys = [], ch = [];
+  for (const [k, L] of Object.entries(now.c)) {
+    const B = hBase.c[k] || new Map(), seen = new Set();
+    for (const r of L) { seen.add(r.id); const j = rowJ(r), b = B.get(r.id); if (b !== j) rows.push([k, r.id, b == null ? null : b, hFp(j)]); }
+    for (const [id, b] of B) if (!seen.has(id)) rows.push([k, id, b, '']);
+  }
+  for (const [g, cur] of [['S', now.S], ['D', now.D]]) { const B = hBase[g];
+    for (const k of new Set([...Object.keys(B), ...Object.keys(cur)])) if (B[k] !== cur[k]) { ch.push([g, k, B[k] == null ? null : B[k], hFp(cur[k])]); keys.push(k); } }
+  if (!rows.length && !ch.length) return null;
+  const e = { id: hashId(String(Date.now()) + Math.random()), at: Date.now(), t: hNote || histLabel(rows, keys), rows, ch };
+  hNote = '';
+  histBase();
+  const L = (settings.history ||= []); L.unshift(e);
+  // trim: a year at most, and the oldest go first when the log grows past its size; an entry too big to keep loses its Undo, not its line
+  const cut = Date.now() - H_DAYS * 864e5; let n = 0;
+  settings.history = L.filter(x => x.at >= cut).slice(0, 1000).map(x => { if (x.gone) return x; n += JSON.stringify(x).length; return n > H_MAX ? { id: x.id, at: x.at, t: x.t, gone: 1 } : x; });
+  settingsDirty = true;
+  return e;
+}
+function undoChange(id) {
+  const e = (settings.history || []).find(x => x.id === id);
+  if (!e || e.gone || e.undone) return 'This change can’t be undone any more';
+  recordChange(); // anything not yet logged is logged first, so the check below sees today's values
+  const now = { c: hCols(), ...hObjs() };
+  for (const [k, rid, , fp] of e.rows) { const r = now.c[k].find(x => x.id === rid); if (hFp(r ? rowJ(r) : null) !== fp) return 'Changed again since — undo the newer change first'; }
+  for (const [g, k, , fp] of e.ch) if (hFp(now[g][k]) !== fp) return 'Changed again since — undo the newer change first';
+  for (const [k, rid, b] of e.rows) {
+    const L = hCols()[k], i = L.findIndex(x => x.id === rid);
+    if (i >= 0) { const old = L[i]; (k === 'dtx' ? dDirtyMonths : dirtyMonths).add(old.date.slice(0, 7)); L.splice(i, 1); }
+    if (b != null) { const r = JSON.parse(b); L.push(r); (k === 'dtx' ? dDirtyMonths : dirtyMonths).add(r.date.slice(0, 7)); }
+    if (k === 'wtx' || k === 'ttx') settingsDirty = true;
+  }
+  for (const [g, k, b] of e.ch) {
+    const o = g === 'S' ? settings : dom;
+    if (b == null) delete o[k]; else if (g === 'S' && k === 'tabby') o.tabby = { ...JSON.parse(b), tx: (o.tabby && o.tabby.tx) || [] }; else o[k] = JSON.parse(b);
+    if (g === 'S') settingsDirty = true; else dSettDirty = true;
+  }
+  sortTx(); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  e.undone = 1; hNote = e.t.startsWith('Undo: ') ? 'Redo: ' + e.t.slice(6) : e.t.startsWith('Redo: ') ? 'Undo: ' + e.t.slice(6) : 'Undo: ' + e.t; recordChange(); flush(); renderAll();
+  return '';
+}
 /* ---------- sync with your Firebase account (called by auth.js after sign-in) ---------- */
 function applyDocs(docs) {
   tx = []; settings = blank(); dom = dblank(); dtx = [];
   for (const { id, b } of docs) {
-    if (id === 'settings') { const has = a => Array.isArray(a) && a.length; settings = Object.assign(blank(), b, { wtx: has(settings.wtx) ? settings.wtx : b.wtx || [], smsLog: has(settings.smsLog) ? settings.smsLog : b.smsLog, tabby: Object.assign({}, b.tabby, { tx: has(settings.tabby && settings.tabby.tx) ? settings.tabby.tx : (b.tabby && b.tabby.tx) || [] }) }); }
+    if (id === 'settings') { const has = a => Array.isArray(a) && a.length; settings = Object.assign(blank(), b, { wtx: has(settings.wtx) ? settings.wtx : b.wtx || [], smsLog: has(settings.smsLog) ? settings.smsLog : b.smsLog, history: has(settings.history) ? settings.history : b.history || [], tabby: Object.assign({}, b.tabby, { tx: has(settings.tabby && settings.tabby.tx) ? settings.tabby.tx : (b.tabby && b.tabby.tx) || [] }) }); }
     else if (id.startsWith('wtx-')) { (settings.wtx ||= []).push(...(b.items || [])); lastPart[id] = JSON.stringify(b); }
     else if (id === 'tabbytx') { (settings.tabby ||= {}).tx = b.items || []; lastPart[id] = JSON.stringify(b); }
     else if (id === 'smslog') { settings.smsLog = b.items || []; lastPart[id] = JSON.stringify(b); }
+    else if (id === 'history') { settings.history = b.items || []; lastPart[id] = JSON.stringify(b); }
     else if (id === 'domestic') dom = Object.assign(dblank(), b);
     else if (id.startsWith('tx-')) tx.push(...(b.items || []));
     else if (id.startsWith('dtx-')) dtx.push(...(b.items || []));
   }
   sortTx();
   dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  histBase(); // what arrived is the starting point, not a change
 }
 const hasData = () => tx.length || dtx.length || settings.imports.length || settings.plans.length || settings.cards.length || dom.accounts.length || dom.deposits.length || dom.loans.length;
 async function attachCloud(adapter, id, listen) {
@@ -3042,7 +3135,7 @@ function renderOverview() {
   $('ovEmpty').classList.toggle('hide', ms.length > 0); $('ovBody').classList.toggle('hide', !ms.length);
   if (!ms.includes(ovMonth)) ovMonth = ms[0] || '';
   $('ovMonth').innerHTML = ms.map(m => `<option value="${m}"${m === ovMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('') || '<option>No data yet</option>';
-  renderAlerts(); renderUpcoming();
+  renderAlerts();
   if (document.activeElement !== $('usualSal')) $('usualSal').value = settings.salary ?? '';
   if (!ms.length) return;
   const s = monthStats(ovMonth);
@@ -3424,12 +3517,6 @@ function upcomingList(days) {
   for (const p of settings.plans) planDates(p).forEach((ds, i) => { if (i < p.paid) return; const d = pd(ds); if (d <= end) out.push({ date: ds, what: `${p.prov} – ${p.name} (${i + 1}/${p.n})${p.viaCard ? ' – added to your card bill' : ''}`, amt: p.amt, late: !p.viaCard && d < t0, info: !!p.viaCard }); });
   return out.sort((a, b) => a.date.localeCompare(b.date) || (a.paid ? 1 : 0) - (b.paid ? 1 : 0));
 }
-function renderUpcoming() {
-  if (!$('upcoming')) return;
-  const u = upcomingList(45);
-  $('upcoming').innerHTML = u.length ? u.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span><span style="flex:1${x.info || x.paid ? ';color:var(--mute)' : ''}">${esc(x.what)}</span><span class="a ${x.paid ? 'pos' : ''}">${x.info ? '(' + fmt(x.amt) + ')' : fmt(x.amt)}</span></div>`).join('') + `<div class="item"><b>Still to pay</b><span class="a">${fmtH(Math.max(0, u.filter(x => !x.info).reduce((a, x) => a + x.amt, 0)))}</span></div>`
-    : '<p class="empty">Nothing due. Add your cards and Tabby/Tamara plans to see due dates here.</p>';
-}
 
 /* ---------- transactions ---------- */
 let txCat = '', txQ = '';
@@ -3772,10 +3859,10 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-deposits', 'd-loans']; // 'd-insights' is an old link: it opens the one Insight page
-const SETV = ['set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
+const SETV = ['set-history', 'set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
 const ROOTS = ['hub', 'accounts', 'emis', 'activity']; // the bottom bar's pages
 const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'insight', 'profile', 'settings', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
-const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-history': 'History', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
 const HUBX = []; // pages added by other modules that belong with Home
@@ -3905,13 +3992,45 @@ function countUp(root) {
 const remDays = () => settings.remindDays || 1;
 const inDue = d => (window.__core && window.__core.dUpcoming ? window.__core.dUpcoming(d) : []).map(x => ({ ...x, cur: 'INR' }));
 const amtTxt = x => x.cur === 'INR' ? '₹' + Math.round(x.amt).toLocaleString('en-IN') : MH(x.amt, 'AED');
-const toPay = () => upcomingList(45).concat(window.__core && window.__core.watchDue ? window.__core.watchDue(45) : [], window.__tabbyDue ? window.__tabbyDue(45) : [], bankDue(45), inDue(45), window.__core && window.__core.passDue ? window.__core.passDue(45) : []).sort((a, b) => a.date.localeCompare(b.date)).filter(x => !x.paid && !x.info);
+/* ---------- One reminder list ----------
+   Each part of Pocket adds what it knows is coming with addReminders(source, days => [{ date, what, amt, cur, late, income }]).
+   This is the only list the Reminders page, Notifications, badges, the due toast and the Calendar file read.
+   Done and Later are kept per reminder (settings.remState), so they work the same for every source. */
+const REM = [];
+const addReminders = (src, fn) => { if (!REM.some(r => r[0] === src)) REM.push([src, fn]); };
+// the same reminder keeps its key when amounts change or are hidden: numbers and •• don't count
+const remKey = x => x.src + ':' + hashId(x.date + String(x.what).replace(/[\d•.,]+/g, ''));
+function reminders(days = 45) {
+  const out = [], seen = new Set(), st = settings.remState || {}, t = iso(today());
+  for (const [src, fn] of REM) {
+    let L = []; try { L = fn(days) || []; } catch (e) { console.warn('reminders', src, e); }
+    for (const x of L) {
+      if (x.paid || x.info) continue;
+      const r = { ...x, src }; r.key = remKey(r); if (seen.has(r.key)) continue; seen.add(r.key);
+      const s = st[r.key]; if (s && (s.done || (s.later && s.later > t))) continue;
+      out.push(r);
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+// Done: paid or handled, gone for good. Later: back tomorrow. Marks for dates long past are dropped.
+function remMark(key, how) {
+  const x = reminders(400).find(r => r.key === key); if (!x) return;
+  const S = (settings.remState ||= {}), cut = iso(new Date(Date.now() - 60 * 864e5)), tm = new Date(today()); tm.setDate(tm.getDate() + 1);
+  for (const k of Object.keys(S)) if (S[k].d < cut) delete S[k];
+  S[key] = how === 'done' ? { done: 1, d: x.date } : { later: iso(tm), d: x.date };
+  hNote = `${how === 'done' ? 'Done' : 'Later'} · ${x.what}`; recordChange(); persist([], true); renderAll();
+}
+addReminders('cards', upcomingList); addReminders('banks', bankDue); addReminders('india', inDue);
+const toPay = () => reminders(45);
 const daysTo = x => Math.round((pd(x.date) - today()) / 864e5);
 const dueSoon = () => toPay().filter(x => x.late || daysTo(x) <= remDays());
+// Done / Later on any reminder: one handler for every source
+document.addEventListener('click', e => { const b = e.target.closest('[data-remdone],[data-remlater]'); if (b) remMark(b.dataset.remdone || b.dataset.remlater, b.dataset.remdone ? 'done' : 'later'); });
 function renderReminders() {
   const u = toPay();
   const groups = [['Overdue', x => x.late], ['Next 7 days', x => !x.late && daysTo(x) <= 7], ['Later', x => !x.late && daysTo(x) > 7]];
-  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item"><span class="when ${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span><span style="flex:1">${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</span><span class="a ${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${x.amt == null ? '' : ui.amount(-x.amt, x.cur || 'AED')}</span></div>`).join('')}</div>` : ''; }).join('')
+  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item rem-i"><span class="rem-t"><b>${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</b><span><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span>${x.amt == null ? '' : ` · <span class="${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${ui.money(x.amt, x.cur || 'AED')}</span>`}</span></span><span class="rem-acts"><button type="button" class="ghost small" data-remdone="${esc(x.key)}">Done</button><button type="button" class="ghost small" data-remlater="${esc(x.key)}">Later</button></span></div>`).join('')}</div>` : ''; }).join('')
     : '<h3 class="gh">Due soon</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
   $('remDays').value = String(remDays());
   const n = dueSoon().length;
@@ -4737,7 +4856,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
@@ -4785,9 +4904,28 @@ async function ask(title, ok = 'OK', danger = false, text = '') { return !!(awai
    Any Save, Delete or Swap in any sheet is remembered for a moment, so a slip can be taken back. */
 document.addEventListener('click', e => {
   const b = e.target.closest('dialog:not(#pkSheet) button[value=save], dialog:not(#pkSheet) button[value=del], dialog:not(#pkSheet) button[value=flip]'); if (!b || held) return;
-  const snap = JSON.stringify({ tx, settings, dom, dtx }), what = b.value === 'del' ? 'Deleted' : b.value === 'flip' ? 'Swapped' : 'Saved';
-  setTimeout(() => { if (JSON.stringify({ tx, settings, dom, dtx }) !== snap) undoToast(what, '', () => { stmtRestore(snap); flush(); renderAll(); }); }, 120);
+  const what = b.value === 'del' ? 'Deleted' : b.value === 'flip' ? 'Swapped' : 'Saved';
+  setTimeout(() => undoable(what), 120);
 }, true);
+// Settings › History: the newest 30, more on tap
+let histShow = 30;
+function renderHistory() {
+  const L = settings.history || [], box = $('histList'); if (!box) return;
+  const when = t => { const d = new Date(t); return `${nice(iso(d))} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  box.innerHTML = L.length ? `<div class="card list">${L.slice(0, histShow).map(e => `<div class="item rem-i"><span class="rem-t"><b>${esc(e.t)}</b><span>${when(e.at)}</span></span>${e.undone ? '<span class="sub">Undone</span>' : e.gone ? '' : `<span class="rem-acts"><button type="button" class="ghost small" data-hundo="${esc(e.id)}">Undo</button></span>`}</div>`).join('')}</div>${L.length > histShow ? '<button type="button" class="ghost small" data-hmore style="width:100%;margin-top:10px">Show more</button>' : ''}`
+    : '<div class="card"><p class="empty">No changes yet. Each change you make shows here, with Undo.</p></div>';
+}
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-hmore]')) { histShow += 60; renderHistory(); return; }
+  const b = e.target.closest('[data-hundo]'); if (!b) return;
+  const x = (settings.history || []).find(h => h.id === b.dataset.hundo); if (!x || !(await ask(`Undo “${x.t}”?`, 'Undo'))) return;
+  const m = undoChange(x.id); if (m) sheet({ title: m, ok: 'OK', cancel: null });
+});
+// the Undo toast for any change just made: it notes the change in the history now and undoes exactly that entry
+function undoable(title, body = '') {
+  const e = recordChange(); if (!e) return;
+  undoToast(title, body, () => { const m = undoChange(e.id); if (m) sheet({ title: m, ok: 'OK', cancel: null }); });
+}
 let undoFn = null, undoTimer = null;
 function undoToast(title, body, fn) {
   undoFn = fn; const t = $('toast'); t.dataset.go = 'undo';
@@ -4852,7 +4990,7 @@ function renderAll() {
   if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }
   if (window.__core.applyNames) safely('names', window.__core.applyNames);
   safely('cards', refreshCards);
-  for (const [n, f] of [['overview', renderOverview], ['banks', renderBanks], ['enbd', renderEnbdTop], ['tx', renderTx], ['cards', renderCards], ['payoff', renderPayoff], ['imports', renderImports], ['reminders', renderReminders], ['backup', renderBackupInfo]]) safely(n, f);
+  for (const [n, f] of [['history', renderHistory], ['overview', renderOverview], ['banks', renderBanks], ['enbd', renderEnbdTop], ['tx', renderTx], ['cards', renderCards], ['payoff', renderPayoff], ['imports', renderImports], ['reminders', renderReminders], ['backup', renderBackupInfo]]) safely(n, f);
   const X = window.__core;
   if (X.renderTabby) safely('tabby', X.renderTabby);
   if (X.renderDom) { safely('india', X.renderDom); safely('hub', X.renderHub); }

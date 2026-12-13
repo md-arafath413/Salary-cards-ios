@@ -210,6 +210,12 @@ function findSubs() {
   }
   return out.sort((a, b) => (a.stopped - b.stopped) || b.monthly - a.monthly);
 }
+// subscriptions' next charge, into the one reminder list (worked out once per data change)
+let subMemo = [-1, []];
+C.addReminders('subs', days => {
+  if (subMemo[0] !== C.dataVer) subMemo = [C.dataVer, findSubs()];
+  return subMemo[1].filter(s => !s.stopped && C.daysTo({ date: s.next }) >= 0 && C.daysTo({ date: s.next }) <= days).map(s => ({ date: s.next, what: `${s.name} renews`, amt: s.amt, cur: s.cur }));
+});
 const ini = n => esc((String(n || '?').trim()[0] || '?').toUpperCase());
 // one subscription row: a letter tile, the name (tap to rename), how often and when, the price, and ×
 const subRow = x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span><em class="xs-st ${x.stopped ? 'off' : 'on'}">${x.stopped ? 'Ended' : 'Active'}</em> · ${x.stopped ? 'last ' + nice(x.lastD) : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`;

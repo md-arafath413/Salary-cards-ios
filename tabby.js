@@ -70,7 +70,7 @@ function tabbyNow() {
   const n = L.filter(s => s.st === 'due' || s.st === 'late' || s.st === 'minpaid').sort((a, b) => a.due.localeCompare(b.due))[0];
   return { avail: avail == null ? null : +avail.toFixed(2), limit: W.tbLimit ?? null, owed: +owed.toFixed(2), next: n ? { date: n.due, late: n.d < 0, s: n } : null, L };
 }
-window.__tabbyDue = days => {
+const tabbyDue = days => {
   const end = new Date(today()); end.setDate(end.getDate() + days);
   return statements().filter(s => (s.st === 'due' || s.st === 'late') && pd(s.due) <= end)
     .map(s => ({ date: s.due, what: `Tabby Card – ${mName(s.m)} statement${s.r.min ? ` (minimum ${C.fmtH(s.r.min)})` : ''}`, amt: s.left, late: s.d < 0 }));
@@ -267,4 +267,5 @@ document.addEventListener('click', e => {
   if (t.closest('[data-tbmorest]')) { showAllSt = !showAllSt; renderTabby(); return; }
   if (t.id === 'tbPasteGo') { $('tbPasteMsg').textContent = importTabby($('tbPaste').value); return; }
 });
+C.addReminders('tabby', tabbyDue); // into the one reminder list
 C.renderAll();
