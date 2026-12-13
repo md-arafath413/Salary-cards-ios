@@ -761,7 +761,9 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 .wstack{position:relative;display:block;margin-bottom:var(--s5);overflow:hidden;border-radius:16px 16px 0 0;transition:height .45s cubic-bezier(.2,.8,.2,1)}
 .wstack.noanim,.wstack.noanim .wcard{transition:none!important}
 .wcard{position:absolute;left:0;right:0;top:0;display:block;width:100%;aspect-ratio:1.594;padding:0;min-height:0;border-radius:16px;overflow:hidden;background:#222;transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,.85,.25,1),box-shadow .3s;box-shadow:0 -1px 0 rgba(255,255,255,.12) inset,0 -6px 18px -10px rgba(0,0,0,.45)}
-.wcard{-webkit-touch-callout:none}.wstack.drag .wcard{transition:none!important}
+.wcard{-webkit-touch-callout:none;will-change:transform;backface-visibility:hidden}.wstack.drag .wcard{transition:none!important}
+/* a held card is one piece: its picture, logo and text can't be picked up, selected or dragged on their own (that made them blink and stopped the drag) */
+.wcard *{pointer-events:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
 .wcard img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none}
 .wcard.sel{box-shadow:0 22px 40px -20px rgba(0,0,0,.6)}
 .wtag{position:absolute;right:12px;top:12px;padding:5px 10px;border-radius:999px;font:700 13px var(--font);font-variant-numeric:tabular-nums;color:#fff;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25)}
@@ -1586,7 +1588,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 152</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 153</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2823,9 +2825,47 @@ function absorb(t, e) {
 // "Put back" returns it. kind: tx | dtx | wtx.
 function archive(kind, row, into, why) {
   const F = (settings.folded ||= []);
+  if (row && into) relink(row.id, into);
   if (!row || F.some(f => f.row.id === row.id && f.kind === kind)) return;
   F.push({ kind, row: JSON.parse(JSON.stringify(row)), into: into || '', why: why || 'Same payment', at: Date.now() });
   settingsDirty = true;
+}
+/* ONE rule for everything that points at a payment: when a row is folded into another, every link to it moves to the
+   row that now stands for the payment. Loans (the payment, pay-backs, ones you said no to), budget lines, links between
+   your accounts. Anything new that stores a payment's id belongs in this list, and then merging can never orphan it. */
+function relink(from, to) {
+  if (!from || !to || from === to) return;
+  const sw = id => (id === from ? to : id); let n = 0;
+  const each = (o, k) => { if (o && o[k] === from) { o[k] = to; n++; } };
+  for (const l of settings.loans || []) { each(l, 'tx'); for (const p of l.back || []) each(p, 'id'); if ((l.skip || []).includes(from)) { l.skip = [...new Set(l.skip.map(sw))]; n++; } }
+  for (const B of Object.values(settings.budgets || {})) for (const g of (B && B.groups) || []) if ((g.ids || []).includes(from)) { g.ids = [...new Set(g.ids.map(sw))]; n++; }
+  const L = settings.links; if (L) { if (L[from]) { if (!L[to]) L[to] = L[from]; delete L[from]; n++; } for (const v of Object.values(L)) each(v, 'ref'); }
+  if (n) { settingsDirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
+}
+// Older data: a row folded before this rule (or folded without saying where) left its links pointing at nothing.
+// Each such link is followed to the row that took the payment: the one the fold names, else the statement row on the same
+// account with the same amount closest in date (within a week). Runs with every check, for every user; a no-op once healed.
+function healLinks() {
+  const F = settings.folded || []; if (!F.length) return;
+  const live = { tx: new Map(tx.map(t => [t.id, t])), dtx: new Map(dtx.map(t => [t.id, t])), wtx: new Map((settings.wtx || []).map(t => [t.id, t])) };
+  const isLive = id => live.tx.has(id) || live.dtx.has(id) || live.wtx.has(id);
+  const refs = new Set();
+  for (const l of settings.loans || []) { refs.add(l.tx); for (const p of l.back || []) refs.add(p.id); }
+  for (const B of Object.values(settings.budgets || {})) for (const g of (B && B.groups) || []) for (const id of g.ids || []) refs.add(id);
+  for (const [id, v] of Object.entries(settings.links || {})) { refs.add(id); refs.add(v && v.ref); }
+  const cents = v => Math.round((+v || 0) * 100);
+  for (const f of F) {
+    const id = f.row.id; if (!refs.has(id) || isLive(id)) continue;
+    let to = f.into && isLive(f.into) ? f.into : '';
+    if (!to) {
+      const r = f.row, L = [...(live[f.kind] || live.tx).values()];
+      const same = t => !t.manual && t.src !== 'Manual' && cents(t.amount) === cents(r.amount) && Math.abs(pd(t.date) - pd(r.date)) <= 7 * 864e5
+        && (f.kind === 'dtx' ? t.acct === r.acct : f.kind === 'wtx' ? t.item === r.item : (r.paid === 'card' ? t.onCard : r.paid === 'acct' ? !t.onCard : true));
+      const best = L.filter(same).sort((a, b) => Math.abs(pd(a.date) - pd(r.date)) - Math.abs(pd(b.date) - pd(r.date)))[0];
+      if (best) { to = best.id; f.into = to; }
+    }
+    if (to) relink(id, to);
+  }
 }
 /* The safety net: no payment ever just disappears. After every change, a row that was here last time and is gone now,
    and isn't already kept aside, is kept aside (Statements › Kept aside, with Put back). Matching, deleting, any bug: all
@@ -2965,6 +3005,7 @@ function reconcile() {
   { const have = new Set([...tx.map(t => t.id), ...dtx.map(t => t.id), ...(settings.folded || []).map(f => f.row.id)]);
     const lost = [...ids0].filter(id => !have.has(id));
     if (lost.length) { const o = JSON.parse(snap0); tx = o.tx; dtx = o.dtx; settings.folded = o.f; console.warn('reconcile undone: rows would be lost', lost); R.lost = lost.length; return R; } }
+  healLinks(); // every link still points at a row that's here
   balanceIssues = [...R.breaks.map(b => ({ where: b.src, row: b.row })), ...R.dbreaks.map(b => ({ where: b.acct, row: b.row, india: true }))];
   if (months.size) persist([...months], true);
   return R;

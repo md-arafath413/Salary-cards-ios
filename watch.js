@@ -267,7 +267,8 @@ C.linkNone = id => !!id && (links()[id] || {}).to === 'none';
 C.linkOf = id => { if (!id) return null; const m = links()[id]; return m ? (m.to === 'none' ? null : m) : autoLinks().get(id) || null; };
 C.autoLinks = () => autoLinks();
 C.linkedIds = () => new Set(Object.entries(links()).filter(([, l]) => l.to !== 'none').map(([id]) => id));
-C.linkLabel = id => { const l = C.linkOf(id); return !l ? '' : l.to === 'cash' ? 'Linked · ' + C.placeName('', 'cash') : l.to === 'acct' ? 'Linked · ' + (l.name || 'your account') : l.auto ? l.name : ''; };
+const loanLabel = id => { if (!id) return ''; for (const l of loans()) { if (l.tx === id) return `${l.dir === 'lent' ? 'Lent to' : 'Borrowed from'} ${C.personName(l.who)}`; if ((l.back || []).some(p => p.id === id)) return `Pay-back · ${C.personName(l.who)}`; } return ''; };
+C.linkLabel = id => { const ln = loanLabel(id); if (ln) return ln; const l = C.linkOf(id); return !l ? '' : l.to === 'cash' ? 'Linked · ' + C.placeName('', 'cash') : l.to === 'acct' ? 'Linked · ' + (l.name || 'your account') : l.auto ? l.name : ''; };
 // cash in hand: a deposit takes cash out, a withdrawal brings it in; loans paid or lent in cash too
 C.cashLinked = (c, sinceAt) => {
   const since = iso(new Date(sinceAt || 0)); let v = 0;
@@ -282,10 +283,23 @@ async function linkRow(x) {
   const cur = C.linkOf(x.id), c = ctryOf(x);
   // the same amount the other way, within 5 days, in another of your accounts
   const twins = items().filter(y => y.acct !== x.acct && Math.abs(y.a + x.a) < 0.01 && Math.abs(pd(y.d) - pd(x.d)) <= 5 * 864e5).slice(0, 5);
-  const opts = [['cash', C.placeName('', 'cash')], ...twins.map(y => ['acct:' + y.id, `${y.w || 'Account'} · ${C.nice(y.d)}`]), ['person', x.a < 0 ? 'Lent to someone' : 'Borrowed from someone'], ['none', 'Not a move (real income or spending)'], ...(cur ? [['unlink', 'Unlink']] : C.linkNone(x.id) ? [['relink', 'Let Pocket link it again']] : [])];
+  // money back on a loan, from the person or anyone paying for them: every open loan the other way, in this money, from before this date
+  const repays = loans().filter(l => owed(l) && l.cur === x.cur && l.tx !== x.id && l.date <= x.d && (l.dir === 'lent' ? x.a > 0 : x.a < 0));
+  const paidOn = loans().find(l => (l.back || []).some(p => p.id === x.id));
+  const opts = [...(paidOn ? [['unpay', `Not a pay-back to ${C.personName(paidOn.who)}`]] : repays.map(l => ['loan:' + l.id, `${l.dir === 'lent' ? 'Paid back by' : 'Paying back'} ${C.personName(l.who)} · ${C.ui.money(owed(l), l.cur)} owed`])),
+    ['cash', C.placeName('', 'cash')], ...twins.map(y => ['acct:' + y.id, `${y.w || 'Account'} · ${C.nice(y.d)}`]), ['person', x.a < 0 ? 'Lent to someone' : 'Borrowed from someone'], ['none', 'Not a move (real income or spending)'], ...(cur ? [['unlink', 'Unlink']] : C.linkNone(x.id) ? [['relink', 'Let Pocket link it again']] : [])];
   const v = await C.sheet({ title: 'Link', lines: [[x.t, C.ui.money(x.a, x.cur)], [C.nice(x.d), x.w || '']], fields: [{ id: 'to', label: x.a > 0 ? 'Where did this money come from?' : 'Where did this money go?', options: opts }], ok: 'Save' });
   if (!v) return;
   if (v.to === 'person') { markLoan(x); return; }
+  if (v.to.startsWith('loan:') || v.to === 'unpay') {
+    const l = v.to === 'unpay' ? paidOn : loans().find(y => y.id === v.to.slice(5)); if (!l) return;
+    const before = JSON.stringify(l);
+    if (v.to === 'unpay') l.back = (l.back || []).filter(p => p.id !== x.id);
+    else { (l.back ||= []).push({ id: x.id, amt: Math.min(Math.abs(x.a), owed(l)), date: x.d }); if (l.skip) l.skip = l.skip.filter(id => id !== x.id); }
+    C.persist([], true); C.renderAll();
+    C.undoToast(v.to === 'unpay' ? 'Removed from the loan' : owed(l) ? 'Pay-back saved' : 'Loan settled', `${C.personName(l.who)} · ${owed(l) ? C.ui.money(owed(l), l.cur) + ' still owed' : 'nothing owed'}`, () => { Object.assign(l, JSON.parse(before)); if (!JSON.parse(before).skip) delete l.skip; C.persist([], true); C.renderAll(); });
+    return;
+  }
   const old = JSON.stringify(links());
   if (v.to === 'unlink') { const o = C.linkOf(x.id); if (o && o.auto) { links()[x.id] = { to: 'none', ref: o.ref }; if (o.ref && o.to !== 'plan') links()[o.ref] = { to: 'none', ref: x.id }; } else { delete links()[x.id]; if (o && o.ref) delete links()[o.ref]; } } // a found link stays undone
   else if (v.to === 'relink') { const o = links()[x.id]; delete links()[x.id]; if (o && o.ref && C.linkNone(o.ref)) delete links()[o.ref]; } // let Pocket find it again
