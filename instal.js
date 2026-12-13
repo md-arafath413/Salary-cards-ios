@@ -78,17 +78,14 @@ function openView(id) {
   if (!$('ivDlg').open) $('ivDlg').showModal();
 }
 $('ivX').addEventListener('click', () => $('ivDlg').close());
-let undoId = null;
 document.addEventListener('click', async e => {
   const v = e.target.closest('[data-iview]'); if (v) { openView(v.dataset.iview); return; }
   const s = e.target.closest('[data-instc]'); if (s) { instC = s.dataset.instc; if (instC !== 'all') { seenRegion = instC; C.setRegion(instC, true); } else C.renderAll(); return; }
-  if (e.target.closest('#toast') && $('toast').dataset.go === 'iundo' && undoId) { const p = C.settings.plans.find(x => x.id === undoId); undoId = null; $('toast').dataset.go = 'reminders'; if (p) { p.paid = Math.max(0, p.paid - 1); C.persist([], true); C.renderAll(); } return; }
   const b = e.target.closest('[data-ipay],[data-iedit],[data-idel]'); if (b) {
     const id = b.dataset.ipay || b.dataset.iedit || b.dataset.idel, p = C.settings.plans.find(x => x.id === id); if (!p) return;
     if (b.dataset.ipay) {
       p.paid = Math.min(p.n, p.paid + 1); C.persist([], true); C.renderAll(); if ($('ivDlg').open) $('ivDlg').close();
-      undoId = p.id; $('toastT').textContent = `Marked paid: ${p.name}`; $('toastB').textContent = 'Tap to undo'; $('toast').dataset.go = 'iundo'; $('toast').classList.add('on');
-      setTimeout(() => { $('toast').classList.remove('on'); if ($('toast').dataset.go === 'iundo') { $('toast').dataset.go = 'reminders'; undoId = null; } }, 6000);
+      C.undoable(`Marked paid: ${p.name}`); // the shared Undo
     } else if (b.dataset.idel) { if (!(await C.ask(`Delete “${p.name}”?`, 'Delete', true))) return; C.settings.plans = C.settings.plans.filter(x => x !== p); C.persist([], true); if ($('ivDlg').open) $('ivDlg').close(); C.renderAll(); }
     else { if ($('ivDlg').open) $('ivDlg').close(); openDlg(p); }
     return;
