@@ -530,10 +530,12 @@ document.addEventListener('click', e => { if (!e.target.closest('#cardStyle,#car
 function wDetails(c) {
   const hid = document.documentElement.classList.contains('hideamt');
   const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  // a plain card already carries its name, label and balance on the face: below it, only the note and the actions
+  const onFace = cardStyle() === 'plain' && !c.setup && c.v != null;
   const big = c.setup ? `<div class="wd-n setup">Set up</div><div class="wd-meta">${esc(c.setup)}</div>`
-    : `<div class="wd-n">${C.ui.hero(c.v, c.cur)}</div><div class="wd-foot"><button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
+    : `${onFace ? '' : `<div class="wd-n">${C.ui.hero(c.v, c.cur)}</div>`}<div class="wd-foot">${onFace ? '' : `<button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>`}${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
   const acts = c.acts.concat(c.id === 'new' ? [] : [['!art', 'doc', 'Card']]).map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!art' ? `<button data-cardart="${esc(c.id)}">${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
-  return `<div class="wd-name">${esc(c.name)}</div>${big}<div class="wd-acts">${acts}</div>`;
+  return `${onFace ? '' : `<div class="wd-name">${esc(c.name)}</div>`}${big}<div class="wd-acts">${acts}</div>`;
 }
 function layoutWallet(animate = true) {
   const box = $('wStack'), det = $('wDet'); if (!box || !det) return;
@@ -544,8 +546,8 @@ function layoutWallet(animate = true) {
     // the stack: your card in front, up to three tucked behind it at the top, each a little smaller
     det.classList.remove('on');
     if (!cards.some(el => el.dataset.wid === wSel) && cards[0]) wSel = cards[0].dataset.wid;
-    // plain cards show their name and ending in the strip above the front card, so their strips are taller
-    const back = cards.filter(el => el.dataset.wid !== wSel), nb = Math.min(3, back.length), S = cardStyle() === 'plain' ? Math.round(W * 0.16) : 20;
+    // plain cards show their logo and ending in the strip above the front card, so their strips are a little taller
+    const back = cards.filter(el => el.dataset.wid !== wSel), nb = Math.min(3, back.length), S = cardStyle() === 'plain' ? Math.round(W * 0.115) : 20;
     cards.forEach(el => { el.classList.remove('sel', 'pile', 'back'); el.setAttribute('aria-expanded', 'false'); });
     back.forEach((el, j) => { const d = j + 1, vis = d <= nb; el.style.transform = vis ? `translateY(${(nb - d) * S}px) scale(${1 - 0.06 * d})` : `translateY(${nb * S}px) scale(.8)`; el.style.zIndex = vis ? 10 - d : 1; el.style.opacity = vis ? 1 : 0; el.classList.add('back'); });
     const f = cards.find(el => el.dataset.wid === wSel); if (f) { f.style.transform = `translateY(${nb * S}px)`; f.style.zIndex = 20; f.style.opacity = 1; f.classList.add('sel'); }
