@@ -45,7 +45,9 @@ function countAs(x, inScope = () => true, own = ownSets()) {
     if (C.linkNone && C.linkNone(x.id)) return 'spend'; // you said this bill payment isn't a move
     return billFor(x).some(to => inScope(to) && bought(to, x.d.slice(0, 7))) ? 'move' : 'spend'; // a card not in Pocket: the payment is the only record of the spending
   }
-  if ((cat === 'loan' || cat === 'emi') && card) return 'move'; // a card EMI: the purchase was counted when it was made
+  if ((cat === 'loan' || cat === 'emi') && card) return 'move';
+  // cash taken out where you log what it's spent on (Family cash): only a move into cash; the logged spends are the spending
+  if (cat === 'cash' && x.a < 0 && x.acct !== 'cash' && C.cashLogged && C.cashLogged(x)) return 'move'; // a card EMI: the purchase was counted when it was made
   if (x.a > 0 && /\bBALANCE CONVERSION\b|\bIPP\b.*CONVERSION/i.test(text(x))) return 'move';
   // sent home with no arrival found: it went to someone (spending); an arrival with no sending found: income
   if (/^(fd|invest)$/.test(cat)) return 'move'; // saved, not spent; a deposit paid back isn't income

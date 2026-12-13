@@ -11,6 +11,7 @@ const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[M
 const money = (v, cur) => C.ui.money(v, cur, { dec: 0 });
 
 /* ---------- 1. Salary: learns the usual day; tells you when it's late ---------- */
+C.salaries = () => salaries(); // the budget's salary plan reads the same salary days
 function salaries() {
   const by = {}; for (const x of items()) if (x.cat === 'salary' && x.a > 0) (by[ctry(x)] ||= []).push(x);
   const out = [];
