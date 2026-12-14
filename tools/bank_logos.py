@@ -100,17 +100,24 @@ def convert(svg):
         colour = [colour[r] for r in range(n)]  # colour of a merged area: the colour of its root
         colour = [colour[roots[i]] for i in range(n)]
     sizes = np.bincount(areas[areas >= 0], minlength=n)
-    # a hairline ring drawn around a shape (UCO's outline) is part of that shape, not a layer of its own:
-    # thin (gone after a light erosion) and enclosing far more than itself -> it joins the biggest area inside it
+    # an outline drawn around a shape is part of that shape, not a layer of its own (UCO's hairline, Bank of Ceylon's
+    # letter outlines): a ring that encloses more than itself and is thin next to what it holds joins the biggest area inside it
     k3b = np.ones((3, 3), bool)
     for r in range(n):
         m = areas == r
-        if sizes[r] < 200 or ndi.binary_erosion(m, k3b, iterations=3).any(): continue
+        if sizes[r] < 200 or colour[r] in white: continue   # white borders are for coloured backgrounds: dropped below, never merged
         inside = ndi.binary_fill_holes(m) & ~m
-        if inside.sum() < 6 * sizes[r]: continue
+        if inside.sum() < 1.5 * sizes[r]: continue
+        # thin relative to what it surrounds: a hairline (UCO) or an outline drawn round a letter (Bank of Ceylon),
+        # not a frame or plate that is part of the design (HDFC's red square is as thick as what it holds)
+        ring = 2 * ndi.distance_transform_edt(m).max()
+        held = 2 * ndi.distance_transform_edt(inside).max()
+        if ndi.binary_erosion(m, k3b, iterations=3).any() and ring > 0.35 * held: continue
         nb = areas[inside & ndi.binary_dilation(m, k3b, iterations=2)]; nb = nb[(nb >= 0) & (nb != r)]
         if len(nb):
-            t = np.bincount(nb).argmax(); areas[m] = t; sizes[t] += sizes[r]; sizes[r] = 0
+            t = np.bincount(nb).argmax()
+            if colour[t] in white: continue   # a white inside is a cut-out by design (Central Bank): the ring stays a layer
+            areas[m] = t; sizes[t] += sizes[r]; sizes[r] = 0
     # tiny specks (antialias leftovers) join their biggest neighbour
     tiny = set(np.where(sizes < (W * W) * 2e-6)[0])
     outside = areas < 0
