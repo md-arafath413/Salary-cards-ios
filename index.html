@@ -3400,13 +3400,15 @@ const BANKS = { 'Mashreq': '#f26f21', 'HSBC': '#db0011', 'ADCB': '#b0122b', 'Fir
 /* ---------- One card face for every card Pocket draws itself ----------
    Plain style, and any card that has no picture: one template, one grid, text sized as a share of the card's width,
    filled by the caller from live data: { bank, type, last4, net, lab, v, cur }. */
-const LOGOS = { 'Emirates NBD': ['enbd', 8.6, 3.793], 'Indian Bank': ['indianbank', 7, 4.008] }; // file in logos/, height (% of card width, sized so the strokes match), width ÷ height
+const LOGOS = { 'Emirates NBD': ['enbd', 8.6, 3.793], 'Indian Bank': ['indianbank', 7, 4.008], 'Tamara': ['tamara', 6.46, 5.147] }; // file in logos/, height (% of card width, sized so the strokes match), width ÷ height
 const NETS = { visa: ['visa', 5, 3.095], rupay: ['rupay', 4.4, 4.388] };
 const FACES = { 'Emirates NBD|Debit Card': 'navy', 'Emirates NBD|Credit Card': 'graphite', 'Tabby|Card': 'black', 'Tabby|Cash': 'mint', 'Indian Bank|Debit Card': 'indigo' };
 function plainFace(f) {
   const tone = FACES[f.bank + '|' + f.type];
   const mark = (L, cls) => `<span class="${cls}" style="--mh:${L[1]}cqw;--ma:${L[2]};--mu:url(logos/${L[0]}.svg)"></span>`;
-  const top = LOGOS[f.bank] ? mark(LOGOS[f.bank], 'pf-logo') : `<b class="pf-name">${esc(f.bank || 'Pocket')}</b>`;
+  // a card's logo by its bank's name, however it was typed ("tamara", "Tamara Card" → Tamara)
+  const lk = Object.keys(LOGOS).find(k => (f.bank || '').toLowerCase().startsWith(k.toLowerCase()));
+  const top = lk ? mark(LOGOS[lk], 'pf-logo') : `<b class="pf-name">${esc(f.bank || 'Pocket')}</b>`;
   const bal = f.v == null ? '<span></span>' : `<span class="pf-bal"><small>${esc(String(f.lab || '').toUpperCase())}</small><b>${ui.hero(Math.abs(f.v), f.cur || 'AED')}</b></span>`;
   return `<span class="pface pf-${tone || 'auto'}" style="--bc:${f.color || bankColor(f.bank)}"><span class="pf-top">${top}<span class="pf-no">${four(f.last4) ? '•••• ' + four(f.last4) : ''}</span></span><span class="pf-ty">${esc(String(f.type || '').toUpperCase())}</span><span class="pf-bot">${bal}${NETS[f.net] ? mark(NETS[f.net], 'pf-net') : ''}</span></span>`;
 }
