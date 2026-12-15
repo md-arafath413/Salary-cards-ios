@@ -14,7 +14,8 @@ jobs:
       - name: Check the deploy key is set
         id: key
         env: { K: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
-        run: if [ -n "$K" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::FIREBASE_SERVICE_ACCOUNT not set yet: skipping deploy"; fi
+        run: |
+          if [ -n "$K" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Deploy key not set yet, skipping deploy"; fi
       - name: Go live (push to main)
         if: steps.key.outputs.ok == '1' && github.event_name == 'push'
         uses: FirebaseExtended/action-hosting-deploy@v0
