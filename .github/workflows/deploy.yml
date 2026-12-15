@@ -1,0 +1,32 @@
+# Pocket's own site: every push to main goes live on Firebase Hosting (finance-tracker-c993d.web.app),
+# every pull request gets a private preview link. Code stays on GitHub; your data never goes here.
+# Needs one repository secret: FIREBASE_SERVICE_ACCOUNT (the JSON key of a Firebase service account).
+name: Deploy to Firebase Hosting
+on:
+  push: { branches: [main] }
+  pull_request: {}
+permissions: { contents: read, checks: write, pull-requests: write }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the deploy key is set
+        id: key
+        env: { K: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
+        run: if [ -n "$K" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::FIREBASE_SERVICE_ACCOUNT not set yet: skipping deploy"; fi
+      - name: Go live (push to main)
+        if: steps.key.outputs.ok == '1' && github.event_name == 'push'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: "${{ secrets.GITHUB_TOKEN }}"
+          firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}"
+          projectId: finance-tracker-c993d
+          channelId: live
+      - name: Preview link (pull request)
+        if: steps.key.outputs.ok == '1' && github.event_name == 'pull_request'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: "${{ secrets.GITHUB_TOKEN }}"
+          firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}"
+          projectId: finance-tracker-c993d
