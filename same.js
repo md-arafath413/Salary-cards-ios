@@ -115,5 +115,57 @@
   // A statement is known up to the last day it covers; an SMS from the moment it arrived.
   // asOf is a day (YYYY-MM-DD); at is when Pocket learnt it (ms). Same day: the one learnt later wins.
   const newer = (n, o) => !o || !o.asOf || n.asOf > o.asOf || (n.asOf === o.asOf && (n.at || 0) >= (o.at || 0));
-  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd, newer };
+
+  // ---------- Credit-card payments: one reader, one count ----------
+  // Words a bank uses for money paid INTO a card (on the account it left, or the card it reached).
+  const cardPayOut = /^CC NO|CREDIT CARD PAYMENT|\bCC PAYMENT\b|CARD PAYMENT|PAYMENT TO (?:YOUR )?(?:CREDIT )?CARD/;
+  const cardPayIn = /PAYMENT RECEIVED|TRANSFER PAYMENT|PAYMENT - THANK|PAYMENT THANK/;
+  // The card a line names, as its last 4 digits, however the bank masks it: 400000XXXXXX1234, 4000-0XXX-XXXX-1234,
+  // 4000 3XXX XXXX 1234, 40003XXXXXXXXX1234, ****1234, ••1234, "card ending (in) 1234". '' when there is none.
+  // A number counts as a card number only when part of it is masked, so references and amounts are never read as one.
+  function cardRef(text) {
+    const D = String(text || '').toUpperCase().replace(/•/g, '*');
+    let m;
+    const full = D.match(/(?<![\dA-Z*])\d[\dX* -]{10,24}\d(?![\d])/g) || [];
+    for (const s of full) { const n = s.replace(/[ -]/g, ''); if (/^\d{4,6}[X*]{3,}\d{0,2}?\d{4}$/.test(n) && n.length >= 12 && n.length <= 19 && /[X*]/.test(n)) return n.slice(-4); }
+    if ((m = D.match(/(?<![\dA-Z])[X*]{2,}[ -]?(\d{4})(?!\d)/))) return m[1];
+    if ((m = D.match(/\bENDING(?: IN| WITH)?[ :]*(\d{4})(?!\d)/))) return m[1];
+    return '';
+  }
+  // Payments to ONE card, each counted once. A payment shows on both sides: the account it left (statement, app
+  // export, SMS) and the card it reached (card statement, card export, "payment received" SMS). rows: every
+  // card-payment row for this card, each with side 'acct' | 'card', amount > 0, date, and hand = an SMS/typed copy.
+  // 1. On one side, an SMS and the bank row that later replaces it are one payment (same amount, within 3 days).
+  //    Two bank rows are two payments. 2. Across sides, the same amount within `days` is one payment (closest dates
+  //    first, each row used once). 3. A payment seen on one side only still counts once. Its date is the day the card
+  //    got it when known (that's what the card statement goes by), else the day it left the account.
+  function cardPays(rows, days = 4) {
+    const side = s => {
+      const L = rows.filter(r => r.side === s).sort((a, b) => a.date.localeCompare(b.date) || (a.hand ? 1 : 0) - (b.hand ? 1 : 0));
+      const ev = [], near = (e, r) => cents(e.amount) === cents(r.amount) && Math.abs(day(e.date) - day(r.date)) <= 3 * 864e5;
+      for (const r of L) {
+        if (r.hand) {
+          // the same message read twice (same day, same words), or the SMS of a bank row already here
+          const e = ev.find(x => near(x, r) && x.hand.some(h => h.date === r.date && h.desc === r.desc)) || ev.find(x => near(x, r) && x.bank && !x.hand.length);
+          if (e) { e.hand.push(r); continue; }
+          ev.push({ amount: r.amount, date: r.date, bank: null, hand: [r] });
+        } else {
+          const e = ev.find(x => near(x, r) && !x.bank); // an SMS that arrived before its bank row
+          if (e) { e.bank = r; e.date = r.date; continue; }
+          ev.push({ amount: r.amount, date: r.date, bank: r, hand: [] });
+        }
+      }
+      return ev;
+    };
+    const A = side('acct'), K = side('card'), used = new Set(), out = [];
+    const pairs = [];
+    K.forEach((k, i) => A.forEach((a, j) => { const g = Math.abs(day(a.date) - day(k.date)); if (cents(a.amount) === cents(k.amount) && g <= days * 864e5) pairs.push([g, k.date, i, j]); }));
+    pairs.sort((x, y) => x[0] - y[0] || x[1].localeCompare(y[1]) || x[2] - y[2] || x[3] - y[3]);
+    const kd = new Set();
+    for (const [, , i, j] of pairs) { if (kd.has(i) || used.has(j)) continue; kd.add(i); used.add(j); out.push({ amount: K[i].amount, date: K[i].date, card: K[i], acct: A[j] }); }
+    K.forEach((k, i) => { if (!kd.has(i)) out.push({ amount: k.amount, date: k.date, card: k, acct: null }); });
+    A.forEach((a, j) => { if (!used.has(j)) out.push({ amount: a.amount, date: a.date, card: null, acct: a }); });
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn };
 })();
