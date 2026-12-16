@@ -246,12 +246,11 @@ function autoLinks() {
       if (best) put(best, { to: 'plan', ref: p.id, auto: true, name: `${p.name} · ${i + 1} of ${p.n}` }); // short: the lender is the row's account already
     });
   }
-  // card bills: the bank's payment and the card's "payment received", same amount, within 5 days
-  const cardIn = L.filter(x => x.a > 0 && /^(ccpay|cc)$/.test(x.cat));
-  for (const x of L) {
-    if (!(x.a < 0 && /^(ccpay|cc)$/.test(x.cat)) || used.has(x.id) || blocked(x)) continue;
-    const y = cardIn.find(y => !used.has(y.id) && !blocked(y) && y.acct !== x.acct && Math.abs(y.a + x.a) < 0.01 && (pd(y.d) - pd(x.d)) / 864e5 >= -1 && (pd(y.d) - pd(x.d)) / 864e5 <= 5);
-    if (y) { put(x, { to: 'bill', ref: y.id, acct: y.acct, auto: true, name: `Card bill · ${y.w}` }); put(y, { to: 'bill', ref: x.id, acct: x.acct, auto: true, name: `Paid from ${x.w}` }); }
+  // card bills: the bank's payment and the card's "payment received" are one payment — paired by the one shared rule (same.js cardPays)
+  const legs = L.filter(x => /^(ccpay|cc)$/.test(x.cat) && x.a && !used.has(x.id) && !blocked(x)).map(x => ({ side: x.a > 0 ? 'card' : 'acct', amount: Math.abs(x.a), date: x.d, desc: x.desc, hand: false, x }));
+  for (const p of window.__same.cardPays(legs)) {
+    const y = p.card && p.card.bank.x, x = p.acct && p.acct.bank.x;
+    if (x && y && x.acct !== y.acct) { put(x, { to: 'bill', ref: y.id, acct: y.acct, auto: true, name: `Card bill · ${y.w}` }); put(y, { to: 'bill', ref: x.id, acct: x.acct, auto: true, name: `Paid from ${x.w}` }); }
   }
   // money sent home and the money that arrived
   const arrive = L.filter(x => x.cat === 'fromuae' && x.a > 0);
