@@ -48,7 +48,7 @@ function countAs(x, inScope = () => true, own = ownSets()) {
   if ((cat === 'loan' || cat === 'emi') && card) return 'move';
   // cash taken out where you log what it's spent on (Family cash): only a move into cash; the logged spends are the spending
   if (cat === 'cash' && x.a < 0 && x.acct !== 'cash' && C.cashLogged && C.cashLogged(x)) return 'move'; // a card EMI: the purchase was counted when it was made
-  if (x.a > 0 && /\bBALANCE CONVERSION\b|\bIPP\b.*CONVERSION/i.test(text(x))) return 'move';
+  if (x.a > 0 && window.__same.cardToPlan.test(text(x).toUpperCase())) return 'move'; // a purchase or balance moved into a Card EMI (same.js)
   // sent home with no arrival found: it went to someone (spending); an arrival with no sending found: income
   if (/^(fd|invest)$/.test(cat)) return 'move'; // saved, not spent; a deposit paid back isn't income
   if (x.a > 0) return cat === 'refund' || (cat === 'received' && PAYLATER.test(text(x))) ? 'refund' : 'income';

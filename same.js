@@ -127,6 +127,10 @@
   // Words a bank uses for money paid INTO a card (on the account it left, or the card it reached).
   const cardPayOut = /^CC NO|CREDIT CARD PAYMENT|\bCC PAYMENT\b|CARD PAYMENT|PAYMENT TO (?:YOUR )?(?:CREDIT )?CARD/;
   const cardPayIn = /PAYMENT RECEIVED|TRANSFER PAYMENT|PAYMENT - THANK|PAYMENT THANK/;
+  // The credit a card gives back when a purchase or the balance becomes an instalment plan (Card EMI): every wording
+  // Emirates NBD has used – "CONVERSION TO INSTALLMENT 1599.9" (2023–25), "BALANCE CONVERSION", "IPP … CONVERSION".
+  // Not a refund and not income: the money moves into the plan, and the plan's EMIs pay it off.
+  const cardToPlan = /\bBALANCE CONVERSION\b|\bIPP\b.*CONVERSION|\bCONVERSION TO INSTAL+MENT/;
   // The card a line names, as its last 4 digits, however the bank masks it: 400000XXXXXX1234, 4000-0XXX-XXXX-1234,
   // 4000 3XXX XXXX 1234, 40003XXXXXXXXX1234, ****1234, ••1234, "card ending (in) 1234". '' when there is none.
   // A number counts as a card number only when part of it is masked, so references and amounts are never read as one.
@@ -174,5 +178,5 @@
     A.forEach((a, j) => { if (!used.has(j)) out.push({ amount: a.amount, date: a.date, card: null, acct: a }); });
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
-  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn };
+  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn, cardToPlan };
 })();
