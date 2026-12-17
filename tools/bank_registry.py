@@ -60,12 +60,12 @@ dst = f'{pocket}/logos/in'; os.makedirs(dst, exist_ok=True)
 reg, review = {}, []
 for slug, name in sorted(names.items()):
     L, S = lrep.get(slug), srep.get(slug)
-    ar = sar = fill = 0
+    ar = sar = fill = sfill = 0
     if L and not L.get('flags') and os.path.exists(f'{lout}/{slug}.png'): ar, fill = save_mask(f'{lout}/{slug}.png', f'{dst}/{slug}.png')
     elif L or os.path.exists(f'{repo}/assets/logos/{slug}/logo.svg'): review.append(f'{slug} logo: {(L or {}).get("flags") or "not converted"}')
-    if S and not S.get('flags') and os.path.exists(f'{sout}/{slug}.png'): sar = save_mask(f'{sout}/{slug}.png', f'{dst}/{slug}-s.png')[0]
+    if S and not S.get('flags') and os.path.exists(f'{sout}/{slug}.png'): sar, sfill = save_mask(f'{sout}/{slug}.png', f'{dst}/{slug}-s.png')
     elif S: review.append(f'{slug} symbol: {S.get("flags")}')
-    reg[slug] = [clean(name), ar, fill, sar, main_colour(f'{repo}/assets/logos/{slug}/logo.png')]
+    reg[slug] = [clean(name), ar, fill, sar, main_colour(f'{repo}/assets/logos/{slug}/logo.png'), sfill]
 # his own logo files and the card networks: the same treatment (the file's colour doesn't matter, only its shape)
 OWN = {'Emirates NBD': 'enbd', 'Indian Bank': 'indianbank', 'Tamara': 'tamara', 'Tabby': 'tabby'}
 NET = {'visa': 'visa', 'rupay': 'rupay'}
@@ -75,7 +75,7 @@ def mark(key):
 marks = {'own': {n: mark(k) for n, k in OWN.items()}, 'net': {n: mark(k) for n, k in NET.items()}}
 with open(f'{dst}/banks.js', 'w') as f:
     f.write('// Indian banks for Pocket, made by tools/bank_registry.py from github.com/praveenpuglia/indian-banks (logos belong to the banks).\n')
-    f.write('// slug (IFSC prefix): [name, logo width÷height (0 = none yet), logo fill share, symbol width÷height (0 = none), main colour]\n')
+    f.write('// slug (IFSC prefix): [name, logo width÷height (0 = none yet), logo fill share, symbol width÷height (0 = none), main colour, symbol fill share]\n')
     f.write('window.POCKET_INBANKS = ' + json.dumps(reg, separators=(',', ':')).replace('],"', '],\n"') + ';\n')
     f.write('window.POCKET_MARKS = ' + json.dumps(marks, separators=(',', ':')) + ';\n')
 print(f'{len(reg)} banks, {sum(1 for v in reg.values() if v[1])} logos, {sum(1 for v in reg.values() if v[3])} symbols')
