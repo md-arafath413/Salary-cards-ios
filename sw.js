@@ -1,6 +1,6 @@
 // Offline cache for Pocket. Bump VERSION when files change.
-const VERSION = 'pocket-v156';
-const FILES = ['./', './index.html', './india.js', './count.js', './insight.js', './watch.js', './auth.js', './lock.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf', './cards/enbd-debit.webp', './cards/enbd-credit.webp', './cards/tabby.webp', './cards/tabby-card.webp', './cards/tabby-cash.webp', './cards/indian-bank.webp', './logos/enbd.svg', './logos/indianbank.svg', './logos/visa.svg', './logos/rupay.svg', './logos/tamara.svg', './tabby.js', './xlsx.js', './banks.js', './uppill.js', './touchfx.js', './i18n.js', './world.js', './instal.js', './passes.js', './extras.js', './names.js', './notify.js', './same.js', './guest.js', './logos/tabby.svg', './logos/in/banks.js'];
+const VERSION = 'pocket-v157';
+const FILES = ['./', './index.html', './india.js', './count.js', './insight.js', './watch.js', './auth.js', './lock.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf', './cards/enbd-debit.webp', './cards/enbd-credit.webp', './cards/tabby.webp', './cards/tabby-card.webp', './cards/tabby-cash.webp', './cards/indian-bank.webp', './logos/mark/enbd.png', './logos/mark/indianbank.png', './logos/mark/visa.png', './logos/mark/rupay.png', './logos/mark/tamara.png', './tabby.js', './xlsx.js', './banks.js', './uppill.js', './touchfx.js', './i18n.js', './world.js', './instal.js', './passes.js', './extras.js', './names.js', './notify.js', './same.js', './guest.js', './logos/mark/tabby.png', './logos/in/banks.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
   // Network first, so updates show straight away; the saved copy is used when offline.
   // The big PDF reader files, the Firebase library and bank logos rarely change, so they come from the saved copy first
   // (a bank's logo is saved the first time one of your cards shows it).
-  const cacheFirst = /pdf(\.worker)?\.min\.mjs$/.test(u.pathname) || /\/logos\/in\/[a-z]+(-s)?\.png$/.test(u.pathname) || u.hostname === 'www.gstatic.com' || u.hostname === 'fonts.gstatic.com';
+  const cacheFirst = /pdf(\.worker)?\.min\.mjs$/.test(u.pathname) || /\/logos\/(in|mark)\/[a-z]+(-s)?\.png$/.test(u.pathname) || u.hostname === 'www.gstatic.com' || u.hostname === 'fonts.gstatic.com';
   e.respondWith(caches.open(VERSION).then(async cache => {
     const key = req.mode === 'navigate' ? './index.html' : req;
     if (cacheFirst) { const hit = await cache.match(req); if (hit) return hit; }
