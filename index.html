@@ -136,7 +136,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .hc-row.hc-drag{position:relative;z-index:2;box-shadow:0 8px 24px -8px rgba(0,0,0,.45);background:var(--fill)}.hc-row b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hc-row .sw{-webkit-appearance:none!important;appearance:none!important;border-radius:999px!important} /* the sheet's input styles must not turn it back into a box */
 .hc-h{width:30px;height:44px;display:grid;place-items:center;color:var(--mute);cursor:grab}.hc-h svg{width:20px;height:20px}
-.hc-row .hc-face{width:44px;container-type:inline-size;aspect-ratio:1.594;border-radius:5px;overflow:hidden;position:relative}.hc-row .hc-face img{width:100%;height:100%;object-fit:cover;display:block}
+.hc-row .hc-face{width:44px;container-type:inline-size;aspect-ratio:1.594;border-radius:5px;overflow:hidden;position:relative}.hc-row .hc-face>img{width:100%;height:100%;object-fit:cover;display:block}
 .acc-track[style*="--n"]{transform:translateX(calc(var(--i)*-100%))}
 .acc-add{display:inline-flex;align-items:center;gap:6px}.acc-add svg,.acc-acts svg{width:18px;height:18px}.acc-plus svg{width:22px;height:22px}
 .acc-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.acc-acts .ghost{margin:0;justify-content:center;padding:0 8px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -539,7 +539,7 @@ body[data-view=hub] .nav{display:none}
 .hc-h{display:flex;align-items:center;gap:4px;background:none;color:var(--ink);padding:0;min-height:0;border-radius:0;font:700 19px var(--font);letter-spacing:-.02em;margin-bottom:6px}
 .hc-h svg{width:18px;height:18px;stroke-width:2.6}
 .mrow,.brow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0}
-.ptile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;flex:none}.pt-sym{display:block;width:30px;height:24px;background:currentColor;-webkit-mask:var(--mu) center/contain no-repeat;mask:var(--mu) center/contain no-repeat}.ptile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bi:has(.ptile){background:none;width:44px;height:44px;border-radius:12px}
+.ptile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;flex:none}.pt-sym{display:block;max-width:30px;max-height:24px;width:auto;height:auto;object-fit:contain;pointer-events:none}.ptile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bi:has(.ptile){background:none;width:44px;height:44px;border-radius:12px}
 .mrow .mic,.bi{width:48px;height:48px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font:700 14px var(--font);color:var(--ink)}
 .mic.late{background:#fde6e9;color:var(--pink)}.mic.inc{background:#dcfadb;color:var(--good)}
 .bi.cc{background:var(--black);color:#fff}
@@ -786,7 +786,7 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 .wcard{-webkit-touch-callout:none;will-change:transform;backface-visibility:hidden}.wstack.drag .wcard{transition:none!important}
 /* a held card is one piece: its picture, logo and text can't be picked up, selected or dragged on their own (that made them blink and stopped the drag) */
 .wcard *{pointer-events:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
-.wcard img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none}
+.wcard>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none} /* the card picture only, not logos on a face */
 .wcard.sel{box-shadow:0 22px 40px -20px rgba(0,0,0,.6)}
 .wtag{position:absolute;right:12px;top:12px;padding:5px 10px;border-radius:999px;font:700 13px var(--font);font-variant-numeric:tabular-nums;color:#fff;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25)}
 .wcard[data-wid=tk] .wtag{color:#111;background:rgba(255,255,255,.55)}
@@ -806,7 +806,7 @@ html.hideamt .wtag{filter:none}
 /* Card pictures carry their own real-card corners (3.18 mm on 85.6 mm); match them exactly */
 .wcard,.et-card{border-radius:3.715% / 5.92%!important}
 .wcard{background:transparent!important}
-.wcard img{border-radius:inherit!important}
+.wcard>img{border-radius:inherit!important}
 .wstack{border-radius:0!important}
 
 /* ===== Liquid Glass navigation (tab bar, + button, top-bar buttons) ===== */
@@ -1115,8 +1115,10 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .pface{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:1.594;border-radius:3.715% / 5.92%;overflow:hidden;color:#f2f6fb;font-variant-numeric:tabular-nums;text-align:left;--sub:rgba(230,240,250,.6);--no:#d8ecff;
   background:radial-gradient(120% 90% at 100% 100%,color-mix(in srgb,var(--bc) 70%,#fff 8%) 0%,color-mix(in srgb,var(--bc) 45%,#0b0b0b) 40%,color-mix(in srgb,var(--bc) 18%,#0b0b0b) 78%)}
 .pf-top{position:absolute;left:7.5cqw;right:7.5cqw;top:6.5cqw;height:9cqw;display:flex;justify-content:space-between;align-items:center}
-.pf-logo,.pf-net{display:block;height:var(--mh);aspect-ratio:var(--ma);background:currentColor;-webkit-mask:var(--mu) left center/contain no-repeat;mask:var(--mu) left center/contain no-repeat}
-.pf-net{-webkit-mask-position:right bottom;mask-position:right bottom}
+.pf-logo,.pf-net{display:block;width:auto;max-width:none;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.pf-logo{align-self:flex-start} /* every logo's top edge at the same distance from the card's top; the number stays centred on the row */
+.pf-no{align-self:center}
+.pf-mint .pf-logo,.pf-mint .pf-net{filter:brightness(0);opacity:.9} /* white ink becomes dark ink on a light face */
 .pf-name{font-size:6.4cqw;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60cqw}
 .pf-no{font-family:ui-monospace,Menlo,monospace;font-size:3.8cqw;letter-spacing:.16em;color:var(--no);white-space:nowrap}
 .pf-ty{position:absolute;left:7.5cqw;top:18.5cqw;font-size:2.9cqw;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--sub)}
@@ -1604,7 +1606,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 156</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 157</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -3447,29 +3449,36 @@ const BANKS = { 'Mashreq': '#f26f21', 'HSBC': '#db0011', 'ADCB': '#b0122b', 'Fir
 /* ---------- One card face for every card Pocket draws itself ----------
    Plain style, and any card that has no picture: one template, one grid, text sized as a share of the card's width,
    filled by the caller from live data: { bank, type, last4, net, lab, v, cur }. */
-const LOGOS = { 'Emirates NBD': ['enbd.svg', 8.6, 3.793], 'Indian Bank': ['indianbank.svg', 7, 4.008], 'Tamara': ['tamara.svg', 6.46, 5.147], 'Tabby': ['tabby.svg', 8.21, 3.189] }; // your own files in logos/: height (% of card width, sized so the strokes match), width ÷ height
 /* One bank identity for every card face and account tile: its logo, its symbol and its colour, found by name however it
-   was typed ("ICICI Bank", "ICICI Bank Limited", "tabby card"). Your own logo files first; then the list of Indian banks
-   (logos/in/banks.js, made by tools/bank_registry.py). A bank with no reliable logo has none: never a wrong one. */
+   was typed ("ICICI Bank", "ICICI Bank Limited", "tabby card"). Your own logo files first, then the list of Indian banks;
+   both made by tools/bank_registry.py (logos/in/banks.js) as white images trimmed to the ink, with each logo's width÷height
+   and ink share measured the same way. A bank with no reliable logo has none: never a wrong one. */
+const MARKS = window.POCKET_MARKS || { own: {}, net: {} };
 const bankKey = n => String(n || '').toLowerCase().replace(/\b(limited|ltd|the|bank)\b/g, '').replace(/[^a-z]/g, ''); // "Mashreq" = "Mashreq Bank"
 const IN_BY = (() => { const m = {}; for (const [slug, v] of Object.entries(window.POCKET_INBANKS || {})) m[bankKey(v[0])] = [slug, ...v]; return m; })();
-const inBank = n => IN_BY[bankKey(n)] || null; // [slug, name, logo ratio, fill, symbol ratio, colour]
+const inBank = n => IN_BY[bankKey(n)] || null; // [slug, name, logo ratio, ink share, symbol ratio, colour]
+/* One size rule for every logo and network mark: what the eye reads as "size" is the ink, not the box. Height is chosen so
+   box area × ink^0.75 is the same for all (a bold logo like SBI comes out smaller, a thin one larger), never taller than the
+   9 cqw logo row or wider than 46 cqw. Measured on 90 logos, ink then varies about ±15 % instead of 3×. K: logos, networks. */
+const LOGO_K = 95, NET_K = 47;
+// one size rule for every logo: the same amount of ink on the card (from each logo's measured ink), never taller than
+// the logo row (9) or wider than about half the card (46); rounded down so the width limit is never passed
+const logoH = (ar, ink, K) => Math.floor(Math.min(9, 46 / ar, Math.sqrt(K / (ar * Math.max(ink, 0.05) ** 0.75))) * 100) / 100;
 function bankMark(name) {
-  const own = Object.keys(LOGOS).find(k => String(name || '').toLowerCase().startsWith(k.toLowerCase())), b = inBank(name);
-  // the same visual weight for every logo: about 215 cqw² of ink, airy wordmarks a little bigger, never past the row
-  const fit = (ar, fill) => { const h = Math.min(9, Math.sqrt(215 * (fill && fill < 0.45 ? (0.45 / fill) ** 0.3 : 1) / ar), 46 / ar); return Math.round(h * 100) / 100; };
-  const logo = own ? ['logos/' + LOGOS[own][0], LOGOS[own][1], LOGOS[own][2]] : b && b[2] ? [`logos/in/${b[0]}.png`, fit(b[2], b[3]), b[2]] : null;
-  return { logo, sym: b && b[4] ? [`logos/in/${b[0]}-s.png`, b[4]] : null, color: b && b[5] || '' };
+  const n = String(name || '').toLowerCase(), own = Object.keys(MARKS.own).find(k => n.startsWith(k.toLowerCase())), b = inBank(name);
+  const L = own ? MARKS.own[own] : b && b[2] ? [`logos/in/${b[0]}.png`, b[2], b[3]] : null;
+  return { logo: L ? [L[0], logoH(L[1], L[2], LOGO_K), L[1]] : null, sym: b && b[4] ? [`logos/in/${b[0]}-s.png`, b[4]] : null, color: b && b[5] || '' };
 }
-const NETS = { visa: ['logos/visa.svg', 5, 3.095], rupay: ['logos/rupay.svg', 4.4, 4.388] };
+const netMark = id => { const L = MARKS.net[id]; return L ? [L[0], logoH(L[1], L[2], NET_K), L[1]] : null; };
 const FACES = { 'Emirates NBD|Debit Card': 'navy', 'Emirates NBD|Credit Card': 'graphite', 'Tabby|Card': 'black', 'Tabby|Cash': 'mint', 'Indian Bank|Debit Card': 'indigo' };
 function plainFace(f) {
   const tone = FACES[f.bank + '|' + f.type];
-  const mark = (L, cls) => `<span class="${cls}" style="--mh:${L[1]}cqw;--ma:${L[2]};--mu:url(${L[0]})"></span>`;
+  // logos are ordinary images (white ink, made dark on light faces by CSS): a CSS mask on a moving card blinks on iPhone
+  const mark = (L, cls) => `<img class="${cls}" src="${L[0]}" alt="" draggable="false" decoding="async" style="height:${L[1]}cqw;aspect-ratio:${L[2]}">`;
   // the bank's logo, never its name: a bank without a reliable logo shows none until one is added
   const lg = bankMark(f.bank).logo, top = lg ? mark(lg, 'pf-logo') : '<span></span>';
   const bal = f.v == null ? '<span></span>' : `<span class="pf-bal"><small>${esc(String(f.lab || '').toUpperCase())}</small><b>${ui.hero(Math.abs(f.v), f.cur || 'AED')}</b></span>`;
-  return `<span class="pface pf-${tone || 'auto'}" style="--bc:${f.color || bankColor(f.bank)}"><span class="pf-top">${top}<span class="pf-no">${four(f.last4) ? '•••• ' + four(f.last4) : ''}</span></span><span class="pf-ty">${esc(String(f.type || '').toUpperCase())}</span><span class="pf-bot">${bal}${NETS[f.net] ? mark(NETS[f.net], 'pf-net') : ''}</span></span>`;
+  return `<span class="pface pf-${tone || 'auto'}" style="--bc:${f.color || bankColor(f.bank)}"><span class="pf-top">${top}<span class="pf-no">${four(f.last4) ? '•••• ' + four(f.last4) : ''}</span></span><span class="pf-ty">${esc(String(f.type || '').toUpperCase())}</span><span class="pf-bot">${bal}${netMark(f.net) ? mark(netMark(f.net), 'pf-net') : ''}</span></span>`;
 }
 const bankColor = n => BANKS[n] || BANKS[Object.keys(BANKS).find(k => k.toLowerCase() === String(n).trim().toLowerCase())] || bankMark(n).color || '#3d3a36';
 const bankList = () => (settings.banks ||= []);
@@ -3650,7 +3659,7 @@ function placeName(prov, kind, product) {
 function tile(prov, kind) {
   const c = kind === 'cash' ? { bg: '#2d8a57', fg: '#fff' } : provider(prov), sym = (PRODUCTS[kind] || PRODUCTS.account)[1];
   const bm = kind === 'cash' ? null : bankMark(prov).sym; // a bank's own symbol, like its banking app's icon
-  if (bm) return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><i class="pt-sym" style="--ma:${bm[1]};--mu:url(${bm[0]})"></i></span>`;
+  if (bm) return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><img class="pt-sym" src="${bm[0]}" alt="" decoding="async"></span>`;
   return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${sym}"/></svg></span>`;
 }
 // a product type typed on an account ("Savings", "NRE", "Salary") as its product name
@@ -4717,7 +4726,15 @@ function importInbox(e) {
     const parts = String(e.note || '').split(/\s*<<<SMS>>>\s*/).map(x => x.trim()).filter(Boolean);
     { const H = (settings.smsHealth ||= {}), now = Date.now(); H.last = now; H.queue = /<<<SMS>>>/.test(String(e.note || '')); if (parts.some(x => /\bAED\b/i.test(x))) H.aed = now; if (parts.some(x => /\b(Rs\.?|INR)\s?\d|₹/i.test(x))) H.inr = now; }
     const seen = (settings.smsSeen ||= []); let changed = false;
-    for (const part of parts) takeSms(part, w && !isNaN(w) ? +w : Date.now());
+    // Each message may start with the time the iPhone received it ("@2026-12-17T21:03:10+04:00 …", added by the shortcut);
+    // that time dates the entry. Without it, the time the batch arrived is used (all messages in one batch share it).
+    const sent = w && !isNaN(w) ? +w : Date.now(); let old = 0;
+    for (const part of parts) {
+      const m = part.match(/^@(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+/), t = m ? part.slice(m[0].length) : part, at = m ? Date.parse(m[1]) : NaN;
+      if (takeSms(t, at > 0 && at <= Date.now() + 6e4 ? at : sent) === 'have') old++;
+    }
+    // how the shortcut's queue is doing: a batch that is mostly messages Pocket already has means it isn't being emptied
+    { const H = settings.smsHealth; H.size = String(e.note || '').length; H.parts = parts.length; H.old = old; }
     persist([], true);
     paintSmsLog(); return true;
   }

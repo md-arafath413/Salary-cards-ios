@@ -349,7 +349,11 @@ function smsProblem() {
   const hasUae = (C.settings.cards || []).length || (C.tx || []).some(t => t.src !== 'Manual');
   if (H.inr && hasUae && (!H.aed || H.inr - H.aed > days(10))) return { k: 'aed', t: 'Emirates NBD texts aren’t reaching Pocket', s: 'In Shortcuts › Pocket SMS, the AED trigger is off. Remove its “Sender” filter.' };
   if (H.queue === false) return { k: 'queue', t: 'SMS shortcut has no offline queue', s: 'Texts that arrive while you’re offline are lost. Tap to see the steps.' };
-  if (now - H.last > days(7)) return { k: 'quiet', t: `No bank SMS for ${Math.floor((now - H.last) / DAY)} days`, s: 'Check that the Pocket SMS shortcut is still on.' };
+  // the shortcut sends its whole queue each time and empties it once Pocket has it; if it never empties, it keeps growing
+  // until Pocket's online inbox refuses it (it allows 200,000 characters) – the cause of the 16–17 Dec 2026 gap
+  if (H.size > 60000 || (H.parts >= 15 && H.old / H.parts > 0.8)) return { k: 'grow', t: 'The SMS shortcut’s queue isn’t emptying', s: `Its last delivery repeated ${H.old} of ${H.parts} messages. In Shortcuts › Pocket SMS, check the step that empties “Pocket SMS queue.txt”.` };
+  const quiet = Math.floor((now - H.last) / DAY);
+  if (quiet >= 2) return { k: 'quiet', t: `No SMS since ${new Date(H.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, s: 'Bank and offer texts usually arrive daily. Check that the Pocket SMS shortcut is still on.' };
   return null;
 }
 function smsWarn() {

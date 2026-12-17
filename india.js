@@ -658,8 +658,10 @@ document.addEventListener('click', e => {
   const card = e.target.closest('.wcard'); if (!card) return;
   if (Date.now() - wDragged < 400) return; // the end of a drag isn't a tap
   const id = card.dataset.wid;
+  // spread out: tapping a card stacks them all again, with that card in front (hold a card to move it instead)
+  if (wSpread && !wOpen) { wSel = id; wSpread = false; try { localStorage.setItem('sc.wsel', id); } catch (er) {} layoutWallet(true); return; }
   // a card tucked behind comes to the front first; the front card opens
-  if (!wOpen && !wSpread && card.classList.contains('back')) { wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} layoutWallet(true); return; }
+  if (!wOpen && card.classList.contains('back')) { wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} layoutWallet(true); return; }
   if (!wOpen) { wOpen = true; wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} }
   else { wOpen = false; wSpread = false; } // tapping the open card or the pile puts the cards back in the stack
   layoutWallet(true);
