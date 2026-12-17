@@ -170,7 +170,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   if (!L.length || !active().length) { netBy = {}; paintHubSum([]); box.innerHTML = `<div class="hcard"><b>Where is your money?</b><p class="sub" style="margin:4px 0 12px">Add a country, then its banks and cards</p><button type="button" data-wadd="">${ico('plus')}Add a country</button></div>`; return; }
   const accC = C.region();
   const it = active();
-  const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add an account</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button><button type="button" class="ghost small" data-go="statements">Statements</button></div>`;
+  const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button><button type="button" class="ghost small" data-go="statements">Statements</button></div>`;
   const pane = c => {
     const P = parts[c] || {}, cur = P.cur || curOf(c);
     const sec = { banks: P.banks || '', cards: P.cards || '', wallet: P.wallet || '', emi: lenderRows(c, 'emi') + (P.emiExtra || ''), bnpl: lenderRows(c, 'bnpl'), cash: P.cash || '' };
@@ -196,7 +196,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   const home = curOf(L[0]), all = nets.reduce((a, [v, cur]) => a + (C.fxTo ? C.fxTo(v, cur, home) : (cur === home ? v : 0)), 0);
   const allLine = L.length > 1 ? `<div class="acc-all"><span>All countries</span><b class="${all < 0 ? 'neg' : ''}">${C.ui.money(all, home, { dec: 0 })}</b></div>` : '';
   const opts = L.map(c => ({ v: c, label: C.countryLabel(c) }));
-  box.innerHTML = `<div class="acc-top">${L.length > 1 ? gsw(opts, accC, 'data-accc') : `<span class="acc-one">${flag(L[0])} ${esc(CN(L[0]))}</span>`}<button type="button" class="ib acc-plus" data-wadd="" aria-label="Add a country">${ico('plus')}</button></div>
+  box.innerHTML = `<div class="acc-top">${L.length > 1 ? gsw(opts, accC, 'data-accc') : `<span class="acc-one">${flag(L[0])} ${esc(CN(L[0]))}</span>`}<button type="button" class="ib acc-plus acc-home" data-homecards aria-label="Cards on Home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="16" height="11" rx="2.2"/><path d="M6.5 5h12a2.5 2.5 0 0 1 2.5 2.5V15"/></svg></button><button type="button" class="ib acc-plus" data-wadd="" aria-label="Add a country">${ico('plus')}</button></div>
     <div class="acc-track" style="--n:${L.length};--i:${L.indexOf(accC)}">${L.map(c => `<div class="acc-pane" data-c="${c}"${c === accC ? '' : ' inert'}>${panes.find(p => p[0] === c)[1]}${reopen(c)}</div>`).join('')}</div>${allLine}`;
 
   afterAcc();};
