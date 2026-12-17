@@ -1616,7 +1616,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 158</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 159</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1977,6 +1977,7 @@ const KW = [
   ['shopping', /LANDMARK|AMAZON|\bNOON\b|NAMSHI|SHEIN|TEMU|IKEA|CENTRE ?POINT|CENTER ?POINT|MAX FASHION|SPLASH|H&M|ZARA|DECATHLON|SHARAF DG|EMAX|JUMBO|VIRGIN|\bACE\b|DRAGON MART|\bMALL\b|DAISO|DUTY FREE|ALIEXPRESS|LIFESTYLE|MICROLESS/],
   ['fun', /CINEMA|\bVOX\b|REEL|NOVO|EMIRATES AIRLINE|FLYDUBAI|AIR ARABIA|AIR INDIA|INDIGO|BOOKING\.COM|AGODA|HOTEL|\bGYM\b|FITNESS|TICKET|PLATINUMLIST|GLOBAL VILLAGE/],
 ];
+const FEE_RE = KW.find(k => k[0] === 'charges')[1]; // what counts as a fee, interest or VAT line, everywhere
 const guessCat = d => (KW.find(([id, re]) => id !== 'salary' && re.test(String(d || '').toUpperCase())) || [])[0] || '';
 function describe(desc, amount) {
   desc = bankText(desc); // every reader starts from the same clean text
@@ -2443,9 +2444,12 @@ function parseEnbdCard(pages) {
       }
     });
   }
-  const sumDeb = rows.filter(r => r.amount < 0 && !/FINANCE CHARGE/i.test(r.desc)).reduce((a, r) => a - r.amount, 0);
+  // the bank's "Interest/Other Charges" is every interest, fee and VAT line (processing fee, VAT on it, misc fees) –
+  // the same fees rule Pocket files them by (KW charges); everything else debited is "Purchase / Cash Advance"
+  const fee = r => FEE_RE.test(String(r.desc).toUpperCase());
+  const sumDeb = rows.filter(r => r.amount < 0 && !fee(r)).reduce((a, r) => a - r.amount, 0);
   const sumCr = rows.filter(r => r.amount > 0).reduce((a, r) => a + r.amount, 0);
-  const sumFin = rows.filter(r => /FINANCE CHARGE/i.test(r.desc)).reduce((a, r) => a - r.amount, 0);
+  const sumFin = rows.filter(r => r.amount < 0 && fee(r)).reduce((a, r) => a - r.amount, 0);
   info.check = info.totalDue != null ? {
     purchases: Math.abs(sumDeb - info.purchases) < 0.02, credits: Math.abs(sumCr - info.credits) < 0.02, charges: Math.abs(sumFin - info.charges) < 0.02,
     total: Math.abs(info.prev + info.purchases + info.charges - info.credits - info.totalDue) < 0.02,

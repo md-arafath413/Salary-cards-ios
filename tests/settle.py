@@ -11,7 +11,7 @@ def mon(k, d=T):
     import calendar; return dt.date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
 D = lambda x: x.isoformat()
 first = mon(-2)                                   # instalments: 2 months ago, last month, today, next month
-card = lambda i, d, amt, desc: {"id": i, "date": D(d), "desc": desc, "label": desc.title(), "key": desc, "amount": amt, "src": "Emirates NBD card ••7776", "onCard": True, "card": "7776", "cat": "bnpl", "balance": None, "note": ""}
+card = lambda i, d, amt, desc: {"id": i, "date": D(d), "desc": desc, "label": desc.title(), "key": desc, "amount": amt, "src": "Emirates NBD card ••1234", "onCard": True, "card": "1234", "cat": "bnpl", "balance": None, "note": ""}
 TX = [card('a1', first, -50, 'TAMARA DUBAI ARE'),                          # #1 on the day
       card('a2', mon(-1) + dt.timedelta(days=5), -50, 'TAMARA DUBAI ARE'),  # #2 posted 5 days late
       card('a3', T - dt.timedelta(days=3), -50, 'TAMARA DUBAI ARE'),        # #3 paid 3 days early
@@ -23,7 +23,7 @@ PL = [{"id": "pS", "prov": "Tamara", "name": "Shoes", "amt": 50, "n": 4, "paid":
       {"id": "pB", "prov": "Postpay", "name": "Watch", "amt": 30, "n": 3, "paid": 0, "first": D(T)},
       {"id": "pT", "prov": "Tabby", "name": "TV", "amt": 100, "n": 4, "paid": 0, "first": D(T - dt.timedelta(days=2))},
       {"id": "pM", "prov": "Tamara", "name": "Bag", "amt": 77, "n": 3, "paid": 2, "first": D(mon(-2))}]  # marked by hand, no payments
-DATA = {"tx": TX, "settings": {"rules": {}, "imports": [], "cards": [{"last4": "7776"}], "plans": PL}, "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": []}, "dtx": []}
+DATA = {"tx": TX, "settings": {"rules": {}, "imports": [], "cards": [{"last4": "1234"}], "plans": PL}, "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": []}, "dtx": []}
 async def main():
     fails = 0
     def check(n, ok, got=''):

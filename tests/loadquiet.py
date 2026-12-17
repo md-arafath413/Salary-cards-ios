@@ -4,12 +4,12 @@ card or category moves. Made-up data shaped like the rows that used to flip ("Go
 Run with the repo on localhost:8765:  python3 tests/loadquiet.py"""
 import json, asyncio
 from playwright.async_api import async_playwright
-G = lambda i, d: {"id": f"g{i}", "date": d, "desc": "GOOGLE ONE 650-2530000 USA", "label": "Google", "label0": "Google One", "shop": "Google One", "key": "GOOGLE ONE", "amount": -7.73, "src": "Emirates NBD card ••7776", "onCard": True, "card": "7776", "cat": "subs", "balance": None, "note": ""}
-R = lambda i, d: {"id": f"r{i}", "date": d, "desc": "AL RAZOOQI AL JADEED RES DUBAI ARE", "label": "Al Razooqi Al Jadeed", "label0": "Al Razooqi Al Jadeed Res", "shop": "Al Razooqi Al Jadeed Res", "key": "AL RAZOOQI AL JADEED RES", "amount": -5, "src": "Emirates NBD card ••7776", "onCard": True, "card": "7776", "cat": "other", "balance": None, "note": ""}
-P = lambda i, d: {"id": f"p{i}", "date": d, "desc": "CREDIT CARD PAYMENT CC NO.-4034-3XXX-XXXX-7776 RMA REF NO.-EBIB4D29E4A6E57", "label": "Credit Card Payment", "label0": "CREDIT CARD PAYMENT CC NO.-4034-3XXX-XXXX-7776 RMA REF NO.-EBIB4D29E4A6E57", "shop": "Credit Card Payment", "key": "CREDIT CARD PAYMENT", "amount": -500, "src": "Emirates NBD Current Account ••9001", "onCard": False, "balance": None, "cat": "ccpay", "note": ""}
+G = lambda i, d: {"id": f"g{i}", "date": d, "desc": "GOOGLE ONE 650-2530000 USA", "label": "Google", "label0": "Google One", "shop": "Google One", "key": "GOOGLE ONE", "amount": -7.73, "src": "Emirates NBD card ••1234", "onCard": True, "card": "1234", "cat": "subs", "balance": None, "note": ""}
+R = lambda i, d: {"id": f"r{i}", "date": d, "desc": "BLUE PALM RES DUBAI ARE", "label": "Blue Palm", "label0": "Blue Palm Res", "shop": "Blue Palm Res", "key": "BLUE PALM RES", "amount": -5, "src": "Emirates NBD card ••1234", "onCard": True, "card": "1234", "cat": "other", "balance": None, "note": ""}
+P = lambda i, d: {"id": f"p{i}", "date": d, "desc": "CREDIT CARD PAYMENT CC NO.-4000-1XXX-XXXX-1234 RMA REF NO.-EBIB4D29E4A6E57", "label": "Credit Card Payment", "label0": "CREDIT CARD PAYMENT CC NO.-4000-1XXX-XXXX-1234 RMA REF NO.-EBIB4D29E4A6E57", "shop": "Credit Card Payment", "key": "CREDIT CARD PAYMENT", "amount": -500, "src": "Emirates NBD Current Account ••9001", "onCard": False, "balance": None, "cat": "ccpay", "note": ""}
 TX = [G(i, f"2026-{m:02d}-12") for i, m in enumerate(range(1, 12))] + [R(i, f"2026-03-1{i}") for i in range(3)] + [P(i, f"2026-{m:02d}-05") for i, m in enumerate(range(6, 12))] + [
-    {"id": "gg", "date": "2026-11-20", "desc": "GOOGLE CLOUD", "label": "Google", "key": "GOOGLE", "amount": -3, "src": "Emirates NBD card ••7776", "onCard": True, "card": "7776", "cat": "subs", "balance": None, "note": ""}]
-DATA = {"tx": TX, "settings": {"rules": {}, "imports": [], "cards": [{"last4": "7776"}], "plans": []}, "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": []}, "dtx": []}
+    {"id": "gg", "date": "2026-11-20", "desc": "GOOGLE CLOUD", "label": "Google", "key": "GOOGLE", "amount": -3, "src": "Emirates NBD card ••1234", "onCard": True, "card": "1234", "cat": "subs", "balance": None, "note": ""}]
+DATA = {"tx": TX, "settings": {"rules": {}, "imports": [], "cards": [{"last4": "1234"}], "plans": []}, "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": []}, "dtx": []}
 KEEP = ('amount', 'date', 'card', 'src', 'onCard', 'cat', 'key', 'link')
 async def main():
     fails = 0

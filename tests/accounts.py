@@ -3,9 +3,9 @@ country), and every provider tile shows its own mark – Tabby and Tamara their 
 Run with the repo on localhost:8765:  python3 tests/accounts.py"""
 import json, asyncio
 from playwright.async_api import async_playwright
-DATA = {'tx': [{'id': 'c1', 'date': '2026-12-01', 'desc': 'SHOP', 'label': 'Shop', 'amount': -5, 'src': 'Emirates NBD card ••7776', 'onCard': True, 'card': '7776', 'cat': 'other', 'balance': None, 'note': ''},
+DATA = {'tx': [{'id': 'c1', 'date': '2026-12-01', 'desc': 'SHOP', 'label': 'Shop', 'amount': -5, 'src': 'Emirates NBD card ••1234', 'onCard': True, 'card': '1234', 'cat': 'other', 'balance': None, 'note': ''},
                {'id': 'b1', 'date': '2026-12-01', 'desc': 'SALARY', 'label': 'Salary', 'amount': 100, 'src': 'Emirates NBD Current Account ••9001', 'onCard': False, 'cat': 'salary', 'balance': 100, 'note': ''}],
-        'settings': {'rules': {}, 'imports': [], 'cards': [{'last4': '7776', 'balance': 5}], 'plans': [{'id': 'p1', 'prov': 'Tamara', 'name': 'Noon', 'amt': 10, 'n': 3, 'paid': 0, 'first': '2026-12-20'}],
+        'settings': {'rules': {}, 'imports': [], 'cards': [{'last4': '1234', 'balance': 5}], 'plans': [{'id': 'p1', 'prov': 'Tamara', 'name': 'Noon', 'amt': 10, 'n': 3, 'paid': 0, 'first': '2026-12-20'}],
                      'tabby': {'stmts': {}, 'tx': []}},
         'dom': {'accounts': [{'id': 'a1', 'bank': 'Indian Bank', 'type': 'Savings', 'last4': '1111', 'balance': 10, 'balDate': '2026-12-01'}], 'deposits': [], 'loans': [], 'rules': {}, 'imports': [], 'wallet': {'tbCash': 5}}, 'dtx': []}
 async def main():
