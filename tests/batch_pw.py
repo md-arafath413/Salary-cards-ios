@@ -1,8 +1,12 @@
 """One password for a batch of locked PDFs, and one name per shop.
-Run with the repo served on localhost:8765 and test PDFs in /home/claude/t:  python3 tests/batch_pw.py"""
-import json, asyncio, sys
+Makes its own locked test PDFs (made-up, no statement layout). Run with the repo on localhost:8765:  python3 tests/batch_pw.py"""
+import json, asyncio, sys, tempfile, os
 from playwright.async_api import async_playwright
-T = '/home/claude/t/'
+from reportlab.pdfgen import canvas
+from reportlab.lib import pdfencrypt
+T = tempfile.mkdtemp() + '/'
+for name, pw in [('a1', 'secret1'), ('a2', 'secret1'), ('a3', 'secret1'), ('b1', 'other22')]:
+    c = canvas.Canvas(T + name + '.pdf', encrypt=pdfencrypt.StandardEncryption(pw, canPrint=1)); c.drawString(72, 720, f'Test page {name}'); c.save()
 DATA = {"tx": [{"id": "j1", "date": "2026-11-12", "desc": "SUNRISE CAFTERIA DUBAI", "label": "Sunrise Cafteria", "key": "SUNRISE CAFTERIA", "amount": -18, "src": "Emirates NBD card ••9002", "onCard": True, "card": "9002", "cat": "food"},
                {"id": "j2", "date": "2026-11-20", "desc": "Sunrise", "label": "Sunrise", "key": "SUNRISE", "amount": -12, "src": "Emirates NBD Current Account ••9001", "cat": "food"},
                {"id": "j3", "date": "2026-11-21", "desc": "SUNRISE CAFETERIA LLC", "label": "Sunrise Cafeteria LLC", "key": "SUNRISE CAFETERIA LLC", "amount": -9, "src": "Emirates NBD Current Account ••9001", "cat": "food"},
