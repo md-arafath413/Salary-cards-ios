@@ -135,14 +135,14 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .hc-list{display:grid;gap:2px;margin:4px 0 6px}.hc-row{display:grid;grid-template-columns:30px 44px 1fr auto;align-items:center;gap:10px;padding:8px 2px;border-radius:12px;background:var(--card,transparent);touch-action:none}
 .hc-row.hc-drag{position:relative;z-index:2;box-shadow:0 8px 24px -8px rgba(0,0,0,.45);background:var(--fill)}.hc-row b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hc-row .sw{-webkit-appearance:none!important;appearance:none!important;border-radius:999px!important} /* the sheet's input styles must not turn it back into a box */
-.hc-h{width:30px;height:44px;display:grid;place-items:center;color:var(--mute);cursor:grab}.hc-h svg{width:20px;height:20px}
+.hc-grip{width:30px;height:44px;display:grid;place-items:center;color:var(--mute);cursor:grab}.hc-grip svg{width:20px;height:20px} /* its own name: .hc-h is the Home card heading */
 .hc-row .hc-face{width:44px;container-type:inline-size;aspect-ratio:1.594;border-radius:5px;overflow:hidden;position:relative}.hc-row .hc-face>img{width:100%;height:100%;object-fit:cover;display:block}
 .acc-track[style*="--n"]{transform:translateX(calc(var(--i)*-100%))}
 .acc-add{display:inline-flex;align-items:center;gap:6px}.acc-add svg,.acc-acts svg{width:18px;height:18px}.acc-plus svg{width:22px;height:22px}
 .acc-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.acc-acts .ghost{margin:0;justify-content:center;padding:0 8px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .acc-closed{margin-top:10px;font-size:14px;color:var(--mute)}.acc-closed summary{cursor:pointer;padding:6px 2px}
 .qk-where{margin-bottom:12px}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
-.sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.cc2-link{display:block;width:100%;text-align:left;font:inherit;color:inherit}#walletDlg[data-m=card] .tbw-cash,#walletDlg[data-m=cash] .tbw-card{display:none}.act-acct#actAcct,.act-acct#actMonth{display:inline-block;width:calc(50% - 4px);vertical-align:top}.act-acct#actAcct{margin-right:8px}.act-tot{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:14px;color:var(--mute)}.act-tot b{color:var(--ink);font-weight:600}.act-tot b.pos{color:var(--good)}.mrow .mt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}button.small,.ghost.small,.info-i{min-height:40px}.sub a,.note a{display:inline-block;padding:8px 0}section[role=tabpanel]{padding-bottom:calc(120px + env(safe-area-inset-bottom))}.iban .cp[data-enbdinfo],.iban .cp[data-dinfo]{width:auto;padding:0 12px;border-radius:999px;font:600 13px var(--font);min-height:34px}.bi:has(img){width:46px;height:30px;border-radius:6px;overflow:hidden;background:none;padding:0}.bi img{width:100%;height:100%;object-fit:cover;display:block}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
+.sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.cc2-link{display:block;width:100%;text-align:left;font:inherit;color:inherit}#walletDlg[data-m=card] .tbw-cash,#walletDlg[data-m=cash] .tbw-card{display:none}.act-acct#actAcct,.act-acct#actMonth{display:inline-block;width:calc(50% - 4px);vertical-align:top}.act-acct#actAcct{margin-right:8px}.act-tot{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:14px;color:var(--mute)}.act-tot b{color:var(--ink);font-weight:600}.act-tot b.pos{color:var(--good)}.mrow .mt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}button.small,.ghost.small,.info-i{min-height:40px}.sub a,.note a{display:inline-block;padding:8px 0}section[role=tabpanel]{padding-bottom:calc(120px + env(safe-area-inset-bottom))}.iban .cp[data-enbdinfo],.iban .cp[data-dinfo]{width:auto;padding:0 12px;border-radius:999px;font:600 13px var(--font);min-height:34px}.bi:has(img){width:46px;height:30px;border-radius:6px;overflow:hidden;background:none;padding:0}.bi>img{width:100%;height:100%;object-fit:cover;display:block}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
 .sh-ok{margin:4px 0;color:var(--good);font-weight:600}.st-src .bn .st-span{font-size:12px;color:var(--mute);opacity:.85}
 .st-row2{cursor:default;grid-template-columns:44px minmax(0,1fr)}.st-acts{grid-column:2;display:flex;gap:8px;margin-top:-2px}.st-acts .st-btn{border:0;min-height:40px;font-size:14px;padding:0 16px}
 .wd-range{margin:12px 0}.wd-range .gsw button{font-size:12.5px}
@@ -539,7 +539,7 @@ body[data-view=hub] .nav{display:none}
 .hc-h{display:flex;align-items:center;gap:4px;background:none;color:var(--ink);padding:0;min-height:0;border-radius:0;font:700 19px var(--font);letter-spacing:-.02em;margin-bottom:6px}
 .hc-h svg{width:18px;height:18px;stroke-width:2.6}
 .mrow,.brow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0}
-.ptile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;flex:none}.pt-sym{display:block;max-width:30px;max-height:24px;width:auto;height:auto;object-fit:contain;pointer-events:none}.ptile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bi:has(.ptile){background:none;width:44px;height:44px;border-radius:12px}
+.ptile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;flex:none}.pt-sym{display:block;width:auto;max-width:none;object-fit:contain;pointer-events:none}.pt-sym.dark{filter:brightness(0)}.ptile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bi:has(.ptile){background:none;width:44px;height:44px;border-radius:12px}
 .mrow .mic,.bi{width:48px;height:48px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font:700 14px var(--font);color:var(--ink)}
 .mic.late{background:#fde6e9;color:var(--pink)}.mic.inc{background:#dcfadb;color:var(--good)}
 .bi.cc{background:var(--black);color:#fff}
@@ -869,7 +869,11 @@ html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{o
 @supports not (overflow:clip){#accBody{overflow:hidden}}
 .acc-track{display:flex;width:100%;transition:transform .45s cubic-bezier(.2,.85,.25,1);will-change:transform}
 .acc-track.drag{transition:none}
-.acc-pane{flex:0 0 100%;min-width:0}
+.acc-track{align-items:flex-start}
+.acc-pane{flex:0 0 100%;min-width:0;transition:opacity .3s}
+/* only the country you're on takes up room: the page below (All countries, converter) follows its own length;
+   the other country's page slides away and fades instead of holding the space open */
+.acc-pane[inert]{height:0;overflow:visible;opacity:0}
 
 /* Country switch is now a round flag button in the top bar */
 .reg-ib span{font-size:21px;line-height:1}
@@ -978,7 +982,7 @@ html[data-theme=dark] .et-card{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px
 @media (prefers-reduced-motion: reduce){.rip,.tabbar .boing svg,.fx-ok,.fx-ok svg{animation:none!important}.fx-ok svg{stroke-dashoffset:0}}
 
 /* No text-selection / Copy bubble when long-pressing things you tap */
-button,[role=button],[role=tab],[role=radio],a,label,summary,.brow,.mrow,.act-row,.wcard,.wstack,.tabbar,.seg,.hpill,.nav,.hhead,.st-src,.bp-row,.fx-cur,.wd-acts,.hcard .hc-h,.tbx,.etile,.acc-h{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,[role=button],[role=tab],[role=radio],a,label,summary,.brow,.mrow,.act-row,.wcard,.wstack,.tabbar,.seg,.hpill,.nav,.hhead,.st-src,.bp-row,.fx-cur,.wd-acts,.hcard .hc-grip,.tbx,.etile,.acc-h{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
 /* Settings */
@@ -1112,6 +1116,12 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .rem-i{gap:10px;align-items:center}.rem-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .rem-t b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.rem-t>span{font-size:13px;color:var(--mute)}
 .rem-acts{display:flex;gap:6px;flex-shrink:0}.rem-acts button{padding:0 12px}
+.rem-amt{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Home › Coming up: heading with what's due in the next two weeks, rows, then a quiet "paid" line */
+.cu-h{display:flex;align-items:center;justify-content:space-between;gap:12px}.cu-h .hc-h{margin-bottom:0}
+.cu-tot{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+#hubDue .rem-acts{align-self:center}
+.cu-paid{display:flex;justify-content:space-between;width:100%;background:none;color:var(--mute);font:500 14px var(--font);padding:10px 0 2px;min-height:0;border-radius:0;border-top:.5px solid var(--line)}.cu-paid span{color:var(--ice,var(--ink))}
 .pface{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:1.594;border-radius:3.715% / 5.92%;overflow:hidden;color:#f2f6fb;font-variant-numeric:tabular-nums;text-align:left;--sub:rgba(230,240,250,.6);--no:#d8ecff;
   background:radial-gradient(120% 90% at 100% 100%,color-mix(in srgb,var(--bc) 70%,#fff 8%) 0%,color-mix(in srgb,var(--bc) 45%,#0b0b0b) 40%,color-mix(in srgb,var(--bc) 18%,#0b0b0b) 78%)}
 .pf-top{position:absolute;left:7.5cqw;right:7.5cqw;top:6.5cqw;height:9cqw;display:flex;justify-content:space-between;align-items:center}
@@ -1606,7 +1616,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 157</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 158</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1621,7 +1631,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="hub-sum" id="hubSum" role="group" aria-label="Net worth by country"></div><!-- first thing on Home: each country's net worth -->
     <div class="ws-head"><span>Your cards</span><button type="button" class="cs-btn" id="cardStyle" aria-label="Card style"><span id="cardStyleIc"></span></button></div>
     <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
-    <div class="hcard"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><div id="hubDue"></div></div>
+    <div class="hcard"><div class="cu-h"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><span class="cu-tot" id="hubDueTot"></span></div><div id="hubDue"></div></div>
     <!-- Home shows each account once: in the card stack. The full list is the Accounts tab. -->
     <div class="hcard" hidden><h2 class="hc-h">Your accounts</h2><div id="hubAccts"></div></div>
     <div id="hubOwe" hidden></div><!-- where Home's Subscriptions card goes (extras.js); what you owe is on Accounts -->
@@ -2093,8 +2103,11 @@ const hObjs = () => {
   for (const [k, v] of Object.entries(dom)) if (!H_DSKIP.has(k)) D[k] = JSON.stringify(v);
   return { S, D };
 };
-let hBase = null;
-function histBase() {
+let hBase = null, hSettle = true;
+// What Pocket does by itself when data loads or arrives (repairs, the name book naming new or old rows) is not your change:
+// until the first full draw after data arrives has run all of that, nothing is logged, and its result is the starting point.
+function histBase() { hSettle = true; histSnap(); }
+function histSnap() {
   const c = {}; for (const [k, L] of Object.entries(hCols())) c[k] = new Map(L.map(r => [r.id, rowJ(r)]));
   hBase = { c, ...hObjs() };
 }
@@ -2118,7 +2131,7 @@ function histLabel(rows, keys) {
 }
 let hNote = ''; // an Undo names itself
 function recordChange() {
-  if (!hBase || mode === 'demo') return null;
+  if (!hBase || hSettle || mode === 'demo') return null;
   const now = { c: hCols(), ...hObjs() }, rows = [], keys = [], ch = [];
   for (const [k, L] of Object.entries(now.c)) {
     const B = hBase.c[k] || new Map(), seen = new Set();
@@ -2130,7 +2143,7 @@ function recordChange() {
   if (!rows.length && !ch.length) return null;
   const e = { id: hashId(String(Date.now()) + Math.random()), at: Date.now(), t: hNote || histLabel(rows, keys), rows, ch };
   hNote = '';
-  histBase();
+  histSnap();
   const L = (settings.history ||= []); L.unshift(e);
   // trim: a year at most, and the oldest go first when the log grows past its size; an entry too big to keep loses its Undo, not its line
   const cut = Date.now() - H_DAYS * 864e5; let n = 0;
@@ -2440,7 +2453,6 @@ function parseEnbdCard(pages) {
   return { kind: 'card', bank: 'Emirates NBD', info, rows, emis };
 }
 // the old way a card row was named, kept only to recognise rows that still carry it
-const rawCardLabel = desc => titleCase(desc.replace(/\s+(DUBAI|AJMAN|SHARJAH|ABU DHABI|AL AIN|RAS AL KHAIMAH|FUJAIRAH|UMM AL QUWAIN)\s+ARE$/i, '').replace(/\s+[\d-]{7,}\s+[A-Z]{3}$/, '').replace(/\s+[A-Z]{3}$/, ''));
 /* One short, clean name for a shop or service, from any bank's text (statement, export or SMS):
    no city or country, no company words (LLC, FZ, Trading), no endings the bank cut off (Restaur → Restaurant),
    no payment-processor prefixes (TAP*, SQ*), and the usual name for big brands (YouTube, Google One, Keeta). */
@@ -3064,6 +3076,95 @@ function planDates(p) {
 }
 const planLeft = p => Math.max(0, p.n - p.paid);
 const planNext = p => p.paid < p.n ? planDates(p)[p.paid] : '';
+/* ---------- Instalments settled by real payments (one rule for every plan you added: Tamara, Tabby, any pay-later or loan) ----------
+   A payment settles an instalment when it carries the provider's name, the instalment's exact amount and a date from
+   10 days before to 20 days after the due date. One payment settles one instalment. When that is certain Pocket links it
+   by itself; when it isn't (two plans could take it, or less than the amount was paid) it asks once, Yes or No.
+   A refund of a linked payment, or the payment being removed, undoes the link. Links live on the plan:
+   p.links = { instalment index: { ids: [payment ids], by: 'auto' | 'you', n: 1 when it moved p.paid } }, p.no = payments you said No to.
+   Nothing is deleted; "Mark next paid" by hand still works the same. */
+const PLAN_EARLY = 10, PLAN_LATE = 20;
+let planAsks = [];
+const planWord = p => String(p.prov || '').replace(/\(.*?\)/g, '').trim().split(/\s+/)[0].toUpperCase();
+const planRowText = t => [t.desc, t.label, t.label0, t.shop, t.mer].filter(Boolean).join(' ').toUpperCase();
+const planPaidOf = (p, i, byId) => ((p.links || {})[i]?.ids || []).reduce((a, id) => a + Math.abs((byId.get(id) || {}).amount || 0), 0);
+function settlePlans() {
+  planAsks = [];
+  const plans = (settings.plans || []).filter(p => !p.viaCard && p.n > 0 && p.amt > 0 && planWord(p).length >= 3);
+  if (!plans.length) return false;
+  const rows = [...tx, ...dtx, ...(settings.wtx || [])], byId = new Map(rows.map(t => [t.id, t])), c = v => Math.round(Math.abs(v) * 100);
+  // the payments that carry each provider's name, found once
+  const byWord = new Map(); for (const w of new Set(plans.map(planWord))) { const re = new RegExp(`(^|[^A-Z])${w}([^A-Z]|$)`); byWord.set(w, rows.filter(t => re.test(planRowText(t)))); }
+  const t0 = today(), used = new Set(); let changed = false;
+  const settled = (p, i) => planPaidOf(p, i, byId) >= p.amt - 0.005;
+  const count = p => { while (p.paid < p.n && settled(p, p.paid)) { p.links[p.paid].n = 1; p.paid++; changed = true; } };
+  // 1. links that no longer stand: the payment is gone, or money came back from the same provider – the same amount,
+  //    within 60 days – which undoes the newest matching payment before it
+  const gone = new Set();
+  for (const p of plans) { const w = planWord(p);
+    const linked = Object.values(p.links || {}).flatMap(L => L.ids).map(id => byId.get(id)).filter(Boolean);
+    for (const r of byWord.get(w).filter(r => r.amount > 0 && !used.has(r.id)).sort((a, b) => a.date.localeCompare(b.date))) {
+      const t = linked.filter(t => !gone.has(t.id) && c(t.amount) === c(r.amount) && t.date <= r.date && (pd(r.date) - pd(t.date)) / 864e5 <= 60).sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (t) { gone.add(t.id); used.add(r.id); used.add(t.id); } // a refunded payment settles nothing
+    }
+    for (const [i, L] of Object.entries(p.links || {})) {
+      const keep = L.ids.filter(id => byId.has(id) && !gone.has(id));
+      keep.forEach(id => used.add(id));
+      if (keep.length === L.ids.length) continue;
+      changed = true;
+      if (keep.length) L.ids = keep; else delete p.links[i];
+      if (L.n && +i === p.paid - 1 && !settled(p, +i)) { p.paid--; delete L.n; } // the instalment is due again
+    }
+  }
+  // 2. every instalment due so far (or within the early window), oldest first, across all plans
+  const want = [];
+  for (const p of plans) { const D = planDates(p); for (let i = 0; i < p.n; i++) { if ((pd(D[i]) - t0) / 864e5 > PLAN_EARLY) break; if (!settled(p, i)) want.push({ p, i, due: D[i] }); } }
+  want.sort((a, b) => a.due.localeCompare(b.due));
+  const inWin = (t, due) => { const d = (pd(t.date) - pd(due)) / 864e5; return d >= -PLAN_EARLY && d <= PLAN_LATE; };
+  const rival = (x, t) => want.some(y => y !== x && y.p !== x.p && planWord(y.p) === planWord(x.p) && c(y.p.amt) === c(t.amount) && inWin(t, y.due) && !settled(y.p, y.i));
+  for (const x of want) {
+    const { p, i, due } = x, w = planWord(p), no = new Set(p.no || []), left = p.amt - planPaidOf(p, i, byId);
+    const free = byWord.get(w).filter(t => t.amount < 0 && !used.has(t.id) && !no.has(t.id) && inWin(t, due)).sort((a, b) => Math.abs(pd(a.date) - pd(due)) - Math.abs(pd(b.date) - pd(due)));
+    const exact = free.find(t => c(t.amount) === c(left));
+    if (exact) {
+      used.add(exact.id);
+      if (rival(x, exact)) { if (i >= p.paid) planAsks.push({ p, i, t: exact }); continue; }
+      const L = ((p.links ||= {})[i] ||= { ids: [], by: 'auto' }); L.ids.push(exact.id); changed = true; count(p);
+      continue;
+    }
+    if (i < p.paid) continue; // marked paid by hand and no payment found: it stays paid
+    // less than the instalment, from the same provider, that no plan expects in full: ask whether it's a part payment
+    const part = free.find(t => c(t.amount) < c(left) && !want.some(y => planWord(y.p) === w && c(y.p.amt) === c(t.amount)));
+    if (part) { used.add(part.id); planAsks.push({ p, i, t: part, part: true }); }
+  }
+  return changed;
+}
+// "Paid AED x on 6 Jan?" with Yes / No – the only row in Coming up that asks anything
+const planAskRow = (a, full) => `<span class="rem-t"><b>${full ? esc(a.p.prov) + ' – ' : ''}${esc(a.p.name)}</b><span>Paid ${ui.money(Math.abs(a.t.amount), 'AED')}${a.part ? ` of ${fmt(a.p.amt)}` : ''} on ${nice(a.t.date)}?</span></span><span class="rem-acts"><button type="button" class="ghost small" data-planyes="${esc(a.p.id)}|${a.i}|${esc(a.t.id)}">Yes</button><button type="button" class="link small" data-planno="${esc(a.p.id)}|${a.i}|${esc(a.t.id)}">No</button></span>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-planyes],[data-planno]'); if (!b) return; const [p, i, t] = (b.dataset.planyes || b.dataset.planno).split('|'); planAnswer(p, i, t, !!b.dataset.planyes); });
+// your answer to "Paid … ?": Yes links it (a part payment leaves the rest due), No never asks about that payment again
+function planAnswer(pid, i, tid, yes) {
+  const p = (settings.plans || []).find(x => x.id === pid); if (!p) return;
+  if (yes) { const L = ((p.links ||= {})[i] ||= { ids: [], by: 'you' }); L.by = 'you'; if (!L.ids.includes(tid)) L.ids.push(tid); }
+  else (p.no ||= []).push(tid);
+  hNote = `${yes ? 'Paid' : 'Not paid'} · ${p.prov} – ${p.name} (${+i + 1}/${p.n})`;
+  persist([], true); renderAll();
+}
+// which instalment a payment settled, for its sheet and the Paid list
+function planOfPayment(id) {
+  for (const p of settings.plans || []) for (const [i, L] of Object.entries(p.links || {})) if (L.ids.includes(id)) return { p, i: +i, L };
+  return null;
+}
+// instalments settled by a payment in the last n days, newest first
+function planPaidRecent(days) {
+  const rows = new Map([...tx, ...dtx, ...(settings.wtx || [])].map(t => [t.id, t])), cut = iso(new Date(Date.now() - days * 864e5)), out = [];
+  for (const p of settings.plans || []) for (const [i, L] of Object.entries(p.links || {})) {
+    const ts = L.ids.map(id => rows.get(id)).filter(Boolean); if (!ts.length) continue;
+    const last = ts.map(t => t.date).sort().pop(); if (last < cut) continue;
+    out.push({ p, i: +i, L, ts, date: last, amt: ts.reduce((a, t) => a + Math.abs(t.amount), 0), full: ts.reduce((a, t) => a + Math.abs(t.amount), 0) >= p.amt - 0.005 });
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}
 const minPay = b => b > 0 ? Math.min(b, Math.max(b * 0.05, 100)) : 0;
 const planMonthly = p => planLeft(p) ? p.amt * (p.freq === '2w' ? 26 / 12 : 1) : 0;
 function cardStats(m) {
@@ -3325,12 +3426,7 @@ function repairRawNames() {
   repairKeys();
   let n = 0;
   for (const t of tx) {
-    if (t.onCard && t.desc && (t.label === rawCardLabel(t.desc) || /^(Payment received on card|Interest \(finance charges\)|Card instalment plan)/.test(t.label || ''))) {
-      const D = t.desc.toUpperCase(), old = t.key;
-      const nl = t.amount > 0 && window.__same.cardPayIn.test(D) ? 'Card payment' : /FINANCE CHARGE/.test(D) ? 'Interest' : /INSTALL?MENT PLAN/.test(D) ? `Card EMI ${(t.desc.match(/\((\d+\/\d+)\)/) || [, ''])[1]}`.trim() : shortName(t.desc);
-      if (nl !== t.label) { t.label = nl; if (!/^CARD EMI/.test(old || '')) { t.key = nl.toUpperCase(); if (settings.rules[old] && !settings.rules[t.key]) settings.rules[t.key] = settings.rules[old]; } if (t.amount > 0 && nl !== 'Card payment' && t.cat === 'ccpay') { t.cat = 'refund'; t.note = 'Refund'; } n++; dirtyMonths.add(t.date.slice(0, 7)); }
-      continue;
-    }
+    // a card row's name (Card payment, Interest, Card EMI, the shop) comes from the one name book (names.js), not from here
     if (!t.desc || !/^(card no|cc no|rma ref)/i.test(String(t.label || ''))) continue;
     const d = describe(t.desc, t.amount); if (d.label === t.label) continue;
     t.label = d.label; t.key = d.key; if (!t.note) t.note = d.note; if (d.card) t.card = d.card;
@@ -3456,7 +3552,7 @@ const BANKS = { 'Mashreq': '#f26f21', 'HSBC': '#db0011', 'ADCB': '#b0122b', 'Fir
 const MARKS = window.POCKET_MARKS || { own: {}, net: {} };
 const bankKey = n => String(n || '').toLowerCase().replace(/\b(limited|ltd|the|bank)\b/g, '').replace(/[^a-z]/g, ''); // "Mashreq" = "Mashreq Bank"
 const IN_BY = (() => { const m = {}; for (const [slug, v] of Object.entries(window.POCKET_INBANKS || {})) m[bankKey(v[0])] = [slug, ...v]; return m; })();
-const inBank = n => IN_BY[bankKey(n)] || null; // [slug, name, logo ratio, ink share, symbol ratio, colour]
+const inBank = n => IN_BY[bankKey(n)] || null; // [slug, name, logo ratio, ink share, symbol ratio, colour, symbol ink share]
 /* One size rule for every logo and network mark: what the eye reads as "size" is the ink, not the box. Height is chosen so
    box area × ink^0.75 is the same for all (a bold logo like SBI comes out smaller, a thin one larger), never taller than the
    9 cqw logo row or wider than 46 cqw. Measured on 90 logos, ink then varies about ±15 % instead of 3×. K: logos, networks. */
@@ -3467,8 +3563,14 @@ const logoH = (ar, ink, K) => Math.floor(Math.min(9, 46 / ar, Math.sqrt(K / (ar 
 function bankMark(name) {
   const n = String(name || '').toLowerCase(), own = Object.keys(MARKS.own).find(k => n.startsWith(k.toLowerCase())), b = inBank(name);
   const L = own ? MARKS.own[own] : b && b[2] ? [`logos/in/${b[0]}.png`, b[2], b[3]] : null;
-  return { logo: L ? [L[0], logoH(L[1], L[2], LOGO_K), L[1]] : null, sym: b && b[4] ? [`logos/in/${b[0]}-s.png`, b[4]] : null, color: b && b[5] || '' };
+  // the tile mark: the bank's symbol (like its app icon); a provider with no symbol (Tabby, Tamara) shows its logo instead
+  const S = b && b[4] ? [`logos/in/${b[0]}-s.png`, b[4], b[6] || 0.4] : L;
+  return { logo: L ? [L[0], logoH(L[1], L[2], LOGO_K), L[1]] : null, sym: S ? [S[0], tileH(S[1], S[2]), S[1]] : null, color: b && b[5] || '' };
 }
+// how light a #rrggbb colour is, 0 (black) to 1 (white)
+const lum = h => { const m = String(h || '').match(/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i); return m ? (0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16)) / 255 : 1; };
+// one size rule for tile marks too: the same amount of ink in every 44 px tile, inside a 34 × 26 px area
+const TILE_K = 300, tileH = (ar, ink) => Math.floor(Math.min(26, 34 / ar, Math.sqrt(TILE_K / (ar * Math.max(ink, 0.05) ** 0.75))));
 const netMark = id => { const L = MARKS.net[id]; return L ? [L[0], logoH(L[1], L[2], NET_K), L[1]] : null; };
 const FACES = { 'Emirates NBD|Debit Card': 'navy', 'Emirates NBD|Credit Card': 'graphite', 'Tabby|Card': 'black', 'Tabby|Cash': 'mint', 'Indian Bank|Debit Card': 'indigo' };
 function plainFace(f) {
@@ -3630,7 +3732,10 @@ function upcomingList(days) {
     const d = pd(c.due), B = cardBill(c), left = B.min ? B.minLeft : Math.max(0, minPay(c.balance) - B.paid);
     if (d >= t0 && d <= end && left > 0) out.push({ date: c.due, what: `${cardName(c)} – minimum${B.paid ? ' left' : ''} (statement ${fmtH(B.total || c.balance)})`, amt: left });
   }
-  for (const p of settings.plans) planDates(p).forEach((ds, i) => { if (i < p.paid) return; const d = pd(ds); if (d <= end) out.push({ date: ds, what: `${p.prov} – ${p.name} (${i + 1}/${p.n})${p.viaCard ? ' – added to your card bill' : ''}`, amt: p.amt, late: !p.viaCard && d < t0, info: !!p.viaCard }); });
+  const byId = new Map([...tx, ...dtx, ...(settings.wtx || [])].map(t => [t.id, t]));
+  for (const p of settings.plans) planDates(p).forEach((ds, i) => { if (i < p.paid) return; const d = pd(ds); if (d > end) return;
+    const got = p.viaCard ? 0 : planPaidOf(p, i, byId); // part paid: the rest stays due
+    out.push({ date: ds, what: `${p.prov} – ${p.name} (${i + 1}/${p.n})${p.viaCard ? ' – added to your card bill' : ''}`, prov: p.prov, name: p.name, of: `${i + 1} of ${p.n}`, plan: p.id, i, amt: Math.round((p.amt - got) * 100) / 100, part: got, late: !p.viaCard && d < t0, info: !!p.viaCard }); });
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -3659,7 +3764,8 @@ function placeName(prov, kind, product) {
 function tile(prov, kind) {
   const c = kind === 'cash' ? { bg: '#2d8a57', fg: '#fff' } : provider(prov), sym = (PRODUCTS[kind] || PRODUCTS.account)[1];
   const bm = kind === 'cash' ? null : bankMark(prov).sym; // a bank's own symbol, like its banking app's icon
-  if (bm) return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><img class="pt-sym" src="${bm[0]}" alt="" decoding="async"></span>`;
+  // marks are drawn white; on a light brand colour (Tabby's mint) they turn dark, like the brand's own icon
+  if (bm) return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><img class="pt-sym${lum(c.fg) < 0.5 ? ' dark' : ''}" src="${bm[0]}" alt="" decoding="async" style="height:${bm[1]}px;aspect-ratio:${bm[2]}"></span>`;
   return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${sym}"/></svg></span>`;
 }
 // a product type typed on an account ("Savings", "NRE", "Salary") as its product name
@@ -3697,7 +3803,7 @@ document.addEventListener('click', e => {
   // one short line: when, how much, where (and pending while the statement hasn't come)
   const held = t.src === 'Manual' && t.paid !== 'cash' && t.paid !== 'tabby';
   $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}${MH(Math.abs(t.amount), 'AED')} · ${t.onCard ? placeName('Emirates NBD', 'card') : t.src === 'Manual' ? ({ card: placeName('Emirates NBD', 'card'), acct: placeName('Emirates NBD', 'current'), tabby: placeName('Tabby', 'card') }[t.paid] || placeName('', 'cash')) : placeName('Emirates NBD', 'current')}${held ? ' · pending' : ''}`;
-  $('txdRaw').textContent = t.desc !== t.label ? t.desc : '';
+  { const P = planOfPayment(t.id); $('txdRaw').textContent = [t.desc !== t.label ? t.desc : '', P ? `Pays ${P.p.prov} – ${P.p.name}, ${P.i + 1} of ${P.p.n}` : ''].filter(Boolean).join(' · '); }
   $('txdCat').innerHTML = catOptions(t.cat);
   $('txdDel').classList.toggle('hide', t.src !== 'Manual');
   $('txDlg').showModal();
@@ -4161,8 +4267,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-remd
 function renderReminders() {
   const u = toPay();
   const groups = [['Overdue', x => x.late], ['Next 7 days', x => !x.late && daysTo(x) <= 7], ['Later', x => !x.late && daysTo(x) > 7]];
-  $('remList').innerHTML = u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item rem-i"><span class="rem-t"><b>${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</b><span><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span>${x.amt == null ? '' : ` · <span class="${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${ui.money(x.amt, x.cur || 'AED')}</span>`}</span></span><span class="rem-acts"><button type="button" class="ghost small" data-remdone="${esc(x.key)}">Done</button><button type="button" class="ghost small" data-remlater="${esc(x.key)}">Later</button></span></div>`).join('')}</div>` : ''; }).join('')
-    : '<h3 class="gh">Due soon</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>';
+  const asks = planAsks.length ? `<h3 class="gh">Check</h3><div class="card list">${planAsks.map(a => `<div class="item rem-i">${planAskRow(a, true)}</div>`).join('')}</div>` : '';
+  const paid = planPaidRecent(30), paidL = paid.length ? `<h3 class="gh">Paid</h3><div class="card list">${paid.map(x => `<div class="item rem-i"><span class="rem-t"><b>${esc(x.p.prov)} – ${esc(x.p.name)} (${x.i + 1}/${x.p.n})</b><span>${x.full ? 'Paid' : 'Part paid'} ${nice(x.date)} · ${esc(x.ts.map(t => t.src ? srcName(t.src) : 'Cash').filter((v, k, a) => a.indexOf(v) === k).join(', '))}</span></span><span class="rem-amt">${ui.money(x.amt, 'AED')}</span></div>`).join('')}</div>` : '';
+  $('remList').innerHTML = asks + (u.length ? groups.map(([h, f]) => { const g = u.filter(f); return g.length ? `<h3 class="gh">${h}</h3><div class="card list">${g.map(x => `<div class="item rem-i"><span class="rem-t"><b>${x.cur === 'INR' ? '🇮🇳 ' : ''}${esc(x.what)}</b><span><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : daysTo(x) === 0 ? 'Today' : nice(x.date)}</span>${x.amt == null ? '' : ` · <span class="${x.income ? 'pos' : ''}">${x.income ? '+' : ''}${ui.money(x.amt, x.cur || 'AED')}</span>`}</span></span><span class="rem-acts"><button type="button" class="ghost small" data-remdone="${esc(x.key)}">Done</button><button type="button" class="ghost small" data-remlater="${esc(x.key)}">Later</button></span></div>`).join('')}</div>` : ''; }).join('')
+    : '<h3 class="gh">Due soon</h3><div class="card"><p class="empty">Nothing to pay in the next 45 days.</p></div>') + paidL;
   $('remDays').value = String(remDays());
   const n = dueSoon().length;
   $('badge').textContent = n; $('badge').classList.toggle('hide', !n); $('hubBadge').classList.toggle('hide', !n);
@@ -5008,6 +5116,7 @@ applyAppearance();
 window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
+Object.assign(window.__core, { planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
 let recBusy = false;
 function fixAcctLive() {
   try {
@@ -5137,7 +5246,8 @@ function renderAll() {
   safely('settings', paintSettingValues);
   safely('sms', fixSmsLive);
   if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }
-  if (window.__core.applyNames) safely('names', window.__core.applyNames);
+  safely('plans', () => { if (settlePlans()) persist([], true); }); // instalments paid by real payments (before History's starting point on load)
+  if (window.__core.applyNames) { safely('names', window.__core.applyNames); if (hSettle) { hSettle = false; histSnap(); } } // names.js loads a moment after the first draw
   safely('cards', refreshCards);
   for (const [n, f] of [['history', renderHistory], ['overview', renderOverview], ['banks', renderBanks], ['enbd', renderEnbdTop], ['tx', renderTx], ['cards', renderCards], ['payoff', renderPayoff], ['imports', renderImports], ['reminders', renderReminders], ['backup', renderBackupInfo]]) safely(n, f);
   const X = window.__core;

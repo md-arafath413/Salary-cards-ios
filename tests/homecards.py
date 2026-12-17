@@ -40,7 +40,7 @@ async def main():
         await pg.click('[data-homecards]'); await pg.wait_for_timeout(300)
         rows = await pg.evaluate("[...document.querySelectorAll('#hcList .hc-row')].map(r => r.dataset.hc)")
         check(f'the sheet lists every card: {rows}', rows == ['in:a1', 'in:a2'])
-        h = await pg.query_selector('#hcList .hc-row:nth-child(2) .hc-h'); bb = await h.bounding_box()
+        h = await pg.query_selector('#hcList .hc-row:nth-child(2) .hc-grip'); bb = await h.bounding_box()
         await pg.mouse.move(bb['x'] + 10, bb['y'] + 20); await pg.mouse.down(); await pg.mouse.move(bb['x'] + 10, bb['y'] - 40, steps=8); await pg.mouse.up()
         rows = await pg.evaluate("[...document.querySelectorAll('#hcList .hc-row')].map(r => r.dataset.hc)")
         check(f'dragging a row moves it: {rows}', rows == ['in:a2', 'in:a1'])

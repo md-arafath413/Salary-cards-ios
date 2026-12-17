@@ -388,8 +388,10 @@ function dUpcoming(days) {
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 // a due item's icon: the lender's tile when Pocket knows it (Tamara, Tabby, ENBD…), else its first letter in the same square
-const dueIc = x => { const p = String(x.what).split(/\s[–-]\s/)[0]; return !x.income && !x.late && C.provider(p).known ? C.tile(p, /^Card\b|credit card/i.test(p) ? 'card' : 'paylater') : `<span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span>`; };
-const dueRow = (x, cur) => `<div class="mrow">${dueIc(x)}<span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Overdue' : nice(x.date)}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
+const dueIc = x => { const p = x.prov || String(x.what).split(/\s[–-]\s/)[0]; return !x.income && C.provider(p).known ? C.tile(p, /^Card\b|credit card/i.test(p) ? 'card' : 'paylater') : `<span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span>`; };
+// when it's due, in the words you'd say: Overdue 2 days, Today, Tomorrow, In 4 days, 12 Jan
+const dueWhen = x => { const d = C.daysTo(x); return x.late ? (d < 0 ? `Overdue ${-d} day${d === -1 ? '' : 's'}` : 'Overdue') : d <= 0 ? 'Today' : d === 1 ? 'Tomorrow' : d < 7 ? `In ${d} days` : nice(x.date); };
+const dueRow = (x, cur) => `<div class="mrow">${dueIc(x)}<span class="mt"><b>${esc(x.name || x.what)}</b><span class="${x.late ? 'neg' : ''}">${[dueWhen(x), x.of, x.part ? `${C.fmtH(x.part)} paid` : ''].filter(Boolean).join(' · ')}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
 const dueRowAny = (x, cur) => x.pass ? `<div class="mrow" data-pass="${esc(x.pass)}"><span class="mic ${x.late ? 'late' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Expired ' : 'Expires '}${nice(x.date)}</span></span><span class="ma">Renew</span></div>` : dueRow(x, cur);
 const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
@@ -451,7 +453,13 @@ function renderHub() {
   // Coming up
   // the one due list – the same items the bell shows, next two weeks
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: x.cur || 'AED' })).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
-  $('hubDue').innerHTML = due.length ? due.slice(0, 4).map(x => dueRowAny(x, x.cur)).join('') : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>';
+  // payments waiting for a Yes/No come first; then overdue, then by date; then a quiet line for what was paid this week
+  const asks = C.planAsks ? C.planAsks() : [], paidWk = C.planPaidRecent ? C.planPaidRecent(7).filter(x => x.full).length : 0;
+  const tot = ['AED', 'INR'].map(c => [c, due.filter(x => !x.income && x.cur === c).reduce((a, x) => a + (x.amt || 0), 0)]).filter(x => x[1] > 0);
+  $('hubDueTot').textContent = tot.map(([c, v]) => C.ui.money(v, c, { dec: 0 })).join(' · ');
+  $('hubDue').innerHTML = (asks.slice(0, 2).map(a => `<div class="mrow">${C.tile(a.p.prov, 'paylater')}${C.planAskRow(a)}</div>`).join('')
+    + due.filter(x => !asks.some(a => a.p.id === x.plan && a.i === x.i)).slice(0, Math.max(0, 4 - Math.min(2, asks.length))).map(x => dueRowAny(x, x.cur)).join('') || (asks.length ? '' : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>'))
+    + (paidWk ? `<button type="button" class="cu-paid" data-go="reminders">${paidWk} paid this week<span>See all ›</span></button>` : '');
   // Accounts
   const last = {};
   for (const x of C.acctLatest()) last[x.src] = { src: x.src, d: x.d, b: x.b };
@@ -674,13 +682,13 @@ document.addEventListener('click', async e => {
   const pos = c => { const i = ord.indexOf(c.id); return i < 0 ? 1e6 + homeAll.indexOf(c) : i; };
   const L = homeAll.slice().sort((a, b) => pos(a) - pos(b));
   const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-  const rows = L.map(c => `<div class="hc-row" data-hc="${esc(c.id)}"><span class="hc-h" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span><span class="hc-face">${cardFace(c)}</span><b>${esc(c.name)}</b><input type="checkbox" class="sw" aria-label="${esc(c.name)} on Home" ${off.has(c.id) ? '' : 'checked'}></div>`).join('');
+  const rows = L.map(c => `<div class="hc-row" data-hc="${esc(c.id)}"><span class="hc-grip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span><span class="hc-face">${cardFace(c)}</span><b>${esc(c.name)}</b><input type="checkbox" class="sw" aria-label="${esc(c.name)} on Home" ${off.has(c.id) ? '' : 'checked'}></div>`).join('');
   const done = C.sheet({ title: 'Cards on Home', html: `<div class="hc-list" id="hcList">${rows}</div>`, ok: 'Done', cancel: null });
   const box = $('hcList');
   // the last card on Home can't be switched off: the stack is never empty
   const guard = () => { const on = [...box.querySelectorAll('.sw')].filter(x => x.checked); for (const x of box.querySelectorAll('.sw')) x.disabled = x.checked && on.length === 1; };
   box.addEventListener('change', guard); guard();
-  dragRows(box, '.hc-row', '.hc-h');
+  dragRows(box, '.hc-row', '.hc-grip');
   await done;
   const ids = [...box.querySelectorAll('.hc-row')].map(r => r.dataset.hc), offN = [...box.querySelectorAll('.hc-row')].filter(r => !r.querySelector('.sw').checked).map(r => r.dataset.hc);
   if (JSON.stringify(ids) !== JSON.stringify(L.map(c => c.id)) || JSON.stringify(offN.sort()) !== JSON.stringify([...off].filter(x => ids.includes(x)).sort())) saveHome(ids, offN);
