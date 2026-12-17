@@ -131,8 +131,8 @@
   // Emirates NBD has used – "CONVERSION TO INSTALLMENT 1599.9" (2023–25), "BALANCE CONVERSION", "IPP … CONVERSION".
   // Not a refund and not income: the money moves into the plan, and the plan's EMIs pay it off.
   const cardToPlan = /\bBALANCE CONVERSION\b|\bIPP\b.*CONVERSION|\bCONVERSION TO INSTAL+MENT/;
-  // The card a line names, as its last 4 digits, however the bank masks it: 403432XXXXXX7776, 4034-3XXX-XXXX-7776,
-  // 4034 3XXX XXXX 7776, 40343XXXXXXXXX7776, ****7776, ••7776, "card ending (in) 7776". '' when there is none.
+  // The card a line names, as its last 4 digits, however the bank masks it: 400012XXXXXX1234, 4000-1XXX-XXXX-1234,
+  // 4000 1XXX XXXX 1234, 40001XXXXXXXXX1234, ****1234, ••1234, "card ending (in) 1234". '' when there is none.
   // A number counts as a card number only when part of it is masked, so references and amounts are never read as one.
   function cardRef(text) {
     const D = String(text || '').toUpperCase().replace(/•/g, '*');
