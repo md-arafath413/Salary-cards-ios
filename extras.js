@@ -75,6 +75,7 @@ const addDays = (d, n) => iso(new Date(pd(d).getTime() + n * 864e5));
 const ctryOf = x => String(x.k || '').startsWith('w:') ? x.k.slice(2) : x.cur === 'INR' ? 'IN' : 'AE';
 const rowOf = x => ({ id: x.id, date: x.d, amount: x.a, cat: x.cat, acct: x.acct, label: x.t, label0: x.label0, shop: x.shop, desc: x.desc, mer: x.t });
 function spendsOf(c, from, to) {
+  if (!C.tally) return []; // the counting rule loads last (count.js); the very first paint before it shows no spending yet
   const mine = C.actItems().filter(x => ctryOf(x) === c), accts = new Set(mine.map(x => x.acct));
   return C.tally(mine, from, to, a => accts.has(a)).L.filter(x => x.kind === 'spend').map(rowOf);
 }

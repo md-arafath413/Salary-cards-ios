@@ -423,12 +423,14 @@ function renderHub() {
       : { id: 'tc', name: C.placeName('Tabby', 'card'), setup: 'Add your limit from the Tabby app', acts: [['@card', 'plus', 'Set up']] },
     W.tbCash != null ? { id: 'tk', name: 'Tabby Cash', v: W.tbCash, cur: 'AED', lab: 'Available', meta: W.tbCashAsOf ? `Updated ${nice(W.tbCashAsOf)}` : '', acts: [['@cash', 'pen', 'Update balance'], ['!tb:cash', 'send', 'Open']] }
       : { id: 'tk', name: 'Tabby Cash', setup: 'Add your balance from the Tabby app', acts: [['@cash', 'plus', 'Set up']] },
-    C.dom.accounts.length ? { id: 'in', name: (a => C.placeName(a.bank, 'savings', C.acctProduct(a.type)))(acctById(dSel) || C.dom.accounts[0]), v: D.bal, cur: 'INR', lab: 'Available', meta: '', acts: [['!q:india:' + ((acctById(dSel) || C.dom.accounts[0]).id), 'plus', 'Add spend'], ['!dgo', 'send', 'Open']] }
-      : { id: 'in', name: 'Savings Account', setup: 'Add your bank in India', acts: [['statements', 'doc', 'Add statement']] },
+    // one card per account in India, each from its own account (name, balance, number, logo): opening one never changes another
+    ...C.dom.accounts.map(a => ({ id: 'in:' + a.id, name: C.placeName(a.bank, 'savings', C.acctProduct(a.type)), v: acctBalNow(a) || 0, cur: 'INR', lab: 'Available', meta: a.nick || '', acts: [['!q:india:' + a.id, 'plus', 'Add spend'], ['!dgo:' + a.id, 'send', 'Open']] })),
   ];
+  inCardMove();
+  homeAll = walletCards.filter(c => !c.setup).concat(C.worldStackCards ? C.worldStackCards().filter(c => !c.setup) : []);
   // Only accounts and cards you have added appear in the stack, all shown the same way
   if (C.worldStackCards) walletCards.push(...C.worldStackCards()); // every bank or card you add, any country
-  walletCards = walletCards.filter(c => !c.setup);
+  walletCards = homeOrder(walletCards.filter(c => !c.setup));
   // a new Pocket: one plain card that says where to start – no bank's card picture until you add that bank
   if (!walletCards.length) walletCards = [{ id: 'new', name: 'Add your first account', setup: 'Bank, card or cash', acts: [['accounts', 'plus', 'Add an account']] }];
   renderWallet();
@@ -469,6 +471,17 @@ function renderHub() {
   // Converter
   paintFx();
 }
+/* ----- Which cards are on Home, and in what order: ONE saved list in your data (synced), used by the stack, its drag to
+   reorder and the "Cards on Home" sheet, so they always agree. settings.homeCards = { order: [card ids], off: [card ids] }.
+   A card not in the list yet (a new account) shows, after the others: nothing ever disappears on its own. */
+function homeOrder(list) {
+  const H = C.settings.homeCards || {}, ord = H.order || [], off = new Set(H.off || []);
+  const pos = c => { const i = ord.indexOf(c.id); return i < 0 ? 1e6 + list.indexOf(c) : i; };
+  const on = list.filter(c => !off.has(c.id)).sort((a, b) => pos(a) - pos(b));
+  return on.length ? on : list.slice(0, 1); // never an empty stack
+}
+let homeAll = []; // every card that could be on Home, in the saved order (for the sheet)
+function saveHome(order, off) { C.settings.homeCards = { order, off }; C.persist([], true); C.renderAll(); }
 /* ----- wallet: Apple Wallet-style stack of the real card pictures ----- */
 let wSpread = false, wPeek = null, wDragged = 0; // the stack: spread out by a press-and-drag (wPeek: 0 stacked … 1 spread, while dragging)
 let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
@@ -476,32 +489,45 @@ const WART = { ae: 'cards/enbd-debit.webp', cc: 'cards/enbd-credit.webp', tc: 'c
 // ONE card face for every card: Photo style shows your own picture or the bank's picture; Plain style, and any card with
 // no picture, uses Pocket's one plain face (C.plainFace), filled here from the same live figures as the rest of the app.
 const cardStyle = () => C.settings.cardStyle === 'plain' ? 'plain' : 'photo';
-const netKey = (c, inA) => c.id === 'in' ? 'in:' + (inA ? inA.id : '') : c.id;
+// a card for an account in India: 'in:<account id>' (the network logo was already kept under that key)
+const inAcctOf = c => c && String(c.id).startsWith('in:') ? acctById(c.id.slice(3)) : null;
+const netKey = c => c.id;
+// Before build 156 Home had ONE India card ('in') that took the name of whichever account you'd last opened. Its saved
+// picture, place in the stack and selection move once to the account it was showing; nothing else changes.
+function inCardMove() {
+  const S = C.settings, to = 'in:' + ((acctById(dSel) || C.dom.accounts[0] || {}).id || ''); if (to === 'in:') return;
+  let moved = false;
+  if (S.cardArt && S.cardArt.in) { if (!S.cardArt[to]) S.cardArt[to] = S.cardArt.in; delete S.cardArt.in; moved = true; }
+  const H = S.homeCards; if (H) for (const k of ['order', 'off']) if ((H[k] || []).includes('in')) { H[k] = H[k].map(x => x === 'in' ? to : x); moved = true; }
+  if (wSel === 'in') { wSel = to; try { localStorage.setItem('sc.wsel', to); } catch (e) {} }
+  if (moved) C.persist([], true);
+}
 // where each card keeps its own last 4 digits: the same field its other forms use
 // (reading never creates a record; only saving does: make = true)
-function last4Of(c, inA, make = false) {
+function last4Of(c, make = false) {
+  const inA = inAcctOf(c);
   const enbdSrc = (C.tx.find(t => !t.onCard && t.balance != null) || {}).src || '', o = (box, k) => box[k] || (make ? (box[k] = {}) : {});
   if (c.id === 'ae') return enbdSrc ? [o(o(C.settings, 'acctInfo'), enbdSrc), 'card4'] : null;
   if (c.id === 'cc') return C.settings.cards[0] ? [C.settings.cards[0], 'last4'] : null;
   if (c.id === 'tc') return [o(C.settings, 'tabby'), 'last4'];
   if (c.id === 'tk') return [o(C.dom, 'wallet'), 'tbCash4'];
-  if (c.id === 'in') return inA ? [inA, 'card4'] : null;
+  if (inA) return [inA, 'card4'];
   const b = (C.settings.banks || []).find(x => 'w' + x.id === c.id); return b ? [b, b.type === 'card' ? 'last4' : 'card4'] : null;
 }
-function faceOf(c, inA) {
-  const f = c.id === 'ae' ? { bank: 'Emirates NBD', type: 'Debit Card' } : c.id === 'cc' ? { bank: 'Emirates NBD', type: 'Credit Card' }
+function faceOf(c) {
+  const inA = inAcctOf(c), f = c.id === 'ae' ? { bank: 'Emirates NBD', type: 'Debit Card' } : c.id === 'cc' ? { bank: 'Emirates NBD', type: 'Credit Card' }
     : c.id === 'tc' ? { bank: 'Tabby', type: 'Card' } : c.id === 'tk' ? { bank: 'Tabby', type: 'Cash' }
-    : c.id === 'in' ? { bank: inA ? inA.bank : 'Bank in India', type: 'Debit Card', color: inA && INCOL[inA.bank] }
+    : inA ? { bank: inA.bank, type: 'Debit Card', color: C.bankColor(inA.bank) }
     : c.id === 'new' ? { bank: 'Pocket', type: 'Add your first account' } : { bank: (c.face || {}).bank || c.name, type: (c.face || {}).type === 'Credit card' ? 'Credit Card' : 'Debit Card' };
-  const L = last4Of(c, inA); f.last4 = L ? L[0][L[1]] : '';
-  f.net = (C.settings.cardNet || {})[netKey(c, inA)] || '';
+  const L = last4Of(c); f.last4 = L ? L[0][L[1]] : '';
+  f.net = (C.settings.cardNet || {})[netKey(c)] || '';
   if (c.v != null && !c.setup) Object.assign(f, { lab: c.lab, v: c.v, cur: c.cur });
   return f;
 }
-function cardFace(c, inA) {
-  const art = (C.settings.cardArt || {})[c.id] || (c.id === 'in' ? inA && INCARD[inA.bank] : WART[c.id]);
+function cardFace(c) {
+  const inA = inAcctOf(c), art = (C.settings.cardArt || {})[c.id] || (inA ? INCARD[inA.bank] : WART[c.id]);
   if (cardStyle() === 'photo' && art) return `<img src="${art}" alt="" draggable="false">`;
-  const f = faceOf(c, inA); if (cardStyle() === 'photo') delete f.v; // in Photo style the amount is on the tag
+  const f = faceOf(c); if (cardStyle() === 'photo') delete f.v; // in Photo style the amount is on the tag
   return C.plainFace(f);
 }
 C.cardFace = cardFace;
@@ -510,9 +536,8 @@ function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
   const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.fig(c.v, c.cur);
   if (!walletCards.some(c => c.id === wSel)) wSel = walletCards[0].id;
-  const inA = acctById(dSel) || C.dom.accounts[0];
   const html = walletCards.map(c => {
-    return `<button class="wcard" data-wid="${c.id}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${cardFace(c, inA)}<span class="wtag">${esc(amt(c))}</span></button>`;
+    return `<button class="wcard" data-wid="${esc(c.id)}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${cardFace(c)}<span class="wtag">${esc(amt(c))}</span></button>`;
   }).join('');
   // Rebuild the pictures only when something on them changed, so the cards never blink when you come back to Home
   const box = $('wStack'); box.classList.toggle('plain', cardStyle() === 'plain');
@@ -534,14 +559,14 @@ function wDetails(c) {
   const onFace = cardStyle() === 'plain' && !c.setup && c.v != null;
   const big = c.setup ? `<div class="wd-n setup">Set up</div><div class="wd-meta">${esc(c.setup)}</div>`
     : `${onFace ? '' : `<div class="wd-n">${C.ui.hero(c.v, c.cur)}</div>`}<div class="wd-foot">${onFace ? '' : `<button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>`}${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
-  const acts = c.acts.concat(c.id === 'new' ? [] : [['!art', 'doc', 'Card']]).map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!art' ? `<button data-cardart="${esc(c.id)}">${I_(ic)}${t}</button>` : go === '!dgo' ? `<button data-dgo="">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
+  const acts = c.acts.concat(c.id === 'new' ? [] : [['!art', 'doc', 'Card']]).map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!art' ? `<button data-cardart="${esc(c.id)}">${I_(ic)}${t}</button>` : go.startsWith('!dgo') ? `<button data-dgo="${esc(go.slice(5))}">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
   return `${onFace ? '' : `<div class="wd-name">${esc(c.name)}</div>`}${big}<div class="wd-acts">${acts}</div>`;
 }
 // write a class / style only when it changes: a drag re-places the cards every frame, and needless writes make the faces repaint (blink)
 const setCls = (el, k, on) => { if (el.classList.contains(k) !== !!on) el.classList.toggle(k, !!on); };
 const setSt = (el, k, v) => { if (el.style[k] !== String(v)) el.style[k] = v; };
 /* ONE layout for the closed stack, the spread and every frame of a drag between them: wPeek is how far it's spread (0 = stack,
-   1 = spread), and each card moves from its place in the stack to its place in the spread, in the same order, so nothing jumps */
+   1 = spread), and each card moves from its place in the stack to its place in the spread (your saved order, top to bottom), frame by frame, so nothing jumps */
 function layoutWallet(animate = true) {
   const box = $('wStack'), det = $('wDet'); if (!box || !det) return;
   const W = box.clientWidth || 360, H = W / 1.594;
@@ -558,7 +583,7 @@ function layoutWallet(animate = true) {
     order.forEach((el, k) => {
       const d = n - 1 - k, vis = d <= nb, sel = d === 0; // d: how far behind the front card
       const y0 = vis ? (nb - d) * S : nb * S, s0 = sel ? 1 : vis ? 1 - 0.06 * d : 0.8, o0 = vis ? 1 : 0;
-      const y = y0 + (k * gap - y0) * t, sc = s0 + (1 - s0) * t, o = o0 + (1 - o0) * t;
+      const y = y0 + (cards.indexOf(el) * gap - y0) * t, sc = s0 + (1 - s0) * t, o = o0 + (1 - o0) * t; // spread: your saved order, top to bottom
       setSt(el, 'transform', `translateY(${Math.round(y * 10) / 10}px)${sc < 1 ? ` scale(${Math.round(sc * 1000) / 1000})` : ''}`);
       setSt(el, 'zIndex', sel ? 20 : vis ? 10 - d : 1); setSt(el, 'opacity', Math.round(o * 1000) / 1000);
       setCls(el, 'sel', sel && t === 0); setCls(el, 'back', !sel && t === 0); setCls(el, 'pile', false);
@@ -585,20 +610,45 @@ addEventListener('resize', () => layoutWallet(false));
 // The cards follow your finger frame by frame (one layout per frame, nothing rebuilt), and let go they settle open or closed.
 {
   let hold = null, y0 = 0, t0 = 0, on = false, frame = 0, want = 0;
+  // with the cards spread out, press and hold one, then drag it up or down: the others slide aside; let go to put it there
+  let mv = null; // { el, i0, to, gap, els }
   const box = () => $('wStack');
+  const moveTo = dy => {
+    const { el, i0, gap, els } = mv; mv.to = Math.max(0, Math.min(els.length - 1, i0 + Math.round(dy / gap)));
+    els.forEach((x, k) => { const sh = x === el ? dy : k > i0 && k <= mv.to ? -gap : k < i0 && k >= mv.to ? gap : 0; setSt(x, 'transform', `translateY(${Math.round(k * gap + sh)}px)`); });
+  };
   const range = () => (box().clientWidth || 360) / 1.594 * 1.6; // how far you drag for a full spread
   document.addEventListener('touchstart', e => {
     const c = e.target.closest('#wStack .wcard'); if (!c || wOpen) return;
     y0 = e.touches[0].clientY; clearTimeout(hold);
+    if (wSpread) { // spread: hold to pick a card up and move it
+      hold = setTimeout(() => {
+        const els = [...box().querySelectorAll('.wcard')], W = box().clientWidth || 360;
+        mv = { el: c, i0: els.indexOf(c), to: els.indexOf(c), gap: W / 1.594 + 12, els };
+        box().classList.add('drag', 'moving'); setSt(c, 'zIndex', 50); c.classList.add('lift'); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {}
+      }, 320);
+      return;
+    }
     hold = setTimeout(() => { on = true; t0 = wSpread ? 1 : 0; box().classList.add('drag'); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} }, 280);
   }, { passive: true });
   document.addEventListener('touchmove', e => {
+    if (mv) { e.preventDefault(); const dy = e.touches[0].clientY - y0; if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (mv) moveTo(dy); }); return; }
     if (!on) { if (hold && Math.abs(e.touches[0].clientY - y0) > 8) { clearTimeout(hold); hold = null; } return; }
     e.preventDefault(); want = Math.max(0, Math.min(1, t0 + (e.touches[0].clientY - y0) / range()));
     if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (!on) return; wPeek = want; layoutWallet(true); });
   }, { passive: false });
   const end = () => {
-    clearTimeout(hold); hold = null; if (!on) return; on = false; cancelAnimationFrame(frame); frame = 0; box().classList.remove('drag');
+    clearTimeout(hold); hold = null;
+    if (mv) {
+      const { el, i0, to, els } = mv; mv = null; cancelAnimationFrame(frame); frame = 0; el.classList.remove('lift'); box().classList.remove('drag', 'moving'); wDragged = Date.now();
+      if (to !== i0) { // the new order of the cards on Home, then any switched off, as they were
+        const ids = els.map(x => x.dataset.wid); ids.splice(to, 0, ids.splice(i0, 1)[0]);
+        const H = C.settings.homeCards || {}, rest = (H.order || []).concat(homeAll.map(c => c.id)).filter((x, k, a) => !ids.includes(x) && a.indexOf(x) === k);
+        saveHome(ids.concat(rest), H.off || []);
+      } else layoutWallet(true);
+      return;
+    }
+    if (!on) return; on = false; cancelAnimationFrame(frame); frame = 0; box().classList.remove('drag');
     wSpread = (wPeek != null ? wPeek : t0) > 0.5; wPeek = null; wDragged = Date.now(); layoutWallet(true);
   };
   document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
@@ -611,10 +661,47 @@ document.addEventListener('click', e => {
   // a card tucked behind comes to the front first; the front card opens
   if (!wOpen && !wSpread && card.classList.contains('back')) { wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} layoutWallet(true); return; }
   if (!wOpen) { wOpen = true; wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} }
-  else wOpen = false; // tapping the open card or the pile puts the cards back in the stack
+  else { wOpen = false; wSpread = false; } // tapping the open card or the pile puts the cards back in the stack
   layoutWallet(true);
   if (wOpen) setTimeout(() => { const r = $('wStack').getBoundingClientRect(); if (r.top < 0) scrollBy({ top: r.top - 12, behavior: 'smooth' }); }, 50);
 });
+// "Cards on Home" (Accounts, the small card icon): a switch per card and ≡ to drag the order. Saved to the one list above.
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-homecards]')) return;
+  const H = C.settings.homeCards || {}, ord = H.order || [], off = new Set(H.off || []);
+  const pos = c => { const i = ord.indexOf(c.id); return i < 0 ? 1e6 + homeAll.indexOf(c) : i; };
+  const L = homeAll.slice().sort((a, b) => pos(a) - pos(b));
+  const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const rows = L.map(c => `<div class="hc-row" data-hc="${esc(c.id)}"><span class="hc-h" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span><span class="hc-face">${cardFace(c)}</span><b>${esc(c.name)}</b><input type="checkbox" class="sw" aria-label="${esc(c.name)} on Home" ${off.has(c.id) ? '' : 'checked'}></div>`).join('');
+  const done = C.sheet({ title: 'Cards on Home', html: `<div class="hc-list" id="hcList">${rows}</div>`, ok: 'Done', cancel: null });
+  const box = $('hcList');
+  // the last card on Home can't be switched off: the stack is never empty
+  const guard = () => { const on = [...box.querySelectorAll('.sw')].filter(x => x.checked); for (const x of box.querySelectorAll('.sw')) x.disabled = x.checked && on.length === 1; };
+  box.addEventListener('change', guard); guard();
+  dragRows(box, '.hc-row', '.hc-h');
+  await done;
+  const ids = [...box.querySelectorAll('.hc-row')].map(r => r.dataset.hc), offN = [...box.querySelectorAll('.hc-row')].filter(r => !r.querySelector('.sw').checked).map(r => r.dataset.hc);
+  if (JSON.stringify(ids) !== JSON.stringify(L.map(c => c.id)) || JSON.stringify(offN.sort()) !== JSON.stringify([...off].filter(x => ids.includes(x)).sort())) saveHome(ids, offN);
+});
+// Drag a row by its handle to a new place in its list (touch or mouse); the others slide aside, the order is the DOM order.
+function dragRows(box, rowSel, handleSel) {
+  box.addEventListener('pointerdown', e => {
+    const h = e.target.closest(handleSel); if (!h) return;
+    const row = h.closest(rowSel), rows = [...box.querySelectorAll(rowSel)], y0 = e.clientY, hgt = row.offsetHeight + 2, i0 = rows.indexOf(row);
+    let to = i0; e.preventDefault(); row.setPointerCapture(e.pointerId); row.classList.add('hc-drag');
+    const move = ev => {
+      const dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`;
+      to = Math.max(0, Math.min(rows.length - 1, i0 + Math.round(dy / hgt)));
+      rows.forEach((r, k) => { if (r === row) return; const sh = k > i0 && k <= to ? -hgt : k < i0 && k >= to ? hgt : 0; r.style.transform = sh ? `translateY(${sh}px)` : ''; r.style.transition = 'transform .15s'; });
+    };
+    const up = () => {
+      row.removeEventListener('pointermove', move); row.removeEventListener('pointerup', up); row.removeEventListener('pointercancel', up);
+      rows.forEach(r => { r.style.transform = ''; r.style.transition = ''; }); row.classList.remove('hc-drag');
+      if (to !== i0) { const ref = rows[to]; to > i0 ? ref.after(row) : ref.before(row); }
+    };
+    row.addEventListener('pointermove', move); row.addEventListener('pointerup', up); row.addEventListener('pointercancel', up);
+  });
+}
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-cclimit]')) return;
   $('ccLim').value = (C.dom.wallet || {}).ccLimit ?? ''; $('ccDlg').showModal(); setTimeout(() => $('ccLim').focus(), 50);
@@ -631,13 +718,13 @@ $('ccDlg').addEventListener('close', () => {
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-cardart]'); if (!b) return; forId = b.dataset.cardart;
     // one sheet for how a card looks: its network logo, and its picture for Photo style
-    const c = walletCards.find(x => x.id === forId), key = c ? netKey(c, acctById(dSel) || C.dom.accounts[0]) : forId, own = (C.settings.cardArt || {})[forId];
+    const c = walletCards.find(x => x.id === forId), key = c ? netKey(c) : forId, own = (C.settings.cardArt || {})[forId];
     const v = await C.sheet({ title: c ? c.name : 'Card', fields: [
-      ...(last4Of(c || {}, acctById(dSel) || C.dom.accounts[0]) ? [{ id: 'l4', label: 'Card, last 4 digits', value: (r => C.four(r[0][r[1]]))(last4Of(c, acctById(dSel) || C.dom.accounts[0])), inputmode: 'numeric' }] : []),
+      ...(last4Of(c || {}) ? [{ id: 'l4', label: 'Card, last 4 digits', value: (r => C.four(r[0][r[1]]))(last4Of(c)), inputmode: 'numeric' }] : []),
       { id: 'net', label: 'Network', value: (C.settings.cardNet || {})[key] || '', options: [['', 'None'], ['visa', 'Visa'], ['rupay', 'RuPay']] },
       { id: 'pic', label: 'Picture (Photo style)', value: 'keep', options: [['keep', own ? 'Your picture' : 'Bank picture'], ['new', 'Choose a picture…']].concat(own ? [['reset', 'Use the bank picture']] : []) }], ok: 'Save' });
     if (!v) return;
-    const L = c && last4Of(c, acctById(dSel) || C.dom.accounts[0], true); if (L && 'l4' in v) { if (C.four(v.l4)) L[0][L[1]] = C.four(v.l4); else delete L[0][L[1]]; if (L[0] === C.dom.wallet || C.dom.accounts.includes(L[0])) dpersist([], true); }
+    const L = c && last4Of(c, true); if (L && 'l4' in v) { if (C.four(v.l4)) L[0][L[1]] = C.four(v.l4); else delete L[0][L[1]]; if (L[0] === C.dom.wallet || C.dom.accounts.includes(L[0])) dpersist([], true); }
     if (v.net) (C.settings.cardNet ||= {})[key] = v.net; else if (C.settings.cardNet) delete C.settings.cardNet[key];
     if (v.pic === 'reset') delete C.settings.cardArt[forId];
     C.persist([], true); renderHub();
@@ -749,7 +836,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) getL
 /* ----- domestic home ----- */
 let dEditAcct = null, dSel = (() => { try { return localStorage.getItem('sc.dacct') || ''; } catch (e) { return ''; } })();
 const INCARD = { 'Indian Bank': 'cards/indian-bank.webp' };
-const INCOL = { 'Indian Bank': '#1f3f8f', 'State Bank of India': '#1a5fb4', 'Indian Overseas Bank': '#2a4a9c', 'Canara Bank': '#0a6ab6', 'Bank of Baroda': '#f26522', 'Punjab National Bank': '#a6192e', 'Union Bank of India': '#c8102e', 'HDFC Bank': '#004c8f', 'ICICI Bank': '#b02a30', 'Axis Bank': '#97144d', 'Kotak Mahindra Bank': '#ed1c24', 'Federal Bank': '#1e3c8c', 'City Union Bank': '#7a1f3d', 'Karur Vysya Bank': '#0b6e4f', 'Tamilnad Mercantile Bank': '#0f4c81', 'India Post': '#c8102e' };
 const acctType = a => { const t = a.type || 'Savings'; return /account/i.test(t) ? t : t + ' account'; };
 function acctInfo(a) {
   const cp = (v, l) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(l)}"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>` : '';
@@ -783,7 +869,7 @@ function renderDHome() {
   if (!A.some(x => x.id === dSel)) dSel = (A[0] || {}).id || '';
   const a = acctById(dSel);
   $('dChips').classList.toggle('hide', A.length < 2);
-  $('dChips').innerHTML = A.map(x => `<button type="button" role="tab" data-dchip="${esc(x.id)}" aria-selected="${x.id === dSel}"><i style="background:${INCOL[x.bank] || '#3d3a36'}"></i>${esc(x.bank || 'Bank')}${x.last4 ? ' ••' + esc(x.last4) : ''}</button>`).join('') + '<button type="button" data-acct="new" aria-label="Add a bank">+</button>';
+  $('dChips').innerHTML = A.map(x => `<button type="button" role="tab" data-dchip="${esc(x.id)}" aria-selected="${x.id === dSel}"><i style="background:${C.bankColor(x.bank)}"></i>${esc(x.bank || 'Bank')}${x.last4 ? ' ••' + esc(x.last4) : ''}</button>`).join('') + '<button type="button" data-acct="new" aria-label="Add a bank">+</button>';
   const m = thisMonth();
   if (!a) { $('dTop').innerHTML = `<div class="card"><h2>Add your bank in India</h2><p class="sub">Add an account to start</p><button data-acct="new">Add account</button></div>`; }
   else {
@@ -1012,7 +1098,10 @@ $('dlList').addEventListener('click', e => {
 $('dlList').addEventListener('change', e => { const i = e.target.closest('[data-pp]'); if (!i) return; prepayVal[i.dataset.pp] = i.value; renderDLoans(); const el = $('pp_' + i.dataset.pp); if (el) el.focus(); });
 
 /* ----- import ----- */
-const IFSC_BANK = { SBIN: 'State Bank of India', IDIB: 'Indian Bank', IOBA: 'Indian Overseas Bank', CNRB: 'Canara Bank', BARB: 'Bank of Baroda', PUNB: 'Punjab National Bank', UBIN: 'Union Bank of India', BKID: 'Bank of India', HDFC: 'HDFC Bank', ICIC: 'ICICI Bank', UTIB: 'Axis Bank', KKBK: 'Kotak Mahindra Bank', IDFB: 'IDFC FIRST Bank', FDRL: 'Federal Bank', SIBL: 'South Indian Bank', KVBL: 'Karur Vysya Bank', CIUB: 'City Union Bank', TMBL: 'Tamilnad Mercantile Bank', INDB: 'IndusInd Bank', YESB: 'Yes Bank', IPOS: 'India Post' };
+// a bank from its IFSC code: the list of Indian banks (logos/in/banks.js, keyed by the code's first 4 letters);
+// two keep the names Pocket gave them before that list, so existing accounts don't change name
+const IFSC_KEEP = { IDFB: 'IDFC FIRST Bank', IPOS: 'India Post' };
+const ifscBank = p => IFSC_KEEP[p] || ((window.POCKET_INBANKS || {})[String(p).toLowerCase()] || [])[0] || '';
 function dHeader(text) {
   const T = String(text || '').replace(/\s+/g, ' ');
   const acno = (T.match(/(?:Account|A\/c)\s*(?:Number|No\.?)\s*:?\s*(\d{9,18})/i) || [])[1] || '';
@@ -1022,7 +1111,7 @@ function dHeader(text) {
   const type = /\bNRE\b/.test(T) ? 'NRE' : /\bNRO\b/.test(T) ? 'NRO' : /current/i.test(ty) ? 'Current' : 'Savings';
   const holder = ((T.match(/(?:A\/C|Account)\s*Holder\s*Name\s*:?\s*([A-Z][A-Z .]{2,40}?)\s+(?:Bank|Address|IFSC|Branch|Account|Customer)\b/) || [])[1] || '').replace(/\s+/g, ' ').trim();
   const branchCode = (T.match(/Branch\s*Code\s*:?\s*(\d{3,6})/i) || [])[1] || '';
-  return { last4: acno.slice(-4), acctNo: acno, holder, branchCode, ifsc, branch: titleCase(branch), type, bank: IFSC_BANK[ifsc.slice(0, 4)] || '' };
+  return { last4: acno.slice(-4), acctNo: acno, holder, branchCode, ifsc, branch: titleCase(branch), type, bank: ifscBank(ifsc.slice(0, 4)) };
 }
 async function dImportFile(file, password) {
   const log = $('dImpLog'), box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
