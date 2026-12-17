@@ -176,27 +176,39 @@ window.__auth.newShortcutKey = async () => {
   shortcutInfo = { ...shortcutInfo, key: k };
   window.__core?.paintShortcut?.(shortcutInfo);
 };
-/* ---------- Automatic backups: a dated copy each day (last 30 kept) + the latest copy for the iCloud Shortcut ---------- */
-const BKMAX = 30, BKSIZE = 950000;
+/* ---------- Automatic backups: a dated copy each day (last 30 kept) + the latest copy for the iCloud Shortcut ----------
+   A Firestore document holds at most 1 MiB, so a copy bigger than BKPART is kept in pieces: the day's document plus
+   "<day> #2", "<day> #3"… (n = how many). Pocket compresses copies first, so pieces are only needed for very large data. */
+const BKMAX = 30, BKPART = 900000;
+const bkPieces = (day, n) => Array.from({ length: Math.max(0, (n || 1) - 1) }, (_, i) => `${day} #${i + 2}`);
 window.__auth.backups = {
   ready: () => !!(Fmod && fdbRef && auth && auth.currentUser),
   async save(text, day) {
     const u = auth && auth.currentUser; if (!u || !Fmod) return { error: 'signin' };
-    if (text.length > BKSIZE) return { error: 'big' };
-    const F = Fmod, metaRef = F.doc(fdbRef, 'users', u.uid, 'meta', 'backups');
-    await F.setDoc(F.doc(fdbRef, 'users', u.uid, 'backups', day), { j: text, at: Date.now() });
+    const F = Fmod, metaRef = F.doc(fdbRef, 'users', u.uid, 'meta', 'backups'), at = Date.now();
+    const parts = []; for (let i = 0; i < text.length; i += BKPART) parts.push(text.slice(i, i + BKPART));
+    const ids = [day, ...bkPieces(day, parts.length)];
+    for (let i = parts.length - 1; i >= 0; i--) await F.setDoc(F.doc(fdbRef, 'users', u.uid, 'backups', ids[i]), i ? { j: parts[i], at } : { j: parts[0], n: parts.length, at }); // the day's document last: it marks the copy complete
     const meta = (await F.getDoc(metaRef)).data() || {};
-    let list = (meta.list || []).filter(x => x.d !== day).concat([{ d: day, at: Date.now(), size: text.length }]).sort((a, b) => b.d.localeCompare(a.d));
-    for (const old of list.slice(BKMAX)) { try { await F.deleteDoc(F.doc(fdbRef, 'users', u.uid, 'backups', old.d)); } catch (e) {} }
+    const was = (meta.list || []).find(x => x.d === day);
+    for (const id of bkPieces(day, was && was.n).slice(parts.length - 1)) { try { await F.deleteDoc(F.doc(fdbRef, 'users', u.uid, 'backups', id)); } catch (e) {} } // a smaller copy today: drop the extra pieces
+    let list = (meta.list || []).filter(x => x.d !== day).concat([{ d: day, at, size: text.length, n: parts.length }]).sort((a, b) => b.d.localeCompare(a.d));
+    for (const old of list.slice(BKMAX)) for (const id of [old.d, ...bkPieces(old.d, old.n)]) { try { await F.deleteDoc(F.doc(fdbRef, 'users', u.uid, 'backups', id)); } catch (e) {} }
     list = list.slice(0, BKMAX);
-    // the latest copy, readable only with your private shortcut key (for the iCloud Drive shortcut)
+    // the latest copy, readable only with your private shortcut key (for the iCloud Drive shortcut, which reads one document)
     let icloud = false;
-    try { const sc = await window.__auth.getShortcut(); if (sc && sc.key) { await F.setDoc(F.doc(fdbRef, 'users', u.uid, 'bk', sc.key), { json: text, at: Date.now(), day }); icloud = true; } } catch (e) {}
+    try { const sc = await window.__auth.getShortcut(); if (sc && sc.key && parts.length === 1) { await F.setDoc(F.doc(fdbRef, 'users', u.uid, 'bk', sc.key), { json: text, at, day }); icloud = true; } } catch (e) {}
     await F.setDoc(metaRef, { list, last: Date.now(), icloudCopy: icloud }, { merge: true });
     return { ok: true, list };
   },
   async list() { const u = auth && auth.currentUser; if (!u || !Fmod) return []; try { return ((await Fmod.getDoc(Fmod.doc(fdbRef, 'users', u.uid, 'meta', 'backups'))).data() || {}).list || []; } catch (e) { return []; } },
-  async get(day) { const u = auth && auth.currentUser; if (!u || !Fmod) return null; const d = (await Fmod.getDoc(Fmod.doc(fdbRef, 'users', u.uid, 'backups', day))).data(); return d ? d.j : null; },
+  async get(day) {
+    const u = auth && auth.currentUser; if (!u || !Fmod) return null;
+    const read = async id => ((await Fmod.getDoc(Fmod.doc(fdbRef, 'users', u.uid, 'backups', id))).data() || null);
+    const d = await read(day); if (!d) return null;
+    const rest = await Promise.all(bkPieces(day, d.n).map(read));
+    return rest.some(x => !x) ? null : [d, ...rest].map(x => x.j).join('');
+  },
   async icloudUrl() { const sc = await window.__auth.getShortcut(); if (!sc || !sc.key) return null; return `https://firestore.googleapis.com/v1/projects/finance-tracker-c993d/databases/(default)/documents/users/${sc.uid}/bk/${sc.key}`; }
 };
 if (!firebaseConfig || !firebaseConfig.apiKey) {
