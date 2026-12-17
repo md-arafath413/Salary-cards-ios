@@ -1,13 +1,25 @@
 # Pocket's own site: every push to main goes live on Firebase Hosting (finance-tracker-c993d.web.app),
 # every pull request gets a private preview link. Code stays on GitHub; your data never goes here.
 # Needs one repository secret: FIREBASE_SERVICE_ACCOUNT (the JSON key of a Firebase service account).
+# Nothing deploys unless every regression test passes first (tests/run_all.py, made-up data only).
 name: Deploy to Firebase Hosting
 on:
   push: { branches: [main] }
   pull_request: {}
 permissions: { contents: read, checks: write, pull-requests: write }
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Install the test browser driver
+        run: pip install playwright==1.63.0
+      - name: Run every regression test
+        run: python3 tests/run_all.py
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
