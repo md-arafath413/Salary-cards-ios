@@ -7,7 +7,14 @@
   const cents = v => Math.round((+v || 0) * 100);
 
   // The bank's own reference for a movement, read the same way from any file (spaces from line breaks removed).
+  // Remembered per text: the duplicate check compares rows in pairs, so the same text is read many times.
+  const refSeen = new Map();
   function ref(desc) {
+    const k = String(desc || ''); let v = refSeen.get(k);
+    if (v === undefined) { if (refSeen.size > 20000) refSeen.clear(); refSeen.set(k, v = readRef(k)); }
+    return v;
+  }
+  function readRef(desc) {
     const D = String(desc || '').toUpperCase().replace(/\s+/g, '');
     let m;
     if ((m = D.match(/UPI\/(?:CR\/|DR\/)?(\d{9,14})(?!\d)/))) return 'U' + m[1];          // UPI reference (India)

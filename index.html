@@ -1588,7 +1588,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 154</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 155</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -4177,7 +4177,16 @@ async function saveFile(name, text, type) {
 }
 function backupText() { return JSON.stringify({ app: 'salary-cards', v: 2, at: new Date().toISOString(), tx, settings, dom, dtx }); }
 // Password-protected backups: AES-GCM with a key derived from the password (PBKDF2, 310,000 rounds).
-const b64e = u => btoa(String.fromCharCode(...new Uint8Array(u))), b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+// base64 in slices: spreading a whole backup into one call overflows the stack (it did for 1.5 MB of data)
+const b64e = u => { const a = new Uint8Array(u); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+// Cloud copies are gzip-compressed (about a sixth of the size, same content); restore reads both kinds.
+async function packBackup(text) {
+  if (typeof CompressionStream !== 'function') return text;
+  const z = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  return JSON.stringify({ app: 'pocket', z: 'gzip', data: b64e(z) });
+}
+const unpackBackup = o => new Response(new Blob([b64d(o.data)]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 async function pwKey(pw, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
 async function sealBackup(text, pw) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwKey(pw, salt), new TextEncoder().encode(text)); return JSON.stringify({ app: 'pocket', enc: 'aes-gcm-pbkdf2-310k', salt: b64e(salt), iv: b64e(iv), data: b64e(ct) }); }
 async function openBackup(o, pw) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(o.iv) }, await pwKey(pw, b64d(o.salt)), b64d(o.data)); return new TextDecoder().decode(pt); }
@@ -4185,6 +4194,7 @@ function bkMsg(kind, html) { $('bkLog').innerHTML = `<div class="alert ${kind}">
 async function restore(text) {
   let o;
   try { o = JSON.parse(String(text).trim()); } catch (e) { bkMsg('', '<b>That isn’t a Pocket backup</b>Copy the whole text again and paste it.'); return; }
+  if (o && o.z === 'gzip') { try { o = JSON.parse(await unpackBackup(o)); } catch (e) { bkMsg('', '<b>That backup couldn’t be opened</b>It looks damaged. Try another day’s copy.'); return; } }
   if (o && o.enc) {
     const pw = $('bkPw').value || ((await sheet({ title: 'Backup password', fields: [{ id: 'pw', label: 'Password', type: 'password' }], ok: 'Open' })) || {}).pw;
     if (!pw) { bkMsg('', '<b>Password needed</b>Type the backup password in the Backup password box, then restore again.'); return; }
@@ -4218,12 +4228,12 @@ async function autoBackup(why) {
   const B = window.__auth && window.__auth.backups; if (!B || !B.ready() || abBusy) return;
   const day = iso(new Date()), hm = new Date().toTimeString().slice(0, 5);
   if (why !== 'now' && why !== 'upload') { try { if (localStorage.getItem('sc.bkday') === day) return; } catch (e) {} }
-  const text = backupText(); // captured now, before anything changes
+  const plain = backupText(); // captured now, before anything changes
   abBusy = true;
   try {
+    const text = await packBackup(plain);
     const r = await B.save(text, why === 'upload' ? `${day} ${hm} before upload` : why === 'now' ? `${day} ${hm}` : day);
     if (r && r.ok) { try { localStorage.setItem('sc.bkday', day); } catch (e) {} paintAb(r.list); }
-    else if (r && r.error === 'big') $('abLog').innerHTML = '<div class="alert">Your data is too large for one backup copy. Use “Save backup” below for a file.</div>';
   } catch (e) { $('abLog').innerHTML = `<div class="alert">Backup didn’t save (${esc(e.code || e.message || 'error')}). It will try again later.</div>`; }
   abBusy = false;
 }
@@ -4947,7 +4957,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
 let recBusy = false;
