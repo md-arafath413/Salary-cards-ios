@@ -29,6 +29,7 @@
     p.classList.remove('reach'); p.classList.add('busy');
     const log = document.getElementById(logId); let ok = 0, bad = 0, skipped = 0, lastBad = null;
     const C = window.__core, hold = C && C.stmtBegin ? C.stmtBegin() : null; // one door: preview before anything is saved
+    const keep = []; // each statement read: its file unlocked and renamed, offered at the end to save in Files / iCloud
     const pass = async (list, pw) => {
       const again = []; locked = again;
       for (let i = 0; i < list.length; i++) {
@@ -37,7 +38,7 @@
         const a = i / list.length, b = (i + 1) / list.length; let t = 0;
         fill(p, a + .04);
         const tick = setInterval(() => { t += .08; fill(p, a + (b - a) * (1 - Math.exp(-t)) * .9); }, 120);
-        const n0 = log ? log.children.length : 0, lk = again.length;
+        const n0 = log ? log.children.length : 0, lk = again.length, had = new Set(C && C.imports ? C.imports() : []);
         if (list.length > 1) { let pp = document.getElementById('progPill'); if (!pp) { pp = document.createElement('div'); pp.id = 'progPill'; pp.className = 'offline-pill'; document.body.appendChild(pp); } pp.hidden = false; pp.textContent = `Reading ${i + 1} of ${list.length}`; }
         try { await fn(list[i], pw); } catch (e) { bad++; }
         await new Promise(r => setTimeout(r, 0)); // let the phone breathe between files
@@ -45,6 +46,8 @@
         if (again.length > lk) continue; // locked: waits for the password
         const box = log && log.children.length > n0 ? log.firstElementChild : null;
         if (!box) continue; else if (box.classList.contains('ok') || box.classList.contains('warn')) ok++; else { bad++; box.classList.add('up-failed'); lastBad = box; }
+        const imp = C && C.imports && /\.pdf$/i.test(list[i].name) ? C.imports().find(x => !had.has(x)) : null;
+        if (imp) try { keep.push(new File([await C.unlockPdf(list[i], pw)], C.stmtFileName(imp), { type: 'application/pdf' })); } catch (e) { /* the import already worked; only the copy is skipped */ }
       }
       locked = null; return again;
     };
@@ -68,7 +71,20 @@
     else if (bad) { p.classList.add('err'); lab(p, ok ? `${bad} didn’t upload – see why below` : 'Didn’t upload – see why below'); if (lastBad) setTimeout(() => lastBad.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
     else if (skipped) { p.classList.add('err'); lab(p, ok ? `${ok} uploaded · ${skipped} skipped` : 'Needs password'); }
     else { fill(p, 0); lab(p, p.dataset.lab); }
+    if (keep.length && log) offerSave(log, keep);
     timer = setTimeout(() => { p.classList.remove('done', 'err'); fill(p, 0); lab(p, p.dataset.lab); p.querySelector('.up-ico').innerHTML = UP; }, 2600);
+  }
+  // One tap hands every statement just read – unlocked, renamed – to the iPhone share sheet (Save to Files → iCloud Drive).
+  // The copies live only in this button; nothing is stored in Pocket or uploaded.
+  function offerSave(log, files) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost small';
+    b.textContent = `Save ${files.length === 1 ? 'statement' : `${files.length} statements`} to Files`;
+    b.onclick = async () => {
+      if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files }); } catch (e) { return; } }
+      else for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+      b.remove();
+    };
+    log.prepend(b);
   }
   window.upPill = { init, run, locked: lockedHere };
   document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-uppill]').forEach(init));
