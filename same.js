@@ -126,11 +126,11 @@
   // ---------- Credit-card payments: one reader, one count ----------
   // Words a bank uses for money paid INTO a card (on the account it left, or the card it reached).
   const cardPayOut = /^CC NO|CREDIT CARD PAYMENT|\bCC PAYMENT\b|CARD PAYMENT|PAYMENT TO (?:YOUR )?(?:CREDIT )?CARD/;
-  const cardPayIn = /PAYMENT RECEIVED|TRANSFER PAYMENT|PAYMENT - THANK|PAYMENT THANK/;
+  const cardPayIn = /PAYMENT RECEIVED|PAYMENT RECVD|TRANSFER PAYMENT|PAYMENT - THANK|PAYMENT THANK/; // RECVD: the automatic direct-debit payment (2023)
   // The credit a card gives back when a purchase or the balance becomes an instalment plan (Card EMI): every wording
-  // Emirates NBD has used – "CONVERSION TO INSTALLMENT 1599.9" (2023–25), "BALANCE CONVERSION", "IPP … CONVERSION".
-  // Not a refund and not income: the money moves into the plan, and the plan's EMIs pay it off.
-  const cardToPlan = /\bBALANCE CONVERSION\b|\bIPP\b.*CONVERSION|\bCONVERSION TO INSTAL+MENT/;
+  // Emirates NBD has used – "CONVERSION TO INSTALLMENT 1599.9" (2023–25), "BALANCE CONVERSION", "IPP … CONVERSION",
+  // "Full balance IPP" (2024). Not a refund and not income: the money moves into the plan, and the plan's EMIs pay it off.
+  const cardToPlan = /\bBALANCE CONVERSION\b|\bIPP\b.*CONVERSION|\bCONVERSION TO INSTAL+MENT|\bFULL BALANCE IPP\b/;
   // The card a line names, as its last 4 digits, however the bank masks it: 400012XXXXXX1234, 4000-1XXX-XXXX-1234,
   // 4000 1XXX XXXX 1234, 40001XXXXXXXXX1234, ****1234, ••1234, "card ending (in) 1234". '' when there is none.
   // A number counts as a card number only when part of it is masked, so references and amounts are never read as one.

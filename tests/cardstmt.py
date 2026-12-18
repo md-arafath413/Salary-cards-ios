@@ -32,6 +32,13 @@ async def main():
         check(f'the purchase counts as spending once; the conversion is a move, never a refund {kinds}', sorted(kinds) == [[-1200, 'spend'], [1200, 'move']])
         pl = await pg.evaluate("window.__app.settings.plans.map(p=>[p.amt,p.n,p.paid])")
         check(f'the 12-month plan is found {pl}', pl == [[100, 12, 1]])
+        # other wordings Emirates NBD used: the automatic direct-debit payment, and a whole balance moved into a plan (build 160)
+        await pg.evaluate("""(() => { const C = window.__core, row = (id, d, amt, desc) => ({ id, date: d, desc, label: desc, key: desc, amount: amt, src: 'Emirates NBD card ••1234', onCard: true, card: '1234', cat: 'refund', balance: null, note: '' });
+          C.tx.push(row('dd1', '2023-05-31', 100, 'DIRECT DEBIT.PAYMENT RECVD THANK YOU'), row('ip1', '2024-05-27', 900, 'Full balance IPP')); C.renderAll(); })()""")
+        await pg.wait_for_timeout(300)
+        more = await pg.evaluate("['dd1', 'ip1'].map(id => { const t = window.__core.tx.find(x => x.id === id); return [t.label, t.cat, window.__core.countAs(window.__core.actItems().find(x => x.id === id) || { a: t.amount, t })]; })")
+        check(f'"DIRECT DEBIT.PAYMENT RECVD" is a card payment, not a refund {more[0]}', more[0][1] == 'ccpay' and more[0][2] == 'move' and more[0][0].startswith('Card'))
+        check(f'"Full balance IPP" is the balance moving into a Card EMI {more[1]}', more[1][:2] == ['Moved to Card EMI', 'loan'] and more[1][2] == 'move')
         check(f'no page errors {errs[:2]}', not errs)
         await b.close()
     print('\n' + ('ALL PASSED' if not fails else f'{fails} FAILED')); raise SystemExit(1 if fails else 0)
