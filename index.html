@@ -218,6 +218,20 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .ip-stats span{display:block;font-size:13px;color:var(--mute)}.ip-stats b{display:block;font:700 17px var(--font);margin-top:2px}
 .ip-meta{display:flex!important;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:4px!important}
 .ip-meta span{margin:0!important}
+/* EMIs page (build 163): a ring per plan, this month's instalments, finished plans folded away */
+.iv-ring.sm{width:52px;height:52px;align-self:center;grid-row:1}.iv-ring.sm span{width:40px;height:40px;font-size:16px}.iv-ring.sm small{font-size:9px}
+.ip-rg{grid-template-columns:52px 1fr auto;gap:0 12px;align-items:center}
+.ip-tag{font-size:12px!important;margin:0 0 1px!important}.ip-ra small{display:block;font-size:12px;font-weight:400;color:var(--mute);text-align:right}
+.ip-ra{text-align:right}.ip-done{font-size:15px}
+.ip-sum .ip-bar{margin-top:14px}.ip-sum .ip-cap b{font:600 15px var(--font);color:var(--ink)}.ip-paid{font-size:13px;color:var(--mute);margin-top:6px}
+.ip-due{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.ip-list .ip-due:last-child{border-bottom:0}.ip-due .ip-rt{flex:1}
+.ip-badge{font-size:11px;font-weight:500;padding:2px 7px;border-radius:10px;background:var(--fill);color:var(--mute);vertical-align:middle;margin-left:4px}
+.ip-ok{font-size:13px;font-weight:600;color:var(--good)}h3 .ip-ok{margin-left:6px;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--good) 15%,transparent)}
+.ip-fin>summary.ip-lh{display:flex;min-height:0;padding-right:8px}.ip-fin>.hcard{margin-top:0} /* the app's own details chevron */
+.iv-list{background:var(--fill);border-radius:16px;padding:2px 14px;margin-bottom:14px;max-height:340px;overflow:auto}
+.iv-r{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.iv-r:last-child{border-bottom:0}.iv-r span{flex:1}.iv-r small{display:block;font-size:12px;color:var(--mute)}.iv-r b{font-weight:600}
+.iv-d{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--mute);flex:none;opacity:.6}.iv-d.ok{background:var(--good);border-color:var(--good);opacity:1}.iv-r.nx .iv-d{border-color:var(--ink);opacity:1}
+
 
 /* proper casing everywhere: nothing in Pocket is forced into capitals */
 *,*::before,*::after{text-transform:none!important}
@@ -1616,7 +1630,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 162</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 163</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2599,6 +2613,16 @@ function syncCardPlans() {
   }
   if (ch) settingsDirty = true;
   return ch;
+}
+// Where each instalment of a card plan was seen: "6 Dec statement", from the statement's own line (any bank)
+function planSeen(p) {
+  const o = {}; if (!p.viaCard) return o;
+  for (const t of tx) {
+    if (!t.onCard || t.card !== p.viaCard) continue; const m = String(t.desc || '').match(/^INSTAL+MENT PLAN EMI \((\d+)\/(\d+)\)/i);
+    if (!m || +m[2] !== p.n || Math.abs(-t.amount - p.amt) >= (+m[1] === p.n ? 1 : 0.1) || Math.abs(mIdx(t.date) - +m[1] - mIdx(p.first)) > 2) continue;
+    o[+m[1] - 1] = `${nice(t.date)} ${t.date.slice(0, 4)} statement`;
+  }
+  return o;
 }
 const hashId = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 't' + (h >>> 0).toString(36); };
 
@@ -5187,7 +5211,7 @@ applyAppearance();
 window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
-Object.assign(window.__core, { unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
+Object.assign(window.__core, { planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
 let recBusy = false;
 function fixAcctLive() {
   try {

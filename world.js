@@ -66,7 +66,7 @@ function planLender(p) {
   }
   const cat = id.startsWith('bnpl:') ? 'bnpl' : (t === 'card' || t === 'loan' || /^(card|bank|in|enbd)/.test(id)) ? 'emi' : t === 'split' ? 'bnpl' : 'emi';
   const name = p.lenderName || named(id) || (id.startsWith('bnpl:') || id.startsWith('other:') ? id.split(':').slice(2).join(':') : p.prov);
-  return { id, country: c, cat, name, cur: p.cur || curOf(c), type: t };
+  return { id, country: c, cat, name, cur: p.cur || curOf(c), type: t, bank: (base.find(i => i.id === id) || {}).name || name }; // bank: whose logo shows
 }
 C.planLender = planLender; C.planType = planType;
 /* One name and one icon for anything in the registry or a lender: the shared provider + product rule (index.html).
