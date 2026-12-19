@@ -1616,7 +1616,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 161</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 162</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2453,7 +2453,8 @@ function parseEnbdCard(pages) {
         const near = body.slice(i + 1, i + 4).map(x => x.text).join(' ');
         const orig = (near.match(/([A-Za-z ]+?)\s+([\d,]+\.\d{2})/) || []);
         const rem = (near.match(/Remaining Princip\w* Balance\s+([\d,]+\.\d{2})/i) || [])[1];
-        emis.push({ start: dmy(it[0].s), k: k ? +k[1] : null, n: k ? +k[2] : null, amt, kind: (orig[1] || 'Instalment plan').trim(), original: orig[2] ? money(orig[2]) : null, remaining: rem ? money(rem) : null });
+        const nm = (near.match(/^\s*([A-Za-z][\w.&'\-]*(?: [A-Za-z][\w.&'\-]*)*)\s+[\d,]+\.\d{2}/) || [])[1]; // "Shop.com 1200.00", "ABC-SHOP 999.00": dots and dashes kept
+        emis.push({ start: dmy(it[0].s), k: k ? +k[1] : null, n: k ? +k[2] : null, amt, kind: (nm || orig[1] || 'Instalment plan').trim(), original: orig[2] ? money(orig[2]) : null, remaining: rem ? money(rem) : null });
         rows.push({ date: info.stmtDate || info.to, posted: info.stmtDate || info.to, desc: `INSTALLMENT PLAN EMI ${k ? k[0] : ''} ${(orig[1] || '').trim()}`.trim(), amount: -amt, emi: true });
       }
     });
@@ -2541,9 +2542,10 @@ async function importCard(st, file, box) {
   }
   for (const e of st.emis) {
     const pid = `emi-${I.last4}-${e.start}`;
-    const p = settings.plans.find(x => x.id === pid);
+    const p = settings.plans.find(x => x.id === pid) || cardPlanOf(I.last4, e.n || 1, e.amt, mIdx(e.start));
     const plan = { id: pid, prov: 'Card EMI (Emirates NBD)', name: e.kind || 'Instalment plan', of: e.original || null, amt: e.amt, n: e.n || 1, paid: e.k || 0, first: e.start, freq: '1m', fee: 0, viaCard: I.last4, remaining: e.remaining };
-    if (!p) settings.plans.push(plan); else if (newer) Object.assign(p, { paid: Math.max(p.paid, plan.paid), amt: plan.amt, remaining: plan.remaining });
+    // the statement furthest into the plan wins, in whatever order statements are added
+    if (!p) settings.plans.push(plan); else if (plan.paid >= p.paid) { Object.assign(p, { paid: plan.paid, amt: plan.amt, remaining: plan.remaining }); if (p.auto) { Object.assign(p, { name: plan.name, of: plan.of || p.of }); delete p.auto; } }
   }
   sortTx();
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === I.from && i.to === I.to));
@@ -2556,6 +2558,47 @@ async function importCard(st, file, box) {
     + (okAll ? '<br>Every total on the statement matches the transactions.' : '<br><span class="neg">Some totals didn\'t match the transactions – please compare with the PDF.</span>');
   if (months.size) { const m = [...months].sort().pop(); ovMonth = m; txMonth = m; }
   renderAll();
+}
+// Card EMI plans from the statement lines Pocket holds, any bank: how far each plan has got, plans no statement set up
+// (lines added before plans were read), and plans paid off early – a FORECLOSURE line after the last instalment.
+const mIdx = d => +String(d).slice(0, 4) * 12 + +String(d).slice(5, 7);
+function cardPlanOf(card, n, amt, base) { // the same plan: one card, as many instalments, the same instalment (the last may differ by cents), started then
+  return (settings.plans || []).find(p => p.viaCard === card && p.n === n && Math.abs(p.amt - amt) < 0.1 && Math.abs(mIdx(p.first) - base) <= 2);
+}
+function syncCardPlans() {
+  const runs = [], ends = [];
+  for (const t of tx) {
+    if (!t.onCard || !t.card) continue; const D = String(t.desc || '');
+    if (t.amount < 0 && window.__same.planPayoff.test(D.toUpperCase())) { ends.push(t); continue; }
+    const m = D.match(/^INSTAL+MENT PLAN EMI \((\d+)\/(\d+)\)\s*(.*)$/i); if (!m) continue;
+    const k = +m[1], n = +m[2], a = -t.amount, base = mIdx(t.date) - k;
+    let r = runs.find(x => x.card === t.card && x.n === n && Math.abs(x.amt - a) < 0.1 && Math.abs(x.base - base) <= 1);
+    if (!r) runs.push(r = { card: t.card, n, amt: a, base, name: m[3].trim(), k: 0, last: '', first: t.date, k0: k });
+    if (k > r.k) { r.k = k; r.last = t.date; } if (k < r.k0 || (k === r.k0 && t.date < r.first)) { r.k0 = k; r.first = t.date; }
+    if (k < n) r.amt = a; // the last instalment may be a few cents off; the others set the amount
+  }
+  let ch = 0; const open = [];
+  for (const r of runs) {
+    let p = cardPlanOf(r.card, r.n, r.amt, r.base);
+    if (!p) {
+      const conv = tx.find(t => t.onCard && t.card === r.card && t.amount > 0 && window.__same.cardToPlan.test(String(t.desc).toUpperCase()) && Math.abs(mIdx(t.date) - r.base) <= 1 && t.amount <= r.amt * r.n * 1.01 && t.amount >= r.amt * r.n * 0.8);
+      const y = Math.floor((r.base - 1) / 12), first = conv ? conv.date : `${y}-${String(r.base - y * 12).padStart(2, '0')}-${r.first.slice(8)}`; // started the month before its first instalment
+      const id0 = `emi-${r.card}-${first}`, id = settings.plans.some(x => x.id === id0) ? `${id0}-${Math.round(r.amt * 100)}` : id0; // two plans started the same day
+      { p = { id, prov: 'Card EMI', name: r.name.length >= 3 ? r.name : 'Instalment plan', of: conv ? conv.amount : null, amt: r.amt, n: r.n, paid: 0, first, freq: '1m', fee: 0, viaCard: r.card, remaining: null, auto: true }; settings.plans.push(p); ch++; }
+    }
+    if (r.k > p.paid) { p.paid = r.k; p.remaining = null; ch++; } // a later line than its last statement: the old balance no longer holds
+    if (!p.closed && p.paid < p.n) open.push({ p, last: r.last });
+  }
+  // paid off early: the payoff is about what was left – pair each payoff line with the plan whose remaining instalments it fits best
+  for (const f of ends) {
+    if ((settings.plans || []).some(p => p.closedBy === f.id)) continue;
+    let best = null, bd = 1;
+    for (const o of open) { if (o.p.viaCard !== f.card || o.p.closed || f.date < o.last || pd(f.date) - pd(o.last) > 45 * 864e5) continue;
+      const q = (o.p.n - o.p.paid) * o.p.amt / -f.amount; if (q < 0.95 || q > 1.2) continue; const d = Math.abs(q - 1); if (d < bd) { bd = d; best = o.p; } }
+    if (best) { best.closed = f.date; best.closedBy = f.id; ch++; }
+  }
+  if (ch) settingsDirty = true;
+  return ch;
 }
 const hashId = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 't' + (h >>> 0).toString(36); };
 
@@ -2942,7 +2985,7 @@ function putBackRow(id) {
 // two rows you said are different payments are never matched again
 const apart = (a, b) => (a.apart || []).includes(b.id) || (b.apart || []).includes(a.id);
 function reconcile() {
-  unifyAcctSrcs(); repairRawNames(); repairPlanNames(); // shared repairs, every time data is checked
+  unifyAcctSrcs(); repairRawNames(); repairPlanNames(); syncCardPlans(); // shared repairs, every time data is checked
   const R = { merged: [], manual: [], breaks: [] }, drop = new Set(), into = new Map(), months = new Set();
   const ids0 = new Set([...tx.map(t => t.id), ...dtx.map(t => t.id)]), snap0 = JSON.stringify({ tx, dtx, f: settings.folded || [] });
   const norm = d => String(d || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
@@ -3092,8 +3135,8 @@ function planDates(p) {
   for (let i = 0; i < p.n; i++) { const d = new Date(d0); if (p.freq === '2w') d.setDate(d.getDate() + 14 * i); else { d.setMonth(d.getMonth() + i); if (d.getDate() !== d0.getDate()) d.setDate(0); } out.push(iso(d)); }
   return out;
 }
-const planLeft = p => Math.max(0, p.n - p.paid);
-const planNext = p => p.paid < p.n ? planDates(p)[p.paid] : '';
+const planLeft = p => p.closed ? 0 : Math.max(0, p.n - p.paid); // closed: paid off early
+const planNext = p => !p.closed && p.paid < p.n ? planDates(p)[p.paid] : '';
 /* ---------- Instalments settled by real payments (one rule for every plan you added: Tamara, Tabby, any pay-later or loan) ----------
    A payment settles an instalment when it carries the provider's name, the instalment's exact amount and a date from
    10 days before to 20 days after the due date. One payment settles one instalment. When that is certain Pocket links it
@@ -4811,8 +4854,17 @@ function smsLogPut(t, r, at) {
 // an SMS that arrives while a statement preview is open waits on the phone (never lost if the app closes) and is taken in after
 const SMS_HOLD = 'sc.smsq';
 function drainSmsQueue() { let q = []; try { q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); localStorage.removeItem(SMS_HOLD); } catch (e) {} for (const x of q) takeSms(x.t, x.at, x.again); }
+// where one message ends and the next begins with no space: a capitalised word right after text, or a change of script
+const SMS_GLUE = /(?<=\S)(?=[A-Z][a-z]{2,})|(?<=[\x21-\x7E])(?=[^\x00-\x7F₹•…’‘“”–—\s])|(?<=[^\x00-\x7F₹•…’‘“”–—\s])(?=[\x21-\x7E])/u;
+function smsSplit(t) {
+  const P = String(t).split(SMS_GLUE), out = [];
+  for (let i = 0; i < P.length; i++) { if (!parseSms(P[i])) continue; let s = P[i]; while (i + 1 < P.length && parseSms(s + P[i + 1])) s += P[++i]; out.push(s.trim()); }
+  return out;
+}
 function takeSms(t, at, again) {
   if (held) { try { const q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); q.push({ t, at, again }); localStorage.setItem(SMS_HOLD, JSON.stringify(q)); } catch (e) {} return null; }
+  // two messages the phone ran together ("…T&CPurchase of AED 9.00 …"): each bank message in it is taken on its own
+  if (!parseSms(t)) { const P = smsSplit(t); if (P.length) { let r; for (const x of P) r = takeSms(x, at, again); return r; } }
   const seen = (settings.smsSeen ||= []), S = (settings.smsSkipped ||= []), k = hashId(t.replace(/\s+/g, ' ')), id = 'rs' + k;
   const drop = () => { const i = S.findIndex(x => x.k === k); if (i >= 0) S.splice(i, 1); };
   const have = tx.some(x => x.id === id || (x.abs || []).some(a => a.id === id)) || dtx.some(x => x.id === id) || ((settings.tabby || {}).tx || []).some(x => x.id === id);
@@ -4861,6 +4913,7 @@ function importInbox(e) {
     }
     // how the shortcut's queue is doing: a batch that is mostly messages Pocket already has means it isn't being emptied
     { const H = settings.smsHealth; H.size = String(e.note || '').length; H.parts = parts.length; H.old = old; }
+    try { foldSmsTwins(); } catch (er) { console.warn('sms twins', er); } // one payment told twice: kept once
     persist([], true);
     paintSmsLog(); return true;
   }
