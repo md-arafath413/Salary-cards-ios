@@ -73,7 +73,8 @@ function bookName(t, c) {
   // moves between your own money
   const paidTo = (window.__same.cardPayOut.test(D) && window.__same.cardRef(D)) || ((L.match(/^Payment to credit card ••(\d{4})/) || [])[1]); // shared card reader (same.js)
   if (paidTo) return { name: `Card ${paidTo} Repayment`, cat: 'ccpay', fixed: 1 };
-  if (t.amount > 0 && window.__same.cardToPlan.test(D)) return { name: 'Moved to Card EMI', cat: 'loan', fixed: 1 }; // the plan's credit, not a refund (same.js)
+  if (t.amount > 0 && window.__same.cardToPlan.test(D)) return { name: 'Moved to Card EMI', cat: 'loan', fixed: 1 };
+  if (out && t.onCard && window.__same.planPayoff.test(D)) return { name: 'Card EMI paid off early', cat: 'loan', fixed: 1 }; // what was left of a plan, back on the card: not a new spend // the plan's credit, not a refund (same.js)
   if (t.onCard && t.amount > 0 && (window.__same.cardPayIn.test(D) || /^Card payment$/i.test(L))) return { name: `Card ${t.card || ''} Repayment`.replace('  ', ' '), cat: 'ccpay', fixed: 1 };
   if (out && t.link === 'tabby') { const l4 = ((C.dom && C.dom.wallet) || {}).tbL4; return { name: l4 ? `Card ${l4} Repayment` : 'Tabby Card Repayment', cat: 'ccpay', fixed: 1 }; } // matched to a Tabby Card statement by amount and date
   if (out && /TABB(Y|\*)/.test(D)) return { name: 'Tabby', cat: 'bnpl', sub: 'Tabby', fixed: 1 };

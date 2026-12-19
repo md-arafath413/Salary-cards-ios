@@ -210,7 +210,7 @@ function paintDraft(focus) {
 const gid = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 // a new salary plan starts with the usual fixed lines, already matched by category, and amounts Pocket can suggest
 function salarySeed() {
-  const plans = (C.settings.plans || []).filter(p => (+p.paid || 0) < (+p.n || 0)).reduce((a, p) => a + (+p.amt || 0), 0);
+  const plans = (C.settings.plans || []).filter(p => !p.closed && (+p.paid || 0) < (+p.n || 0)).reduce((a, p) => a + (+p.amt || 0), 0);
   return [
     { id: gid(), name: 'Send home', plan: 0, cats: ['remit'], names: [], fixed: true },
     { id: gid(), name: 'Card repayment', plan: +C.settings.budget || 0, cats: ['ccpay'], names: [], fixed: true },

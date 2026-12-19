@@ -82,6 +82,8 @@
     if (a.acct !== b.acct || cents(a.amount) !== cents(b.amount)) return false;
     const gap = Math.abs(day(a.date) - day(b.date)) / 864e5;
     if (a.time && b.time && a.time === b.time && gap <= 2) return true;
+    // the same balance (or limit) left after the same amount: one payment told twice – a second real charge would lower it
+    if (a.bal != null && b.bal != null && cents(a.bal) === cents(b.bal) && gap <= 1) return true;
     return (a.bal == null) !== (b.bal == null) && gap <= 1;
   }
   // "23:57:19" or "11:57:19 PM" → "23:57:19" (seconds make it the bank's own time stamp)
@@ -130,6 +132,8 @@
   // The credit a card gives back when a purchase or the balance becomes an instalment plan (Card EMI): every wording
   // Emirates NBD has used – "CONVERSION TO INSTALLMENT 1599.9" (2023–25), "BALANCE CONVERSION", "IPP … CONVERSION",
   // "Full balance IPP" (2024). Not a refund and not income: the money moves into the plan, and the plan's EMIs pay it off.
+  // A plan paid off before its last instalment: what was left comes back onto the card as one line ("FORECLOSURE DEBIT TRANSACTION")
+  const planPayoff = /\bFORECLOSURE\b|\bPRE-?CLOSURE\b|\bEARLY SETTLEMENT\b/;
   const cardToPlan = /\bBALANCE CONVERSION\b|\bIPP\b.*CONVERSION|\bCONVERSION TO INSTAL+MENT|\bFULL BALANCE IPP\b/;
   // The card a line names, as its last 4 digits, however the bank masks it: 400012XXXXXX1234, 4000-1XXX-XXXX-1234,
   // 4000 1XXX XXXX 1234, 40001XXXXXXXXX1234, ****1234, ••1234, "card ending (in) 1234". '' when there is none.
@@ -178,5 +182,5 @@
     A.forEach((a, j) => { if (!used.has(j)) out.push({ amount: a.amount, date: a.date, card: null, acct: a }); });
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
-  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn, cardToPlan };
+  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn, cardToPlan, planPayoff };
 })();
