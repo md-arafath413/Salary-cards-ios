@@ -29,7 +29,7 @@ async def main():
             check(f'{w}×{h}: the converter follows each country\'s own length {out}', all(0 <= g < 80 for _, g, _ in out) and out[0][2] != out[1][2])
             if w == 390:
                 t = await pg.evaluate("['Tabby', 'Tamara', 'Indian Bank', 'Emirates NBD'].map(n => window.__core.tile(n, 'card'))")
-                check('Tabby and Tamara tiles show their own logos (dark on Tabby\'s mint)', 'logos/mark/tabby.png' in t[0] and 'pt-sym dark' in t[0] and 'logos/mark/tamara.png' in t[1] and 'dark' not in t[1])
+                check('Tabby and Tamara tiles show their own logos (Tabby Card: white on black, since build 164)', 'logos/mark/tabby.png' in t[0] and 'background:#0b0b0b' in t[0] and 'pt-sym dark' not in t[0] and 'logos/mark/tamara.png' in t[1] and 'dark' not in t[1])
                 check('banks show their symbol', 'logos/in/idib-s.png' in t[2] and 'logos/in/' in t[3] and '-s.png' in t[3])
                 sz = await pg.evaluate("""(() => { const box = document.createElement('div'); document.body.append(box);
                   const names = Object.values(window.POCKET_INBANKS).map(v => v[0]).concat(['Tabby', 'Tamara', 'Emirates NBD']);

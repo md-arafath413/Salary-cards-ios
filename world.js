@@ -170,7 +170,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   if (!L.length || !active().length) { netBy = {}; paintHubSum([]); box.innerHTML = `<div class="hcard"><b>Where is your money?</b><p class="sub" style="margin:4px 0 12px">Add a country, then its banks and cards</p><button type="button" data-wadd="">${ico('plus')}Add a country</button></div>`; return; }
   const accC = C.region();
   const it = active();
-  const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button><button type="button" class="ghost small" data-go="statements">Statements</button></div>`;
+  const addBtn = c => `<div class="acc-acts"><button type="button" class="ghost small acc-add" data-wadd="${c}">${ico('plus')}Add</button><button type="button" class="ghost small" data-wmanage="${c}">Manage</button><button type="button" class="ghost small" data-go="statements">Statements</button><button type="button" class="ghost small" data-savestmt="${c}">Save statement</button></div>`;
   const pane = c => {
     const P = parts[c] || {}, cur = P.cur || curOf(c);
     const sec = { banks: P.banks || '', cards: P.cards || '', wallet: P.wallet || '', emi: lenderRows(c, 'emi') + (P.emiExtra || ''), bnpl: lenderRows(c, 'bnpl'), cash: P.cash || '' };

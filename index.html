@@ -139,7 +139,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .hc-row .hc-face{width:44px;container-type:inline-size;aspect-ratio:1.594;border-radius:5px;overflow:hidden;position:relative}.hc-row .hc-face>img{width:100%;height:100%;object-fit:cover;display:block}
 .acc-track[style*="--n"]{transform:translateX(calc(var(--i)*-100%))}
 .acc-add{display:inline-flex;align-items:center;gap:6px}.acc-add svg,.acc-acts svg{width:18px;height:18px}.acc-plus svg{width:22px;height:22px}
-.acc-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.acc-acts .ghost{margin:0;justify-content:center;padding:0 8px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.acc-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.acc-acts [data-savestmt]{grid-column:1 / -1}.acc-acts .ghost{margin:0;justify-content:center;padding:0 8px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .acc-closed{margin-top:10px;font-size:14px;color:var(--mute)}.acc-closed summary{cursor:pointer;padding:6px 2px}
 .qk-where{margin-bottom:12px}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
 .sms-stat{margin:2px 0 12px;font-weight:600;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.cc2-link{display:block;width:100%;text-align:left;font:inherit;color:inherit}#walletDlg[data-m=card] .tbw-cash,#walletDlg[data-m=cash] .tbw-card{display:none}.act-acct#actAcct,.act-acct#actMonth{display:inline-block;width:calc(50% - 4px);vertical-align:top}.act-acct#actAcct{margin-right:8px}.act-tot{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:14px;color:var(--mute)}.act-tot b{color:var(--ink);font-weight:600}.act-tot b.pos{color:var(--good)}.mrow .mt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}button.small,.ghost.small,.info-i{min-height:40px}.sub a,.note a{display:inline-block;padding:8px 0}section[role=tabpanel]{padding-bottom:calc(120px + env(safe-area-inset-bottom))}.iban .cp[data-enbdinfo],.iban .cp[data-dinfo]{width:auto;padding:0 12px;border-radius:999px;font:600 13px var(--font);min-height:34px}.bi:has(img){width:46px;height:30px;border-radius:6px;overflow:hidden;background:none;padding:0}.bi>img{width:100%;height:100%;object-fit:cover;display:block}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:600 14px var(--font)}.act-gsw .gsw button{font-size:13px}
@@ -223,7 +223,12 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .ip-rg{grid-template-columns:52px 1fr auto;gap:0 12px;align-items:center}
 .ip-tag{font-size:12px!important;margin:0 0 1px!important}.ip-ra small{display:block;font-size:12px;font-weight:400;color:var(--mute);text-align:right}
 .ip-ra{text-align:right}.ip-done{font-size:15px}
-.ip-sum .ip-bar{margin-top:14px}.ip-sum .ip-cap b{font:600 15px var(--font);color:var(--ink)}.ip-paid{font-size:13px;color:var(--mute);margin-top:6px}
+.ip-sum .ip-bar{margin-top:14px}.ip-sum .ip-cap b{font:600 15px var(--font);color:var(--ink)}.ss-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}.ss-acct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--fill);color:var(--ink);border-radius:16px;padding:10px 12px;min-height:56px;border:2px solid transparent}
+.ss-acct[aria-pressed=true]{border-color:var(--ink)}.ss-acct span{display:flex;flex-direction:column}.ss-acct small{color:var(--mute);font-size:13px}
+.ss-go{width:100%;margin-top:12px}.ss-open{width:100%;margin-top:8px}.ss-f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);margin-top:12px}.ss-f input{font-size:16px}
+.ss-msg{color:var(--neg,#d33);font-size:14px;margin:10px 0 0}.ss-warn{font-size:14px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f5a524 16%,transparent)}
+.ss-ok{font-size:17px;margin:6px 0 8px}.ss-facts{margin-top:6px}
+.ip-paid{font-size:13px;color:var(--mute);margin-top:6px}
 .ip-due{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.ip-list .ip-due:last-child{border-bottom:0}.ip-due .ip-rt{flex:1}
 .ip-badge{font-size:11px;font-weight:500;padding:2px 7px;border-radius:10px;background:var(--fill);color:var(--mute);vertical-align:middle;margin-left:4px}
 .ip-ok{font-size:13px;font-weight:600;color:var(--good)}h3 .ip-ok{margin-left:6px;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--good) 15%,transparent)}
@@ -1140,6 +1145,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
   background:radial-gradient(120% 90% at 100% 100%,color-mix(in srgb,var(--bc) 70%,#fff 8%) 0%,color-mix(in srgb,var(--bc) 45%,#0b0b0b) 40%,color-mix(in srgb,var(--bc) 18%,#0b0b0b) 78%)}
 .pf-top{position:absolute;left:7.5cqw;right:7.5cqw;top:6.5cqw;height:9cqw;display:flex;justify-content:space-between;align-items:center}
 .pf-logo,.pf-net{display:block;width:auto;max-width:none;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.wcard .pf-top{right:auto;width:calc(85cqw * var(--sc,1));transform:scale(calc(1 / var(--sc,1)));transform-origin:left top} /* tucked cards are smaller; their logo and ending aren't */
 .pf-logo{align-self:flex-start} /* every logo's top edge at the same distance from the card's top; the number stays centred on the row */
 .pf-no{align-self:center}
 .pf-mint .pf-logo,.pf-mint .pf-net{filter:brightness(0);opacity:.9} /* white ink becomes dark ink on a light face */
@@ -1390,6 +1396,13 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <p class="sub" id="wdMsg" style="margin:8px 0 0"></p>
   </div>
 </dialog>
+<dialog id="ssDlg" class="sheet-dlg" aria-labelledby="ssT">
+  <div class="sheet-in">
+    <div class="bp-top"><h2 id="ssT">Save statement</h2><button type="button" class="ghost small" id="ssX">Close</button></div>
+    <div id="ssBody"></div>
+    <input type="file" id="ssPick" accept="application/pdf,.pdf" hidden>
+  </div>
+</dialog>
 <dialog id="ivDlg" class="sheet-dlg">
   <div class="sheet-in">
     <div class="bp-top"><h2 id="ivT">Plan</h2><button type="button" class="ghost small" id="ivX">Close</button></div>
@@ -1630,7 +1643,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 163</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 164</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2347,11 +2360,172 @@ async function unlockPdf(file, password) {
   const doc = await pdflib.PDFDocument.load(new Uint8Array(await file.arrayBuffer()), { password });
   return new Blob([await doc.save()], { type: 'application/pdf' });
 }
-// ENBD_Card_1234_2024-01-06.pdf, ENBD_Current_5678_2024-12-01.pdf, Indian_Bank_Savings_1234_2026-11-29.pdf – any bank, from the statement's record
+// ---- A statement's own PDF, unlocked and named by what's in it, for you to keep (Save to Files / iCloud) – any bank ----
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// The month a statement is FOR. A card's: the month of its statement date – its billing cycle ends then, whatever day the
+// PDF was made or downloaded. An account's: the month most of its period falls in.
+function stmtMonth(kind, from, to, stmtDate) {
+  if (kind === 'card') return (stmtDate || to || '').slice(0, 7);
+  if (!from || !to) return (to || from || '').slice(0, 7);
+  return iso(new Date((pd(from).getTime() + pd(to).getTime()) / 2)).slice(0, 7);
+}
+// a bank's short name for a file: the one Pocket knows (ENBD), a name that starts with one (HDFC Bank → HDFC), the initials of a
+// long name (State Bank of India → SBI, Punjab National Bank → PNB); else the name itself (Indian_Bank)
+function bankShort(bank) {
+  const p = provider(bank), n = String(bank || 'Bank').trim(), w = n.split(/\s+/), sig = w.filter(x => !/^(of|and|the|&)$/i.test(x));
+  const s = p.known && p.name.length <= 6 && p.name !== n ? p.name : /^[A-Z]{2,6}$/.test(w[0]) ? w[0] : sig.length >= 3 ? sig.map(x => x[0].toUpperCase()).join('') : n;
+  return s.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '');
+}
+// ENBD_CreditCard_July_2025.pdf · SBI_SavingsAccount_November_2026.pdf – with the last 4 digits when you have two of that kind at one bank
+function stmtSaveName(x) {
+  const [y, m] = String(x.month || '').split('-');
+  return [bankShort(x.bank), String(x.type || 'Statement').replace(/\s+/g, ''), x.two && x.last4 ? x.last4 : '', MONTHS[+m - 1] || '', y || ''].filter(Boolean).join('_') + '.pdf';
+}
+// the accounts you have, as Save statement lists them: one per account or card, any country
+function stmtAccounts(country) {
+  const out = [];
+  for (const x of (window.__core.worldItems ? window.__core.worldItems() : [])) {
+    if (x.country !== country || x.kind !== 'bank') continue;
+    if (x.id === 'enbd-acct') for (const src of acctSrcs()) out.push({ id: src, bank: 'Emirates NBD', type: /savings/i.test(src) ? 'Savings Account' : 'Current Account', last4: (src.match(/(\d{4})\s*$/) || [])[1] || '' });
+    else if (x.card) out.push({ id: x.id, bank: x.name, type: 'Credit Card', last4: (x.ref && x.ref.last4) || (x.sub.match(/\d{4}/) || [])[0] || '' });
+    else if (x.id.startsWith('in:')) { const a = x.ref || {}; out.push({ id: x.id, bank: a.bank || x.name, type: acctProduct(a.type) || 'Savings Account', last4: a.last4 || '' }); }
+    else { const b = x.ref || {}; out.push({ id: x.id, bank: b.bank || x.name, type: b.type === 'card' ? 'Credit Card' : b.type === 'savings' ? 'Savings Account' : 'Current Account', last4: b.last4 || '' }); }
+  }
+  return out;
+}
+// The statement's own facts, read from inside it (never from the file name): which bank, account and period, and its figures.
+// sure:false = Pocket couldn't tell for certain; you confirm the month.
+async function stmtRead(buf, password) {
+  const pages = await pdfLines(buf, password); // a locked file without its password throws PasswordException
+  const lines = pages.flat().map(l => l.items.map(i => i.s).join(' ')), text = lines.join('\n');
+  const flows = (rows, newestFirst) => { const L = newestFirst ? [...rows].reverse() : rows, a = L[0], z = L[L.length - 1], r2 = v => Math.round(v * 100) / 100;
+    return { opening: a && a.balance != null ? r2(a.balance - a.amount) : null, closing: z && z.balance != null ? z.balance : null,
+      credits: r2(rows.filter(r => r.amount > 0).reduce((s, r) => s + r.amount, 0)), debits: r2(rows.filter(r => r.amount < 0).reduce((s, r) => s - r.amount, 0)) }; };
+  const cs = parseEnbdCard(pages);
+  if (cs) { const I = cs.info; return { kind: 'card', bank: 'Emirates NBD', type: 'Credit Card', last4: I.last4, from: I.from, to: I.to, stmtDate: I.stmtDate, due: I.due, minDue: I.minDue,
+    opening: I.prev ?? null, closing: I.totalDue ?? null, credits: I.credits ?? null, debits: I.purchases != null ? Math.round(((I.purchases || 0) + (I.charges || 0)) * 100) / 100 : null, sure: !!(I.stmtDate || I.to) }; }
+  const st = parseEnbdAccount(pages) || parseEnbdAccount2(pages);
+  if (st) return { kind: 'account', bank: st.bank, type: (/savings/i.test(st.type) ? 'Savings' : 'Current') + ' Account', last4: st.account, holder: st.info && st.info.name, from: st.from, to: st.to, ...flows(st.rows, true), sure: !!(st.from && st.to) };
+  const d = window.__core.dStmtInfo ? window.__core.dStmtInfo(lines) : null; // Indian banks, and any statement with dated rows
+  if (d) return { kind: 'account', ...d };
+  const per = window.__core.periodIn ? window.__core.periodIn(text) : null;
+  return { kind: /credit\s+card/i.test(text) ? 'card' : 'account', bank: '', type: /credit\s+card/i.test(text) ? 'Credit Card' : '', last4: (text.match(/(?:ending(?:\s+in)?|X{4}|\*{4})\s*(\d{4})\b/i) || [])[1] || '', from: per ? per[0] : '', to: per ? per[1] : '', sure: false, unknown: true };
+}
+/* Save statement (Accounts, every country): pick the account → pick the PDF from Files → its password if it has one →
+   Pocket reads the statement and shows what it found → you check the month and name → the share sheet saves it to Files.
+   The file you picked is never changed: Pocket saves a new, unlocked copy. The password is used once and never kept. */
+let ss = null;
+const ssMoney = v => v == null ? '' : fmt(v);
+function ssOpen(country) {
+  const L = stmtAccounts(country);
+  ss = { country, L, acct: L.length === 1 ? L[0] : null, step: 'acct', msg: '' };
+  ssDraw(); $('ssDlg').showModal();
+}
+function ssDraw() {
+  const b = $('ssBody'), S = ss; if (!S) return;
+  const msg = S.msg ? `<p class="ss-msg" role="alert">${esc(S.msg)}</p>` : '';
+  if (S.step === 'acct') {
+    b.innerHTML = !S.L.length ? `<p class="sub">Add an account in this country first; then its statements can be saved here.</p>`
+      : `<p class="sub">Which account is the statement for?</p><div class="ss-list">${S.L.map((a, i) => `<button type="button" class="ss-acct" data-ssacct="${i}" aria-pressed="${S.acct === a}">${tile(a.bank, /card/i.test(a.type) ? 'card' : /savings/i.test(a.type) ? 'savings' : 'current')}<span><b>${esc(placeName(a.bank, /card/i.test(a.type) ? 'card' : 'current', a.type))}</b>${a.last4 ? `<small>••${esc(a.last4)}</small>` : ''}</span></button>`).join('')}</div>
+        ${msg}<button type="button" class="ss-go" data-sspick ${S.acct ? '' : 'disabled'}>Choose the PDF</button>`;
+  } else if (S.step === 'pw') {
+    b.innerHTML = `<p class="sub"><b>${esc(S.file.name)}</b> is locked. Type its password; Pocket uses it once to open a copy and doesn't keep it.</p>
+      <input type="password" id="ssPw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Statement password">${msg}<button type="button" class="ss-go" data-ssunlock>Open</button>`;
+    setTimeout(() => { const i = $('ssPw'); if (i) i.focus(); }, 50);
+  } else if (S.step === 'busy') b.innerHTML = `<p class="sub">Reading the statement…</p>`;
+  else if (S.step === 'review') {
+    const I = S.info, A = S.acct, warn = ssWarnings();
+    const line = (k, v) => v ? `<div><span>${k}</span><b>${esc(v)}</b></div>` : '';
+    b.innerHTML = `<div class="iv-facts ss-facts">${line('Bank', I.bank || A.bank)}${line('Account', `${S.type}${(I.last4 || A.last4) ? ' ••' + (I.last4 || A.last4) : ''}`)}${line('Name on it', I.holder)}
+        ${line('Period', I.from && I.to ? `${nice(I.from)} ${I.from.slice(0, 4)} – ${nice(I.to)} ${I.to.slice(0, 4)}` : '')}${line('Statement date', I.stmtDate ? `${nice(I.stmtDate)} ${I.stmtDate.slice(0, 4)}` : '')}
+        ${line(I.kind === 'card' ? 'Previous balance' : 'Opening balance', ssMoney(I.opening))}${line(I.kind === 'card' ? 'Statement balance' : 'Closing balance', ssMoney(I.closing))}
+        ${line('Money in', ssMoney(I.credits))}${line('Money out', ssMoney(I.debits))}${line('Payment due', I.due ? `${nice(I.due)} ${I.due.slice(0, 4)}` : '')}${line('Minimum due', ssMoney(I.minDue))}</div>
+      <label class="ss-f">Statement month<input type="month" id="ssMonth" value="${esc(S.month)}" required></label>
+      <label class="ss-f">File name<input type="text" id="ssName" value="${esc(S.name)}" autocomplete="off" spellcheck="false"></label>
+      ${warn.map(w => `<p class="ss-warn">${esc(w)}</p>`).join('')}${msg}
+      <button type="button" class="ss-go" data-sssave ${S.month ? '' : 'disabled'}>${warn.length ? 'Save anyway' : 'Save to Files'}</button>
+      <button type="button" class="ghost small ss-open" data-ssopen>Open the PDF</button>`;
+  } else if (S.step === 'done') {
+    b.innerHTML = `<p class="ss-ok">✓ Saved <b>${esc(S.name)}</b></p><p class="sub">It's in the place you picked in the share sheet. Pocket didn't keep a copy or the password. To keep statements in order, a folder like <b>${esc(S.folder)}</b> works well.</p>
+      <button type="button" class="ghost small ss-open" data-ssopen>Open the PDF</button><button type="button" class="ss-go" data-ssagain>Save another</button>`;
+  }
+}
+function ssWarnings() {
+  const S = ss, I = S.info, A = S.acct, w = [];
+  if (I.unknown) w.push("Pocket doesn't know this statement's layout: check the month and name before saving.");
+  else if (!I.sure) w.push('Pocket couldn\'t be sure of the period: check the month.');
+  if (I.last4 && A.last4 && I.last4 !== A.last4) w.push('This statement is for a different account than the one you chose.');
+  if (I.kind === 'card' && !/card/i.test(A.type) || I.kind === 'account' && !I.unknown && /card/i.test(A.type)) w.push(`This looks like a ${I.kind === 'card' ? 'credit card' : 'bank account'} statement, but you chose ${A.type}.`);
+  const was = (settings.stmtSaved || []).find(x => x.acct === A.id && x.month === S.month);
+  if (was) w.push(`You saved this month's statement on ${nice(was.at)} as ${was.name}.`);
+  return w;
+}
+function ssName() {
+  const S = ss, I = S.info, A = S.acct, bank = I.bank || A.bank;
+  const two = S.L.filter(x => bankShort(x.bank) === bankShort(bank) && x.type === S.type).length > 1;
+  return stmtSaveName({ bank, type: S.type, last4: I.last4 || A.last4, two, month: S.month });
+}
+async function ssRead(pw) {
+  const S = ss; S.msg = ''; S.step = 'busy'; ssDraw();
+  try {
+    const info = await stmtRead(new Uint8Array(S.buf.slice(0)), pw || undefined); // a copy: the reader hands its bytes to a worker
+    // the copy to save: unlocked when it was locked, and checked to open without a password before it's offered
+    const blob = pw ? await unlockPdf(S.file, pw) : new Blob([S.buf.slice(0)], { type: 'application/pdf' });
+    if (pw) { const lib = await loadPdfjs(); const task = lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }); await task.promise; task.destroy(); }
+    S.info = info; S.blob = blob; S.type = info.type || S.acct.type; S.month = stmtMonth(info.kind, info.from, info.to, info.stmtDate); S.name = ssName(); S.step = 'review';
+  } catch (e) {
+    if (e && e.name === 'PasswordException') { S.step = 'pw'; S.msg = pw ? "That password didn't open it. Check it and try again." : ''; }
+    else { S.step = 'acct'; S.msg = "Couldn't open this PDF. It may be damaged or not a statement; download it again from your bank."; console.warn('save statement', e); }
+  }
+  pw = null; ssDraw();
+}
+async function ssSave() {
+  const S = ss, name = ($('ssName').value.trim() || S.name).replace(/[\/\\:*?"<>|]+/g, '_').replace(/(\.pdf)?$/i, '.pdf');
+  const file = new File([S.blob], name, { type: 'application/pdf' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  } catch (e) {
+    S.msg = e && e.name === 'AbortError' ? 'Not saved: the share sheet was closed. Tap Save to Files again when you\'re ready.' : `Couldn't save it${e && e.message ? ` (${e.message})` : ''}. Check there's free space on the iPhone and try again.`;
+    ssDraw(); return;
+  }
+  S.name = name; S.step = 'done';
+  S.folder = `Statements/${S.country === 'AE' ? 'UAE' : S.country === 'IN' ? 'India' : S.country}/${bankShort(S.info.bank || S.acct.bank)}/${S.type}`;
+  (settings.stmtSaved ||= []).push({ acct: S.acct.id, month: S.month, name, at: iso(new Date()) }); // which month you saved, never the file or its password
+  persist([], true); ssDraw();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-savestmt],[data-ssacct],[data-sspick],[data-ssunlock],[data-sssave],[data-ssopen],[data-ssagain],#ssX'); if (!t) return;
+  if (t.id === 'ssX') { $('ssDlg').close(); return; }
+  if (t.dataset.savestmt) return ssOpen(t.dataset.savestmt);
+  if (!ss) return;
+  if (t.dataset.ssacct != null) { ss.acct = ss.L[+t.dataset.ssacct]; ss.msg = ''; ssDraw(); }
+  else if (t.hasAttribute('data-sspick')) $('ssPick').click();
+  else if (t.hasAttribute('data-ssunlock')) ssRead($('ssPw').value);
+  else if (t.hasAttribute('data-sssave')) ssSave();
+  else if (t.hasAttribute('data-ssopen')) window.open(URL.createObjectURL(ss.blob), '_blank');
+  else if (t.hasAttribute('data-ssagain')) { ss.step = 'acct'; ss.msg = ''; ssDraw(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ssPw') { e.preventDefault(); ssRead(e.target.value); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'ssMonth' && ss) { const named = $('ssName').value === ss.name; ss.month = e.target.value; const n = ssName(); if (named) ss.name = n; ssDraw(); }
+  else if (e.target.id === 'ssName' && ss) ss.name = e.target.value;
+});
+$('ssPick').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !ss) return;
+  ss.file = f; ss.buf = await f.arrayBuffer(); // a copy in memory; the file in Files stays as it is
+  if (!(new Uint8Array(ss.buf.slice(0, 5)).join() === '37,80,68,70,45')) { ss.msg = "That isn't a PDF. Choose the statement's PDF file."; ssDraw(); return; }
+  ssRead();
+});
+$('ssDlg').addEventListener('close', () => { if ($('ssDlg').open) return; ss = null; $('ssBody').innerHTML = ''; }); // reopened at once: keep the new one
+// After an upload: each statement just read, named by the same rule from its import record
 function stmtFileName(imp) {
-  const a = imp.acct ? (dom.accounts || []).find(x => x.id === imp.acct) : null;
-  const who = a ? `${a.bank} ${a.type || 'Account'} ${a.last4 || ''}` : srcName(imp.src).replace(/••/, '');
-  return `${who.replace(/\b(Credit|Account)\b/gi, '').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '')}_${imp.to}.pdf`; // 'Credit Card' → Card, 'Current Account' → Current
+  const a = imp.acct ? (dom.accounts || []).find(x => x.id === imp.acct) : null, card = !a && /\bcard\b/i.test(imp.src || '');
+  const bank = a ? a.bank : String(imp.src || '').replace(/\s*(credit\s+)?card\b.*$|\s*(current|savings)?\s*account\b.*$|\s*••.*$/i, '').trim();
+  const type = a ? acctProduct(a.type) || 'Savings Account' : card ? 'Credit Card' : /savings/i.test(imp.src) ? 'Savings Account' : 'Current Account';
+  const last4 = a ? a.last4 : (String(imp.src || '').match(/(\d{4})\s*$/) || [])[1] || '';
+  const two = stmtAccounts(a ? 'IN' : 'AE').filter(x => bankShort(x.bank) === bankShort(bank) && x.type === type).length > 1;
+  return stmtSaveName({ bank, type, last4, two, month: stmtMonth(card ? 'card' : 'account', imp.from, imp.to, card ? imp.to : '') });
 }
 async function pdfLines(buf, password) {
   const lib = await loadPdfjs();
@@ -3879,14 +4053,14 @@ let txCat = '', txQ = '';
 /* Provider + product: one name and one icon for every account, card, plan and wallet, on every page.
    The name is the provider (short) and the product: "ENBD Current Account", "Tabby Pay Later", "Cash in Hand".
    The icon's colour is the provider's, its symbol the product's. A bank Pocket doesn't know gets a colour from its name. */
-const PROVIDERS = [[/^(emirates nbd|enbd)\b(\s+bank)?/i, 'ENBD', '#14306b', '#fff'], [/^tabby\b/i, 'Tabby', '#3BFFC1', '#0b0b0b'], [/^tamara\b/i, 'Tamara', '#e8508f', '#fff'],
+const PROVIDERS = [[/^(emirates nbd|enbd)\b(\s+bank)?/i, 'ENBD', '#14306b', '#fff'], [/^tabby\b/i, 'Tabby', '#3BFFC1', '#0b0b0b', '#0b0b0b', '#fff'], [/^tamara\b/i, 'Tamara', '#e8508f', '#fff'],
   [/^postpay\b/i, 'Postpay', '#1b1b1f', '#fff'], [/^cashew\b/i, 'Cashew', '#f4e7d0', '#3a2a12'], [/^spotii\b/i, 'Spotii', '#ff4f5a', '#fff']];
 const PRODUCTS = { current: ['Current Account', 'bank'], savings: ['Savings Account', 'bank'], account: ['Account', 'bank'], card: ['Credit Card', 'card'], emi: ['Card EMIs', 'cal'],
   paylater: ['Pay Later', 'bag'], wallet: ['Cash', 'wallet'], cash: ['Cash in Hand', 'cash'], loan: ['Loan', 'loan'], deposit: ['Fixed Deposits', 'bank'] };
 const HUES = ['#1d3557', '#2a6f97', '#6a4c93', '#8c2f39', '#2d6a4f', '#7f5539', '#3d405b', '#005f73'];
 function provider(name) {
   const n = String(name || '').replace(/\s+/g, ' ').trim(), p = PROVIDERS.find(([re]) => re.test(n));
-  if (p) return { name: p[1], bg: p[2], fg: p[3], known: true };
+  if (p) return { name: p[1], bg: p[2], fg: p[3], known: true, card: p[4] ? { bg: p[4], fg: p[5] } : null }; // card: the provider's card colours when its card looks different (Tabby Card is black)
   const b = inBank(n); if (b && b[5]) return { name: n, bg: b[5], fg: '#fff', known: true }; // the bank's colour; its name as you know it
   let h = 0; for (const ch of n.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { name: n || 'Bank', bg: HUES[h % HUES.length], fg: '#fff' };
@@ -3897,7 +4071,7 @@ function placeName(prov, kind, product) {
   const P = provider(prov).name; return `${P} ${product || (P === 'Tabby' && kind === 'card' ? 'Card' : (PRODUCTS[kind] || PRODUCTS.account)[0])}`;
 }
 function tile(prov, kind) {
-  const c = kind === 'cash' ? { bg: '#2d8a57', fg: '#fff' } : provider(prov), sym = (PRODUCTS[kind] || PRODUCTS.account)[1];
+  const P = kind === 'cash' ? null : provider(prov), c = kind === 'cash' ? { bg: '#2d8a57', fg: '#fff' } : kind === 'card' && P.card ? P.card : P, sym = (PRODUCTS[kind] || PRODUCTS.account)[1];
   const bm = kind === 'cash' ? null : bankMark(prov).sym; // a bank's own symbol, like its banking app's icon
   // marks are drawn white; on a light brand colour (Tabby's mint) they turn dark, like the brand's own icon
   if (bm) return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><img class="pt-sym${lum(c.fg) < 0.5 ? ' dark' : ''}" src="${bm[0]}" alt="" decoding="async" style="height:${bm[1]}px;aspect-ratio:${bm[2]}"></span>`;
@@ -4394,7 +4568,8 @@ function remMark(key, how) {
   hNote = `${how === 'done' ? 'Done' : 'Later'} · ${x.what}`; recordChange(); persist([], true); renderAll();
 }
 addReminders('cards', upcomingList); addReminders('banks', bankDue); addReminders('india', inDue);
-const toPay = () => reminders(45);
+// Coming up = money you'll pay: not salary or money coming to you, not an expiry date with nothing to pay
+const toPay = () => reminders(45).filter(x => !x.income && +x.amt > 0);
 const daysTo = x => Math.round((pd(x.date) - today()) / 864e5);
 const dueSoon = () => toPay().filter(x => x.late || daysTo(x) <= remDays());
 // Done / Later on any reminder: one handler for every source
@@ -4754,14 +4929,14 @@ function parseSms(raw) {
   const l4 = (t.match(/(?:ending(?: with)?|ending in|a\/c(?: no\.?)?|acct|account|card)\s*(?:no\.?\s*)?[x*X•.]*\s*(\d{3,4})\b/i) || t.match(/[xX*•]{2,}(\d{2,4})\b/) || [])[1] || '';
   const card = /credit card|cr\.? limit|available limit|avl\.? limit/i.test(t) ? 'credit' : /debit card|\bcard\b/i.test(t) ? 'debit' : '';
   // Who was paid: the first "at / to / towards / from / by …" that names someone (not an amount like "by Rs.345.00")
-  let who = '';
+  let who = '', cityAfter = false; // "at Digital Dubai, Dubai": the town comes after the comma, so the name keeps its own words
   for (const mm of t.matchAll(/\b(?:at|to|towards|from|by)\s+(?:VPA\s+)?([A-Za-z0-9@&.'\- ]{2,40}?)(?=\s+(?:on|at|for|via|using|ref|txn|upi|avl|available|is|was|has|have|been|with|\d{1,2}[-/]|\.)|[.,;]|$)/gi)) {
-    const w = mm[1].trim(); if (!w || /^(rs\.?|inr|aed|usd|₹)\b|^[\d.,]+$|^(mandate|your|a\/c|account|card)\b/i.test(w)) continue; who = w; break;
+    const w = mm[1].trim(); if (!w || /^(rs\.?|inr|aed|usd|₹)\b|^[\d.,]+$|^(mandate|your|a\/c|account|card)\b/i.test(w)) continue; who = w; cityAfter = t[mm.index + mm[0].length] === ','; break;
   }
   // Standing instructions: "towards mandate for AutoPay Bha…" names the biller after "AutoPay"
   const ap = t.match(/\bmandate\s+for\s+(?:auto\s?pay\s+)?([A-Za-z0-9&.'\- ]{2,30}?)(?=\s+on\b|[.,;]|$)/i);
   if (ap) who = 'AutoPay · ' + ap[1].trim();
-  who = who.replace(/\s+from\s+(a\/c|acc|account|your).*$/i, '').replace(/^(NEFT|IMPS|RTGS|UPI)\s+from\s+/i, '').replace(/\s+(DUBAI|ABU DHABI|SHARJAH|AE|ARE|UAE|IN|IND)$/i, '').trim();
+  who = who.replace(/\s+from\s+(a\/c|acc|account|your).*$/i, '').replace(/^(NEFT|IMPS|RTGS|UPI)\s+from\s+/i, '').replace(cityAfter ? /$^/ : /\s+(DUBAI|ABU DHABI|SHARJAH|AE|ARE|UAE|IN|IND)$/i, '').trim();
   if (/^(your|a\/c|account|card)\b/i.test(who)) who = '';
   const dm = t.match(/\b(\d{1,2})[-/ ](\d{1,2}|[A-Za-z]{3})[-/ ](\d{2,4})\b/); let date = '';
   if (dm) { const mon = isNaN(dm[2]) ? 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(dm[2].toLowerCase()) / 3 + 1 : +dm[2]; let y = +dm[3]; if (y < 100) y += 2000; const d = new Date(y, mon - 1, +dm[1]); if (mon >= 1 && mon <= 12 && !isNaN(d) && Math.abs(d - new Date()) < 400 * 864e5) date = iso(d); }
@@ -5273,7 +5448,7 @@ applyAppearance();
 window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
-Object.assign(window.__core, { planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
+Object.assign(window.__core, { stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
 let recBusy = false;
 function fixAcctLive() {
   try {

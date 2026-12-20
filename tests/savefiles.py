@@ -1,4 +1,4 @@
-"""Statements kept as files (build 161): after an upload, one button hands every statement just read – unlocked and
+"""Statements kept as files (build 161; names from build 164: Bank_Type_Month_Year): after an upload, one button hands every statement just read – unlocked and
 named by what Pocket read in it – to the share sheet (Save to Files / iCloud). The bank's lock is RC4-128 (tested here).
 Makes its own made-up PDFs. Run with the repo on localhost:8765:  python3 tests/savefiles.py"""
 import json, asyncio, sys, tempfile, os, subprocess, base64
@@ -36,7 +36,7 @@ async def main():
         await pg.evaluate("document.querySelector('#importLog > button').click()"); await pg.wait_for_timeout(800)
         sh = await pg.evaluate("window.__shared || []")
         names = sorted(n for n, _, _ in sh)
-        check(f'named by what was read: {names}', names == ['ENBD_Card_1234_2023-03-06.pdf', 'ENBD_Current_5678_2023-04-01.pdf'] and all(n.endswith('.pdf') and '_20' in n for n in names), names)
+        check(f'named by what was read: {names}', names == ['ENBD_CreditCard_March_2023.pdf', 'ENBD_CurrentAccount_March_2023.pdf'] and all(n.endswith('.pdf') and '_20' in n for n in names), names)
         for n, t, b64 in sh:
             path = T + 'out_' + n; open(path, 'wb').write(base64.b64decode(b64)); r = PdfReader(path)
             check(f'{n}: a PDF with no password, text kept', t == 'application/pdf' and not r.is_encrypted and len(r.pages[0].extract_text() or '') > 50)

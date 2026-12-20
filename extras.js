@@ -268,7 +268,8 @@ function findSubs() {
       if (hide.has(g)) continue;
       const gaps = []; for (let i = 1; i < rows.length; i++) gaps.push((pd(rows[i].t.date) - pd(rows[i - 1].t.date)) / DAY);
       const gp = gaps.length ? med(gaps) : null;
-      const cad = gp == null ? null : gp >= 5 && gp <= 9 ? ['Weekly', 7] : gp >= 24 && gp <= 37 ? ['Monthly', 30.4] : gp >= 80 && gp <= 100 ? ['Every 3 months', 91] : gp >= 340 && gp <= 390 ? ['Yearly', 365] : null;
+      // weekly only for what you filed as a subscription: a top-up or ticket bought every few days is spending, not a plan
+      const cad = gp == null ? null : gp >= 5 && gp <= 9 ? (isSubCat ? ['Weekly', 7] : null) : gp >= 24 && gp <= 37 ? ['Monthly', 30.4] : gp >= 80 && gp <= 100 ? ['Every 3 months', 91] : gp >= 340 && gp <= 390 ? ['Yearly', 365] : null;
       // a repeat price needs a repeat rhythm; one charge only counts when it's the shop's newest and it's a subscription
       if (!cad && !(isSubCat && rows.includes(newest) && rows.length === 1)) continue;
       const [label, every] = cad || ['Monthly', 30.4];

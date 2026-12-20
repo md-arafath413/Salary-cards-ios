@@ -593,6 +593,7 @@ function layoutWallet(animate = true) {
       const y0 = vis ? (nb - d) * S : nb * S, s0 = sel ? 1 : vis ? 1 - 0.06 * d : 0.8, o0 = vis ? 1 : 0;
       const y = y0 + (cards.indexOf(el) * gap - y0) * t, sc = s0 + (1 - s0) * t, o = o0 + (1 - o0) * t; // spread: your saved order, top to bottom
       setSt(el, 'transform', `translateY(${Math.round(y * 10) / 10}px)${sc < 1 ? ` scale(${Math.round(sc * 1000) / 1000})` : ''}`);
+      el.style.setProperty('--sc', Math.round(sc * 1000) / 1000); // the strip above undoes the card's shrink: every logo the same height
       setSt(el, 'zIndex', sel ? 20 : vis ? 10 - d : 1); setSt(el, 'opacity', Math.round(o * 1000) / 1000);
       setCls(el, 'sel', sel && t === 0); setCls(el, 'back', !sel && t === 0); setCls(el, 'pile', false);
       if (el.getAttribute('aria-expanded') !== 'false') el.setAttribute('aria-expanded', 'false');
@@ -1123,6 +1124,21 @@ function dHeader(text) {
   const branchCode = (T.match(/Branch\s*Code\s*:?\s*(\d{3,6})/i) || [])[1] || '';
   return { last4: acno.slice(-4), acctNo: acno, holder, branchCode, ifsc, branch: titleCase(branch), type, bank: ifscBank(ifsc.slice(0, 4)) };
 }
+// A statement period written in the file ("Statement Period 01-11-2026 to 30-11-2026", "07-Jun-25 to 06-Jul-25"), any bank
+C.periodIn = text => {
+  const D = String.raw`\d{1,2}[\/.\- ](?:\d{1,2}|[A-Za-z]{3,9})[\/.\- ]\d{2,4}|\d{4}-\d{2}-\d{2}`, re = new RegExp(`(${D})\\s*(?:to|till|until|-|–|—)\\s*(${D})`, 'i');
+  const m = String(text || '').replace(/\s+/g, ' ').match(re), a = m && dParseDate(m[1]), b = m && dParseDate(m[2]);
+  return a && b && a <= b ? [a, b] : null;
+};
+// What Save statement needs from a statement Pocket reads as rows (Indian banks, and any statement with dated rows):
+// the account from its header, the period it states (else its first and last row), and its figures
+C.dStmtInfo = lines => {
+  const P = dParseTextRows(lines); if (!P || !P.rows.length) return null;
+  const H = dHeader(lines.slice(0, 60).join(' ')), per = C.periodIn(lines.slice(0, 80).join(' ')), R = P.rows, z = R[R.length - 1], r2 = v => Math.round(v * 100) / 100;
+  return { bank: H.bank || '', type: `${H.type || 'Savings'} Account`, last4: H.last4, holder: H.holder, from: per ? per[0] : R[0].date, to: per ? per[1] : z.date,
+    opening: P.opening ?? (R[0].balance != null ? r2(R[0].balance - R[0].amount) : null), closing: z.balance, credits: r2(R.filter(r => r.amount > 0).reduce((a, r) => a + r.amount, 0)),
+    debits: r2(R.filter(r => r.amount < 0).reduce((a, r) => a - r.amount, 0)), sure: !!(per && H.last4) };
+};
 async function dImportFile(file, password) {
   const log = $('dImpLog'), box = document.createElement('div'); box.className = 'alert warn'; box.innerHTML = `<b>${esc(file.name)}</b>Reading…`; log.prepend(box);
   let acct = acctById($('dImpAcct').value), parsed = null, headText = '', created = false;
