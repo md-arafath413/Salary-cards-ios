@@ -223,11 +223,11 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .ip-rg{grid-template-columns:52px 1fr auto;gap:0 12px;align-items:center}
 .ip-tag{font-size:12px!important;margin:0 0 1px!important}.ip-ra small{display:block;font-size:12px;font-weight:400;color:var(--mute);text-align:right}
 .ip-ra{text-align:right}.ip-done{font-size:15px}
-.ip-sum .ip-bar{margin-top:14px}.ip-sum .ip-cap b{font:600 15px var(--font);color:var(--ink)}.ss-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}.ss-acct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--fill);color:var(--ink);border-radius:16px;padding:10px 12px;min-height:56px;border:2px solid transparent}
-.ss-acct[aria-pressed=true]{border-color:var(--ink)}.ss-acct span{display:flex;flex-direction:column}.ss-acct small{color:var(--mute);font-size:13px}
-.ss-go{width:100%;margin-top:12px}.ss-open{width:100%;margin-top:8px}.ss-f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);margin-top:12px}.ss-f input{font-size:16px}
+.ip-sum .ip-bar{margin-top:14px}.ip-sum .ip-cap b{font:600 15px var(--font);color:var(--ink)}.ss-go{width:100%;margin-top:12px}.ss-open{width:100%;margin-top:8px}.ss-f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);margin-top:12px}.ss-f input{font-size:16px}
 .ss-msg{color:var(--neg,#d33);font-size:14px;margin:10px 0 0}.ss-warn{font-size:14px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f5a524 16%,transparent)}
-.ss-ok{font-size:17px;margin:6px 0 8px}.ss-facts{margin-top:6px}
+.ss-ok{font-size:17px;margin:6px 0 8px}
+.ss-item{background:var(--fill);border-radius:18px;padding:12px 14px;margin:10px 0}.ss-item.off{opacity:.55}.ss-tick{display:flex;gap:10px;align-items:flex-start}.ss-tick span{display:flex;flex-direction:column}.ss-tick small{color:var(--mute);font-size:13px}
+.ss-fig{display:block;font-size:13px;color:var(--mute);margin-top:6px}.ss-f select{font-size:16px}
 .ip-paid{font-size:13px;color:var(--mute);margin-top:6px}
 .ip-due{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.ip-list .ip-due:last-child{border-bottom:0}.ip-due .ip-rt{flex:1}
 .ip-badge{font-size:11px;font-weight:500;padding:2px 7px;border-radius:10px;background:var(--fill);color:var(--mute);vertical-align:middle;margin-left:4px}
@@ -1404,7 +1404,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <div class="sheet-in">
     <div class="bp-top"><h2 id="ssT">Save statement</h2><button type="button" class="ghost small" id="ssX">Close</button></div>
     <div id="ssBody"></div>
-    <input type="file" id="ssPick" accept="application/pdf,.pdf" hidden>
+    <input type="file" id="ssPick" accept="application/pdf,.pdf" multiple hidden>
   </div>
 </dialog>
 <dialog id="ivDlg" class="sheet-dlg">
@@ -1647,7 +1647,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 164</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 165</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2082,13 +2082,32 @@ const writeChain = {};
 let syncOwner = null, pend = {}, pendSeq = 0, localStale = false;
 function syncLoad() { try { const s = JSON.parse(localStorage.getItem('salaryCards.sync') || 'null'); if (s) { syncOwner = s.owner || null; pend = s.pend || {}; localStale = !!s.stale; } } catch (e) {} }
 function syncSave() { try { localStorage.setItem('salaryCards.sync', JSON.stringify({ owner: syncOwner, pend, stale: localStale })); } catch (e) {} }
-function lsLoad() { syncLoad(); try { const s = JSON.parse(localStorage.getItem('salaryCards') || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {} histBase(); }
-// returns false when the device copy couldn't be written (usually: the browser's storage for Pocket is full)
-function lsSave() {
-  try { localStorage.setItem('salaryCards', JSON.stringify({ tx, settings, dom, dtx })); if (localStale) { localStale = false; syncSave(); } return true; }
-  catch (e) { if (!localStale) { localStale = true; syncSave(); } return false; } // an out-of-date copy is never put back over the account
+/* The copy of your data on this device lives in the browser's database (IndexedDB: room for hundreds of MB), not its small
+   key store (about 5 MB on iPhone, which real data outgrows). A copy still in the key store is moved across once and
+   checked byte for byte before the old space is freed; if the move fails, the old copy stays where it is. */
+const devDb = (() => { let p = null; return () => p ||= new Promise((ok, no) => { const r = indexedDB.open('pocket-device', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => { p = null; no(r.error); }; }); })();
+const devGet = async k => { const d = await devDb(); return new Promise((ok, no) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => no(q.error); }); };
+const devPut = async (k, v) => { const d = await devDb(); return new Promise((ok, no) => { const t = d.transaction('kv', 'readwrite'), o = t.objectStore('kv'); if (v == null) o.delete(k); else o.put(v, k); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => no(t.error); }); };
+const lsDrop = () => { try { localStorage.removeItem('salaryCards'); localStorage.removeItem('salaryCards.beforeSync'); } catch (e) {} };
+async function lsLoad() {
+  syncLoad(); let raw = null, old = null;
+  try { raw = await devGet('salaryCards'); } catch (e) {}
+  if (raw == null) try { raw = old = localStorage.getItem('salaryCards'); } catch (e) {}
+  try { const s = JSON.parse(raw || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {}
+  if (old) devPut('salaryCards', old).then(() => devGet('salaryCards')).then(v => { if (v === old) lsDrop(); }).catch(() => {}); // moved and checked; else kept
+  histBase();
 }
-const FULL = 'This iPhone’s storage for Pocket is full – changes aren’t saved on this device';
+// returns false when the device copy couldn't be written (usually: the browser's storage for Pocket is full)
+// Saved in the background; the copy on this device is marked out of date (never put back over the account) if a save fails
+let devSeq = 0;
+function lsSave() {
+  const n = ++devSeq;
+  devPut('salaryCards', JSON.stringify({ tx, settings, dom, dtx }))
+    .then(() => { if (n !== devSeq) return; lsDrop(); if (localStale) { localStale = false; syncSave(); } if ($('saveState').textContent === FULL) setSave(''); })
+    .catch(e => { console.warn('device copy', e); if (!localStale) { localStale = true; syncSave(); } setSave(FULL); });
+  return true;
+}
+const FULL = 'This iPhone’s storage for Pocket is full – changes still reach your account, but not this device’s copy';
 // the save line only speaks up when something needs you (offline, full); routine saving is silent
 function setSave(t) { $('saveState').textContent = t; $('saveState').hidden = !t || /^(Saved on this device|Synced to your account|Saving…|Syncing…|Saved to your Claude account|Loading…)$/.test(t); }
 // Exploring without an account (sample data): nothing is saved, and any change asks you to sign in first (guest.js)
@@ -2286,7 +2305,7 @@ async function attachCloud(adapter, id, listen) {
   const had = hasData(), mine = syncOwner === id, other = !!syncOwner && !mine;
   // The copy on this device counts only if it was saved for this account and is up to date (another account's data is never mixed in)
   const P = mine && !localStale ? { ...pend } : {};
-  try { const cur = localStorage.getItem('salaryCards'); if (cur && had && !mine) localStorage.setItem('salaryCards.beforeSync', cur); } catch (e) {}
+  if (had && !mine) devPut('salaryCards.beforeSync', JSON.stringify({ tx, settings, dom, dtx })).catch(() => {}); // this device's copy, kept aside before the account's is loaded
   syncOwner = id; pend = {};
   if (!docs.length) {
     // First device to sync: upload what is on this device (unless it belongs to another account).
@@ -2322,7 +2341,7 @@ async function demoStart(data) {
 }
 function demoEnd() {
   if (mode !== 'demo') return;
-  tx = []; settings = blank(); dom = dblank(); dtx = []; mode = 'local'; lsLoad(); renderAll(); setSave('');
+  tx = []; settings = blank(); dom = dblank(); dtx = []; mode = 'local'; lsLoad().then(renderAll); setSave('');
 }
 function detachCloud() { db = null; uid = null; mode = 'local'; setSave('Saved on this device'); }
 async function initStore() {
@@ -2340,7 +2359,7 @@ async function initStore() {
       } }
     }
   } catch (e) { ok = false; }
-  if (!ok) { mode = 'local'; lsLoad(); setSave('Saved on this device'); }
+  if (!ok) { mode = 'local'; await lsLoad(); setSave('Saved on this device'); }
   sortTx();
   dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   renderAll();
@@ -2415,111 +2434,134 @@ async function stmtRead(buf, password) {
   const per = window.__core.periodIn ? window.__core.periodIn(text) : null;
   return { kind: /credit\s+card/i.test(text) ? 'card' : 'account', bank: '', type: /credit\s+card/i.test(text) ? 'Credit Card' : '', last4: (text.match(/(?:ending(?:\s+in)?|X{4}|\*{4})\s*(\d{4})\b/i) || [])[1] || '', from: per ? per[0] : '', to: per ? per[1] : '', sure: false, unknown: true };
 }
-/* Save statement (Accounts, every country): pick the account → pick the PDF from Files → its password if it has one →
-   Pocket reads the statement and shows what it found → you check the month and name → the share sheet saves it to Files.
-   The file you picked is never changed: Pocket saves a new, unlocked copy. The password is used once and never kept. */
+/* Save statement (Accounts, every country): pick one or many PDFs from Files → one password for the locked ones (asked
+   again only for a file it doesn't open) → Pocket reads each one and finds its account itself (card, current, savings,
+   by the last 4 digits) → one list: the account, month and name of each, anything doubtful flagged → one share sheet
+   saves every ticked file to Files. The files you picked are never changed: Pocket saves new, unlocked copies.
+   Passwords are used for this batch only and never kept. */
 let ss = null;
 const ssMoney = v => v == null ? '' : fmt(v);
-function ssOpen(country) {
-  const L = stmtAccounts(country);
-  ss = { country, L, acct: L.length === 1 ? L[0] : null, step: 'acct', msg: '' };
-  ssDraw(); $('ssDlg').showModal();
+const ssAll = () => { const C = window.__core, cs = [...new Set((C.worldItems ? C.worldItems() : []).map(x => x.country))]; return cs.flatMap(c => stmtAccounts(c).map(a => ({ ...a, country: c }))); };
+const ssLabel = a => placeName(a.bank, /card/i.test(a.type) ? 'card' : 'current', a.type);
+function ssOpen(country) { ss = { country, A: ssAll(), files: [], pws: [], step: 'pick', msg: '' }; ssDraw(); $('ssDlg').showModal(); }
+// the account a statement belongs to: same last 4 digits and kind (card or bank account); else the only one of that kind at that bank
+function ssMatch(I) {
+  const card = I.kind === 'card', kind = a => /card/i.test(a.type) === card, L = ss.A.filter(kind);
+  return L.find(a => I.last4 && a.last4 === I.last4) || (I.bank ? (b => b.length === 1 ? b[0] : null)(L.filter(a => bankShort(a.bank) === bankShort(I.bank))) : null) || null;
+}
+function ssFile(x) { // month, name and what to check, from what was read and the account chosen
+  const A = ss.A[x.ai], I = x.info, w = [];
+  if (x.ai < 0) w.push(`Pocket couldn't find which account this ${I.kind === 'card' ? 'card' : 'bank'} statement is for: choose it.`);
+  else {
+    if (x.auto && !x.sure) w.push(`Is this for ${ssLabel(A)}? Pocket matched it by ${I.last4 ? 'its kind' : 'its bank'} only.`);
+    if (I.last4 && A.last4 && I.last4 !== A.last4) w.push('The statement shows a different account number than the account chosen.');
+    if ((I.kind === 'card') !== /card/i.test(A.type) && !I.unknown) w.push(`This is a ${I.kind === 'card' ? 'credit card' : 'bank account'} statement; the account chosen is a ${A.type}.`);
+  }
+  if (I.unknown) w.push("Pocket doesn't know this layout: check the month.");
+  else if (!I.sure) w.push("Pocket couldn't be sure of the period: check the month.");
+  if (!x.month) w.push('Choose the month.');
+  const was = A && (settings.stmtSaved || []).find(y => y.acct === A.id && y.month === x.month); if (was) w.push(`Saved before on ${nice(was.at)} as ${was.name}.`);
+  return w;
+}
+function ssNameOf(x) {
+  const A = ss.A[x.ai] || { bank: x.info.bank, type: x.info.type || 'Statement', last4: x.info.last4 }, type = A.type;
+  const two = ss.A.filter(y => bankShort(y.bank) === bankShort(A.bank) && y.type === type).length > 1;
+  return stmtSaveName({ bank: A.bank || x.info.bank, type, last4: x.info.last4 || A.last4, two, month: x.month });
 }
 function ssDraw() {
   const b = $('ssBody'), S = ss; if (!S) return;
   const msg = S.msg ? `<p class="ss-msg" role="alert">${esc(S.msg)}</p>` : '';
-  if (S.step === 'acct') {
-    b.innerHTML = !S.L.length ? `<p class="sub">Add an account in this country first; then its statements can be saved here.</p>`
-      : `<p class="sub">Which account is the statement for?</p><div class="ss-list">${S.L.map((a, i) => `<button type="button" class="ss-acct" data-ssacct="${i}" aria-pressed="${S.acct === a}">${tile(a.bank, /card/i.test(a.type) ? 'card' : /savings/i.test(a.type) ? 'savings' : 'current')}<span><b>${esc(placeName(a.bank, /card/i.test(a.type) ? 'card' : 'current', a.type))}</b>${a.last4 ? `<small>••${esc(a.last4)}</small>` : ''}</span></button>`).join('')}</div>
-        ${msg}<button type="button" class="ss-go" data-sspick ${S.acct ? '' : 'disabled'}>Choose the PDF</button>`;
-  } else if (S.step === 'pw') {
-    b.innerHTML = `<p class="sub"><b>${esc(S.file.name)}</b> is locked. Type its password; Pocket uses it once to open a copy and doesn't keep it.</p>
-      <input type="password" id="ssPw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Statement password">${msg}<button type="button" class="ss-go" data-ssunlock>Open</button>`;
-    setTimeout(() => { const i = $('ssPw'); if (i) i.focus(); }, 50);
-  } else if (S.step === 'busy') b.innerHTML = `<p class="sub">Reading the statement…</p>`;
+  if (S.step === 'pick') b.innerHTML = `<p class="sub">Pick one or more statement PDFs. Pocket finds each one's account and month, and saves an unlocked copy to Files.</p>${msg}<button type="button" class="ss-go" data-sspick>Choose PDFs</button>`;
+  else if (S.step === 'pw') { const x = S.files[S.at];
+    b.innerHTML = `<p class="sub"><b>${esc(x.file.name)}</b> is locked. Type its password; Pocket uses it for these files only and doesn't keep it.</p>
+      <input type="password" id="ssPw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Statement password">${msg}<button type="button" class="ss-go" data-ssunlock>Open</button><button type="button" class="ghost small ss-open" data-ssskip>Skip this file</button>`;
+    setTimeout(() => { const i = $('ssPw'); if (i) i.focus(); }, 50); }
+  else if (S.step === 'busy') b.innerHTML = `<p class="sub">Reading ${S.files.length === 1 ? 'the statement' : `${S.files.length} statements`}…</p>`;
   else if (S.step === 'review') {
-    const I = S.info, A = S.acct, warn = ssWarnings();
-    const line = (k, v) => v ? `<div><span>${k}</span><b>${esc(v)}</b></div>` : '';
-    b.innerHTML = `<div class="iv-facts ss-facts">${line('Bank', I.bank || A.bank)}${line('Account', `${S.type}${(I.last4 || A.last4) ? ' ••' + (I.last4 || A.last4) : ''}`)}${line('Name on it', I.holder)}
-        ${line('Period', I.from && I.to ? `${nice(I.from)} ${I.from.slice(0, 4)} – ${nice(I.to)} ${I.to.slice(0, 4)}` : '')}${line('Statement date', I.stmtDate ? `${nice(I.stmtDate)} ${I.stmtDate.slice(0, 4)}` : '')}
-        ${line(I.kind === 'card' ? 'Previous balance' : 'Opening balance', ssMoney(I.opening))}${line(I.kind === 'card' ? 'Statement balance' : 'Closing balance', ssMoney(I.closing))}
-        ${line('Money in', ssMoney(I.credits))}${line('Money out', ssMoney(I.debits))}${line('Payment due', I.due ? `${nice(I.due)} ${I.due.slice(0, 4)}` : '')}${line('Minimum due', ssMoney(I.minDue))}</div>
-      <label class="ss-f">Statement month<input type="month" id="ssMonth" value="${esc(S.month)}" required></label>
-      <label class="ss-f">File name<input type="text" id="ssName" value="${esc(S.name)}" autocomplete="off" spellcheck="false"></label>
-      ${warn.map(w => `<p class="ss-warn">${esc(w)}</p>`).join('')}${msg}
-      <button type="button" class="ss-go" data-sssave ${S.month ? '' : 'disabled'}>${warn.length ? 'Save anyway' : 'Save to Files'}</button>
-      <button type="button" class="ghost small ss-open" data-ssopen>Open the PDF</button>`;
+    const ok = S.files.filter(x => x.info), opt = x => `<option value="-1"${x.ai < 0 ? ' selected' : ''}>Choose the account</option>` + S.A.map((a, i) => `<option value="${i}"${i === x.ai ? ' selected' : ''}>${esc(ssLabel(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</option>`).join('');
+    const row = (x, k) => { const I = x.info, w = ssFile(x);
+      return `<div class="ss-item${x.on ? '' : ' off'}"><label class="ss-tick"><input type="checkbox" data-sson="${k}"${x.on ? ' checked' : ''}><span><b>${esc(I.kind === 'card' ? 'Credit card' : I.type || 'Bank')} statement${I.from && I.to ? ` · ${nice(I.from)} – ${nice(I.to)} ${I.to.slice(0, 4)}` : ''}</b><small>${esc(x.file.name)}</small></span></label>
+        <label class="ss-f">Account<select data-ssacc="${k}">${opt(x)}</select></label>
+        <div class="ss-2"><label class="ss-f">Month<input type="month" data-ssmon="${k}" value="${esc(x.month)}"></label>${I.closing != null || I.minDue != null ? `<span class="ss-fig">${I.kind === 'card' ? `Statement ${ssMoney(I.closing)}${I.minDue != null ? ` · minimum ${ssMoney(I.minDue)}` : ''}` : `Closing ${ssMoney(I.closing)}`}</span>` : ''}</div>
+        <label class="ss-f">File name<input type="text" data-ssname="${k}" value="${esc(x.name)}" autocomplete="off" spellcheck="false"></label>
+        ${w.map(t => `<p class="ss-warn">${esc(t)}</p>`).join('')}</div>`; };
+    const bad = S.files.filter(x => !x.info), on = ok.filter(x => x.on), blocked = on.some(x => x.ai < 0 || !x.month);
+    b.innerHTML = `${ok.map(x => row(x, S.files.indexOf(x))).join('')}${bad.map(x => `<p class="ss-warn"><b>${esc(x.file.name)}</b>: ${esc(x.err)}</p>`).join('')}${msg}
+      ${ok.length ? `<button type="button" class="ss-go" data-sssave ${!on.length || blocked ? 'disabled' : ''}>Save ${on.length === 1 ? 'statement' : `${on.length} statements`} to Files</button>` : `<button type="button" class="ss-go" data-ssagain>Choose other PDFs</button>`}`;
   } else if (S.step === 'done') {
-    b.innerHTML = `<p class="ss-ok">✓ Saved <b>${esc(S.name)}</b></p><p class="sub">It's in the place you picked in the share sheet. Pocket didn't keep a copy or the password. To keep statements in order, a folder like <b>${esc(S.folder)}</b> works well.</p>
-      <button type="button" class="ghost small ss-open" data-ssopen>Open the PDF</button><button type="button" class="ss-go" data-ssagain>Save another</button>`;
+    b.innerHTML = `<p class="ss-ok">✓ Saved ${S.saved.length === 1 ? esc(S.saved[0]) : `${S.saved.length} statements`}</p><p class="sub">They're in the place you picked in the share sheet. Pocket didn't keep copies or passwords. A folder like <b>${esc(S.folder)}</b> keeps them in order.</p>
+      <button type="button" class="ss-go" data-ssagain>Save more</button>`;
   }
 }
-function ssWarnings() {
-  const S = ss, I = S.info, A = S.acct, w = [];
-  if (I.unknown) w.push("Pocket doesn't know this statement's layout: check the month and name before saving.");
-  else if (!I.sure) w.push('Pocket couldn\'t be sure of the period: check the month.');
-  if (I.last4 && A.last4 && I.last4 !== A.last4) w.push('This statement is for a different account than the one you chose.');
-  if (I.kind === 'card' && !/card/i.test(A.type) || I.kind === 'account' && !I.unknown && /card/i.test(A.type)) w.push(`This looks like a ${I.kind === 'card' ? 'credit card' : 'bank account'} statement, but you chose ${A.type}.`);
-  const was = (settings.stmtSaved || []).find(x => x.acct === A.id && x.month === S.month);
-  if (was) w.push(`You saved this month's statement on ${nice(was.at)} as ${was.name}.`);
-  return w;
-}
-function ssName() {
-  const S = ss, I = S.info, A = S.acct, bank = I.bank || A.bank;
-  const two = S.L.filter(x => bankShort(x.bank) === bankShort(bank) && x.type === S.type).length > 1;
-  return stmtSaveName({ bank, type: S.type, last4: I.last4 || A.last4, two, month: S.month });
-}
-async function ssRead(pw) {
-  const S = ss; S.msg = ''; S.step = 'busy'; ssDraw();
-  try {
-    const info = await stmtRead(new Uint8Array(S.buf.slice(0)), pw || undefined); // a copy: the reader hands its bytes to a worker
-    // the copy to save: unlocked when it was locked, and checked to open without a password before it's offered
-    const blob = pw ? await unlockPdf(S.file, pw) : new Blob([S.buf.slice(0)], { type: 'application/pdf' });
-    if (pw) { const lib = await loadPdfjs(); const task = lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }); await task.promise; task.destroy(); }
-    S.info = info; S.blob = blob; S.type = info.type || S.acct.type; S.month = stmtMonth(info.kind, info.from, info.to, info.stmtDate); S.name = ssName(); S.step = 'review';
-  } catch (e) {
-    if (e && e.name === 'PasswordException') { S.step = 'pw'; S.msg = pw ? "That password didn't open it. Check it and try again." : ''; }
-    else { S.step = 'acct'; S.msg = "Couldn't open this PDF. It may be damaged or not a statement; download it again from your bank."; console.warn('save statement', e); }
+// read every picked file; a locked one tries this batch's passwords first and asks only when none opens it
+async function ssRun() {
+  const S = ss;
+  for (S.at = 0; S.at < S.files.length; S.at++) {
+    const x = S.files[S.at]; if (x.info || x.err) continue;
+    S.step = 'busy'; ssDraw();
+    let done = false;
+    for (const pw of [undefined, ...S.pws]) {
+      try { x.info = await stmtRead(new Uint8Array(x.buf.slice(0)), pw); x.pw = pw; done = true; break; } // a copy: the reader hands its bytes to a worker
+      catch (e) { if (!(e && e.name === 'PasswordException')) { x.err = "Couldn't open this PDF. It may be damaged or not a statement."; done = true; console.warn('save statement', e); break; } }
+    }
+    if (!done) { S.step = 'pw'; S.msg = S.pws.length ? "The password you typed doesn't open this one." : ''; ssDraw(); return; } // waits for ssUnlock
+    if (x.info) {
+      try { // the copy to save: unlocked, and checked to open without a password
+        x.blob = x.pw ? await unlockPdf(x.file, x.pw) : new Blob([x.buf.slice(0)], { type: 'application/pdf' });
+        if (x.pw) { const lib = await loadPdfjs(), t = lib.getDocument({ data: new Uint8Array(await x.blob.arrayBuffer()) }); await t.promise; t.destroy(); }
+      } catch (e) { x.info = null; x.err = "Couldn't make an unlocked copy of this PDF."; console.warn('save statement', e); continue; }
+      const m = ssMatch(x.info); x.ai = m ? S.A.indexOf(m) : -1; x.auto = true; x.sure = !!(m && x.info.last4 && m.last4 === x.info.last4);
+      x.month = stmtMonth(x.info.kind, x.info.from, x.info.to, x.info.stmtDate); x.name = ssNameOf(x); x.on = true;
+    }
   }
-  pw = null; ssDraw();
+  S.pws = []; S.msg = ''; S.step = 'review';
+  ssDraw();
+}
+function ssUnlock(pw) {
+  const S = ss; if (!pw) return;
+  S.pws.push(pw); S.msg = ''; ssRun();
 }
 async function ssSave() {
-  const S = ss, name = ($('ssName').value.trim() || S.name).replace(/[\/\\:*?"<>|]+/g, '_').replace(/(\.pdf)?$/i, '.pdf');
-  const file = new File([S.blob], name, { type: 'application/pdf' });
+  const S = ss, on = S.files.filter(x => x.info && x.on), seen = {};
+  const files = on.map(x => { let n = (x.name.trim() || ssNameOf(x)).replace(/[\/\\:*?"<>|]+/g, '_').replace(/(\.pdf)?$/i, '.pdf'); const k = n.toLowerCase(); seen[k] = (seen[k] || 0) + 1; if (seen[k] > 1) n = n.replace(/\.pdf$/i, `_${seen[k]}.pdf`); return new File([x.blob], n, { type: 'application/pdf' }); });
   try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files });
+    else for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   } catch (e) {
-    S.msg = e && e.name === 'AbortError' ? 'Not saved: the share sheet was closed. Tap Save to Files again when you\'re ready.' : `Couldn't save it${e && e.message ? ` (${e.message})` : ''}. Check there's free space on the iPhone and try again.`;
+    S.msg = e && e.name === 'AbortError' ? 'Not saved: the share sheet was closed. Tap Save again when you\'re ready.' : `Couldn't save${e && e.message ? ` (${e.message})` : ''}. Check there's free space on the iPhone and try again.`;
     ssDraw(); return;
   }
-  S.name = name; S.step = 'done';
-  S.folder = `Statements/${S.country === 'AE' ? 'UAE' : S.country === 'IN' ? 'India' : S.country}/${bankShort(S.info.bank || S.acct.bank)}/${S.type}`;
-  (settings.stmtSaved ||= []).push({ acct: S.acct.id, month: S.month, name, at: iso(new Date()) }); // which month you saved, never the file or its password
-  persist([], true); ssDraw();
+  const at = iso(new Date()); on.forEach((x, i) => (settings.stmtSaved ||= []).push({ acct: S.A[x.ai].id, month: x.month, name: files[i].name, at })); // which months were saved, never the files or passwords
+  const A0 = S.A[on[0].ai]; S.saved = files.map(f => f.name);
+  S.folder = `Statements/${A0.country === 'AE' ? 'UAE' : A0.country === 'IN' ? 'India' : A0.country}/${bankShort(A0.bank)}/${A0.type}`;
+  S.step = 'done'; persist([], true); ssDraw();
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-savestmt],[data-ssacct],[data-sspick],[data-ssunlock],[data-sssave],[data-ssopen],[data-ssagain],#ssX'); if (!t) return;
+  const t = e.target.closest('[data-savestmt],[data-sspick],[data-ssunlock],[data-ssskip],[data-sssave],[data-ssagain],#ssX'); if (!t) return;
   if (t.id === 'ssX') { $('ssDlg').close(); return; }
   if (t.dataset.savestmt) return ssOpen(t.dataset.savestmt);
   if (!ss) return;
-  if (t.dataset.ssacct != null) { ss.acct = ss.L[+t.dataset.ssacct]; ss.msg = ''; ssDraw(); }
-  else if (t.hasAttribute('data-sspick')) $('ssPick').click();
-  else if (t.hasAttribute('data-ssunlock')) ssRead($('ssPw').value);
+  if (t.hasAttribute('data-sspick')) $('ssPick').click();
+  else if (t.hasAttribute('data-ssunlock')) ssUnlock($('ssPw').value);
+  else if (t.hasAttribute('data-ssskip')) { ss.files[ss.at].err = 'Skipped: locked, no password.'; ss.msg = ''; ssRun(); }
   else if (t.hasAttribute('data-sssave')) ssSave();
-  else if (t.hasAttribute('data-ssopen')) window.open(URL.createObjectURL(ss.blob), '_blank');
-  else if (t.hasAttribute('data-ssagain')) { ss.step = 'acct'; ss.msg = ''; ssDraw(); }
+  else if (t.hasAttribute('data-ssagain')) { ss = { ...ss, files: [], pws: [], step: 'pick', msg: '' }; ssDraw(); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ssPw') { e.preventDefault(); ssRead(e.target.value); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ssPw') { e.preventDefault(); ssUnlock(e.target.value); } });
 document.addEventListener('change', e => {
-  if (e.target.id === 'ssMonth' && ss) { const named = $('ssName').value === ss.name; ss.month = e.target.value; const n = ssName(); if (named) ss.name = n; ssDraw(); }
-  else if (e.target.id === 'ssName' && ss) ss.name = e.target.value;
+  if (!ss) return; const d = e.target.dataset; let k = d.sson ?? d.ssacc ?? d.ssmon ?? d.ssname; if (k == null) return; const x = ss.files[+k];
+  if (d.ssname != null) { x.name = e.target.value; x.named = true; return; }
+  if (d.sson != null) x.on = e.target.checked;
+  if (d.ssacc != null) { x.ai = +e.target.value; x.auto = false; }
+  if (d.ssmon != null) x.month = e.target.value;
+  if (!x.named) x.name = ssNameOf(x);
+  ssDraw();
 });
 $('ssPick').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f || !ss) return;
-  ss.file = f; ss.buf = await f.arrayBuffer(); // a copy in memory; the file in Files stays as it is
-  if (!(new Uint8Array(ss.buf.slice(0, 5)).join() === '37,80,68,70,45')) { ss.msg = "That isn't a PDF. Choose the statement's PDF file."; ssDraw(); return; }
-  ssRead();
+  const fs = [...e.target.files]; e.target.value = ''; if (!fs.length || !ss) return;
+  ss.files = []; ss.pws = [];
+  for (const f of fs) { const buf = await f.arrayBuffer(); ss.files.push({ file: f, buf, ...(new Uint8Array(buf.slice(0, 5)).join() === '37,80,68,70,45' ? {} : { err: "This isn't a PDF." }) }); } // copies in memory; the files in Files stay as they are
+  ssRun();
 });
 $('ssDlg').addEventListener('close', () => { if ($('ssDlg').open) return; ss = null; $('ssBody').innerHTML = ''; }); // reopened at once: keep the new one
 // After an upload: each statement just read, named by the same rule from its import record
@@ -5452,7 +5494,7 @@ applyAppearance();
 window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
-Object.assign(window.__core, { stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
+Object.assign(window.__core, { devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
 let recBusy = false;
 function fixAcctLive() {
   try {

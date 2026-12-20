@@ -47,7 +47,7 @@ async def main():
               await window.__core.attachCloud(F.adapter, who, F.listen); await new Promise(r => setTimeout(r, 900));
               const C = window.__core; return { ids: C.tx.map(t => t.id).sort(), cards: C.settings.cards.map(c => c.last4), writes: F.writes, pend: C.pend,
                 tx01: (F.doc('tx-2026-01') || {}).items?.map(t => t.id).sort(), tx02: (F.doc('tx-2026-02') || {}).items?.map(t => t.id).sort(),
-                before: !!localStorage.getItem('salaryCards.beforeSync') }; }""", [cloud, who])
+                before: !!(await window.__core.devGet('salaryCards.beforeSync')) }; }""", [cloud, who])
         cloud = {'tx-2026-01': {'items': [T(1, '2026-01-05')]}, 'settings': S(['1111']), 'domestic': DOM}
 
         # 1. deleted on another device: this device's older copy (more rows, more cards) doesn't bring anything back

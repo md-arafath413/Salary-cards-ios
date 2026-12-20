@@ -1,7 +1,7 @@
 """Build 164, made-up data: Coming up holds only payments; top-ups bought every few days aren't a subscription; an SMS
 shop name keeps its own words ("Digital Dubai, Dubai"); Tabby Card has its own black tile; tucked cards' logos one
 height; Save statement (Accounts, each country): pick account → PDF → password → what Pocket read → month and name →
-share sheet, the original untouched, the password not kept. Run: python3 tests/b164.py"""
+share sheet (now tested in b165.py). Run: python3 tests/b164.py"""
 import json, asyncio, sys, os, tempfile, subprocess, base64, datetime
 from pypdf import PdfReader, PdfWriter
 from playwright.async_api import async_playwright
@@ -49,45 +49,9 @@ async def main():
         await E("window.__core.show('hub')"); await pg.wait_for_timeout(700)
         hs = await E("[...document.querySelectorAll('#wStack .wcard')].filter(c=>+getComputedStyle(c).opacity>0.5).map(c=>{const l=c.querySelector('.pf-logo');return l?Math.round((l.getBoundingClientRect().height-l.offsetHeight)*10)/10:null}).filter(x=>x!==null)")
         check(f'tucked cards keep their logo at its own size (shown − drawn, px): {hs}', len(hs) >= 2 and all(abs(x) <= 0.6 for x in hs))
-        # Save statement
         await E("window.__core.show('accounts')"); await pg.wait_for_timeout(500)
         btns = await E("[...document.querySelectorAll('[data-savestmt]')].map(b=>b.dataset.savestmt)")
-        check(f'Save statement in every country: {btns}', 'AE' in btns and 'IN' in btns)
-        await E("document.querySelector('[data-savestmt=AE]').click()"); await pg.wait_for_timeout(300)
-        accts = await E("[...document.querySelectorAll('.ss-acct')].map(b=>b.innerText.replace(/\\s+/g,' '))")
-        check(f'its accounts listed: {accts}', len(accts) == 2 and any('Current Account' in a for a in accts) and any('Credit Card' in a for a in accts))
-        await E("[...document.querySelectorAll('.ss-acct')].find(b=>b.innerText.includes('Credit Card')).click()")
-        await pg.set_input_files('#ssPick', T + 'note.pdf'); await pg.wait_for_timeout(400)
-        check('not a PDF: said so', "isn't a PDF" in await E("document.getElementById('ssBody').innerText"))
-        await pg.set_input_files('#ssPick', T + 'locked.pdf'); await pg.wait_for_selector('#ssPw', timeout=10000)
-        await pg.fill('#ssPw', 'wrong'); await E("document.querySelector('[data-ssunlock]').click()"); await pg.wait_for_timeout(1500)
-        check('wrong password: asked again', "didn't open it" in await E("document.getElementById('ssBody').innerText"))
-        await pg.fill('#ssPw', 'secret1'); await E("document.querySelector('[data-ssunlock]').click()"); 
-        await pg.wait_for_selector('#ssMonth', timeout=15000)
-        v = await E("({t:document.getElementById('ssBody').innerText.replace(/\\s+/g,' '), m:document.getElementById('ssMonth').value, n:document.getElementById('ssName').value})")
-        check(f"card month from the statement date, named by the rule: {v['m']} {v['n']}", v['m'] == '2023-03' and v['n'] == 'ENBD_CreditCard_March_2023.pdf')
-        check(f"what Pocket read is shown, no warnings: {v['t'][:260]}", 'Statement date' in v['t'] and 'Minimum due' in v['t'] and 'Save to Files' in v['t'] and 'Save anyway' not in v['t'])
-        await E("window.__cancel=1;document.querySelector('[data-sssave]').click()"); await pg.wait_for_timeout(500)
-        check('share sheet closed: not saved, said so', 'Not saved' in await E("document.getElementById('ssBody').innerText"))
-        await E("document.querySelector('[data-sssave]').click()"); await pg.wait_for_timeout(800)
-        sh = await E("window.__shared||[]")
-        ok = bool(sh) and sh[0][0] == 'ENBD_CreditCard_March_2023.pdf'
-        if ok:
-            open(T + 'out.pdf', 'wb').write(base64.b64decode(sh[0][1])); r = PdfReader(T + 'out.pdf'); ok = not r.is_encrypted and len(r.pages[0].extract_text() or '') > 50
-        check(f'saved: unlocked copy, text kept, named: {[x[0] for x in sh]}', ok)
-        check('the original file untouched', open(T + 'locked.pdf', 'rb').read() == ORIG)
-        st = await E("JSON.stringify(window.__core.settings.stmtSaved)"); ls = await E("localStorage.getItem('salaryCards')")
-        check(f'Pocket keeps which month was saved, never the password: {st}', '2023-03' in st and 'secret1' not in ls and 'secret1' not in st)
-        check('done says where to file it', 'Statements/UAE/ENBD/Credit Card' in await E("document.getElementById('ssBody').innerText"))
-        await E("document.querySelector('[data-ssagain]').click(); [...document.querySelectorAll('.ss-acct')].find(b=>b.innerText.includes('Credit Card')).click()")
-        await pg.set_input_files('#ssPick', T + 'locked.pdf'); await pg.wait_for_selector('#ssPw'); await pg.fill('#ssPw', 'secret1'); await E("document.querySelector('[data-ssunlock]').click()"); await pg.wait_for_selector('#ssMonth')
-        check('the same month again: warned', 'You saved this month' in await E("document.getElementById('ssBody').innerText"))
-        await E("document.querySelector('[data-ssagain]')||0; document.getElementById('ssDlg').close(); document.querySelector('[data-savestmt=AE]').click()"); await pg.wait_for_timeout(200)
-        await E("[...document.querySelectorAll('.ss-acct')].find(b=>b.innerText.includes('Credit Card')).click()")
-        await pg.set_input_files('#ssPick', T + 'acct.pdf'); await pg.wait_for_selector('#ssMonth', timeout=15000)
-        v = await E("({t:document.getElementById('ssBody').innerText.replace(/\\s+/g,' '), m:document.getElementById('ssMonth').value, n:document.getElementById('ssName').value})")
-        check(f"an account statement for a card is flagged; account month = most of its period: {v['m']} {v['n']}", 'different account' in v['t'] and 'Save anyway' in v['t'] and v['m'] == '2023-03' and v['n'].startswith('ENBD_CurrentAccount_') and 'Opening balance' in v['t'])
-        await E("document.getElementById('ssDlg').close()")
+        check(f'Save statement in every country (the flow itself: b165.py): {btns}', 'AE' in btns and 'IN' in btns)
         # India and other banks: the period a statement states, and its rows
         pi = await E("window.__core.periodIn('Statement Period : 01-11-2026 to 30-11-2026 Account No 0000004321')")
         check(f'period written in a statement, any bank: {pi}', pi == ['2026-11-01', '2026-11-30'])
