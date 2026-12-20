@@ -226,6 +226,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .ip-sum .ip-bar{margin-top:14px}.ip-sum .ip-cap b{font:600 15px var(--font);color:var(--ink)}.ss-go{width:100%;margin-top:12px}.ss-open{width:100%;margin-top:8px}.ss-f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute);margin-top:12px}.ss-f input{font-size:16px}
 .ss-msg{color:var(--neg,#d33);font-size:14px;margin:10px 0 0}.ss-warn{font-size:14px;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f5a524 16%,transparent)}
 .ss-ok{font-size:17px;margin:6px 0 8px}
+.ss-h{font-size:15px;font-weight:600;margin:22px 0 4px}.ss-miss{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.ss-miss span{color:var(--mute)}.ss-miss .ss-okl{color:var(--good)}
 .ss-item{background:var(--fill);border-radius:18px;padding:12px 14px;margin:10px 0}.ss-item.off{opacity:.55}.ss-tick{display:flex;gap:10px;align-items:flex-start}.ss-tick span{display:flex;flex-direction:column}.ss-tick small{color:var(--mute);font-size:13px}
 .ss-fig{display:block;font-size:13px;color:var(--mute);margin-top:6px}.ss-f select{font-size:16px}
 .ip-paid{font-size:13px;color:var(--mute);margin-top:6px}
@@ -1647,7 +1648,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 165</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 166</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2468,10 +2469,31 @@ function ssNameOf(x) {
   const two = ss.A.filter(y => bankShort(y.bank) === bankShort(A.bank) && y.type === type).length > 1;
   return stmtSaveName({ bank: A.bank || x.info.bank, type, last4: x.info.last4 || A.last4, two, month: x.month });
 }
+// Which months each account has no saved statement for: from its first statement (saved or imported) to last month.
+// A month imported into Pocket but not saved to Files is told apart from a month Pocket has no statement for at all.
+function stmtMissing(country) {
+  const prev = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return iso(d).slice(0, 7); })();
+  const step = m => { let [y, mo] = m.split('-').map(Number); mo++; if (mo > 12) { mo = 1; y++; } return `${y}-${String(mo).padStart(2, '0')}`; };
+  return stmtAccounts(country).map(a => {
+    const card = /card/i.test(a.type), saved = new Set((settings.stmtSaved || []).filter(x => x.acct === a.id).map(x => x.month));
+    const mine = i => a.id.startsWith('in:') ? i.acct === a.id.slice(3) : card ? /\bcard\b/i.test(i.src || '') && (!a.last4 || String(i.src).endsWith(a.last4)) : i.src === a.id;
+    const imp = new Set([...(settings.imports || []), ...(dom.imports || [])].filter(i => !i.export && i.to && mine(i)).map(i => stmtMonth(card ? 'card' : 'account', i.from, i.to, card ? i.to : '')));
+    const all = [...saved, ...imp].sort(); if (!all.length) return null;
+    const notSaved = [], none = [];
+    for (let m = all[0]; m <= prev; m = step(m)) if (!saved.has(m)) (imp.has(m) ? notSaved : none).push(m);
+    return { a, saved: saved.size, notSaved: notSaved.reverse(), none: none.reverse() };
+  }).filter(Boolean);
+}
+const monList = L => L.slice(0, 6).map(m => window.__core.monLabel(m)).join(', ') + (L.length > 6 ? ` and ${L.length - 6} more` : ''); // the Statements page's month words
+function ssMissingHTML(country) {
+  const L = stmtMissing(country); if (!L.length) return '';
+  return `<h3 class="ss-h">Statements in Files</h3>${L.map(x => `<div class="ss-miss"><b>${esc(ssLabel(x.a))}</b>${!x.notSaved.length && !x.none.length ? '<span class="ss-okl">Every month saved</span>'
+    : `${x.none.length ? `<span>No statement: ${esc(monList(x.none))}</span>` : ''}${x.notSaved.length ? `<span>In Pocket, not saved to Files: ${esc(monList(x.notSaved))}</span>` : ''}`}</div>`).join('')}`;
+}
 function ssDraw() {
   const b = $('ssBody'), S = ss; if (!S) return;
   const msg = S.msg ? `<p class="ss-msg" role="alert">${esc(S.msg)}</p>` : '';
-  if (S.step === 'pick') b.innerHTML = `<p class="sub">Pick one or more statement PDFs. Pocket finds each one's account and month, and saves an unlocked copy to Files.</p>${msg}<button type="button" class="ss-go" data-sspick>Choose PDFs</button>`;
+  if (S.step === 'pick') b.innerHTML = `<p class="sub">Pick one or more statement PDFs. Pocket finds each one's account and month, and saves an unlocked copy to Files.</p>${msg}<button type="button" class="ss-go" data-sspick>Choose PDFs</button>${ssMissingHTML(S.country)}`;
   else if (S.step === 'pw') { const x = S.files[S.at];
     b.innerHTML = `<p class="sub"><b>${esc(x.file.name)}</b> is locked. Type its password; Pocket uses it for these files only and doesn't keep it.</p>
       <input type="password" id="ssPw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Statement password">${msg}<button type="button" class="ss-go" data-ssunlock>Open</button><button type="button" class="ghost small ss-open" data-ssskip>Skip this file</button>`;
@@ -2490,7 +2512,7 @@ function ssDraw() {
       ${ok.length ? `<button type="button" class="ss-go" data-sssave ${!on.length || blocked ? 'disabled' : ''}>Save ${on.length === 1 ? 'statement' : `${on.length} statements`} to Files</button>` : `<button type="button" class="ss-go" data-ssagain>Choose other PDFs</button>`}`;
   } else if (S.step === 'done') {
     b.innerHTML = `<p class="ss-ok">✓ Saved ${S.saved.length === 1 ? esc(S.saved[0]) : `${S.saved.length} statements`}</p><p class="sub">They're in the place you picked in the share sheet. Pocket didn't keep copies or passwords. A folder like <b>${esc(S.folder)}</b> keeps them in order.</p>
-      <button type="button" class="ss-go" data-ssagain>Save more</button>`;
+      <button type="button" class="ss-go" data-ssagain>Save more</button>${ssMissingHTML(S.country)}`;
   }
 }
 // read every picked file; a locked one tries this batch's passwords first and asks only when none opens it
@@ -5494,7 +5516,7 @@ applyAppearance();
 window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
-Object.assign(window.__core, { devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
+Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
 let recBusy = false;
 function fixAcctLive() {
   try {

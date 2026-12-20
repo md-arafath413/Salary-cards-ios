@@ -70,6 +70,13 @@ async def main():
         await E("const s=document.querySelector('[data-ssacc]'); s.value='0'; s.dispatchEvent(new Event('change',{bubbles:true}))"); await pg.wait_for_timeout(300)
         t = await E("document.getElementById('ssBody').innerText")
         check('chose a bank account for a card statement: warned', 'credit card statement; the account chosen is a Current Account' in t)
+        # which months have no saved statement: from the first statement to last month; imported-but-not-saved told apart
+        await E("document.getElementById('ssDlg').close(); const S = window.__core.settings; S.cards.push({id:'c1234', last4:'1234', name:''}); S.stmtSaved = [{acct:'card:1234', month:'2026-08', name:'a', at:'2026-12-20'}, {acct:'card:1234', month:'2026-10', name:'b', at:'2026-12-20'}]; S.imports = [{src:'Emirates NBD card ••1234', from:'2026-08-07', to:'2026-09-06', n:3, at:'2026-12-20'}]; window.__core.renderAll()")
+        mm = await E("JSON.stringify(window.__core.stmtMissing('AE').map(x=>[x.a.type, x.notSaved, x.none]))")
+        check(f'missing months per account: {mm}', '["Credit Card",["2026-09"],["2026-11"]]' in mm)
+        await E("document.querySelector('[data-savestmt=AE]').click()"); await pg.wait_for_timeout(300)
+        t = (await E("document.getElementById('ssBody').innerText")).replace('\n', ' ')
+        check(f'shown in Save statement: {t[-160:]}', 'No statement: Nov 2026' in t and 'In Pocket, not saved to Files: Sep 2026' in t)
         check(f'no page errors {errs[:2]}', not errs)
         await b.close()
     print('\n' + ('ALL PASSED' if not fails else f'{fails} FAILED')); raise SystemExit(1 if fails else 0)
