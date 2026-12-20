@@ -95,6 +95,11 @@ async def main():
         check(f'Indian statement facts: {di}', '"from":"2026-11-01"' in di and '"to":"2026-11-30"' in di and '"last4":"4321"' in di and '"closing":5800' in di)
         nm2 = await E("window.__core.stmtSaveName ? window.__core.stmtSaveName({bank:'State Bank of India',type:'Savings Account',month:'2026-11'}) : ''")
         check(f'Indian bank short name: {nm2}', nm2 == 'SBI_SavingsAccount_November_2026.pdf')
+        cut = []
+        for v in ['hub', 'accounts', 'activity', 'emis', 'reminders']:
+            await E(f"window.__core.show('{v}')"); await pg.wait_for_timeout(400)
+            cut += await E("[...document.querySelectorAll('body *')].filter(e=>e.offsetParent&&(getComputedStyle(e).textOverflow==='ellipsis'||getComputedStyle(e).webkitLineClamp!=='none'&&getComputedStyle(e).webkitLineClamp)).map(e=>e.className).slice(0,5)")
+        check(f'no text is cut with "…" on Home, Accounts, Activity, EMIs, Due: {cut}', not cut)
         check(f'no page errors {errs[:2]}', not errs)
         await b.close()
     print('\n' + ('ALL PASSED' if not fails else f'{fails} FAILED')); raise SystemExit(1 if fails else 0)
