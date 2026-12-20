@@ -80,7 +80,7 @@ function bookName(t, c) {
   if (out && /TABB(Y|\*)/.test(D)) return { name: 'Tabby', cat: 'bnpl', sub: 'Tabby', fixed: 1 };
   if (out && /TAMARA/.test(D)) return { name: 'Tamara', cat: 'bnpl', sub: 'Tamara', fixed: 1 };
   if (/SALARY|PAYROLL/.test(D) && !out) return { name: 'Salary', cat: 'salary', fixed: 1 };
-  if (/^Sent home/i.test(L) || /RMA REF:.*INR/.test(D)) return { name: 'Sent Home', cat: 'remit', fixed: 1 };
+  if (/^Sent home/i.test(L) || /RMA REF:.*INR|\bDIRECT ?REMIT\b/.test(D)) return { name: 'Sent Home', cat: 'remit', fixed: 1 };
   if (/FINANCE CHARGE/.test(D) || /^Interest( \(finance charges\))?$/i.test(L)) return { name: 'Interest', cat: 'charges', fixed: 1 };
   if ((m = src.match(/(?:EMI|INSTAL+MENT PLAN)[^(]*\((\d+\/\d+)\)/i)) || (m = L.match(/^Card EMI (\d+\/\d+)/))) return { name: `Card EMI ${m[1]}`, cat: 'loan', fixed: 1 };
   if (/ANNUAL FEE/.test(D)) return { name: 'Annual Fee', cat: 'charges', fixed: 1 };

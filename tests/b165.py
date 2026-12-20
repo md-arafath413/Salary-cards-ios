@@ -77,6 +77,11 @@ async def main():
         await E("document.querySelector('[data-savestmt=AE]').click()"); await pg.wait_for_timeout(300)
         t = (await E("document.getElementById('ssBody').innerText")).replace('\n', ' ')
         check(f'shown in Save statement: {t[-160:]}', 'No statement: Nov 2026' in t and 'In Pocket, not saved to Files: Sep 2026' in t)
+        # every DirectRemit is Sent Home: a statement line with no rupee part, and the SMS
+        await E("window.__core.tx.push({id:'dr1', date:'2026-11-20', desc:'DIRECTREMIT RMA REF: TESTREF0001 MOBILE', amount:-500, src:'Emirates NBD Current Account ••9001', cat:'other', key:'DIRECTREMIT RMA REF'}); window.__core.renderAll()")
+        await E("window.__core.importInbox({id:'dr2', where:'sms', note:'<<<SMS>>> @2026-11-26T12:00:00+04:00 AED 1,850.00 has been deducted from your account 101XXX00XXX01 for issuance of DirectRemit. The available balance is AED 2,400.00.'})"); await pg.wait_for_timeout(500)
+        dr = await E("window.__core.tx.filter(t=>t.id==='dr1'||t.amount===-1850).map(t=>t.label+'|'+t.cat)")
+        check(f'every DirectRemit is Sent Home: {dr}', dr == ['Sent Home|remit', 'Sent Home|remit'])
         check(f'no page errors {errs[:2]}', not errs)
         await b.close()
     print('\n' + ('ALL PASSED' if not fails else f'{fails} FAILED')); raise SystemExit(1 if fails else 0)

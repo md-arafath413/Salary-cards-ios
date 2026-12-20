@@ -1648,7 +1648,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 166</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 167</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -5021,6 +5021,7 @@ function parseSms(raw) {
   if (!who && /credit of a\/c|thru mobile banking|mobile banking/i.test(t)) who = inc ? 'Transfer in' : 'Transfer';
   if (cardPaid) who = 'Card payment';
   if (/telegraphic transfer|\bTT\b|remittance/i.test(t) && (!who || /^issuance/i.test(who))) who = 'Telegraphic transfer';
+  if (!inc && /\bdirect ?remit\b/i.test(t)) who = 'DirectRemit'; // "deducted … for issuance of DirectRemit": money sent home
   // "Avl Cr. Limit is AED 62.04" / "Available limit is AED 62.04" – what's left to spend on the credit card
   const lm = t.match(/\b(?:avl\.?|available|avail\.?)\s+(?:[A-Za-z.]+\s+){0,3}?limit\s+(?:is\s+)?(?:now\s+)?(?::\s*)?(?:AED|Rs\.?|INR|₹)?\s?([\d,]+(?:\.\d{1,2})?)/i);
   const avail = lm ? parseFloat(lm[1].replace(/,/g, '')) : null;
