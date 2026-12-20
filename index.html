@@ -2058,8 +2058,20 @@ let db = null, uid = null, mode = 'loading';
 const dirtyMonths = new Set(); let settingsDirty = false, saveTimer = null;
 const dDirtyMonths = new Set(); let dSettDirty = false;
 const writeChain = {};
-function lsLoad() { try { const s = JSON.parse(localStorage.getItem('salaryCards') || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {} histBase(); }
-function lsSave() { try { localStorage.setItem('salaryCards', JSON.stringify({ tx, settings, dom, dtx })); } catch (e) {} }
+/* What this device holds that the account may not have yet: each saved part (tx-<month>, dtx-<month>, settings, domestic)
+   stays listed here until the account confirms it, and the list is kept on the device with the account it belongs to.
+   When Pocket opens, the account's copy is the truth and only these listed parts are put back on top of it, so a change
+   made on another device (a delete included) is never undone by an older copy on this one. */
+let syncOwner = null, pend = {}, pendSeq = 0, localStale = false;
+function syncLoad() { try { const s = JSON.parse(localStorage.getItem('salaryCards.sync') || 'null'); if (s) { syncOwner = s.owner || null; pend = s.pend || {}; localStale = !!s.stale; } } catch (e) {} }
+function syncSave() { try { localStorage.setItem('salaryCards.sync', JSON.stringify({ owner: syncOwner, pend, stale: localStale })); } catch (e) {} }
+function lsLoad() { syncLoad(); try { const s = JSON.parse(localStorage.getItem('salaryCards') || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {} histBase(); }
+// returns false when the device copy couldn't be written (usually: the browser's storage for Pocket is full)
+function lsSave() {
+  try { localStorage.setItem('salaryCards', JSON.stringify({ tx, settings, dom, dtx })); if (localStale) { localStale = false; syncSave(); } return true; }
+  catch (e) { if (!localStale) { localStale = true; syncSave(); } return false; } // an out-of-date copy is never put back over the account
+}
+const FULL = 'This iPhone’s storage for Pocket is full – changes aren’t saved on this device';
 // the save line only speaks up when something needs you (offline, full); routine saving is silent
 function setSave(t) { $('saveState').textContent = t; $('saveState').hidden = !t || /^(Saved on this device|Synced to your account|Saving…|Syncing…|Saved to your Claude account|Loading…)$/.test(t); }
 // Exploring without an account (sample data): nothing is saved, and any change asks you to sign in first (guest.js)
@@ -2075,16 +2087,33 @@ function dpersist(months, sett) {
   if (sett) dSettDirty = true;
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
 }
+// the parts that are about to be saved, by their name in the account
+const dirtyParts = () => [...[...dirtyMonths].map(m => 'tx-' + m), ...(settingsDirty ? ['settings'] : []), ...[...dDirtyMonths].map(m => 'dtx-' + m), ...(dSettDirty ? ['domestic'] : [])];
+// A save the account refused or couldn't take is tried again: after 30 s, then less often (up to every 10 minutes), and when the iPhone is back online.
+let retryTimer = null, retryWait = 0;
+function retryPending() {
+  clearTimeout(retryTimer); retryTimer = null;
+  if (mode !== 'cloud' || !Object.keys(pend).length) return;
+  overlayPending(null, pend, true); flush();
+}
+function scheduleRetry() { clearTimeout(retryTimer); retryWait = Math.min(600e3, retryWait ? retryWait * 2 : 30e3); retryTimer = setTimeout(retryPending, retryWait); }
+addEventListener('online', () => { retryWait = 0; retryPending(); });
 const lastPart = {}; let dataVer = 0;
 async function flush() {
   if (held) return; // a statement is waiting for you to say Add; nothing is saved until then
   if (mode === 'demo') { dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
   recordChange();
-  if (mode !== 'cloud') { lsSave(); setSave(mode === 'local' ? 'Saved on this device' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
+  if (mode !== 'cloud') {
+    for (const k of dirtyParts()) pend[k] = ++pendSeq; // not in the account yet: sent when it connects
+    const ok = lsSave(); syncSave();
+    setSave(!ok ? FULL : mode === 'local' ? 'Saved on this device' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return;
+  }
   setSave('Saving…');
-  const jobs = [];
+  const jobs = [], batch = dirtyParts(), seq = ++pendSeq, sent = [];
+  for (const k of batch) pend[k] = seq;
   const col = db.collection('data/users/' + uid);
-  const put = (id, body) => { writeChain[id] = (writeChain[id] || Promise.resolve()).then(() => col.doc(id).set(body)); return writeChain[id]; };
+  // each document's writes go in order; one that fails doesn't stop the next one from being tried
+  const put = (id, body) => { writeChain[id] = (writeChain[id] || Promise.resolve()).catch(() => {}).then(() => col.doc(id).set(body)); return writeChain[id]; };
   for (const m of dirtyMonths) jobs.push(put('tx-' + m, { items: tx.filter(t => t.date.slice(0, 7) === m) }));
   if (settingsDirty) {
     const S = JSON.parse(JSON.stringify(settings)), W = S.wtx || [], TT = (S.tabby && S.tabby.tx) || [];
@@ -2093,14 +2122,26 @@ async function flush() {
     // other countries' rows by month, Tabby rows and the SMS log on their own; only what changed is written
     const parts = { 'tabbytx': { items: TT }, 'smslog': { items: LOG || [] }, 'history': { items: HIST || [] } }; for (const t of W) ((parts['wtx-' + t.date.slice(0, 7)] ||= { items: [] }).items).push(t);
     for (const k of Object.keys(lastPart)) if (k.startsWith('wtx-') && !parts[k]) parts[k] = { items: [] };
-    for (const [k, b] of Object.entries(parts)) { const j = JSON.stringify(b); if (lastPart[k] !== j) { lastPart[k] = j; jobs.push(put(k, b)); } }
+    for (const [k, b] of Object.entries(parts)) { const j = JSON.stringify(b); if (lastPart[k] !== j) { lastPart[k] = j; sent.push(k); jobs.push(put(k, b)); } }
   }
   for (const m of dDirtyMonths) jobs.push(put('dtx-' + m, { items: dtx.filter(t => t.date.slice(0, 7) === m) }));
   if (dSettDirty) jobs.push(put('domestic', JSON.parse(JSON.stringify(dom))));
   dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false;
-  lsSave();
-  try { await Promise.all(jobs); setSave('Synced to your account'); }
-  catch (e) { setSave(e && e.code === 'quota_exceeded' ? 'Storage is full – delete old statements' : 'Saved on this device – will sync when online'); }
+  const ok = lsSave(); syncSave();
+  try {
+    await Promise.all(jobs);
+    for (const k of batch) if (pend[k] === seq) delete pend[k];
+    syncSave(); retryWait = 0;
+    setSave(!ok ? FULL : Object.keys(pend).length ? 'Saving…' : 'Synced to your account');
+  } catch (e) {
+    for (const k of sent) lastPart[k] = ''; // written again on the next try
+    console.error('sync', e);
+    const code = e && e.code;
+    setSave(code === 'invalid-argument' || code === 'resource-exhausted' ? 'Couldn’t sync: your data is too big for one save – kept on this device, trying again'
+      : code === 'permission-denied' || code === 'unauthenticated' ? 'Couldn’t sync: sign in again – kept on this device'
+      : 'Couldn’t sync – kept on this device, trying again');
+    scheduleRetry();
+  }
 }
 /* ---------- Change history: one log for every change Pocket saves ----------
    Every save goes through flush(), so flush() is the one place that notes what changed: for each payment (by id) and each
@@ -2206,41 +2247,50 @@ function applyDocs(docs) {
   histBase(); // what arrived is the starting point, not a change
 }
 const hasData = () => tx.length || dtx.length || settings.imports.length || settings.plans.length || settings.cards.length || dom.accounts.length || dom.deposits.length || dom.loans.length;
+// Put this device's unsaved parts (P, from the list above) back on top of what the account sent. L is this device's data
+// from before the account's copy was loaded; without L the parts are only marked to be saved again.
+function overlayPending(L, P, markDirty) {
+  const keys = Object.keys(P || {}); if (!keys.length) return 0;
+  const sortD = () => dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  for (const k of keys) {
+    if (k.startsWith('tx-')) { const m = k.slice(3); if (L) tx = tx.filter(t => t.date.slice(0, 7) !== m).concat(L.tx.filter(t => t.date.slice(0, 7) === m)); if (markDirty) dirtyMonths.add(m); }
+    else if (k.startsWith('dtx-')) { const m = k.slice(4); if (L) dtx = dtx.filter(t => t.date.slice(0, 7) !== m).concat(L.dtx.filter(t => t.date.slice(0, 7) === m)); if (markDirty) dDirtyMonths.add(m); }
+    else if (k === 'settings') { if (L) settings = L.settings; if (markDirty) settingsDirty = true; }
+    else if (k === 'domestic') { if (L) dom = L.dom; if (markDirty) dSettDirty = true; }
+  }
+  if (L) { sortTx(); sortD(); histBase(); }
+  return keys.length;
+}
 async function attachCloud(adapter, id, listen) {
   db = adapter; uid = id;
   setSave('Syncing…');
   const snap = await db.collection('').get();
   const docs = snap.docs.map(d => ({ id: d.id, b: d.data() }));
+  const had = hasData(), mine = syncOwner === id, other = !!syncOwner && !mine;
+  // The copy on this device counts only if it was saved for this account and is up to date (another account's data is never mixed in)
+  const P = mine && !localStale ? { ...pend } : {};
+  try { const cur = localStorage.getItem('salaryCards'); if (cur && had && !mine) localStorage.setItem('salaryCards.beforeSync', cur); } catch (e) {}
+  syncOwner = id; pend = {};
   if (!docs.length) {
-    // First device to sync: upload what is on this device.
+    // First device to sync: upload what is on this device (unless it belongs to another account).
     mode = 'cloud';
+    if (other) { tx = []; settings = blank(); dom = dblank(); dtx = []; histBase(); }
     if (hasData()) { for (const t of tx) dirtyMonths.add(t.date.slice(0, 7)); for (const t of dtx) dDirtyMonths.add(t.date.slice(0, 7)); settingsDirty = dSettDirty = true; await flush(); }
-    else setSave('Synced to your account');
+    else { lsSave(); syncSave(); setSave('Synced to your account'); }
   } else {
-    const had = hasData();
-    try { const cur = localStorage.getItem('salaryCards'); if (cur && had) localStorage.setItem('salaryCards.beforeSync', cur); } catch (e) {}
+    // The account's copy is the truth. Only what this device changed and the account hasn't confirmed yet is put back on top
+    // (and saved), so a delete or edit made on another device stays done.
     const L = { tx, settings, dom, dtx };
     applyDocs(docs); mode = 'cloud';
-    if (had) {
-      // Both this device and the account have data: keep everything from both.
-      const ids = new Set(tx.map(t => t.id)), dids = new Set(dtx.map(t => t.id));
-      const addTx = L.tx.filter(t => !ids.has(t.id)), addD = L.dtx.filter(t => !dids.has(t.id));
-      tx.push(...addTx); dtx.push(...addD);
-      const sc = x => (x.imports || []).length + (x.plans || []).length + (x.cards || []).length;
-      const dc = x => (x.accounts || []).length + (x.deposits || []).length + (x.loans || []).length + (x.imports || []).length;
-      const sBetter = sc(L.settings) > sc(settings), dBetter = dc(L.dom) > dc(dom);
-      if (sBetter) settings = L.settings; if (dBetter) dom = L.dom;
-      sortTx(); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
-      for (const t of addTx) dirtyMonths.add(t.date.slice(0, 7)); for (const t of addD) dDirtyMonths.add(t.date.slice(0, 7));
-      settingsDirty = sBetter; dSettDirty = dBetter;
-      await flush();
-    } else { lsSave(); setSave('Synced to your account'); }
+    if (overlayPending(L, P, true)) await flush();
+    else { lsSave(); syncSave(); setSave('Synced to your account'); }
   }
   renderAll();
-  // Changes made on your other devices arrive here.
+  // Changes made on your other devices arrive here; this device's own changes that aren't in the account yet stay on top.
   listen(docs2 => {
     if (saveTimer && (dirtyMonths.size || settingsDirty || dDirtyMonths.size || dSettDirty)) return;
-    applyDocs(docs2); lsSave(); renderAll(); setSave('Synced to your account');
+    const L = { tx, settings, dom, dtx };
+    applyDocs(docs2); const n = overlayPending(L, pend, false); lsSave(); renderAll(); if (!n) setSave('Synced to your account');
   });
 }
 let storeReadyRes; const storeReady = new Promise(r => { storeReadyRes = r; });
@@ -4434,12 +4484,18 @@ async function restore(text) {
     try { o = JSON.parse(await openBackup(o, pw)); } catch (e) { bkMsg('', '<b>Wrong password</b>Pocket couldn’t open this backup with that password.'); return; }
   }
   if (!o || !Array.isArray(o.tx) || typeof o.settings !== 'object') { bkMsg('', '<b>That isn’t a Pocket backup</b>The text is missing transactions or settings.'); return; }
+  if (mode === 'demo') { window.__guest?.blocked?.(); return; }
   const n = tx.length + dtx.length;
   if (n && !(await ask(`Replace your ${n} transactions with the backup?`, 'Replace', true))) return;
+  // every month before and after is saved again, so months the backup doesn't have are emptied in your account too
+  const months = new Set(tx.map(t => t.date.slice(0, 7))), dmonths = new Set(dtx.map(t => t.date.slice(0, 7)));
   tx = o.tx.map(x => ({ ...x })); settings = Object.assign(blank(), o.settings);
   if (o.dom) { dom = Object.assign(dblank(), o.dom); dtx = (o.dtx || []).map(x => ({ ...x })); }
   sortTx(); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
-  lsSave(); renderAll();
+  for (const t of tx) months.add(t.date.slice(0, 7)); for (const t of dtx) dmonths.add(t.date.slice(0, 7));
+  hNote = 'Restored a backup';
+  persist([...months], true); dpersist([...dmonths], !!o.dom); clearTimeout(saveTimer); await flush();
+  renderAll();
   bkMsg('ok', `<b>Restored</b>${o.tx.length} UAE transactions${o.dom ? `, ${dtx.length} Indian bank transactions, ${dom.accounts.length} Indian account${dom.accounts.length === 1 ? '' : 's'}` : ' (your Indian bank data was kept – this backup had none)'}.`);
   $('bkText').value = '';
 }
@@ -4613,13 +4669,19 @@ function processPending() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(processPending, 200); });
 addEventListener('pageshow', () => setTimeout(processPending, 300));
 /* ---------- Voice: "40 dirhams taxi, card" fills the + sheet ---------- */
+// The first amount in a line of text: "1,250" and "1,250.50" are thousands (1250, 1250.5); "12,5" or "12,50" is a decimal comma.
+function amtIn(s) {
+  const m = String(s || '').match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|\d+(?:[.,]\d+)?/); if (!m) return null;
+  const t = m[0], v = parseFloat(/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.'));
+  return isFinite(v) ? { t, v } : null;
+}
 function parseSpoken(t) {
-  const s = ' ' + t.toLowerCase().replace(/,/g, ' ') + ' ';
-  const num = s.match(/(\d+(?:[.,]\d{1,2})?)/); const amt = num ? parseFloat(num[1].replace(',', '.')) : null;
+  const s = ' ' + t.toLowerCase().replace(/(\d),(?=\d)|,/g, (m, d) => d ? m : ' ') + ' '; // commas inside a number stay
+  const num = amtIn(s), amt = num ? num.v : null;
   const india = /\b(rupees?|rs|inr|india)\b/.test(s);
   const inc = /\b(received|got paid|salary|income|refund|money in)\b/.test(s);
   const pay = /\btabby\b/.test(s) ? 'tabby' : /\b(credit card|card)\b/.test(s) ? 'card' : /\b(account|debit)\b/.test(s) ? 'acct' : /\bcash\b/.test(s) ? 'cash' : null;
-  const note = t.replace(/(\d+(?:[.,]\d{1,2})?)/, ' ').replace(/\b(aed|dirhams?|dhs?|rupees?|rs|inr|on|with|by|using|paid|spent|for|from|my|the|tabby card|tabby|credit card|debit card|card|cash|account|in india|india|received|money in)\b/gi, ' ').replace(/[,.;:!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const note = (num ? t.replace(num.t, ' ') : t).replace(/\b(aed|dirhams?|dhs?|rupees?|rs|inr|on|with|by|using|paid|spent|for|from|my|the|tabby card|tabby|credit card|debit card|card|cash|account|in india|india|received|money in)\b/gi, ' ').replace(/[,.;:!?]+/g, ' ').replace(/\s+/g, ' ').trim();
   return { amt, india, inc, pay, note: note ? note[0].toUpperCase() + note.slice(1) : '' };
 }
 let rec = null;
@@ -4946,7 +5008,7 @@ function importInbox(e) {
   let where = String(e.where || '').toLowerCase();
   where = where.startsWith('ind') ? 'india' : where.startsWith('uae') ? 'uae' : indiaRe.test(note) ? 'india' : 'uae';
   note = note.replace(indiaRe, ' ').replace(/(^|\s)(uae|aed)(?=\s|$)/i, ' ').replace(/\s+/g, ' ').trim();
-  if (!(parseFloat(amt.replace(/[^\d.]/g, '')) > 0)) { const m = note.match(/(\d+(?:[.,]\d+)?)/); if (m) { amt = m[1].replace(',', '.'); note = note.replace(m[0], ' ').replace(/\s+/g, ' ').trim(); } }
+  if (!(parseFloat(amt.replace(/[^\d.]/g, '')) > 0)) { const m = amtIn(note); if (m) { amt = String(m.v); note = note.replace(m.t, ' ').replace(/\s+/g, ' ').trim(); } }
   e = { ...e, note, amt };
   const inc = e.inc === true || /^(1|true|yes|in)$/i.test(String(e.inc || ''));
   const pay = String(e.pay || '').toLowerCase(), payOk = ['cash', 'card', 'acct', 'tabby'].includes(pay);
@@ -5210,7 +5272,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppea
 applyAppearance();
 window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
-  get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll() };
+  get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
 let recBusy = false;
 function fixAcctLive() {

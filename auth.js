@@ -64,7 +64,7 @@ $('pfNameIn').addEventListener('change', async e => {
 });
 // Signing out also wipes this device's copy (your data stays safe in your account).
 async function clearDevice() {
-  try { for (const k of Object.keys(localStorage)) if (k === 'salaryCards' || k === 'salaryCards.beforeSync' || (k.startsWith('sc.') && !['sc.lock', 'sc.hide', 'sc.authOn'].includes(k))) localStorage.removeItem(k); } catch (e) {}
+  try { for (const k of Object.keys(localStorage)) if (k === 'salaryCards' || k === 'salaryCards.beforeSync' || k === 'salaryCards.sync' || (k.startsWith('sc.') && !['sc.lock', 'sc.hide', 'sc.authOn'].includes(k))) localStorage.removeItem(k); } catch (e) {}
   try { if (Fmod && fdbRef) { await Fmod.terminate(fdbRef); await Fmod.clearIndexedDbPersistence(fdbRef); } } catch (e) {}
   try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
 }
