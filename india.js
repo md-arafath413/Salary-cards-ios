@@ -724,8 +724,7 @@ $('ccDlg').addEventListener('close', () => {
 });
 /* ----- Your own picture for any card: cut to card shape, sized, name and number area blurred ----- */
 {
-  const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*'; pick.hidden = true; document.body.append(pick);
-  let forId = null;
+  let forId = null, chosen = null;
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-cardart]'); if (!b) return; forId = b.dataset.cardart;
     // one sheet for how a card looks: its network logo, and its picture for Photo style
@@ -733,16 +732,19 @@ $('ccDlg').addEventListener('close', () => {
     const v = await C.sheet({ title: c ? c.name : 'Card', fields: [
       ...(last4Of(c || {}) ? [{ id: 'l4', label: 'Card, last 4 digits', value: (r => C.four(r[0][r[1]]))(last4Of(c)), inputmode: 'numeric' }] : []),
       { id: 'net', label: 'Network', value: (C.settings.cardNet || {})[key] || '', options: [['', 'None'], ['visa', 'Visa'], ['rupay', 'RuPay']] },
-      { id: 'pic', label: 'Picture (Photo style)', value: 'keep', options: [['keep', own ? 'Your picture' : 'Bank picture'], ['new', 'Choose a picture…']].concat(own ? [['reset', 'Use the bank picture']] : []) }], ok: 'Save' });
-    if (!v) return;
+      ...(own ? [{ id: 'pic', label: 'Picture (Photo style)', value: 'keep', options: [['keep', 'Your picture'], ['reset', 'Use the bank picture']] }] : [])], ok: 'Save',
+      // a real file button: iPhone opens Photos only from a tap on it, never from code run after the sheet closes
+      html: `<label class="ghost small pk-file">Choose a picture<input type="file" accept="image/*" id="pkArt" hidden></label><p class="sub" id="pkArtN"></p>` });
+    if (!v) { chosen = null; return; }
     const L = c && last4Of(c, true); if (L && 'l4' in v) { if (C.four(v.l4)) L[0][L[1]] = C.four(v.l4); else delete L[0][L[1]]; if (L[0] === C.dom.wallet || C.dom.accounts.includes(L[0])) dpersist([], true); }
     if (v.net) (C.settings.cardNet ||= {})[key] = v.net; else if (C.settings.cardNet) delete C.settings.cardNet[key];
     if (v.pic === 'reset') delete C.settings.cardArt[forId];
     C.persist([], true); renderHub();
-    if (v.pic === 'new') { pick.value = ''; pick.click(); }
+    if (chosen) { const f = chosen; chosen = null; await setArt(f); }
   });
-  pick.addEventListener('change', async () => {
-    const f = pick.files && pick.files[0]; if (!f || !forId) return;
+  document.addEventListener('change', e => { if (e.target.id !== 'pkArt') return; chosen = e.target.files[0] || null; const n = $('pkArtN'); if (n) n.textContent = chosen ? 'New picture chosen: tap Save' : ''; });
+  async function setArt(f) {
+    if (!f || !forId) return;
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
     const W = 640, H = 402, r = W / H, sw = img.width / img.height > r ? img.height * r : img.width, sh = sw / r;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
@@ -751,7 +753,7 @@ $('ccDlg').addEventListener('close', () => {
     const band = Math.round(H * 0.42); x.filter = 'blur(22px)'; x.drawImage(cv, 0, H - band, W, band, 0, H - band, W, band); x.filter = 'none';
     (C.settings.cardArt ||= {})[forId] = cv.toDataURL('image/jpeg', 0.6); // small enough to sync
     C.persist([], true); renderHub();
-  });
+  }
 }
 /* ----- Currency converter (home page): any two currencies, swap, own rate per pair ----- */
 let fxFrom = 'a';
