@@ -249,10 +249,21 @@ const keyOf = t => String(t.key || t.label || t.desc || '').toUpperCase().replac
 const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 function findSubs() {
   const hide = new Set((C.settings.subsHide || []));
-  const all = [...(C.tx || []).filter(t => t.amount < 0 && !t.pending).map(t => ({ t, cur: 'AED' })), ...(C.dtx || []).filter(t => t.amount < 0 && ownAcct(t)).map(t => ({ t, cur: 'INR' }))];
+  const rows = C.payRows().filter(x => x.src !== 'dtx' || ownAcct(x.t)), out = [], now = today(), taken = new Set();
+  // ones you added by hand: a payment with the same name and price near one of its dates pays it, and the next date moves on
+  for (const m of C.settings.subsManual || []) {
+    const step = Math.round(m.every || 30.4), f = pd(m.first), dueK = k => { const d = new Date(f); d.setDate(d.getDate() + k * step); return d; };
+    let paidK = -1, last = null;
+    for (const x of rows) {
+      const k = Math.round((pd(x.t.date) - f) / DAY / step);
+      if (k < 0 || C.paidBy({ name: m.name, amt: m.amt, cur: m.cur, date: iso(dueK(k)) }, [x]).length === 0) continue;
+      taken.add(x.t.id); if (k > paidK) { paidK = k; last = x; }
+    }
+    let k = 0; while (dueK(k) < now || k <= paidK) k++;
+    out.push({ g: 'm:' + m.id, manual: m.id, ids: [], lastD: last ? last.t.date : m.first, tid: null, name: m.name, cur: m.cur, amt: m.amt, label: (m.every || 30.4) < 10 ? 'Weekly' : (m.every || 30.4) > 300 ? 'Yearly' : 'Monthly', next: iso(dueK(k)), stopped: false, monthly: m.amt * 30.4 / (m.every || 30.4) });
+  }
   const groups = new Map();
-  for (const x of all) { if (NOT_SUB.has(x.t.cat)) continue; const k = keyOf(x.t); if (!k) continue; const g = x.cur + '|' + k; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
-  const out = [], now = today();
+  for (const x of rows) { if (NOT_SUB.has(x.t.cat) || taken.has(x.t.id)) continue; const k = keyOf(x.t); if (!k) continue; const g = x.cur + '|' + k; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
   for (const [g0, L] of groups) {
     if (hide.has(g0)) continue;
     // one charge per day (an SMS and the statement row for the same charge count once)
@@ -278,11 +289,6 @@ function findSubs() {
       const stopped = (now - pd(last.t.date)) / DAY > every * 1.6;
       out.push({ g, ids: rows.map(x => x.t.id), lastD: last.t.date, tid: last.t.id, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, stopped, monthly: -last.t.amount * 30.4 / every });
     }
-  }
-  // ones you added by hand: same row, same rules
-  for (const m of C.settings.subsManual || []) {
-    const every = m.every || 30.4, d = pd(m.first); while (d < now) d.setDate(d.getDate() + Math.round(every));
-    out.push({ g: 'm:' + m.id, manual: m.id, ids: [], lastD: m.first, tid: null, name: m.name, cur: m.cur, amt: m.amt, label: every < 10 ? 'Weekly' : every > 300 ? 'Yearly' : 'Monthly', next: iso(d), stopped: false, monthly: m.amt * 30.4 / every });
   }
   return out.sort((a, b) => (a.stopped - b.stopped) || b.monthly - a.monthly);
 }
