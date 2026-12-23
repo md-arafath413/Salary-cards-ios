@@ -433,7 +433,7 @@ function renderHub() {
   // Only accounts and cards you have added appear in the stack, all shown the same way
   if (C.worldStackCards) walletCards.push(...C.worldStackCards()); // every bank or card you add, any country
   walletCards = homeOrder(walletCards.filter(c => !c.setup));
-  // a new Pocket: one plain card that says where to start – no bank's card picture until you add that bank
+  // a new Pocket: one plain card that says where to start
   if (!walletCards.length) walletCards = [{ id: 'new', name: 'Add your first account', setup: 'Bank, card or cash', acts: [['accounts', 'plus', 'Add an account']] }];
   renderWallet();
   // Bank pages: the real card designs
@@ -480,7 +480,7 @@ function homeOrder(list) {
 }
 let homeAll = []; // every card that could be on Home, in the saved order (for the sheet)
 function saveHome(order, off) { C.settings.homeCards = { order, off }; C.persist([], true); C.renderAll(); }
-/* ----- wallet: Apple Wallet-style stack of the real card pictures ----- */
+/* ----- wallet: Apple Wallet-style stack of your cards ----- */
 let wSpread = false, wPeek = null, wDragged = 0; // the stack: spread out by a press-and-drag (wPeek: 0 stacked … 1 spread, while dragging)
 let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
 // ONE card face for every card, everywhere: Pocket's gradient face (C.plainFace), filled from the same live figures as

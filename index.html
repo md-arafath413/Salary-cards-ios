@@ -795,7 +795,6 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 .wcard{-webkit-touch-callout:none;will-change:transform;backface-visibility:hidden}.wstack.drag .wcard{transition:none!important}
 /* a held card is one piece: its picture, logo and text can't be picked up, selected or dragged on their own (that made them blink and stopped the drag) */
 .wcard *{pointer-events:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
-.wcard>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none} /* the card picture only, not logos on a face */
 .wcard.sel{box-shadow:0 22px 40px -20px rgba(0,0,0,.6)}
 .wdet{position:absolute;left:0;right:0;opacity:0;pointer-events:none;transition:opacity .3s .12s;padding:4px 4px 0}
 .wdet.on{opacity:1;pointer-events:auto}
@@ -811,7 +810,6 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 /* Card pictures carry their own real-card corners (3.18 mm on 85.6 mm); match them exactly */
 .wcard,.etile>.pface{border-radius:3.715% / 5.92%!important}
 .wcard{background:transparent!important}
-.wcard>img{border-radius:inherit!important}
 .wstack{border-radius:0!important}
 
 /* ===== Liquid Glass navigation (tab bar, + button, top-bar buttons) ===== */
@@ -841,7 +839,7 @@ html[data-theme=dark]{--lg-bg:rgba(30,30,34,.18);--lg-rim:rgba(255,255,255,.30);
 .ma.pos{color:var(--good)}
 .act-more{width:100%;margin:6px 0 16px}
 
-/* No long-press "Save image" menu on card pictures */
+/* No long-press "Save image" menu on logos and icons */
 img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .qk-pay-l{font-size:13px;font-weight:600;color:var(--mute);margin:12px 2px 6px}
 .qk-pay{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
