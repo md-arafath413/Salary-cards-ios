@@ -158,7 +158,7 @@ function renderTabby() {
   const seg = `<div class="seg ov-seg" data-on="${tbMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-tbmode="card" aria-selected="${tbMode === 'card'}">Tabby Card</button><button type="button" role="tab" data-tbmode="cash" aria-selected="${tbMode === 'cash'}">Tabby Cash</button></div>`;
   const cashTile = `<div class="etile crd tbt">
         <span class="et-h">${I_('wallet')} Tabby Cash</span>
-        <img class="et-card" src="cards/tabby-cash.webp" alt="Tabby Cash card" width="880" height="552">
+        ${C.cardFace({ id: 'tk' })}
         ${W.tbCash != null ? `<span class="et-row"><span>Balance</span><span>${W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : ''}</span></span><span class="et-n">${money(W.tbCash)}</span>
         <p class="sub" style="font-size:13px;margin:0">Not a debt.</p>`
         : '<span class="et-row"><span>Add your balance from the Tabby app</span></span>'}
@@ -171,7 +171,7 @@ function renderTabby() {
     <div class="tiles2 one">
       <div class="etile crd tbt">
         <span class="et-h">${I_('card')} Tabby Card</span>
-        <img class="et-card" src="cards/tabby-card.webp" alt="Tabby Card" width="880" height="552">
+        ${C.cardFace({ id: 'tc' })}
         ${N.avail != null ? `<span class="et-row"><span>Owed</span><span>${W.tbAsOf ? 'Updated ' + nice(W.tbAsOf.slice(0, 10)) : ''}</span></span>
         <span class="et-n">${money(-(N.owed || 0))}</span>
         ${N.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Available ${C.MH(N.avail, 'AED')}</span><span>Limit ${C.MH(N.limit, 'AED', 0)}</span></span>` : ''}`

@@ -66,22 +66,11 @@ button.brow+button.brow{border-top:1px solid var(--line)}
 /* ===== Real card art on the bank pages ===== */
 .rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(-1 * max(16px,env(safe-area-inset-left))) 18px;padding:4px max(16px,env(safe-area-inset-left)) 6px;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
-.rc{flex:0 0 min(300px,80%);scroll-snap-align:start;display:grid;gap:10px;background:none;color:var(--ink);padding:0;min-height:0;border-radius:0;text-align:left;font:inherit}
-.rc:active{transform:none}
-.rc img{width:100%;aspect-ratio:1.594;object-fit:cover;border-radius:14px;display:block;box-shadow:0 14px 28px -16px rgba(22,22,26,.55),0 0 0 .5px rgba(22,22,26,.08)}
-.rc-t{display:grid;gap:1px;padding:0 4px}
-.rc-t span{font-size:14px;color:var(--mute);font-weight:500}
-.rc-t b{font:800 26px/1.1 var(--font);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.rc-t b small{font-size:.5em;font-weight:700;letter-spacing:0;color:var(--mute);margin-left:4px}
-.rc-t em{font-style:normal;font-size:14px;color:var(--mute)}
 
 
 
 
 
-html.hideamt .rc-t b{filter:blur(9px)}
-.rc img{height:auto}
-.rc-t span,.rc-t b,.rc-t em{display:block}
 .rail{scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 
 /* Emirates NBD tiles with the real cards */
@@ -90,7 +79,7 @@ html.hideamt .rc-t b{filter:blur(9px)}
 .etile.acc,.etile.crd{display:grid;gap:10px;padding:16px 18px 18px;align-content:start}
 
 
-.et-card{width:100%;height:auto;aspect-ratio:1.594;border-radius:14px;display:block;box-shadow:0 14px 28px -16px rgba(22,22,26,.55),0 0 0 .5px rgba(22,22,26,.08)}
+.etile>.pface{width:100%;height:auto;aspect-ratio:1.594;border-radius:14px;display:block;box-shadow:0 14px 28px -16px rgba(22,22,26,.55),0 0 0 .5px rgba(22,22,26,.08)}
 .etile .vbars{margin:6px 0 30px}
 .ckf{margin:6px 0 0;padding-top:12px;border-top:1px solid var(--line);gap:14px 16px}
 .ckf .n{font-size:16px;font-weight:700}
@@ -783,7 +772,7 @@ html[data-theme=dark] .tb-tip,html[data-theme=dark] .nom-warn{background:#3a2e14
 html[data-theme=dark] .tps.ok{background:#173822;color:#6fe08f}html[data-theme=dark] .tps.warn{background:#3a2a10;color:#f0b25a}html[data-theme=dark] .tps.bad{background:#3d1a20;color:#ff8a96}
 html[data-theme=dark] .tbx-ic.inn,html[data-theme=dark] .mic.inc{background:#173822;color:#6fe08f}html[data-theme=dark] .mic.late{background:#3d1a20;color:#ff8a96}
 html[data-theme=dark] .drop{border-color:rgba(255,255,255,.18)}
-html[data-theme=dark] .et-card{box-shadow:0 14px 28px -16px rgba(0,0,0,.9),0 0 0 .5px rgba(255,255,255,.08)}
+html[data-theme=dark] .etile>.pface{box-shadow:0 14px 28px -16px rgba(0,0,0,.9),0 0 0 .5px rgba(255,255,255,.08)}
 html[data-theme=dark] .sheet-dlg::backdrop{background:rgba(0,0,0,.55)}
 
 html[data-theme=dark] .wc.tc,html[data-theme=dark] .wc.tk,html[data-theme=dark] .wc.in{color:#111}
@@ -808,9 +797,6 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 .wcard *{pointer-events:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
 .wcard>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:0;box-shadow:none} /* the card picture only, not logos on a face */
 .wcard.sel{box-shadow:0 22px 40px -20px rgba(0,0,0,.6)}
-.wtag{position:absolute;right:12px;top:12px;padding:5px 10px;border-radius:999px;font:700 13px var(--font);font-variant-numeric:tabular-nums;color:#fff;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25)}
-.wcard[data-wid=tk] .wtag{color:#111;background:rgba(255,255,255,.55)}
-.wstack.open .wcard.sel .wtag{opacity:0}
 .wdet{position:absolute;left:0;right:0;opacity:0;pointer-events:none;transition:opacity .3s .12s;padding:4px 4px 0}
 .wdet.on{opacity:1;pointer-events:auto}
 .wd-name{font-size:15px;color:var(--mute);font-weight:600}
@@ -822,9 +808,8 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 .wd-acts button{min-height:46px;padding:0 18px;font:600 15px var(--font);display:inline-flex;align-items:center;gap:8px}
 .wd-acts button+button{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .wd-acts svg{width:18px;height:18px;stroke-width:2.2}
-html.hideamt .wtag{filter:none}
 /* Card pictures carry their own real-card corners (3.18 mm on 85.6 mm); match them exactly */
-.wcard,.et-card{border-radius:3.715% / 5.92%!important}
+.wcard,.etile>.pface{border-radius:3.715% / 5.92%!important}
 .wcard{background:transparent!important}
 .wcard>img{border-radius:inherit!important}
 .wstack{border-radius:0!important}
@@ -941,7 +926,7 @@ html[data-theme=dark] .fx-note a{color:#9fd0ff}
 html[data-theme=dark] .wcard::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.28)}
 html[data-theme=dark] .wcard[data-wid=tc]::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.10),rgba(255,255,255,0) 55%)}
 html[data-theme=dark] .wcard{box-shadow:0 -1px 0 rgba(255,255,255,.12) inset,0 -10px 24px -12px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.06)}
-html[data-theme=dark] .et-card{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px 28px -16px rgba(0,0,0,.9)!important}
+html[data-theme=dark] .etile>.pface{box-shadow:0 0 0 1px rgba(255,255,255,.16),0 14px 28px -16px rgba(0,0,0,.9)!important}
 
 /* Converter: currency buttons, swap, info at bottom right */
 .fx-cur{background:var(--fill)!important;border-radius:999px;padding:4px 10px 4px 4px;min-height:0;box-shadow:none!important;color:var(--ink)!important}
@@ -1041,7 +1026,6 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
 [dir=rtl] .fx-foot{justify-content:flex-start;margin:6px 0 -8px -6px}
 [dir=rtl] .set-v{margin-left:0;margin-right:auto}[dir=rtl] .set-row .chev{margin-left:0;margin-right:4px}
 [dir=rtl] .set-tick{margin-left:0;margin-right:auto}
-[dir=rtl] .wtag{right:auto;left:12px}
 [dir=rtl] input[inputmode=decimal],[dir=rtl] input[type=number]{direction:ltr;text-align:right}
 
 .sms-l{padding:10px 0;border-top:.5px solid var(--line)}.sms-l:first-child{border-top:0}
@@ -1162,13 +1146,9 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .pf-mint{background:radial-gradient(120% 90% at 100% 100%,#c9f7d8 0%,#8fe6ac 40%,#6fd894 85%);color:#121212;--sub:#2b3a30;--no:#121212}
 .pf-indigo{background:radial-gradient(120% 90% at 100% 100%,#6a4fc2 0%,#2d2557 42%,#17142b 80%)}
 .wcard .pface{height:100%;border-radius:inherit}
-.wstack.plain .wtag{display:none} /* plain cards carry their balance on the face */
 .wstack.plain .wcard.back .pf-top{top:2.6cqw}
 .wstack.moving .wcard{transition:transform .18s}.wstack.moving .wcard.lift{transition:none;box-shadow:0 18px 40px -12px rgba(0,0,0,.6)} /* moving a card in the spread */ /* tucked behind: the logo row sits up in its strip */
 .ws-head{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 10px;color:var(--mute);font-size:13px}
-.cs-btn{width:44px;height:44px;margin:-8px -8px -8px 0;border-radius:50%;background:none;display:grid;place-items:center;color:var(--ice,#cfe8ff)}
-.cs-btn span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
-.cs-btn .i{width:16px;height:16px}
 .hme-av{position:relative;display:inline-block;flex-shrink:0}
 .hme-gear{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
 .hme-gear .i{width:14px;height:14px;padding:2px;border-radius:50%;background:var(--card);color:var(--ice,#cfe8ff);box-sizing:content-box}
@@ -1630,7 +1610,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h3 class="gh">App</h3>
     <div class="card menu set-menu">
       <button type="button" data-go="set-look" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></span><span class="me-t"><b>Appearance</b></span><span class=set-v id=setLookV>Light</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" class="set-row" id="cardStyleRow"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18"/></svg></span><span class="me-t"><b>Card style</b><span id="cardStyleV">Photo</span></span></button>
+      
       <button type="button" data-go="set-notify" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b><span id="setNtV">Due dates and reminders</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-lang" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="me-t"><b>Language</b></span><span class=set-v id=setLangV>English</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-privacy" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>Privacy</b><span id="setPvV">App lock, hidden amounts</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
@@ -1648,7 +1628,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 169</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 170</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1661,7 +1641,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     </div>
     <div class="hsrow"><form class="hsearch" id="hubSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="hubQ" type="search" placeholder="Search everything" enterkeyhint="search"></form></div>
     <div class="hub-sum" id="hubSum" role="group" aria-label="Net worth by country"></div><!-- first thing on Home: each country's net worth -->
-    <div class="ws-head"><span>Your cards</span><button type="button" class="cs-btn" id="cardStyle" aria-label="Card style"><span id="cardStyleIc"></span></button></div>
+    <div class="ws-head"><span>Your cards</span></div>
     <div class="wstack" id="wStack" role="list" aria-label="Your cards"></div>
     <div class="hcard"><div class="cu-h"><button class="hc-h" data-go="reminders">Coming up<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><span class="cu-tot" id="hubDueTot"></span></div><div id="hubDue"></div></div>
     <!-- Home shows each account once: in the card stack. The full list is the Accounts tab. -->
@@ -3857,7 +3837,7 @@ function renderEnbdTop() {
   document.getElementById('v-overview').dataset.ov = ovMode;
   const seg = `<div class="seg ov-seg" data-on="${ovMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-ovmode="acc" aria-selected="${acc}">Current Account</button><button type="button" role="tab" data-ovmode="crd" aria-selected="${!acc}">Credit Card</button></div>`;
   const accTile = `<div class="etile acc">
-        <img class="et-card" src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" width="880" height="552">
+        ${window.__core.cardFace ? window.__core.cardFace({ id: 'ae' }) : ''}
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
         <span class="et-n">${moneyH(Math.round((a.b + acctPending()) * 100) / 100)}</span>${acctPending() ? `<span class="et-row" style="font-size:12px;opacity:.8"><span>Statement ${nice(a.d)} ${fmtH(a.b)}, plus entries since</span></span>` : ''}
         <span class="et-row" style="font-size:12px">${window.__core.balCheck ? window.__core.balCheck('enbd-acct') : ''}<span>${window.__core.lastUpd ? esc(window.__core.lastUpd('enbd-acct')) : ''}</span></span>
@@ -3866,7 +3846,7 @@ function renderEnbdTop() {
         <p class="sub" style="font-size:12px;margin:0">Month-end balance</p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
       </div>`;
   const crdTile = `<div class="etile crd">
-        <img class="et-card" src="cards/enbd-credit.webp" alt="Emirates NBD U By Emaar Visa credit card" width="880" height="552">
+        ${window.__core.cardFace ? window.__core.cardFace({ id: 'cc' }) : ''}
         ${cs.length ? `<span class="et-row"><span>Credit card${cLast}</span><span>Owed</span></span>
         <span class="et-n">${moneyH(-cOut)}</span>
         ${cLim ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Available ${MH(cAv, 'AED')}</span><span>Limit ${MH(cLim, 'AED', 0)}</span></span>` : '<span class="et-row"><span>Add your limit on Home to see what’s available</span></span>'}

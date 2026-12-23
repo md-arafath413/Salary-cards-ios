@@ -30,8 +30,8 @@ async def main():
         # open SBI's page and come back: the Indian Bank card is still Indian Bank
         await pg.evaluate("localStorage.setItem('sc.dacct','a2'); document.querySelector('[data-dgo]') ; window.__core.renderAll()"); await pg.wait_for_timeout(300)
         c1 = await cards(); check('opening another account changes no card', c1 == c0, c1)
-        s = await pg.evaluate("window.__core.settings.cardArt")
-        check(f'the old single India card\'s picture moved to its account: {list(s)}', 'in' not in s and 'in:a1' in s)
+        s = await pg.evaluate("[window.__core.settings.cardArt, window.__core.settings.cardStyle]")
+        check(f'saved card pictures and the Photo style are cleared: {s}', s == [None, None])
         faces = await pg.evaluate("[...document.querySelectorAll('#wStack .pf-logo')].map(x => x.getAttribute('src'))")
         check(f'each card shows its own bank\'s logo: {faces}', len(faces) == 2 and 'logos/mark/indianbank.png' in faces[0] and 'logos/in/sbin.png' in faces[1])
         check('no bank name written on the card', not await pg.evaluate("document.querySelector('#wStack .pf-name')"))

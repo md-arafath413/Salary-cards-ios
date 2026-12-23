@@ -83,13 +83,11 @@ async def main():
         await E("window.__core.importInbox({id:'dr2', where:'sms', note:'<<<SMS>>> @2026-11-26T12:00:00+04:00 AED 1,850.00 has been deducted from your account 101XXX00XXX01 for issuance of DirectRemit. The available balance is AED 2,400.00.'})"); await pg.wait_for_timeout(500)
         dr = await E("window.__core.tx.filter(t=>t.id==='dr1'||t.amount===-1850).map(t=>t.label+'|'+t.cat)")
         check(f'every DirectRemit is Sent Home: {dr}', dr == ['Sent Home|remit', 'Sent Home|remit'])
-        # a card's own picture: the sheet's Choose a picture button, then Save
+        # card pictures are gone (build 170): the card sheet keeps only the last 4 digits and the network
         await E("document.getElementById('ssDlg').open&&document.getElementById('ssDlg').close(); window.__core.show('hub')"); await pg.wait_for_timeout(500)
-        cid = await E("(()=>{ const id = (document.querySelector('[data-cardart]')||{}).dataset?.cardart || 'enbd-card'; const b = document.createElement('button'); b.dataset.cardart = id; document.body.append(b); b.click(); b.remove(); return id; })()"); await pg.wait_for_selector('#pkArt', state='attached', timeout=5000)
-        await pg.set_input_files('#pkArt', T + 'card.jpg'); await pg.wait_for_timeout(200)
-        await E("document.querySelector('#pkSheet button[value=ok]').click()"); await pg.wait_for_timeout(1200)
-        art = await E(f"((window.__core.settings.cardArt||{{}})[{json.dumps(cid)}]||'').slice(0,23)")
-        check(f'Choose a picture → Save sets the card picture: {cid} {art}', art.startswith('data:image/jpeg'))
+        await E("(()=>{ const b = document.createElement('button'); b.dataset.cardart = 'cc'; document.body.append(b); b.click(); b.remove(); })()"); await pg.wait_for_timeout(400)
+        check('the card sheet has no picture button', await E("!document.getElementById('pkArt') && !!document.querySelector('#pkSheet')"))
+        await E("document.querySelector('#pkSheet button[value=ok]')&&document.querySelector('#pkSheet button[value=ok]').click()"); await pg.wait_for_timeout(500)
         check(f'no page errors {errs[:2]}', not errs)
         await b.close()
     print('\n' + ('ALL PASSED' if not fails else f'{fails} FAILED')); raise SystemExit(1 if fails else 0)

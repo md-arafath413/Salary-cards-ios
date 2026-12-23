@@ -439,16 +439,6 @@ function renderHub() {
   // Bank pages: the real card designs
   const amtT = (v, cur) => `${v < 0 ? '−' : ''}${C.fmtH(Math.abs(v))}<small>${cur}</small>`;
   const accSrc = (C.tx.find(t => !t.onCard && t.balance != null) || {}).src || '', accLast = (accSrc.match(/(\d{4})$/) || [])[1];
-  const ccC = walletCards.find(c => c.id === 'cc');
-  const railHTML = `
-    <button class="rc" data-go="transactions" role="listitem" aria-label="Debit card, current account">
-      <img src="cards/enbd-debit.webp" alt="Emirates NBD nol Visa Gold debit card" loading="lazy" width="880" height="552">
-      <span class="rc-t"><span>Debit card${accLast ? ' ••' + accLast : ''}</span><b>${amtT(I.bal, 'AED')}</b><em>Available in your current account</em></span>
-    </button>
-    <button class="rc" data-go="cards" role="listitem" aria-label="Credit card">
-      <img src="cards/enbd-credit.webp" alt="Emirates NBD U By Emaar Visa credit card" loading="lazy" width="880" height="552">
-      <span class="rc-t"><span>${esc(C.placeName('Emirates NBD', 'card'))}${C.settings.cards[0] && C.settings.cards[0].last4 ? ' ••' + C.settings.cards[0].last4 : ''}</span>${ccC && !ccC.setup ? `<b>${amtT(ccC.v, 'AED')}</b><em>${ccC.lab === 'Owed' ? 'Owed – add your limit to see what’s available' : esc(ccC.meta || 'Available')}</em>` : '<b>Set up</b><em>Add your card statement</em>'}</span>
-    </button>`;
   $('cardsRail').innerHTML = ''; // the Cards page shows each card once, in its own block
   // Coming up
   // the one due list – the same items the bell shows, next two weeks
@@ -493,10 +483,8 @@ function saveHome(order, off) { C.settings.homeCards = { order, off }; C.persist
 /* ----- wallet: Apple Wallet-style stack of the real card pictures ----- */
 let wSpread = false, wPeek = null, wDragged = 0; // the stack: spread out by a press-and-drag (wPeek: 0 stacked … 1 spread, while dragging)
 let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
-const WART = { ae: 'cards/enbd-debit.webp', cc: 'cards/enbd-credit.webp', tc: 'cards/tabby-card.webp', tk: 'cards/tabby-cash.webp' };
-// ONE card face for every card: Photo style shows your own picture or the bank's picture; Plain style, and any card with
-// no picture, uses Pocket's one plain face (C.plainFace), filled here from the same live figures as the rest of the app.
-const cardStyle = () => C.settings.cardStyle === 'plain' ? 'plain' : 'photo';
+// ONE card face for every card, everywhere: Pocket's gradient face (C.plainFace), filled from the same live figures as
+// the rest of the app. No card pictures: the same look for every bank and every user.
 // a card for an account in India: 'in:<account id>' (the network logo was already kept under that key)
 const inAcctOf = c => c && String(c.id).startsWith('in:') ? acctById(c.id.slice(3)) : null;
 const netKey = c => c.id;
@@ -505,7 +493,8 @@ const netKey = c => c.id;
 function inCardMove() {
   const S = C.settings, to = 'in:' + ((acctById(dSel) || C.dom.accounts[0] || {}).id || ''); if (to === 'in:') return;
   let moved = false;
-  if (S.cardArt && S.cardArt.in) { if (!S.cardArt[to]) S.cardArt[to] = S.cardArt.in; delete S.cardArt.in; moved = true; }
+  // card pictures and the Photo style are gone (build 170): the saved pictures go too, so they stop taking space and syncing
+  if (S.cardArt || S.cardStyle) { delete S.cardArt; delete S.cardStyle; moved = true; }
   const H = S.homeCards; if (H) for (const k of ['order', 'off']) if ((H[k] || []).includes('in')) { H[k] = H[k].map(x => x === 'in' ? to : x); moved = true; }
   if (wSel === 'in') { wSel = to; try { localStorage.setItem('sc.wsel', to); } catch (e) {} }
   if (moved) C.persist([], true);
@@ -532,39 +521,25 @@ function faceOf(c) {
   if (c.v != null && !c.setup) Object.assign(f, { lab: c.lab, v: c.v, cur: c.cur });
   return f;
 }
-function cardFace(c) {
-  const inA = inAcctOf(c), art = (C.settings.cardArt || {})[c.id] || (inA ? INCARD[inA.bank] : WART[c.id]);
-  if (cardStyle() === 'photo' && art) return `<img src="${art}" alt="" draggable="false">`;
-  const f = faceOf(c); if (cardStyle() === 'photo') delete f.v; // in Photo style the amount is on the tag
-  return C.plainFace(f);
-}
+const cardFace = c => C.plainFace(faceOf(c));
 C.cardFace = cardFace;
-// a row in a list shows the card's own picture when Pocket has one, the same face as the stack
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
   const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.fig(c.v, c.cur);
   if (!walletCards.some(c => c.id === wSel)) wSel = walletCards[0].id;
   const html = walletCards.map(c => {
-    return `<button class="wcard" data-wid="${esc(c.id)}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${cardFace(c)}<span class="wtag">${esc(amt(c))}</span></button>`;
+    return `<button class="wcard" data-wid="${esc(c.id)}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${cardFace(c)}</button>`;
   }).join('');
   // Rebuild the pictures only when something on them changed, so the cards never blink when you come back to Home
-  const box = $('wStack'); box.classList.toggle('plain', cardStyle() === 'plain');
-  paintCardStyle();
+  const box = $('wStack'); box.classList.add('plain');
   if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html + '<div class="wdet" id="wDet" aria-live="polite"></div>'; }
   if (!$('v-hub').hidden) layoutWallet(false);
 }
-const CS_IC = { photo: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18"/></svg>', plain: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 2.5-2.5L20 17"/></svg>' };
-function paintCardStyle() { // the button shows what a tap switches to
-  const st = cardStyle(), b = $('cardStyle'); if (!b) return;
-  $('cardStyleIc').innerHTML = CS_IC[st]; b.setAttribute('aria-label', st === 'photo' ? 'Show plain cards' : 'Show card pictures');
-  if ($('cardStyleV')) $('cardStyleV').textContent = st === 'photo' ? 'Photo' : 'Plain';
-}
-document.addEventListener('click', e => { if (!e.target.closest('#cardStyle,#cardStyleRow')) return; C.settings.cardStyle = cardStyle() === 'photo' ? 'plain' : 'photo'; C.persist([], true); C.renderAll(); });
 function wDetails(c) {
   const hid = document.documentElement.classList.contains('hideamt');
   const I_ = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   // a plain card already carries its name, label and balance on the face: below it, only the note and the actions
-  const onFace = cardStyle() === 'plain' && !c.setup && c.v != null;
+  const onFace = !c.setup && c.v != null;
   const big = c.setup ? `<div class="wd-n setup">Set up</div><div class="wd-meta">${esc(c.setup)}</div>`
     : `${onFace ? '' : `<div class="wd-n">${C.ui.hero(c.v, c.cur)}</div>`}<div class="wd-foot">${onFace ? '' : `<button class="mc-eye" data-eye aria-label="Show or hide amounts">${c.lab} ${I_(hid ? 'eyeoff' : 'eye')}</button>`}${c.meta ? `<span class="wd-meta">${esc(c.meta)}</span>` : ''}</div>`;
   const acts = c.acts.concat(c.id === 'new' ? [] : [['!art', 'doc', 'Card']]).map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':')[2])}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!art' ? `<button data-cardart="${esc(c.id)}">${I_(ic)}${t}</button>` : go.startsWith('!dgo') ? `<button data-dgo="${esc(go.slice(5))}">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? `<button data-ovgo="${go.slice(3)}">${I_(ic)}${t}</button>` : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
@@ -586,7 +561,7 @@ function layoutWallet(animate = true) {
     const t = wPeek != null ? wPeek : wSpread ? 1 : 0;
     // the stack: your card in front, up to three tucked behind it at the top, each a little smaller
     // (plain cards show their logo and ending in the strip above the front card, so their strips are a little taller)
-    const back = cards.filter(el => el.dataset.wid !== wSel), nb = Math.min(3, back.length), S = cardStyle() === 'plain' ? Math.round(W * 0.115) : 20;
+    const back = cards.filter(el => el.dataset.wid !== wSel), nb = Math.min(3, back.length), S = Math.round(W * 0.115);
     const order = [...back].reverse().concat(cards.filter(el => el.dataset.wid === wSel)), gap = H + 12, n = order.length;
     order.forEach((el, k) => {
       const d = n - 1 - k, vis = d <= nb, sel = d === 0; // d: how far behind the front card
@@ -722,38 +697,20 @@ $('ccDlg').addEventListener('close', () => {
   const v = $('ccLim').value.trim();
   C.dom.wallet = { ...(C.dom.wallet || {}), ccLimit: v === '' ? null : Math.max(0, parseFloat(v)) }; dpersist([], true); renderHub();
 });
-/* ----- Your own picture for any card: cut to card shape, sized, name and number area blurred ----- */
+/* ----- One sheet for a card's details: its last 4 digits and its network ----- */
 {
-  let forId = null, chosen = null;
+  let forId = null;
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-cardart]'); if (!b) return; forId = b.dataset.cardart;
-    // one sheet for how a card looks: its network logo, and its picture for Photo style
-    const c = walletCards.find(x => x.id === forId), key = c ? netKey(c) : forId, own = (C.settings.cardArt || {})[forId];
+    const c = walletCards.find(x => x.id === forId), key = c ? netKey(c) : forId;
     const v = await C.sheet({ title: c ? c.name : 'Card', fields: [
       ...(last4Of(c || {}) ? [{ id: 'l4', label: 'Card, last 4 digits', value: (r => C.four(r[0][r[1]]))(last4Of(c)), inputmode: 'numeric' }] : []),
-      { id: 'net', label: 'Network', value: (C.settings.cardNet || {})[key] || '', options: [['', 'None'], ['visa', 'Visa'], ['rupay', 'RuPay']] },
-      ...(own ? [{ id: 'pic', label: 'Picture (Photo style)', value: 'keep', options: [['keep', 'Your picture'], ['reset', 'Use the bank picture']] }] : [])], ok: 'Save',
-      // a real file button: iPhone opens Photos only from a tap on it, never from code run after the sheet closes
-      html: `<label class="ghost small pk-file">Choose a picture<input type="file" accept="image/*" id="pkArt" hidden></label><p class="sub" id="pkArtN"></p>` });
-    if (!v) { chosen = null; return; }
+      { id: 'net', label: 'Network', value: (C.settings.cardNet || {})[key] || '', options: [['', 'None'], ['visa', 'Visa'], ['rupay', 'RuPay']] }], ok: 'Save' });
+    if (!v) return;
     const L = c && last4Of(c, true); if (L && 'l4' in v) { if (C.four(v.l4)) L[0][L[1]] = C.four(v.l4); else delete L[0][L[1]]; if (L[0] === C.dom.wallet || C.dom.accounts.includes(L[0])) dpersist([], true); }
     if (v.net) (C.settings.cardNet ||= {})[key] = v.net; else if (C.settings.cardNet) delete C.settings.cardNet[key];
-    if (v.pic === 'reset') delete C.settings.cardArt[forId];
     C.persist([], true); renderHub();
-    if (chosen) { const f = chosen; chosen = null; await setArt(f); }
   });
-  document.addEventListener('change', e => { if (e.target.id !== 'pkArt') return; chosen = e.target.files[0] || null; const n = $('pkArtN'); if (n) n.textContent = chosen ? 'New picture chosen: tap Save' : ''; });
-  async function setArt(f) {
-    if (!f || !forId) return;
-    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
-    const W = 640, H = 402, r = W / H, sw = img.width / img.height > r ? img.height * r : img.width, sh = sw / r;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
-    x.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, H);
-    // the lower part of a card carries the name and number: blur it so neither is ever kept
-    const band = Math.round(H * 0.42); x.filter = 'blur(22px)'; x.drawImage(cv, 0, H - band, W, band, 0, H - band, W, band); x.filter = 'none';
-    (C.settings.cardArt ||= {})[forId] = cv.toDataURL('image/jpeg', 0.6); // small enough to sync
-    C.persist([], true); renderHub();
-  }
 }
 /* ----- Currency converter (home page): any two currencies, swap, own rate per pair ----- */
 let fxFrom = 'a';
@@ -848,7 +805,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) getL
 
 /* ----- domestic home ----- */
 let dEditAcct = null, dSel = (() => { try { return localStorage.getItem('sc.dacct') || ''; } catch (e) { return ''; } })();
-const INCARD = { 'Indian Bank': 'cards/indian-bank.webp' };
 const acctType = a => { const t = a.type || 'Savings'; return /account/i.test(t) ? t : t + ' account'; };
 function acctInfo(a) {
   const cp = (v, l) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(l)}"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>` : '';
@@ -893,11 +849,10 @@ function renderDHome() {
     const fy = (() => { const d = today(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-04-01`; })();
     const intRead = C.dtx.filter(t => t.acct === a.id && t.cat === 'interest' && t.date >= fy).reduce((s2, t) => s2 + t.amount, 0);
     const intY = a.intYear != null && a.intYear !== '' ? +a.intYear : intRead || null;
-    const img = INCARD[a.bank];
     const recent = C.dtx.filter(t => t.acct === a.id).sort((x, y) => -dChron(x, y)).slice(0, 5); // the latest 5; See all opens Activity
     const cp = (v, l) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(l)}"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>` : '';
     $('dTop').innerHTML = `<div class="etile acc">
-        ${img ? `<img class="et-card" src="${img}" alt="${esc(a.bank)} debit card" width="365" height="235">` : C.plainFace({ bank: a.bank || 'Bank', type: 'Debit Card', last4: a.card4 || a.last4, net: (C.settings.cardNet || {})['in:' + a.id] })}
+        ${cardFace({ id: 'in:' + a.id })}
         <span class="et-row"><span>${esc(acctType(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
         <span class="et-n">${C.ui.hidden() ? '••••' : (acctBalNow(a) < 0 ? '−' : '') + Math.abs(acctBalNow(a) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.(\d\d)$/, '<span class="dec">.$1</span>')}<span class="cur">INR</span></span>
         <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details">Account details</button></div>
