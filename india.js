@@ -428,7 +428,7 @@ function renderHub() {
     // one card per account in India, each from its own account (name, balance, number, logo): opening one never changes another
     ...C.dom.accounts.map(a => ({ id: 'in:' + a.id, name: C.placeName(a.bank, 'savings', C.acctProduct(a.type)), v: acctBalNow(a) || 0, cur: 'INR', lab: 'Available', meta: a.nick || '', acts: [['!q:india:' + a.id, 'plus', 'Add spend'], ['!dgo:' + a.id, 'send', 'Open']] })),
   ];
-  inCardMove();
+  oldCardSettings(); inCardMove();
   homeAll = walletCards.filter(c => !c.setup).concat(C.worldStackCards ? C.worldStackCards().filter(c => !c.setup) : []);
   // Only accounts and cards you have added appear in the stack, all shown the same way
   if (C.worldStackCards) walletCards.push(...C.worldStackCards()); // every bank or card you add, any country
@@ -490,11 +490,18 @@ const inAcctOf = c => c && String(c.id).startsWith('in:') ? acctById(c.id.slice(
 const netKey = c => c.id;
 // Before build 156 Home had ONE India card ('in') that took the name of whichever account you'd last opened. Its saved
 // picture, place in the stack and selection move once to the account it was showing; nothing else changes.
+// settings an older Pocket kept that now live elsewhere or are gone, moved once
+function oldCardSettings() {
+  const S = C.settings; let moved = false;
+  // the Tabby Card's ending was kept in two places; it lives with the Tabby details now (build 171)
+  const tb = S.tabby || {}; if (tb.last4) { const W = (C.dom.wallet ||= {}); if (!W.tbL4) { W.tbL4 = tb.last4; C.dpersist([], true); } delete tb.last4; moved = true; }
+  // card pictures and the Photo style are gone (build 170): the saved pictures go too, so they stop taking space and syncing
+  if (S.cardArt || S.cardStyle) { delete S.cardArt; delete S.cardStyle; moved = true; }
+  if (moved) C.persist([], true);
+}
 function inCardMove() {
   const S = C.settings, to = 'in:' + ((acctById(dSel) || C.dom.accounts[0] || {}).id || ''); if (to === 'in:') return;
   let moved = false;
-  // card pictures and the Photo style are gone (build 170): the saved pictures go too, so they stop taking space and syncing
-  if (S.cardArt || S.cardStyle) { delete S.cardArt; delete S.cardStyle; moved = true; }
   const H = S.homeCards; if (H) for (const k of ['order', 'off']) if ((H[k] || []).includes('in')) { H[k] = H[k].map(x => x === 'in' ? to : x); moved = true; }
   if (wSel === 'in') { wSel = to; try { localStorage.setItem('sc.wsel', to); } catch (e) {} }
   if (moved) C.persist([], true);
@@ -506,7 +513,7 @@ function last4Of(c, make = false) {
   const enbdSrc = (C.tx.find(t => !t.onCard && t.balance != null) || {}).src || '', o = (box, k) => box[k] || (make ? (box[k] = {}) : {});
   if (c.id === 'ae') return enbdSrc ? [o(o(C.settings, 'acctInfo'), enbdSrc), 'card4'] : null;
   if (c.id === 'cc') return C.settings.cards[0] ? [C.settings.cards[0], 'last4'] : null;
-  if (c.id === 'tc') return [o(C.settings, 'tabby'), 'last4'];
+  if (c.id === 'tc') return [o(C.dom, 'wallet'), 'tbL4']; // the one place the Tabby Card's ending is kept (the Tabby form and names read it too)
   if (c.id === 'tk') return [o(C.dom, 'wallet'), 'tbCash4'];
   if (inA) return [inA, 'card4'];
   const b = (C.settings.banks || []).find(x => 'w' + x.id === c.id); return b ? [b, b.type === 'card' ? 'last4' : 'card4'] : null;

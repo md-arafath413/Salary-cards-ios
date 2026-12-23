@@ -138,7 +138,9 @@
   // The card a line names, as its last 4 digits, however the bank masks it: 400012XXXXXX1234, 4000-1XXX-XXXX-1234,
   // 4000 1XXX XXXX 1234, 40001XXXXXXXXX1234, ****1234, ••1234, "card ending (in) 1234". '' when there is none.
   // A number counts as a card number only when part of it is masked, so references and amounts are never read as one.
-  function cardRef(text) {
+  // An old ending of a card whose number changed reads as the card's current ending (cardNo, index.html).
+  function cardRef(text) { const n = cardRef0(text), C = window.__core; return n && C && C.cardNo ? C.cardNo(n) : n; }
+  function cardRef0(text) {
     const D = String(text || '').toUpperCase().replace(/•/g, '*');
     let m;
     const full = D.match(/(?<![\dA-Z*])\d[\dX* -]{10,24}\d(?![\d])/g) || [];
