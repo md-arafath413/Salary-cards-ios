@@ -388,11 +388,11 @@ function dUpcoming(days) {
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 // a due item's icon: the lender's tile when Pocket knows it (Tamara, Tabby, ENBD…), else its first letter in the same square
-const dueIc = x => { const p = x.prov || String(x.what).split(/\s[–-]\s/)[0]; return !x.income && C.provider(p).known ? C.tile(p, /^Card\b|credit card/i.test(p) ? 'card' : 'paylater') : `<span class="mic ${x.late ? 'late' : x.income ? 'inc' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span>`; };
+const dueIc = x => { const p = x.prov || String(x.what).split(/\s[–-]\s/)[0]; return !x.income && C.provider(p).known ? C.tile(p, /^Card\b|credit card/i.test(p) ? 'card' : 'paylater') : C.ui.ic(x.cat || (x.income ? 'received' : 'bills'), x.income ? 1 : -1, x.what); };
 // when it's due, in the words you'd say: Overdue 2 days, Today, Tomorrow, In 4 days, 12 Jan
 const dueWhen = x => { const d = C.daysTo(x); return x.late ? (d < 0 ? `Overdue ${-d} day${d === -1 ? '' : 's'}` : 'Overdue') : d <= 0 ? 'Today' : d === 1 ? 'Tomorrow' : d < 7 ? `In ${d} days` : nice(x.date); };
 const dueRow = (x, cur) => `<div class="mrow">${dueIc(x)}<span class="mt"><b>${esc(x.name || x.what)}</b><span class="${x.late ? 'neg' : ''}">${[dueWhen(x), x.of, x.part ? `${C.fmtH(x.part)} paid` : ''].filter(Boolean).join(' · ')}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
-const dueRowAny = (x, cur) => x.pass ? `<div class="mrow" data-pass="${esc(x.pass)}"><span class="mic ${x.late ? 'late' : ''}">${esc((x.what.match(/[A-Za-z0-9]/) || ['•'])[0].toUpperCase())}</span><span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Expired ' : 'Expires '}${nice(x.date)}</span></span><span class="ma">Renew</span></div>` : dueRow(x, cur);
+const dueRowAny = (x, cur) => x.pass ? `<div class="mrow" data-pass="${esc(x.pass)}">${C.ui.ic('gov', -1, x.what)}<span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Expired ' : 'Expires '}${nice(x.date)}</span></span><span class="ma">Renew</span></div>` : dueRow(x, cur);
 const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
 /* ----- hub ----- */

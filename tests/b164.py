@@ -45,7 +45,7 @@ async def main():
         nm = await E("(t=>t&&(t.desc+'|'+t.label))(window.__core.tx.find(t=>t.amount===-11))")
         check(f'SMS shop name keeps its own words: {nm!r}', nm and nm.upper().startswith('DIGITAL DUBAI'))
         tl = await E("[window.__core.tile('Tabby','card'), window.__core.tile('Tabby','paylater')].map(h=>(h.match(/background:([^;]+)/)||[])[1])")
-        check(f'Tabby Card black, Tabby pay-later its mint: {tl}', tl[0] == '#0b0b0b' and tl[1].lower() == '#3bffc1')
+        check(f'every Tabby tile is black, not the brand mint (build 183): {tl}', tl[0] == '#0b0b0b' and tl[1].lower() == '#0b0b0b')
         await E("window.__core.show('hub')"); await pg.wait_for_timeout(700)
         hs = await E("[...document.querySelectorAll('#wStack .wcard')].filter(c=>+getComputedStyle(c).opacity>0.5).map(c=>{const l=c.querySelector('.pf-logo');return l?Math.round((l.getBoundingClientRect().height-l.offsetHeight)*10)/10:null}).filter(x=>x!==null)")
         check(f'tucked cards keep their logo at its own size (shown − drawn, px): {hs}', len(hs) >= 2 and all(abs(x) <= 0.6 for x in hs))

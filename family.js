@@ -50,7 +50,7 @@ export function famMonth(fam, m, depth = 0) {
 /* ---------- the page ---------- */
 let month = mKey(iso(today()));
 const view = C.addView('family', 'Family budget', true, paint);
-const INR = v => 'INR ' + fmt0(v);
+const INR = v => C.ui.money(v, 'INR', { dec: 0 }); // the shared format: whole rupees, Indian grouping, hidden with the eye button
 const bar = (k, over) => `<div class="fm-bar${over ? ' over' : ''}"><i style="width:${Math.round(Math.min(1, Math.max(0, k)) * 100)}%"></i></div>`;
 function paint() {
   const fam = F(), S = famMonth(fam, month);

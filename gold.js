@@ -78,7 +78,7 @@ export const wasteTable = (weight, rate) => WASTE.map(p => ({ p, grams: Math.rou
 const G = () => {
   const g = (C.settings.gold ||= {});
   g.rates ||= {}; g.rateAt ||= {}; g.tax ||= {}; g.stones ||= []; g.ex ||= { grams: '', purity: 91.6, cut: '', cutIn: '%' };
-  if (g.rate) { // before build 182: one 22K rate per country, and wastage kept per way of giving it
+  if (g.rate) { // before build 183: one 22K rate per country, and wastage kept per way of giving it
     for (const [c, v] of Object.entries(g.rate)) if (v && !g.rates[`${c}||gold|91.6`]) { g.rates[`${c}||gold|91.6`] = v; g.rateAt[`${c}||gold|91.6`] = g.rateAt[c]; delete g.rateAt[c]; }
     if (['grams', 'amount', 'pct'].includes(g.mode)) { g.mk = { by: g.mode, v: (g.xs || {})[g.mode] ?? '' }; g.mode = 'buy'; }
     delete g.rate; delete g.xs;
@@ -95,7 +95,7 @@ function rateFor(S, metal, p) {
   const M = METALS[metal], base = n(S.rates[rKey(S, metal, M.base)]); return { v: base ? r2(base / M.base * p) : 0, own: false };
 }
 const save = () => C.persist([], true);
-const money = (v, cur) => `${cur} ${fmt(v)}`;
+const money = (v, cur) => C.ui.money(v, cur, { show: true }); // the shared format; a calculator shows its figures even while balances are hidden
 
 // one saved quote: what the shop asked, kept with the kind of piece so like is compared with like
 function quoteOf(S) {

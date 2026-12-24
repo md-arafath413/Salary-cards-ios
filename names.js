@@ -65,6 +65,8 @@ C.nameOf = t => t.label || t.desc;
    people are first name + initial; a shop-type word the category already says comes off; at most 18 letters. */
 const TYPEW = /\s+(RESTAURANTS?|RESTURANTS?|RESTAURANT AND CAFETERIA|CAFETERIA|CAFTERIA|CAFETRIA|CAFTARIA|CAFETERIYA|CAFE|COFFEE SHOP|SUPERMARKET|HYPERMARKET|MINIMART|MINI MART|GROCERY|GROCERIES|PHARMACY|GENTS SALOON|LADIES SALOON|SALOON|SALON|BARBER SHOP|TRADING|SERVICES|L\.?L\.?C)$/i;
 const TITLES = /^(MR|MRS|MS|MISS|DR|SMT|SHRI|SRI|MOHD\.?)\s+/i;
+const ROOMW = /\bROOM\b|\bRENT\b|LANDLORD|BED ?SPACE/; // words that make a payment to a person rent
+const noRoom = s => s.replace(/\b(ROOM|RENT|LANDLORD|BED ?SPACE)\b/g, ' ').replace(/\s+/g, ' ').trim();
 const fit = (n, max = 20) => { const w = n.split(' '); let o = ''; for (const x of w) { if ((o + ' ' + x).trim().length > max && o) break; o = (o + ' ' + x).trim(); } return o.replace(/\s+(Al|El|The|Of|And|&|New)$/i, '') || o; };
 const person = (s) => { const w = String(s).replace(TITLES, '').replace(TITLES, '').trim().split(/\s+/).filter(Boolean); if (!w.length) return ''; const f = tidy(w[0].toUpperCase()); const i = w.length > 1 && !/^[A-Z]$/i.test(w[0]) ? ' ' + w[1][0].toUpperCase() + '.' : ''; return f + i; };
 function bookName(t, c) {
@@ -104,9 +106,16 @@ function bookName(t, c) {
   if ((m = L.match(/^(To|From)\s+(.+)$/i))) {
     const who = m[2].replace(/\(([^)]*)\)\s*$/, '').trim();
     if (/EMIRATES NBD|ENBD/i.test(who)) return { name: `${m[1]} UAE`, fixed: 1 };
+    if (out && ROOMW.test(D + ' ' + L.toUpperCase())) return { name: 'Rent', shop: `To ${person(noRoom(who.toUpperCase()))}`, cat: 'rent', fixed: 1 }; // paying a person for a room is rent
     return { name: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${person(who)}` };
   }
+  if (/TELEGRAPHIC TR(F|ANSFER)/.test(D)) return { name: 'Bank Transfer', cat: out ? 'transfer' : 'received', fixed: 1 }; // a bank-to-bank transfer; your own category (Rent, Family) still wins
   if (/^RMA \d/.test(D)) { const a = (C.readBank(src, t.amount, c).label.match(/…\d{4}$/) || [''])[0]; return { name: 'Bank Transfer', shop: a ? 'Account ' + a : '', cat: out ? 'transfer' : 'received', fixed: 1 }; } // the account number as the bank reader reads it
+  // a payment to or from a person with no "To / From" in the bank's text (many SMS): first name + initial too
+  if (/^(transfer|received|family|rent)$/.test(t.cat || '') && /^[A-Z]{2,}( [A-Z]{2,}){1,3}$/.test(shop.toUpperCase().trim()) && !/^(TO|FROM) /.test(shop.toUpperCase()) && !TYPEW.test(' ' + shop.toUpperCase().trim())) {
+    if (out && ROOMW.test(D + ' ' + L.toUpperCase())) return { name: 'Rent', shop: `To ${person(noRoom(shop.toUpperCase()))}`, cat: 'rent', fixed: 1 };
+    if (!ROOMW.test(shop.toUpperCase())) return { name: `${out ? 'To' : 'From'} ${person(shop.toUpperCase())}` };
+  }
   // shops: the clean shop name, without the shop-type word, short enough for any screen
   let n = shop.replace(TYPEW, '').replace(TYPEW, '');
   if (!n.trim()) n = shop;
@@ -130,6 +139,15 @@ function book(t, c) {
   if (!t.note && t.desc) { const fx = String(t.desc).match(/\s([\d,]+\.\d{2})\s+([A-Z]{3})(?:\s*\(|$)/); if (fx && !['AED', 'INR'].includes(fx[2])) t.note = `${fx[2]} ${fx[1]}`; } // a foreign spend keeps its own amount
 }
 C.bookName = bookName;
+{ // made-up names: a person paid for a room is rent; a plain two-word name on a transfer is a person
+  const T = (desc, cat, amount = -500) => bookName({ desc, label: desc, cat, amount });
+  setTimeout(() => { try {
+    const a = T('To Sameer Room', 'transfer'), b = T('KARTHIK RAJAN', 'transfer'), c = T('TELEGRAPHIC TRF RMA 123', 'other');
+    console.assert(a.name === 'Rent' && a.shop === 'To Sameer' && a.cat === 'rent', 'rent to a person', a);
+    console.assert(b.name === 'To Karthik R.', 'plain person name', b);
+    console.assert(c.name === 'Bank Transfer' && c.cat === 'transfer', 'telegraphic transfer', c);
+  } catch (e) { console.assert(false, 'name rules ' + e); } }, 0);
+}
 C.personName = s => person(String(s || '').toUpperCase()) || String(s || '');
 function sameSpelling(rows) {
   const by = {}; for (const t of rows) { const k = String(t.label || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (k.length < 4) continue; (by[k] ||= {})[t.label] = (by[k][t.label] || 0) + 1; }

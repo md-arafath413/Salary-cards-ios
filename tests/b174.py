@@ -35,7 +35,7 @@ async def main():
         await pg.click('[data-fm=add]'); await sheet({'amt': '26000', 'cat': 'gen', 'member': 'Mom', 'note': 'Groceries', 'method': 'bank'})
         S = lambda: E(f"(()=>{{ const s = window.__core.famMonthNow(); return [s.avail, s.spent, s.left, s.rentUsed, s.rentLeft, s.cats.map(c=>c.left)]; }})()")
         check(f'rent as extra money: 29,000 to spend, 2,150 left, 1,850 of rent used: {await S()}', await S() == [29000, 26850, 2150, 1850, 2150, [9150, -11000]])
-        txt = await E("document.getElementById('v-family').innerText")
+        txt = await E("(document.documentElement.classList.remove('hideamt'), window.__core.show('family'), document.getElementById('v-family').innerText)")
         check('the page shows what is left and the over-spent part', 'INR 2,150' in txt and 'Over by INR 11,000' in txt)
         await pg.click('[data-fm=setup]'); await sheet({'rentMode': 'included'})
         check(f'rent as part of the budget: 25,000 to spend, you send 21,000: {await S()}', (await S())[:3] == [25000, 26850, -1850] and await E("window.__core.famMonthNow().youFund") == 21000)

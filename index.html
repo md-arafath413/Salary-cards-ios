@@ -1628,7 +1628,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 182</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 183</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1991,9 +1991,9 @@ const KW = [
   ['groceries', /CARREFOUR|LULU|SPINNEYS|WAITROSE|UNION CO|CHOITHRAM|GRANDIOSE|\bVIVA\b|NESTO|AL MAYA|KIBSONS|SUPERMARKET|HYPERMARKET|GROCER|BAQALA|WEST ZONE|CO-?OP|INSTASHOP|MINIMA|MINI ?MART|SUPER M\b|\bMART\b/],
   ['transport', /\bRTA\b|\bNOL\b|SALIK|CAREEM|UBER|TAXI|\bHALA\b|METRO|PARKING|MAWAQIF|YANGO|\bBOLT\b|\bBUS\b/],
   ['bills', /DEWA|SEWA|ADDC|FEWA|EMPOWER|TABREED|EMICOOL|INTERNET|RECHARGE/],
-  ['rent', /\bRENT\b|EJARI|PROPERTY|REAL ESTATE|BED ?SPACE/],
+  ['rent', /\bRENT\b|EJARI|PROPERTY|REAL ESTATE|BED ?SPACE|\bROOM\b|LANDLORD/],
   ['subs', /NETFLIX|SPOTIFY|APPLE\.COM|ITUNES|GOOGLE|YOUTUBE|\bOSN\b|SHAHID|ANGHAMI|PRIME VIDEO|AMAZON ?PRIME|GOOGLE ONE|DISNEY|OPENAI|CHATGPT|ANTHROPIC|CLAUDE\.AI|ICLOUD|MICROSOFT|ADOBE|PLAYSTATION|XBOX|STEAM/],
-  ['health', /POLYCLINIC|\bPOLY\b|OPTICAL|PHARMACY|ASTER|BOOTS|BIN SINA|CLINIC|HOSPITAL|MEDICAL|DENTAL|\bNMC\b|MEDICLINIC|OPTIC/],
+  ['health', /POLYCLINIC|\bPOLY\b|OPTICAL|PHARMA|ASTER|BOOTS|BIN SINA|CLINIC|HOSPITAL|MEDICAL|DENTAL|\bNMC\b|MEDICLINIC|OPTIC|APOLLO|MEDPLUS|NETMEDS|\b1MG\b|LIFE ?PHARMACY|SUPERCARE|\bLAB(S|ORATORY)?\b|DIAGNOSTIC/],
   ['shopping', /LANDMARK|AMAZON|\bNOON\b|NAMSHI|SHEIN|TEMU|IKEA|CENTRE ?POINT|CENTER ?POINT|MAX FASHION|SPLASH|H&M|ZARA|DECATHLON|SHARAF DG|EMAX|JUMBO|VIRGIN|\bACE\b|DRAGON MART|\bMALL\b|DAISO|DUTY FREE|ALIEXPRESS|LIFESTYLE|ACME TRADING/],
   ['fun', /CINEMA|\bVOX\b|REEL|NOVO|EMIRATES AIRLINE|FLYDUBAI|AIR ARABIA|AIR INDIA|INDIGO|BOOKING\.COM|AGODA|HOTEL|\bGYM\b|FITNESS|TICKET|PLATINUMLIST|GLOBAL VILLAGE/],
 ];
@@ -2047,10 +2047,12 @@ const ui = (() => {
   const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
   const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
   // one payment row for every list: the icon comes from txIcon (money in, a person, or the category)
-  const tx = ({ attr = '', cat, color, title, sub, v, cur = 'AED', tag = 'button' }) => `<${tag} class="tbx" ${attr}><span class="tbx-ic${v > 0 ? ' inn' : ''}" style="--c:${color || 'var(--mute)'}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${txIcon(cat, v, title)}"/></svg></span><span class="tbx-t"><b>${esc(title)}</b><span>${sub}</span></span><span class="tbx-r">${amount(v, cur, { sign: 'always' })}</span></${tag}>`;
+  // the one icon tile for anything with a category: a payment, a bill coming up, a card or pass (no letter circles)
+  const ic = (cat, v, title, color) => `<span class="tbx-ic${v > 0 ? ' inn' : ''}" style="--c:${color || catColor(cat || 'other')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${txIcon(cat, v, title)}"/></svg></span>`;
+  const tx = ({ attr = '', cat, color, title, sub, v, cur = 'AED', tag = 'button' }) => `<${tag} class="tbx" ${attr}>${ic(cat, v, title, color || 'var(--mute)')}<span class="tbx-t"><b>${esc(title)}</b><span>${sub}</span></span><span class="tbx-r">${amount(v, cur, { sign: 'always' })}</span></${tag}>`;
   // a figure on a card or tag: plain text, the same as money()
   const fig = (v, cur = 'AED') => money(v, cur);
-  return { hidden, num, money, amount, hero, row, tx, chev, fig };
+  return { hidden, num, money, amount, hero, row, tx, ic, chev, fig };
 })();
 // an amount in a sentence: "AED 1,234.00", or "AED ••••" while amounts are hidden – the one way every page writes it
 // a number shown on a page: •••• while amounts are hidden (inputs keep fmt)
@@ -4150,7 +4152,7 @@ let txCat = '', txQ = '';
 /* Provider + product: one name and one icon for every account, card, plan and wallet, on every page.
    The name is the provider (short) and the product: "ENBD Current Account", "Tabby Pay Later", "Cash in Hand".
    The icon's colour is the provider's, its symbol the product's. A bank Pocket doesn't know gets a colour from its name. */
-const PROVIDERS = [[/^(emirates nbd|enbd)\b(\s+bank)?/i, 'ENBD', '#14306b', '#fff'], [/^tabby\b/i, 'Tabby', '#3BFFC1', '#0b0b0b', '#0b0b0b', '#fff'], [/^tamara\b/i, 'Tamara', '#e8508f', '#fff'],
+const PROVIDERS = [[/^(emirates nbd|enbd)\b(\s+bank)?/i, 'ENBD', '#14306b', '#fff'], [/^tabby\b/i, 'Tabby', '#0b0b0b', '#fff', '#0b0b0b', '#fff'], [/^tamara\b/i, 'Tamara', '#e8508f', '#fff'],
   [/^postpay\b/i, 'Postpay', '#1b1b1f', '#fff'], [/^cashew\b/i, 'Cashew', '#f4e7d0', '#3a2a12'], [/^spotii\b/i, 'Spotii', '#ff4f5a', '#fff']];
 const PRODUCTS = { current: ['Current Account', 'bank'], savings: ['Savings Account', 'bank'], account: ['Account', 'bank'], card: ['Credit Card', 'card'], emi: ['Card EMIs', 'cal'],
   paylater: ['Pay Later', 'bag'], wallet: ['Cash', 'wallet'], cash: ['Cash in Hand', 'cash'], loan: ['Loan', 'loan'], deposit: ['Fixed Deposits', 'bank'] };
@@ -4170,7 +4172,7 @@ function placeName(prov, kind, product) {
 function tile(prov, kind) {
   const P = kind === 'cash' ? null : provider(prov), c = kind === 'cash' ? { bg: '#2d8a57', fg: '#fff' } : kind === 'card' && P.card ? P.card : P, sym = (PRODUCTS[kind] || PRODUCTS.account)[1];
   const bm = kind === 'cash' ? null : bankMark(prov).sym; // a bank's own symbol, like its banking app's icon
-  // marks are drawn white; on a light brand colour (Tabby's mint) they turn dark, like the brand's own icon
+  // marks are drawn white; on a light brand colour they turn dark, like the brand's own icon
   if (bm) return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><img class="pt-sym${lum(c.fg) < 0.5 ? ' dark' : ''}" src="${bm[0]}" alt="" decoding="async" style="height:${bm[1]}px;aspect-ratio:${bm[2]}"></span>`;
   return `<span class="ptile" style="background:${c.bg};color:${c.fg}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${sym}"/></svg></span>`;
 }
@@ -4676,13 +4678,15 @@ function paidBy(o, rows = payRows()) {
 const addReminders =(src, fn) => { if (!REM.some(r => r[0] === src)) REM.push([src, fn]); };
 // the same reminder keeps its key when amounts change or are hidden: numbers and •• don't count
 const remKey = x => x.src + ':' + hashId(x.date + String(x.what).replace(/[\d•.,]+/g, ''));
+// each source's kind of payment, so every reminder gets its category's icon tile, never a letter
+const REM_CAT = { subs: 'subs', cards: 'ccpay', banks: 'bills', tabby: 'bnpl', passes: 'gov', watch: 'received', india: 'bills' };
 function reminders(days = 45) {
   const out = [], seen = new Set(), st = settings.remState || {}, t = iso(today());
   for (const [src, fn] of REM) {
     let L = []; try { L = fn(days) || []; } catch (e) { console.warn('reminders', src, e); }
     for (const x of L) {
       if (x.paid || x.info) continue;
-      const r = { ...x, src }; r.key = remKey(r); if (seen.has(r.key)) continue; seen.add(r.key);
+      const r = { ...x, src, cat: x.cat || (x.income ? 'received' : REM_CAT[src] || 'bills') }; r.key = remKey(r); if (seen.has(r.key)) continue; seen.add(r.key);
       const s = st[r.key]; if (s && (s.done || (s.later && s.later > t))) continue;
       out.push(r);
     }
