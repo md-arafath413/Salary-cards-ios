@@ -347,7 +347,7 @@ C.renderWorldStatements = () => {
   if (C.renderHealth) C.renderHealth(); // what stops the totals being right, above the accounts
   const it = active(), L = countries();
   const upBtn = x => x.up === 'enbd' ? `<button type="button" class="st-btn" data-uppill data-wup="enbd">Upload</button>`
-    : x.up === 'india' ? `<button type="button" class="st-btn" data-uppill data-wup="india" data-acct="${esc(x.ref.id)}">Upload</button>`
+    : x.up === 'india' ? `<button type="button" class="st-btn" data-uppill data-wup="india" data-upacct="${esc(x.ref.id)}">Upload</button>`
     : x.up === 'csv' ? `<button type="button" class="st-btn" data-uppill data-wup="csv" data-item="${esc(x.id)}">Upload</button>` : '';
   const dlBtn = x => `<button type="button" class="st-btn ghost" data-wdl="${esc(x.id)}">Download</button>`;
   const span = x => { const r = rowsFor(x, () => true); if (!r || !r.length) return x.kind === 'bnpl' ? 'No statements, added by hand' : 'Nothing yet'; const d = r.map(y => y[0]).sort(); const m = v => `${C.MNAME ? C.MNAME[+v.slice(5, 7) - 1] : v.slice(5, 7)} ${v.slice(0, 4)}`; return `${r.length} transaction${r.length === 1 ? '' : 's'} · ${m(d[0])}${m(d[0]) === m(d[d.length - 1]) ? '' : ' – ' + m(d[d.length - 1])}`; };
@@ -368,7 +368,7 @@ document.addEventListener('click', e => {
   window.__upTarget = u.hasAttribute('data-uppill') ? u : null;
   const dlg = u.closest('dialog'); if (dlg) dlg.close();
   if (u.dataset.wup === 'enbd') $('pick').click();
-  else if (u.dataset.wup === 'india') { $('dImpAcct').value = u.dataset.acct; $('dPick').click(); }
+  else if (u.dataset.wup === 'india') { $('dImpAcct').value = u.dataset.upacct; $('dPick').click(); }
   else { csvItem = u.dataset.item; $('wPick').click(); }
 });
 

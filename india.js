@@ -871,7 +871,7 @@ function renderDHome() {
         ${a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : ''}
       </div>
       <div class="qa sq" style="margin:4px 0 0">
-        <button data-wup="india" data-acct="${esc(a.id)}"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-docplus"/></svg></span>Add statement</button>
+        <button data-wup="india" data-upacct="${esc(a.id)}"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-docplus"/></svg></span>Add statement</button>
         <button data-dsee="${esc(a.id)}"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
         <button data-go="d-deposits"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg></span>Deposits</button>
         <button data-go="d-loans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg></span>Loans</button>
@@ -908,7 +908,7 @@ function openAcctForm(id) {
 }
 const curViewIsNotDHome = () => document.body.dataset.view !== 'd-home';
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-acct]'); if (b) { openAcctForm(b.dataset.acct); return; }
+  const b = e.target.closest('[data-acct]'); if (b) { openAcctForm(b.dataset.acct); return; } // data-acct always means the account form; a statement's account is data-upacct
   const ch = e.target.closest('[data-dchip]'); if (ch) { dSel = ch.dataset.dchip; try { localStorage.setItem('sc.dacct', dSel); } catch (er) {} renderDHome(); return; }
   const see = e.target.closest('[data-dsee]'); if (see) { C.openActivity('india', see.dataset.dsee === 'all' || !see.dataset.dsee ? '' : 'in:' + see.dataset.dsee); return; }
   const go = e.target.closest('[data-dgo]'); if (go) { if (go.dataset.dgo) { dSel = go.dataset.dgo; try { localStorage.setItem('sc.dacct', dSel); } catch (er) {} } show('d-home'); try { history.replaceState(null, '', '#d-home'); } catch (er) {} renderDHome(); }
