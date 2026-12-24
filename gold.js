@@ -19,7 +19,7 @@ export const METALS = {
   platinum: { name: 'Platinum', pur: [['950', 95]], base: 95 },
 };
 // shortcut: a fixed list of Indian cities with a daily-rates page; add more when he asks
-const CITIES = ['Chennai', 'Coimbatore', 'Madurai', 'Thanjavur', 'Tiruchirappalli', 'Salem', 'Bangalore', 'Hyderabad', 'Mumbai', 'Delhi', 'Kolkata', 'Kochi', 'Pune', 'Ahmedabad'];
+const CITIES = ['Chennai', 'Coimbatore', 'Madurai', 'Thanjavur', 'Kumbakonam', 'Tiruchirappalli', 'Salem', 'Bangalore', 'Hyderabad', 'Mumbai', 'Delhi', 'Kolkata', 'Kochi', 'Pune', 'Ahmedabad'];
 const ratesLink = (ctry, city, metal) => ctry !== 'IN' ? '' : metal === 'gold' ? (city ? `https://groww.in/gold-rates/gold-rate-today-in-${city.toLowerCase()}` : 'https://groww.in/gold-rates') : metal === 'silver' ? 'https://groww.in/silver-rates' : '';
 const n = v => { const x = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(x) ? x : 0; };
 const r2 = x => Math.round(x * 100) / 100;
@@ -60,7 +60,7 @@ export const wasteTable = (weight, rate) => WASTE.map(p => ({ p, grams: Math.rou
 const G = () => {
   const g = (C.settings.gold ||= {});
   g.rates ||= {}; g.rateAt ||= {}; g.tax ||= {}; g.stones ||= []; g.ex ||= { grams: '', purity: 91.6, cut: '', cutIn: '%' };
-  if (g.rate) { // before build 178: one 22K rate per country, and wastage kept per way of giving it
+  if (g.rate) { // before build 179: one 22K rate per country, and wastage kept per way of giving it
     for (const [c, v] of Object.entries(g.rate)) if (v && !g.rates[`${c}||gold|91.6`]) { g.rates[`${c}||gold|91.6`] = v; g.rateAt[`${c}||gold|91.6`] = g.rateAt[c]; delete g.rateAt[c]; }
     if (['grams', 'amount', 'pct'].includes(g.mode)) { g.mk = { by: g.mode, v: (g.xs || {})[g.mode] ?? '' }; g.mode = 'buy'; }
     delete g.rate; delete g.xs;
