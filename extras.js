@@ -126,17 +126,18 @@ let openRest = false;
 function renderBudget() {
   renderBudget0();
   const R = budgetOf(bC, bOff);
+  if (BS()[bC]) vBudget.insertAdjacentHTML('beforeend', '<button type="button" class="ghost small bud-reset" data-breset>Reset budget</button>');
   vBudget.insertAdjacentHTML('afterbegin', (C.budgetSeg ? C.budgetSeg('d-budget') : '') + (R && R.toFamily ? `<p class="sub xb-fam">${C.ui.money(R.toFamily, R.cur, { dec: 0 })} given to family this period, not counted as your spending</p>` : ''));
 }
 function renderBudget0() {
   const L = budgetCountries(); bC = L.includes(C.region()) ? C.region() : L[0];
-  const cfg = BS()[bC], sw = L.length > 1 ? `<div class="xb-sw">${C.gsw(L.map(c => ({ v: c, label: C.countryLabel(c) })), bC, 'data-budc')}</div>` : '';
+  const reg = C.budgetRegion ? C.budgetRegion(bC, 'data-budreg') : '', cfg = BS()[bC], sw = reg ? `<div class="xb-sw">${reg}</div>` : '';
   if (!cfg || (!+cfg.total && !cfg.groups.length && cfg.mode !== 'salary')) {
     vBudget.innerHTML = sw + `<div class="hcard"><b>No budget for ${esc(cName(bC))} yet</b><p class="sub" style="margin:4px 0 12px">A salary plan takes your fixed payments off the salary first and shows what's left to spend. A monthly amount suits a household budget.</p>
       <div class="row"><button data-bnew="salary">Salary plan</button><button class="ghost" data-bnew="month">Monthly amount</button></div></div>`; return;
   }
   const R = budgetOf(bC, bOff), cur = R.cur, M = v => C.ui.money(Math.abs(v), cur, { dec: 0 }), P = R.P;
-  const head = `<div class="xb-top"><div class="xb-mon"><button class="xb-arr" data-bm="-1" aria-label="Earlier">‹</button><b>${esc(P.label)}</b><button class="xb-arr" data-bm="1" aria-label="Later" ${P.last ? 'disabled' : ''}>›</button></div><button class="xb-pen" data-bedit aria-label="Edit budget"><svg class="i" viewBox="0 0 24 24"><use href="#i-pen"/></svg></button></div>`;
+  const head = `<div class="xb-top"><div class="xb-mon"><button class="xb-arr" data-bm="-1" aria-label="Earlier">‹</button><b>${esc(P.label)}</b><button class="xb-arr" data-bm="1" aria-label="Later" ${P.last ? 'disabled' : ''}>›</button></div>${reg}<button class="xb-pen" data-bedit aria-label="Edit budget"><svg class="i" viewBox="0 0 24 24"><use href="#i-pen"/></svg></button></div>`;
   const line = (name, v, cls = '') => `<div class="xb-ln ${cls}"><span>${name}</span><b>${v}</b></div>`;
   // one row per fixed line: what it takes, and whether it's paid yet
   const fixRow = ({ g, paid, out }) => `<button type="button" class="xb-ln xb-lnb" data-bgrp="${R.cfg.groups.indexOf(g)}"><span>${esc(g.name)}<small>${!+g.plan && !paid ? 'Set an amount' : paid >= out && paid > 0 ? '<span class="pos">✓ paid</span>' : `${M(paid)} paid of ${M(out)}`}</small></span><b>${R.salaryPlan ? '− ' : ''}${M(out)}</b></button>`;
@@ -147,7 +148,7 @@ function renderBudget0() {
   const cash = C.cashLogged(bC) ? (() => { const v = C.cashNow ? C.cashNow(bC) : null; return `<div class="hcard"><div class="xb-rh"><b>Family cash</b><button type="button" class="ghost small" data-cashset="${bC}">Count the cash</button></div>
     ${line('In hand', v == null ? '<span class="xb-dim">Count it once</span>' : M(v))}${line('Taken out', M(R.cashOut))}${line('Spends logged', M(R.cashLogged))}
     ${R.unacc ? line('Not accounted for', `<span class="neg">${M(R.unacc)}</span>`) : R.unlogged ? `<p class="sub" style="margin:6px 0 0">${M(R.unlogged)} not logged yet. If it isn't by ${nice(P.to)}, it counts as spent.</p>` : ''}</div>`; })() : '';
-  vBudget.innerHTML = sw + head + `
+  vBudget.innerHTML = head + `
     <div class="hcard">
       <div class="xb-cap" style="margin:0">${R.salaryPlan ? (P.open ? 'Left to spend until next salary' : 'Left at the end') : P.open ? 'Left this month' : 'Left at the end'}</div>
       <div class="xb-big ${R.left < 0 ? 'neg' : ''}">${R.left < 0 ? '−' : ''}${M(R.left)}</div>
@@ -165,7 +166,12 @@ function renderBudget0() {
     </div>
     ${cash}`;
 }
+vBudget.addEventListener('change', e => { if (e.target.matches('[data-budreg]')) { bC = e.target.value; bOff = 0; C.setRegion(bC, true); } });
 vBudget.addEventListener('click', e => {
+  if (e.target.closest('[data-breset]')) { // the budget setup only: payments, links and family records stay; Undo puts it back
+    const B = BS(), old = B[bC], c = bC; delete B[c]; C.persist([], true); renderBudget();
+    C.undoToast && C.undoToast(`${cName(c)} budget reset`, 'Payments kept', () => { BS()[c] = old; C.persist([], true); renderBudget(); }); return;
+  }
   const a = e.target.closest('[data-bm]'); if (a) { bOff = Math.min(0, bOff + +a.dataset.bm); renderBudget(); return; }
   const c = e.target.closest('[data-budc]'); if (c) { bC = c.dataset.budc; bOff = 0; C.setRegion(bC, true); return; } // every page, this one included, draws with it
   if (e.target.closest('[data-brest]')) { openRest = !openRest; renderBudget(); return; }

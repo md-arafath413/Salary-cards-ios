@@ -127,6 +127,10 @@ C.famCashGiven = (ctry, since) => r2(C.famAllocs().filter(a => a.atm && a.ctry =
 /* ---------- Budget area: one switch for Personal, Family and Both ---------- */
 C.budgetSeg = on => `<div class="seg bud-seg" role="tablist" aria-label="Budget">${[['d-budget', 'Personal'], ['family', 'Family'], ['budgets', 'Both']].map(([v, l]) => `<button type="button" role="tab" aria-selected="${on === v}" data-budmode="${v}">${l}</button>`).join('')}</div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-budmode]'); if (b) C.show(b.dataset.budmode); });
+// one small country picker for the budget pages (Personal and Family), in place of a row of big buttons
+const curOfC = c => (C.worldCurOf ? C.worldCurOf(c) : c === 'IN' ? 'INR' : 'AED');
+const budCountries = () => { const L = (C.worldCountries ? C.worldCountries() : []).slice(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.push(c); return L; };
+C.budgetRegion = (on, attr) => `<select class="bud-reg" ${attr} aria-label="Country">${budCountries().map(c => `<option value="${c}"${c === on ? ' selected' : ''}>${esc(C.countryLabel ? C.countryLabel(c) : c)}</option>`).join('')}</select>`;
 
 /* ---------- the Family page ---------- */
 let month = mKey(iso(today()));
@@ -138,7 +142,8 @@ const personTile = `<span class="tbx-ic" style="--c:#7c6cf0"><svg class="i" view
 const twoNames = n => { const m = String(n || '').match(/^\s*([A-Za-z][A-Za-z .]+?)\s*(?:&|\band\b)\s*([A-Za-z][A-Za-z .]+?)\s*$/); return m ? [m[1].trim(), m[2].trim()] : null; };
 function paint() {
   const fam = F(), S = famMonth(fam, month), I = (v, c) => MONEY(v, c || (S && S.cur) || 'INR');
-  const head = C.budgetSeg('family') + `<div class="fm-mon"><button type="button" class="ghost small" data-fm="prev" aria-label="Previous month">‹</button><b>${esc(C.monthLabel(month))}</b><button type="button" class="ghost small" data-fm="next" aria-label="Next month">›</button></div>`;
+  const reg = fam.region || ((S && S.cur) === 'AED' ? 'AE' : 'IN');
+  const head = C.budgetSeg('family') + `<div class="fm-mon"><button type="button" class="ghost small" data-fm="prev" aria-label="Previous month">‹</button><b>${esc(C.monthLabel(month))}</b><button type="button" class="ghost small" data-fm="next" aria-label="Next month">›</button>${C.budgetRegion(reg, 'data-fmreg')}</div>`;
   if (fam.migrateFailed) { view.innerHTML = head + `<div class="card"><p class="sub">The family records couldn’t move to the new version, so nothing was changed. Your entries are as they were.</p></div>`; return; }
   if (!S) { view.innerHTML = head + `<div class="card"><p class="sub">Set the monthly family budget: the total and its parts.</p><button type="button" data-fm="setup">Set budget</button></div>`; return; }
   const B = S.B, used = S.avail ? S.spent / S.avail : 0, act = S.people.filter(p => !p.archived);
@@ -160,6 +165,7 @@ function paint() {
     <div class="fm-chips"><button type="button" data-fm="add">Add expense</button><button type="button" class="ghost" data-fm="rent">Rent received</button><button type="button" class="ghost" data-fm="setup">Budget</button></div>
     <h3 class="gh">This month</h3>
     <div class="card fm-list">${S.rows.length ? S.rows.map(e => { const p = fam.people.find(x => x.id === e.member); return `<button type="button" class="fm-row" data-fment="${e.id}"><span><b>${esc(e.kind === 'rent' ? 'Rent' : e.note || (B.cats.find(c => c.id === e.cat) || {}).name || 'Expense')}</b><span class="sub">${C.nice(e.date)}${p ? ' · ' + esc(p.name) : ''} · ${e.method === 'cash' ? 'Cash' : 'Bank'}</span></span><b class="${e.kind === 'rent' ? 'fm-in' : ''}">${e.kind === 'rent' ? '+' : '−'}${I(e.amt)}</b></button>`; }).join('') : '<p class="sub" style="margin:0">Nothing yet this month.</p>'}</div>
+    <button type="button" class="ghost small bud-reset" data-fm="reset">Reset family budget</button>
     ${fam.people.some(p => p.archived) ? `<details class="card"><summary>Archived members</summary>${fam.people.filter(p => p.archived).map(p => `<button type="button" class="fm-mem" data-fmmem="${esc(p.id)}">${personTile}<span class="fm-mt"><b>${esc(p.name)}</b><span>archived ${C.nice(p.archived)}</span></span></button>`).join('')}</details>` : ''}`;
 }
 const log = (what, before, after) => { F().audit.unshift({ at: Date.now(), what, before: before ?? null, after: after ?? null }); F().audit.length = Math.min(F().audit.length, 500); };
@@ -239,6 +245,10 @@ view.addEventListener('click', async e => {
   if (d.fmkeep) { (fam.declined ||= []).push(d.fmkeep); save(); return paint(); }
   const k = d.fm;
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
+  else if (k === 'reset') { // the budget setup only: expenses, rent, members and money given stay; Undo puts it back
+    const old = fam.budgets; fam.budgets = {}; log('Reset', old, null); save(); paint();
+    C.undoToast && C.undoToast('Family budget reset', 'Expenses and members kept', () => { F().budgets = old; log('Reset undone', null, old); save(); paint(); });
+  }
   else if (k === 'add') entrySheet(null, 'expense'); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'setup') setupSheet(); else if (k === 'member') memberSheet(null);
 });
 // Remove inside a sheet: kept in the record as removed (nothing is ever lost), and recounted
@@ -248,6 +258,11 @@ document.addEventListener('click', e => {
   else if (id === 'fmArch') { const p = fam.people.find(y => y.id === e.target.dataset.id); if (!p) return; const before = { ...p }; p.archived = p.archived ? '' : iso(today()); log('Member', before, { ...p }); }
   else { const B = famBudget(fam, month); if (!B) return; putBudget({ ...B, cats: B.cats.filter(c => c.id !== view.dataset.part) }); return; }
   save(); paint();
+});
+view.addEventListener('change', e => {
+  if (!e.target.matches('[data-fmreg]')) return; const fam = F(), c = e.target.value, B = famBudget(fam, month), before = fam.region;
+  fam.region = c; if (B && (B.cur || 'INR') !== curOfC(c)) putBudget({ ...B, cur: curOfC(c) }); else { save(); paint(); }
+  C.undoToast && C.undoToast(`Family budget in ${curOfC(c)}`, 'From this month on; amounts kept as typed', () => { const f = F(); f.region = before; if (B) f.budgets[month] = B; save(); paint(); });
 });
 view.addEventListener('click', e => { const r = e.target.closest('[data-fment]'); if (r) view.dataset.open = r.dataset.fment; const q = e.target.closest('[data-fmpart]'); if (q) view.dataset.part = q.dataset.fmpart; }, true);
 
@@ -288,7 +303,8 @@ function paintBoth() {
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 #v-family .card,#v-budgets .card{margin-bottom:10px}.bud-seg{margin:0 0 12px}
-.fm-mon{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.fm-mon b{font:600 17px var(--font)}
+.fm-mon{display:flex;align-items:center;gap:8px;margin:0 0 10px}.fm-mon b{flex:1;text-align:center}
+.bud-reg{width:auto;min-height:36px;height:36px;padding:0 28px 0 12px;font-size:14px;border-radius:18px;flex:none}.bud-reset{display:block;margin:4px auto 14px;color:var(--mute)}.fm-mon b{font:600 17px var(--font)}
 .fm-r{display:flex;justify-content:space-between;align-items:center;gap:10px}.fm-ln{padding:6px 0;font-size:14px}.fm-ln span{color:var(--sub)}
 .fm-tag{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--fill);color:var(--sub)}
 .fm-big{font:700 30px var(--font);margin:6px 0}
