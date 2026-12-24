@@ -78,7 +78,7 @@ export const wasteTable = (weight, rate) => WASTE.map(p => ({ p, grams: Math.rou
 const G = () => {
   const g = (C.settings.gold ||= {});
   g.rates ||= {}; g.rateAt ||= {}; g.tax ||= {}; g.stones ||= []; g.owned ||= []; g.ex ||= { grams: '', purity: 91.6, cut: '', cutIn: '%' };
-  if (g.rate) { // before build 186: one 22K rate per country, and wastage kept per way of giving it
+  if (g.rate) { // before build 187: one 22K rate per country, and wastage kept per way of giving it
     for (const [c, v] of Object.entries(g.rate)) if (v && !g.rates[`${c}||gold|91.6`]) { g.rates[`${c}||gold|91.6`] = v; g.rateAt[`${c}||gold|91.6`] = g.rateAt[c]; delete g.rateAt[c]; }
     if (['grams', 'amount', 'pct'].includes(g.mode)) { g.mk = { by: g.mode, v: (g.xs || {})[g.mode] ?? '' }; g.mode = 'buy'; }
     delete g.rate; delete g.xs;
@@ -101,7 +101,7 @@ const money = (v, cur) => C.ui.money(v, cur, { show: true }); // the shared form
 function quoteOf(S) {
   const M = METALS[S.metal], R = rateFor(S, S.metal, n(S.purity)), T = taxOf(S.region);
   const P = piecePrice({ weight: S.w, rate: R.v, making: S.mk, stones: S.stones, discount: S.dc, tax: T.rate, round: S.round });
-  return { id: 'q' + Date.now().toString(36), at: new Date().toISOString().slice(0, 10), shop: S.saving.shop.trim(), item: S.saving.item.trim(), region: S.region, city: S.city || '',
+  return { id: 'q' + Date.now().toString(36), at: C.iso(new Date()), shop: S.saving.shop.trim(), item: S.saving.item.trim(), region: S.region, city: S.city || '',
     metal: S.metal, purity: n(S.purity), pur: M.pur.find(([, v]) => v === n(S.purity))[0], w: n(S.w), rate: R.v, studded: P.stones > 0, pct: P.netPct, grand: P.grand, cur: curOf(S.region),
     lines: { metal: P.metal, stones: S.stones.map(x => ({ ...x })), making: P.making, discount: P.discount, discOn: P.discOn, tax: P.tax } };
 }
@@ -215,7 +215,7 @@ view.addEventListener('click', e => {
   else if (d.gddon) S.dc.on = d.gddon; else if (d.gdan) S.an = !S.an; else if (d.gdsave) S.saving = { shop: '', item: '' }; else if (d.gdsno) S.saving = null;
   else if (d.gdsok) { if (!S.saving.shop.trim()) { const f = view.querySelector('#gdShop'); f.setAttribute('aria-invalid', 'true'); return f.focus(); } { const q = quoteOf(S); S.quotes.push(q); if (S.saving.bought) S.owned.push(pieceOf(q)); } S.saving = null; S.qOpen = true; }
   else if (d.gdqx) S.quotes = S.quotes.filter(q => q.id !== d.gdqx);
-  else if (d.gdpadd) S.adding = { name: '', metal: 'gold', purity: 91.6, w: '', paid: '', date: new Date().toISOString().slice(0, 10) };
+  else if (d.gdpadd) S.adding = { name: '', metal: 'gold', purity: 91.6, w: '', paid: '', date: C.iso(new Date()) };
   else if (d.gdpno) S.adding = null; else if (d.gdpmet) { S.adding.metal = d.gdpmet; S.adding.purity = METALS[d.gdpmet].base; } else if (d.gdppur) S.adding.purity = n(d.gdppur);
   else if (d.gdpok) { const A = S.adding; if (!n(A.w)) { const f = view.querySelector('[data-gdpf="w"]'); f.setAttribute('aria-invalid', 'true'); return f.focus(); } S.owned.push(pieceOf({ ...A, item: A.name, region: S.region, city: S.city || '', cur: curOf(S.region), grand: n(A.paid), at: A.date })); S.adding = null; }
   else if (d.gdpx) S.owned = S.owned.filter(p => p.id !== d.gdpx);
