@@ -1114,6 +1114,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .hub-sum button{flex:1 0 auto;min-width:46%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border-radius:18px;background:var(--card);color:var(--ink);text-align:left}
 .hub-sum small{font-size:13px;color:var(--mute)}.hub-sum b{font-size:19px;font-variant-numeric:tabular-nums}
 .wstack{max-width:88%;margin-left:auto;margin-right:auto} /* a smaller card stack: the summary comes first */
+.acc-tools{margin-top:10px}
 .fx-box{margin-top:14px}.fx-box summary{font-weight:600}.fx-box .fxc{margin:10px 0 0;padding:0;background:none} /* no card inside the card */
 .rem-i{gap:10px;align-items:center}.rem-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .rem-t b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.rem-t>span{font-size:13px;color:var(--mute)}
@@ -1626,7 +1627,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 174</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 175</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1660,9 +1661,9 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <div class="fx-foot"><button type="button" class="info-i" id="fxInfo" aria-label="About this rate" aria-expanded="false" aria-controls="fxNote"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
     </div>
     </details>
-    <div class="card opt-group acc-tools"><!-- tools: one row each -->
-      <button type="button" class="set-row" data-go="family"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"/></svg></span><span class="me-t"><b>Family budget</b><span>Money sent home, and where it went</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" class="set-row" data-go="gold"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h8l1.5-5h-8zM12 18h8l1.5-5h-8zM7.5 12h8l1.5-5h-8z"/></svg></span><span class="me-t"><b>Gold calculator</b><span>Price with making charges and tax</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    <div class="card opt-group acc-tools set-menu"><!-- tools: one row each -->
+      <button type="button" class="set-row" data-go="family"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"/></svg></span><span class="me-t"><b>Family budget</b><span>Money sent home, and where it went</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="gold"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h8l1.5-5h-8zM12 18h8l1.5-5h-8zM7.5 12h8l1.5-5h-8z"/></svg></span><span class="me-t"><b>Gold calculator</b><span>Price with making charges and tax</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div>
   </section>
 
@@ -4521,7 +4522,7 @@ function show(v, back) {
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
   const prev = navStack[navStack.length - 1] || 'hub';
-  $('back').classList.toggle('hide', ROOTS.includes(v)); // a bottom-bar page is a starting point: no back button
+  $('back').classList.toggle('hide', v === 'hub'); // every page but Home has a way back (his rule, 24 Dec)
   $('backT').textContent = 'Back'; $('back').setAttribute('aria-label', 'Back to ' + (prev === 'hub' ? 'Home' : TITLES[prev] || 'previous page'));
   requestAnimationFrame(placeLens);
   if (v === 'profile' && window.__auth) window.__auth.paint();
