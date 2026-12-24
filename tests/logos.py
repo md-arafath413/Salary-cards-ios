@@ -1,4 +1,4 @@
-"""Card logos (build 157): one size rule for every bank, from each logo's measured ink, so no logo looks much bigger
+"""Card logos (build 157, letters since build 172): one size rule for every bank, from each logo's measured letters, so no logo looks much bigger
 than another (SBI vs Indian Bank); every logo's top edge the same distance from the card's top; logos are images.
 Run with the repo on localhost:8765:  python3 tests/logos.py"""
 import json, asyncio, statistics
@@ -20,21 +20,20 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3000)
         await pg.evaluate("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait','hideamt');window.__core.renderAll()"); await pg.wait_for_timeout(500)
-        # every logo Pocket knows: ink area on the card = height × width × share of the box that is ink
+        # every logo Pocket knows, with its letters' share of its height (build 172: letters the same height on every card)
         rows = await pg.evaluate("""(() => { const M = window.POCKET_MARKS, B = Object.values(window.POCKET_INBANKS || {});
           const names = Object.keys(M.own).concat(B.map(b => b[0]));
           return names.map(n => { const L = window.__core.bankMark(n).logo; if (!L) return null;
-            const own = Object.keys(M.own).find(k => n.toLowerCase().startsWith(k.toLowerCase())), ink = own ? M.own[own][2] : (B.find(b => b[0] === n) || [])[2];
-            return [n, L[1], L[2], ink]; }).filter(Boolean); })()""")
+            const own = Object.keys(M.own).find(k => n.toLowerCase().startsWith(k.toLowerCase())), lt = own ? M.own[own][3] : (B.find(b => b[0] === n) || [])[6];
+            return [n, L[1], L[2], lt]; }).filter(Boolean); })()""")
         # logos at a limit (as tall as the logo row, or half the card wide) can't grow further: they are counted, not sized
-        free = [h * h * ar * ink for n, h, ar, ink in rows if ink and h < 9 and h * ar < 45.9]
+        free = [h * lt for n, h, ar, lt in rows if lt and h < 9 and h * ar < 45.9]
         capped = len(rows) - len(free)
-        med = statistics.median(free); q = statistics.quantiles(free, n=10)
-        check(f'{len(free)} logos sized by the rule ({capped} at a size limit): 8 in 10 within ±25% of the typical ink (p10 {q[0]/med:.2f}, p90 {q[-1]/med:.2f})', len(free) > 50 and q[0] / med > 0.75 and q[-1] / med < 1.25)
-        wide = [n for n, h, ar, ink in rows if h * ar > 46.01]
+        check(f'{len(free)} logos sized by their letters ({capped} at a size limit or with no letters): all letters the same height ({min(free):.2f}–{max(free):.2f} cqw)', len(free) > 30 and max(free) - min(free) < 0.1)
+        wide = [n for n, h, ar, lt in rows if h * ar > 46.01]
         check('no logo wider than about half the card', not wide, wide)
-        sb = {n: h * h * ar * ink for n, h, ar, ink in rows if n in ('Indian Bank', 'State Bank of India')}
-        check(f'SBI and Indian Bank look the same size: {sb}', len(sb) == 2 and 0.8 < sb['State Bank of India'] / sb['Indian Bank'] < 1.25)
+        let = {n: round(h * lt, 2) for n, h, ar, lt in rows if n in ('Emirates NBD', 'Tabby', 'Tamara')}
+        check(f'Emirates NBD, Tabby and Tamara letters the same height: {let}', len(let) == 3 and max(let.values()) - min(let.values()) < 0.1)
         tops = await pg.evaluate("[...document.querySelectorAll('#wStack .wcard')].map(c => { const l = c.querySelector('.pf-logo'); if (!l) return null; let y = 0, e = l; while (e && e !== c) { y += e.offsetTop; e = e.offsetParent; } return [c.classList.contains('back') ? 'back' : 'front', Math.round(y / c.offsetWidth * 1000) / 10]; })")
         # tucked-behind cards show only a strip, so their logo row sits higher – the same for every bank
         back = [y for k, y in tops if k == 'back']; front = [y for k, y in tops if k == 'front']

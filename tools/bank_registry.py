@@ -6,7 +6,7 @@ Input:  that repo's data/banks.json (slug = IFSC prefix → name) and the one-co
 Output: logos/in/<slug>.png (wordmark, for card faces) and logos/in/<slug>-s.png (symbol, for account tiles):
         white-on-transparent, 112 px high, trimmed to the ink, drawn by the app as ordinary images;
         logos/in/banks.js: window.POCKET_INBANKS = { slug: [name, ratio, ink, symbolRatio, color] } (ratio 0 = no usable file)
-        and window.POCKET_MARKS = { own: {name: [file, ratio, ink]}, net: {id: [file, ratio, ink]} } for his own logo files
+        and window.POCKET_MARKS = { own: {name: [file, ratio, ink, letters]}, net: {id: [file, ratio, ink, letters]} } for his own logo files
         (logos/*.svg, any colour) and the card networks, made the same way.
         "ink" = the share of the logo's box that is actually painted, measured on the image, the same way for every logo:
         the app sizes logos by it so they all look the same size.
@@ -31,6 +31,16 @@ def save_mask(src, dst):
     Image.merge('LA', (Image.new('L', a.size, 255), a)).save(dst, optimize=True)
     return round(a.width / a.height, 4), round(float(np.asarray(a).mean()) / 255, 3)
 
+def letter_share(png):
+    """how much of the logo's height its letters take: the median height of its painted shapes (letters outnumber a
+    symbol), over the logo's height. 0 when it has fewer than 3 letter-like shapes (a symbol, or one joined script),
+    then the app sizes it by ink instead. The app sizes logos by this so their letters look the same size."""
+    a = np.asarray(Image.open(png).convert('LA').getchannel('A')) > 100
+    import cv2
+    n, _, st, _ = cv2.connectedComponentsWithStats(a.astype(np.uint8), 8)
+    hs = sorted(int(st[i, 3]) for i in range(1, n) if st[i, 4] > a.sum() * 0.003)
+    return round(hs[len(hs) // 2] / a.shape[0], 3) if len(hs) >= 3 else 0
+
 def svg_png(svg):
     import subprocess, tempfile
     out = tempfile.mktemp(suffix='.png'); subprocess.run(['rsvg-convert', '-h', '448', svg, '-o', out], check=True); return out
@@ -53,30 +63,31 @@ def main_colour(png):
     if lum > 150: c = (c * 150 / lum).astype(int)
     return '#%02x%02x%02x' % tuple(int(v) for v in c)
 
-repo, lout, sout, pocket = sys.argv[1:5]
-names = json.load(open(f'{repo}/data/banks.json'))
-lrep = json.load(open(f'{lout}/report.json')); srep = json.load(open(f'{sout}/report.json'))
-dst = f'{pocket}/logos/in'; os.makedirs(dst, exist_ok=True)
-reg, review = {}, []
-for slug, name in sorted(names.items()):
-    L, S = lrep.get(slug), srep.get(slug)
-    ar = sar = fill = sfill = 0
-    if L and not L.get('flags') and os.path.exists(f'{lout}/{slug}.png'): ar, fill = save_mask(f'{lout}/{slug}.png', f'{dst}/{slug}.png')
-    elif L or os.path.exists(f'{repo}/assets/logos/{slug}/logo.svg'): review.append(f'{slug} logo: {(L or {}).get("flags") or "not converted"}')
-    if S and not S.get('flags') and os.path.exists(f'{sout}/{slug}.png'): sar, sfill = save_mask(f'{sout}/{slug}.png', f'{dst}/{slug}-s.png')
-    elif S: review.append(f'{slug} symbol: {S.get("flags")}')
-    reg[slug] = [clean(name), ar, fill, sar, main_colour(f'{repo}/assets/logos/{slug}/logo.png'), sfill]
-# his own logo files and the card networks: the same treatment (the file's colour doesn't matter, only its shape)
-OWN = {'Emirates NBD': 'enbd', 'Indian Bank': 'indianbank', 'Tamara': 'tamara', 'Tabby': 'tabby'}
-NET = {'visa': 'visa', 'rupay': 'rupay'}
-mdst = f'{pocket}/logos/mark'; os.makedirs(mdst, exist_ok=True)
-def mark(key):
-    r, f = save_mask(svg_png(f'{pocket}/logos/{key}.svg'), f'{mdst}/{key}.png'); return [f'logos/mark/{key}.png', r, f]
-marks = {'own': {n: mark(k) for n, k in OWN.items()}, 'net': {n: mark(k) for n, k in NET.items()}}
-with open(f'{dst}/banks.js', 'w') as f:
-    f.write('// Indian banks for Pocket, made by tools/bank_registry.py from github.com/praveenpuglia/indian-banks (logos belong to the banks).\n')
-    f.write('// slug (IFSC prefix): [name, logo width÷height (0 = none yet), logo fill share, symbol width÷height (0 = none), main colour, symbol fill share]\n')
-    f.write('window.POCKET_INBANKS = ' + json.dumps(reg, separators=(',', ':')).replace('],"', '],\n"') + ';\n')
-    f.write('window.POCKET_MARKS = ' + json.dumps(marks, separators=(',', ':')) + ';\n')
-print(f'{len(reg)} banks, {sum(1 for v in reg.values() if v[1])} logos, {sum(1 for v in reg.values() if v[3])} symbols')
-print('for review:', review or 'none')
+if __name__ == '__main__':
+    repo, lout, sout, pocket = sys.argv[1:5]
+    names = json.load(open(f'{repo}/data/banks.json'))
+    lrep = json.load(open(f'{lout}/report.json')); srep = json.load(open(f'{sout}/report.json'))
+    dst = f'{pocket}/logos/in'; os.makedirs(dst, exist_ok=True)
+    reg, review = {}, []
+    for slug, name in sorted(names.items()):
+        L, S = lrep.get(slug), srep.get(slug)
+        ar = sar = fill = sfill = 0
+        if L and not L.get('flags') and os.path.exists(f'{lout}/{slug}.png'): ar, fill = save_mask(f'{lout}/{slug}.png', f'{dst}/{slug}.png')
+        elif L or os.path.exists(f'{repo}/assets/logos/{slug}/logo.svg'): review.append(f'{slug} logo: {(L or {}).get("flags") or "not converted"}')
+        if S and not S.get('flags') and os.path.exists(f'{sout}/{slug}.png'): sar, sfill = save_mask(f'{sout}/{slug}.png', f'{dst}/{slug}-s.png')
+        elif S: review.append(f'{slug} symbol: {S.get("flags")}')
+        reg[slug] = [clean(name), ar, fill, sar, main_colour(f'{repo}/assets/logos/{slug}/logo.png'), sfill, letter_share(f'{dst}/{slug}.png') if ar else 0]
+    # his own logo files and the card networks: the same treatment (the file's colour doesn't matter, only its shape)
+    OWN = {'Emirates NBD': 'enbd', 'Indian Bank': 'indianbank', 'Tamara': 'tamara', 'Tabby': 'tabby'}
+    NET = {'visa': 'visa', 'rupay': 'rupay'}
+    mdst = f'{pocket}/logos/mark'; os.makedirs(mdst, exist_ok=True)
+    def mark(key):
+        r, f = save_mask(svg_png(f'{pocket}/logos/{key}.svg'), f'{mdst}/{key}.png'); return [f'logos/mark/{key}.png', r, f, letter_share(f'{mdst}/{key}.png')]
+    marks = {'own': {n: mark(k) for n, k in OWN.items()}, 'net': {n: mark(k) for n, k in NET.items()}}
+    with open(f'{dst}/banks.js', 'w') as f:
+        f.write('// Indian banks for Pocket, made by tools/bank_registry.py from github.com/praveenpuglia/indian-banks (logos belong to the banks).\n')
+        f.write('// slug (IFSC prefix): [name, logo width÷height (0 = none yet), logo fill share, symbol width÷height (0 = none), main colour, symbol fill share, letter height share (0 = size by ink)]\n')
+        f.write('window.POCKET_INBANKS = ' + json.dumps(reg, separators=(',', ':')).replace('],"', '],\n"') + ';\n')
+        f.write('window.POCKET_MARKS = ' + json.dumps(marks, separators=(',', ':')) + ';\n')
+    print(f'{len(reg)} banks, {sum(1 for v in reg.values() if v[1])} logos, {sum(1 for v in reg.values() if v[3])} symbols')
+    print('for review:', review or 'none')

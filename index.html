@@ -1626,7 +1626,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 171</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 172</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -3941,12 +3941,18 @@ const LOGO_K = 95, NET_K = 47;
 // one size rule for every logo: the same amount of ink on the card (from each logo's measured ink), never taller than
 // the logo row (9) or wider than about half the card (46); rounded down so the width limit is never passed
 const logoH = (ar, ink, K) => Math.floor(Math.min(9, 46 / ar, Math.sqrt(K / (ar * Math.max(ink, 0.05) ** 0.75))) * 100) / 100;
+/* A bank's logo goes further: its LETTERS are the same height on every card (LETTER_H cqw), so a wordmark that is all
+   letters (Tabby) and a logo that is mostly a symbol with small text (Emirates NBD) read as the same size. lt = the
+   share of the logo's height its letters take (tools/bank_registry.py letter_share); a logo with no letters to measure
+   keeps the ink rule. Still never taller than the logo row or wider than about half the card. */
+const LETTER_H = 3.15;
+const bankLogoH = (ar, ink, lt) => lt ? Math.floor(Math.min(9, 46 / ar, LETTER_H / lt) * 100) / 100 : logoH(ar, ink, LOGO_K);
 function bankMark(name) {
   const n = String(name || '').toLowerCase(), own = Object.keys(MARKS.own).find(k => n.startsWith(k.toLowerCase())), b = inBank(name);
-  const L = own ? MARKS.own[own] : b && b[2] ? [`logos/in/${b[0]}.png`, b[2], b[3]] : null;
+  const L = own ? MARKS.own[own] : b && b[2] ? [`logos/in/${b[0]}.png`, b[2], b[3], b[7]] : null;
   // the tile mark: the bank's symbol (like its app icon); a provider with no symbol (Tabby, Tamara) shows its logo instead
   const S = b && b[4] ? [`logos/in/${b[0]}-s.png`, b[4], b[6] || 0.4] : L;
-  return { logo: L ? [L[0], logoH(L[1], L[2], LOGO_K), L[1]] : null, sym: S ? [S[0], tileH(S[1], S[2]), S[1]] : null, color: b && b[5] || '' };
+  return { logo: L ? [L[0], bankLogoH(L[1], L[2], L[3]), L[1]] : null, sym: S ? [S[0], tileH(S[1], S[2]), S[1]] : null, color: b && b[5] || '' };
 }
 // how light a #rrggbb colour is, 0 (black) to 1 (white)
 const lum = h => { const m = String(h || '').match(/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i); return m ? (0.2126 * parseInt(m[1], 16) + 0.7152 * parseInt(m[2], 16) + 0.0722 * parseInt(m[3], 16)) / 255 : 1; };
