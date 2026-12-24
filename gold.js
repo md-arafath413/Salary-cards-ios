@@ -77,8 +77,8 @@ export const wasteTable = (weight, rate) => WASTE.map(p => ({ p, grams: Math.rou
 /* ---------- the page ---------- */
 const G = () => {
   const g = (C.settings.gold ||= {});
-  g.rates ||= {}; g.rateAt ||= {}; g.tax ||= {}; g.stones ||= []; g.ex ||= { grams: '', purity: 91.6, cut: '', cutIn: '%' };
-  if (g.rate) { // before build 185: one 22K rate per country, and wastage kept per way of giving it
+  g.rates ||= {}; g.rateAt ||= {}; g.tax ||= {}; g.stones ||= []; g.owned ||= []; g.ex ||= { grams: '', purity: 91.6, cut: '', cutIn: '%' };
+  if (g.rate) { // before build 186: one 22K rate per country, and wastage kept per way of giving it
     for (const [c, v] of Object.entries(g.rate)) if (v && !g.rates[`${c}||gold|91.6`]) { g.rates[`${c}||gold|91.6`] = v; g.rateAt[`${c}||gold|91.6`] = g.rateAt[c]; delete g.rateAt[c]; }
     if (['grams', 'amount', 'pct'].includes(g.mode)) { g.mk = { by: g.mode, v: (g.xs || {})[g.mode] ?? '' }; g.mode = 'buy'; }
     delete g.rate; delete g.xs;
@@ -105,6 +105,41 @@ function quoteOf(S) {
     metal: S.metal, purity: n(S.purity), pur: M.pur.find(([, v]) => v === n(S.purity))[0], w: n(S.w), rate: R.v, studded: P.stones > 0, pct: P.netPct, grand: P.grand, cur: curOf(S.region),
     lines: { metal: P.metal, stones: S.stones.map(x => ({ ...x })), making: P.making, discount: P.discount, discOn: P.discOn, tax: P.tax } };
 }
+/* ---------- My gold: the pieces you own ----------
+   Each piece keeps its weight, purity, what you paid and where it was priced. Its value today is the metal only
+   (weight × today's rate for that purity, in that place): making and tax are not paid back when you sell. */
+export function holdings(owned, rateOf) {
+  const rows = owned.map(p => { const r = rateOf(p), worth = r ? r2(n(p.w) * r) : null; return { p, rate: r, worth, gain: worth != null && n(p.paid) ? r2(worth - n(p.paid)) : null }; });
+  const by = {}; for (const x of rows) { const k = x.p.cur; const t = (by[k] ||= { cur: k, worth: 0, paid: 0, missing: 0 }); if (x.worth == null) t.missing++; else { t.worth += x.worth; t.paid += n(x.p.paid); } }
+  const grams = {}; for (const x of rows) grams[x.p.metal] = r2((grams[x.p.metal] || 0) + n(x.p.w));
+  return { rows, totals: Object.values(by).map(t => ({ ...t, worth: r2(t.worth), paid: r2(t.paid), gain: t.paid ? r2(t.worth - t.paid) : null })), grams };
+}
+{ // made-up pieces: 8 g of 22K bought for 2,500 at a 260 rate is worth 2,080 today (making lost); a piece with no rate is counted as missing
+  const H = holdings([{ metal: 'gold', purity: 91.6, w: 8, paid: 2500, cur: 'INR' }, { metal: 'silver', purity: 92.5, w: 10, paid: 0, cur: 'INR' }], p => (p.metal === 'gold' ? 260 : 0));
+  console.assert(H.rows[0].worth === 2080 && H.rows[0].gain === -420 && H.totals[0].missing === 1 && H.grams.gold === 8, 'holdings');
+}
+const pieceOf = q => ({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: q.item || q.shop || 'Piece', metal: q.metal, purity: n(q.purity), pur: (METALS[q.metal].pur.find(([, v]) => v === n(q.purity)) || [''])[0],
+  w: n(q.w), paid: n(q.grand), cur: q.cur, date: q.at, region: q.region, city: q.city || '' });
+const pieceRate = S => p => rateFor({ rates: S.rates, region: p.region, city: p.city }, p.metal, n(p.purity)).v;
+function mineBody(S, inp, line, seg) {
+  const H = holdings(S.owned, pieceRate(S)), A = S.adding;
+  const form = A ? `<div class="card">${inp('', A.name, 'Piece', '', 'Chain, ring or coin', 'text').replace('id=""', 'data-gdpf="name"')}
+      <div class="gd-in"><span>Metal</span>${seg('data-gdpmet', Object.entries(METALS).map(([k, m]) => [k, m.name]), A.metal, 'Metal')}</div>
+      ${METALS[A.metal].pur.length > 1 ? `<div class="gd-in"><span>Purity</span>${seg('data-gdppur', METALS[A.metal].pur.map(([l, v]) => [v, l]), n(A.purity), 'Purity')}</div>` : ''}
+      ${inp('', A.w, 'Weight', 'g', 'Needed').replace('id=""', 'data-gdpf="w"')}${inp('', A.paid, 'You paid', curOf(S.region)).replace('id=""', 'data-gdpf="paid"')}
+      <label class="gd-in"><span>Bought on</span><input type="date" data-gdpf="date" value="${esc(A.date || '')}"></label>
+      <div class="gd-btns"><button type="button" class="primary" data-gdpok="1">Add</button><button type="button" class="ghost" data-gdpno="1">Cancel</button></div></div>` : '';
+  if (!H.rows.length) return form || `<div class="card"><p class="sub">Add the gold you own to see what it is worth today.</p><div class="gd-btns"><button type="button" class="primary" data-gdpadd="1">Add a piece</button></div></div>`;
+  const tot = `<div class="card"><h3 class="gd-h">Your gold</h3>${Object.entries(H.grams).map(([m, g]) => line(METALS[m].name, `${g} g${m === 'gold' ? ` · ${Math.round(g / 8 * 1000) / 1000} sovereign${Math.round(g / 8 * 1000) === 1000 ? '' : 's'}` : ''}`)).join('')}
+      ${H.totals.map(t => line(`Worth today${H.totals.length > 1 ? ' · ' + t.cur : ''}`, money(t.worth, t.cur), true) + (t.paid ? line('You paid', money(t.paid, t.cur)) + line(t.gain < 0 ? 'Less than you paid' : 'More than you paid', money(Math.abs(t.gain), t.cur)) : '') + (t.missing ? `<p class="sub">${t.missing} piece${t.missing === 1 ? '' : 's'} without today’s rate: type it above.</p>` : '')).join('')}
+      <div class="gd-ii">${infoI('Worth today', [['How it is worked out', 'Weight × today’s rate for its purity'], ['Not counted', 'Making charges and tax: shops don’t pay them back'], ['Rates', 'The ones you typed for each place']], 'How the value is worked out')}</div></div>`;
+  const rows = `<div class="card">${H.rows.map(x => `<div class="gd-q"><span><b>${esc(x.p.name)}</b><span>${esc(x.p.pur)} ${esc(METALS[x.p.metal].name.toLowerCase())} · ${x.p.w} g${x.p.date ? ' · ' + C.nice(x.p.date) : ''}</span></span>
+      <span class="gd-pv"><b>${x.worth == null ? '—' : money(x.worth, x.p.cur)}</b>${x.gain != null ? `<span class="${x.gain < 0 ? 'neg' : 'pos'}">${x.gain < 0 ? '−' : '+'}${money(Math.abs(x.gain), x.p.cur)}</span>` : ''}</span>
+      <span class="gd-pa">${x.p.metal === 'gold' ? `<button type="button" class="ghost small" data-gdpex="${esc(x.p.id)}" aria-label="Exchange ${esc(x.p.name)}">Exchange</button>` : ''}<button type="button" data-gdpx="${esc(x.p.id)}" aria-label="Remove ${esc(x.p.name)}" class="ghost small gd-x">×</button></span></div>`).join('')}
+      ${A ? '' : '<div class="gd-btns"><button type="button" class="ghost" data-gdpadd="1">Add a piece</button></div>'}</div>`;
+  return tot + rows + form;
+}
+const infoI = (t, l, a) => C.infoI ? C.infoI(t, l, a) : '';
 const view = C.addView('gold', 'Gold', true, paint);
 function paint() {
   const S = G();
@@ -124,9 +159,10 @@ function paint() {
       ${inp('gdRate', R.own ? R.v : '', 'Rate per gram', cur, R.v ? `${fmt(R.v)} est.` : 'Today’s rate')}
       <p class="sub gd-note">${R.own ? `Typed ${C.nice(String(at || '').slice(0, 10))}` : R.v ? `Worked out from your ${main} rate` : 'Type the rate the shop shows today'}${link ? ` · <a href="${link}" target="_blank" rel="noopener">Today’s rates${S.city ? ' in ' + esc(S.city) : ''}</a>` : ''}</p>
       ${T.own ? inp('gdTax', S.tax[S.region] ?? '', 'Tax on jewellery', '%') : ''}</div>
-    ${seg('data-gdmode', [['buy', 'Price'], ['exchange', 'Old gold']], S.mode === 'exchange' ? 'exchange' : 'buy', 'Calculator').replace('class="seg"', 'class="seg gd-modes"')}`;
+    ${seg('data-gdmode', [['buy', 'Price'], ['exchange', 'Old gold'], ['mine', 'My gold']], ['exchange', 'mine'].includes(S.mode) ? S.mode : 'buy', 'Calculator').replace('class="seg"', 'class="seg gd-modes"')}`;
   let body;
-  if (S.mode === 'exchange') {
+  if (S.mode === 'mine') body = mineBody(S, inp, line, seg);
+  else if (S.mode === 'exchange') {
     const E = S.ex, X = goldExchange({ grams: E.grams, purity: E.purity, rate22: rateFor(S, 'gold', 91.6).v, cut: E.cut, cutIn: E.cutIn });
     body = `<div class="card">${inp('gdExG', E.grams, 'Old gold', 'g')}
       <div class="gd-in"><span>Purity</span>${seg('data-gdexp', METALS.gold.pur.map(([l, v]) => [v, l]), n(E.purity), 'Old gold purity')}</div>
@@ -154,7 +190,7 @@ function paint() {
         ${line('Lowest possible (no making)', money(P.floor, cur))}${line(`Making after discount · ${P.netPct}%`, money(P.makingNet, cur))}
         ${A.verdict ? `<div class="gd-v gd-${A.verdict}"><b>${V[0]}</b><span>${V[1]}</span></div>${line(`Making at your ${A.n} shops, ${kindName}`, `${A.lo}–${A.hi}%`)}${A.verdict !== 'good' ? line('Ask for', `${money(A.ask[0], cur)} – ${money(A.ask[1], cur)}`, true) : ''}`
           : `<p class="sub">Save ${3 - A.n} more quote${3 - A.n === 1 ? '' : 's'} for ${kindName} from different shops to get a price range. Bargain on the making charge: the rate is the same at most shops.</p>`}</div>` : ''}
-      ${S.saving ? `<div class="card">${inp('gdShop', S.saving.shop, 'Shop', '', 'Needed', 'text')}${inp('gdItem', S.saving.item, 'Item', '', 'Ring or chain', 'text')}<div class="gd-btns"><button type="button" class="primary" data-gdsok="1">Save</button><button type="button" class="ghost" data-gdsno="1">Cancel</button></div></div>` : ''}
+      ${S.saving ? `<div class="card">${inp('gdShop', S.saving.shop, 'Shop', '', 'Needed', 'text')}${inp('gdItem', S.saving.item, 'Item', '', 'Ring or chain', 'text')}<label class="gd-rd gd-in"><input type="checkbox" id="gdBought"${S.saving.bought ? ' checked' : ''}> I bought it: add to My gold</label><div class="gd-btns"><button type="button" class="primary" data-gdsok="1">Save</button><button type="button" class="ghost" data-gdsno="1">Cancel</button></div></div>` : ''}
       ${S.quotes.length ? `<details class="card gd-wt"${S.qOpen ? ' open' : ''}><summary>Saved quotes · ${S.quotes.length}</summary>${S.quotes.slice().reverse().map(q => `<div class="gd-q"><span><b>${esc(q.shop)}${q.item ? ' · ' + esc(q.item) : ''}</b><span>${C.nice(q.at)} · ${esc(q.pur)} ${esc(q.metal)}${q.studded ? ' with stones' : ''} · ${q.w} g · making ${q.pct}%</span></span><b>${money(q.grand, q.cur)}</b><button type="button" class="ghost small" data-gdqx="${q.id}" aria-label="Remove quote from ${esc(q.shop)}">×</button></div>`).join('')}</details>` : ''}
       ${S.metal === 'gold' ? `<details class="card gd-wt"><summary>Wastage table</summary>${wasteTable(S.w, R.v).map(x => line(`${x.p}%`, `${x.grams} g · ${money(x.amt, cur)}`)).join('')}</details>` : ''}`
       : '<div class="card"><p class="sub">Type the rate to see the price.</p></div>'}`;
@@ -167,23 +203,29 @@ view.addEventListener('input', e => {
   else if (t.id === 'gdTax') S.tax[S.region] = n(v);
   else if (t.id === 'gdW') S.w = v; else if (t.id === 'gdMk') S.mk.v = v; else if (t.id === 'gdDc') S.dc.v = v;
   else if (d.gdsf) S.stones[+d.gdsi][d.gdsf] = v; else if (t.id === 'gdShop' || t.id === 'gdItem') { S.saving[t.id === 'gdShop' ? 'shop' : 'item'] = v; return; }
-  else if (t.id === 'gdExG') S.ex.grams = v; else if (t.id === 'gdExC') S.ex.cut = v; else return;
+  else if (t.id === 'gdExG') S.ex.grams = v; else if (t.id === 'gdExC') S.ex.cut = v;
+  else if (d.gdpf) { S.adding[d.gdpf] = v; return; } else return;
   save(); keepFocus(t);
 });
-view.addEventListener('change', e => { const S = G(), id = e.target.id; if (id === 'gdRound') S.round = e.target.checked; else if (id === 'gdReg') S.region = e.target.value; else if (id === 'gdCity') S.city = e.target.value; else return; save(); paint(); });
+view.addEventListener('change', e => { const S = G(), id = e.target.id; if (id === 'gdBought') { S.saving.bought = e.target.checked; return; } if (id === 'gdRound') S.round = e.target.checked; else if (id === 'gdReg') S.region = e.target.value; else if (id === 'gdCity') S.city = e.target.value; else return; save(); paint(); });
 view.addEventListener('click', e => {
-  const b = e.target.closest('[data-gdmode],[data-gdmet],[data-gdpur],[data-gdexp],[data-gdcut],[data-gdmk],[data-gddc],[data-gdsadd],[data-gdsx],[data-gddon],[data-gdan],[data-gdsave],[data-gdsok],[data-gdsno],[data-gdqx]'); if (!b) return; const S = G(), d = b.dataset;
+  const b = e.target.closest('[data-gdmode],[data-gdmet],[data-gdpur],[data-gdexp],[data-gdcut],[data-gdmk],[data-gddc],[data-gdsadd],[data-gdsx],[data-gdpadd],[data-gdpok],[data-gdpno],[data-gdpmet],[data-gdppur],[data-gdpx],[data-gdpex],[data-gddon],[data-gdan],[data-gdsave],[data-gdsok],[data-gdsno],[data-gdqx]'); if (!b) return; const S = G(), d = b.dataset;
   if (d.gdmode) S.mode = d.gdmode; else if (d.gdmet) { S.metal = d.gdmet; S.purity = METALS[d.gdmet].base; } else if (d.gdpur) S.purity = n(d.gdpur);
   else if (d.gdexp) S.ex.purity = n(d.gdexp); else if (d.gdcut) S.ex.cutIn = d.gdcut; else if (d.gdmk) S.mk.by = d.gdmk; else if (d.gddc) S.dc.by = d.gddc;
   else if (d.gddon) S.dc.on = d.gddon; else if (d.gdan) S.an = !S.an; else if (d.gdsave) S.saving = { shop: '', item: '' }; else if (d.gdsno) S.saving = null;
-  else if (d.gdsok) { if (!S.saving.shop.trim()) { const f = view.querySelector('#gdShop'); f.setAttribute('aria-invalid', 'true'); return f.focus(); } S.quotes.push(quoteOf(S)); S.saving = null; S.qOpen = true; }
+  else if (d.gdsok) { if (!S.saving.shop.trim()) { const f = view.querySelector('#gdShop'); f.setAttribute('aria-invalid', 'true'); return f.focus(); } { const q = quoteOf(S); S.quotes.push(q); if (S.saving.bought) S.owned.push(pieceOf(q)); } S.saving = null; S.qOpen = true; }
   else if (d.gdqx) S.quotes = S.quotes.filter(q => q.id !== d.gdqx);
+  else if (d.gdpadd) S.adding = { name: '', metal: 'gold', purity: 91.6, w: '', paid: '', date: new Date().toISOString().slice(0, 10) };
+  else if (d.gdpno) S.adding = null; else if (d.gdpmet) { S.adding.metal = d.gdpmet; S.adding.purity = METALS[d.gdpmet].base; } else if (d.gdppur) S.adding.purity = n(d.gdppur);
+  else if (d.gdpok) { const A = S.adding; if (!n(A.w)) { const f = view.querySelector('[data-gdpf="w"]'); f.setAttribute('aria-invalid', 'true'); return f.focus(); } S.owned.push(pieceOf({ ...A, item: A.name, region: S.region, city: S.city || '', cur: curOf(S.region), grand: n(A.paid), at: A.date })); S.adding = null; }
+  else if (d.gdpx) S.owned = S.owned.filter(p => p.id !== d.gdpx);
+  else if (d.gdpex) { const p = S.owned.find(x => x.id === d.gdpex); if (p) { S.ex.grams = String(p.w); S.ex.purity = p.metal === 'gold' ? p.purity : S.ex.purity; S.mode = 'exchange'; } }
   else if (d.gdsadd) S.stones.push({ name: '', ct: '', count: '', value: '' }); else S.stones.splice(+d.gdsx, 1);
   save(); paint();
 });
 // redraw while typing without losing the cursor
 function keepFocus(el) {
-  const sel = el.id ? '#' + el.id : `[data-gdsf="${el.dataset.gdsf}"][data-gdsi="${el.dataset.gdsi}"]`, at = el.selectionStart;
+  const sel = el.id ? '#' + el.id : el.dataset.gdpf ? `[data-gdpf="${el.dataset.gdpf}"]` : `[data-gdsf="${el.dataset.gdsf}"][data-gdsi="${el.dataset.gdsi}"]`, at = el.selectionStart;
   paint(); const nw = view.querySelector(sel); if (nw) { nw.focus(); try { nw.setSelectionRange(at, at); } catch (e) {} }
 }
 
@@ -203,5 +245,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .gd-h{font:600 16px var(--font);margin:0 0 6px}
 .gd-v{display:flex;flex-direction:column;gap:2px;padding:10px 12px;margin:8px 0;border-radius:12px;background:var(--fill,rgba(127,127,127,.12))}.gd-v span{font-size:13px;color:var(--sub)}
 .gd-q{display:grid;grid-template-columns:1fr auto 32px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.gd-q>span{display:flex;flex-direction:column;min-width:0}.gd-q>span span{font-size:12px;color:var(--sub)}
+.gd-pv{display:flex;flex-direction:column;align-items:flex-end;font-size:14px}.gd-pv span{font-size:12px}.gd-pa{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.gd-pa button{min-height:30px;padding:0 10px;font-size:13px}.gd-pa .gd-x{width:30px;padding:0;border:0;color:var(--mute)}.gd-ii{display:flex;justify-content:flex-end;margin-top:-4px}#v-gold .card>.gd-q:first-child{border-top:0}#v-gold .gd-q:has(.gd-pa){grid-template-columns:1fr auto auto}
 .gd-wt summary{font:600 15px var(--font);cursor:pointer}
 </style>`);
