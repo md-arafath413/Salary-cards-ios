@@ -145,7 +145,8 @@ function paint() {
   const reg = fam.region || ((S && S.cur) === 'AED' ? 'AE' : 'IN');
   const head = C.budgetSeg('family') + `<div class="fm-mon"><button type="button" class="ghost small" data-fm="prev" aria-label="Previous month">‹</button><b>${esc(C.monthLabel(month))}</b><button type="button" class="ghost small" data-fm="next" aria-label="Next month">›</button>${C.budgetRegion(reg, 'data-fmreg')}</div>`;
   if (fam.migrateFailed) { view.innerHTML = head + `<div class="card"><p class="sub">The family records couldn’t move to the new version, so nothing was changed. Your entries are as they were.</p></div>`; return; }
-  if (!S) { view.innerHTML = head + `<div class="card"><p class="sub">Set the monthly family budget: the total and its parts.</p><button type="button" data-fm="setup">Set budget</button></div>`; return; }
+  if (!S) { view.innerHTML = head + `<div class="card"><p class="sub">Set the monthly family budget: the total and its parts.</p><button type="button" data-fm="setup">Set budget</button></div>`
+    + (fam.entries.length || fam.people.length || fam.allocs.length ? '<button type="button" class="ghost small bud-reset" data-fm="reset">Reset family budget</button>' : ''); return; }
   const B = S.B, used = S.avail ? S.spent / S.avail : 0, act = S.people.filter(p => !p.archived);
   const offer = B.cats.map(c => [c, twoNames(c.name)]).find(([c, n]) => n && !n.every(x => fam.people.some(p => p.name.toLowerCase() === x.toLowerCase())) && !(fam.declined || []).includes(c.id));
   const diff = S.prevSpent != null ? S.spent - S.prevSpent : null;
@@ -245,10 +246,7 @@ view.addEventListener('click', async e => {
   if (d.fmkeep) { (fam.declined ||= []).push(d.fmkeep); save(); return paint(); }
   const k = d.fm;
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
-  else if (k === 'reset') { // the budget setup only: expenses, rent, members and money given stay; Undo puts it back
-    const old = fam.budgets; fam.budgets = {}; log('Reset', old, null); save(); paint();
-    C.undoToast && C.undoToast('Family budget reset', 'Expenses and members kept', () => { F().budgets = old; log('Reset undone', null, old); save(); paint(); });
-  }
+  else if (k === 'reset') { C.budgetReset('family'); }
   else if (k === 'add') entrySheet(null, 'expense'); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'setup') setupSheet(); else if (k === 'member') memberSheet(null);
 });
 // Remove inside a sheet: kept in the record as removed (nothing is ever lost), and recounted
@@ -320,5 +318,21 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .fm-offer span{display:block;font-size:14px}#v-family .gd-btns{display:flex;gap:8px;margin-top:10px}#v-family .gd-btns button{flex:1}
 #v-budgets .gd-h{font:600 15px var(--font);margin:4px 0}
 </style>`);
+/* One Reset for both budget pages. "Setup" clears the open page's budget (a country's, or the family's).
+   "Everything" starts both budgets over: every country's personal budget, and the family's budget, expenses, rent,
+   members and money given. Transactions are never touched. A copy is kept for Undo, and in every backup before it. */
+C.budgetReset = async (page, ctry) => {
+  const v = await C.sheet({ title: 'Reset budget', ok: 'Reset', danger: true, fields: [{ id: 'what', label: 'What to clear', value: 'setup', options: [['setup', page === 'family' ? 'Family budget setup only' : `${C.countryLabel ? C.countryLabel(ctry) : ctry} budget setup only`], ['all', 'Everything in Personal and Family budgets']] }],
+    text: 'Your bank, card and cash transactions stay as they are.' });
+  if (!v) return;
+  const fam = F(), P = (C.settings.budgets ||= {}), copy = JSON.stringify({ fam, P });
+  if (v.what === 'all') { for (const k of Object.keys(P)) delete P[k]; Object.assign(fam, blank()); }
+  else if (page === 'family') fam.budgets = {}; else delete P[ctry];
+  log(v.what === 'all' ? 'Reset everything' : 'Reset', null, null); C.persist([], true); save(); C.renderAll && C.renderAll(); paint();
+  C.undoToast && C.undoToast(v.what === 'all' ? 'Budgets cleared' : 'Budget reset', 'Transactions kept', () => {
+    const o = JSON.parse(copy); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, o.P); const f = F(); for (const k of Object.keys(f)) delete f[k]; Object.assign(f, o.fam);
+    C.persist([], true); save(); C.renderAll && C.renderAll(); paint();
+  });
+};
 C.famMonthNow = () => famMonth(F(), month); // the open month's figures (tests and other pages)
 C.famSplit = row => splitSheet(row);

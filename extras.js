@@ -168,10 +168,7 @@ function renderBudget0() {
 }
 vBudget.addEventListener('change', e => { if (e.target.matches('[data-budreg]')) { bC = e.target.value; bOff = 0; C.setRegion(bC, true); } });
 vBudget.addEventListener('click', e => {
-  if (e.target.closest('[data-breset]')) { // the budget setup only: payments, links and family records stay; Undo puts it back
-    const B = BS(), old = B[bC], c = bC; delete B[c]; C.persist([], true); renderBudget();
-    C.undoToast && C.undoToast(`${cName(c)} budget reset`, 'Payments kept', () => { BS()[c] = old; C.persist([], true); renderBudget(); }); return;
-  }
+  if (e.target.closest('[data-breset]')) { C.budgetReset && C.budgetReset('personal', bC); return; } // the one Reset (family.js)
   const a = e.target.closest('[data-bm]'); if (a) { bOff = Math.min(0, bOff + +a.dataset.bm); renderBudget(); return; }
   const c = e.target.closest('[data-budc]'); if (c) { bC = c.dataset.budc; bOff = 0; C.setRegion(bC, true); return; } // every page, this one included, draws with it
   if (e.target.closest('[data-brest]')) { openRest = !openRest; renderBudget(); return; }
