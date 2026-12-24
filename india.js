@@ -437,7 +437,7 @@ function renderHub() {
   if (!walletCards.length) walletCards = [{ id: 'new', name: 'Add your first account', setup: 'Bank, card or cash', acts: [['accounts', 'plus', 'Add an account']] }];
   renderWallet();
   // Bank pages: the real card designs
-  const amtT = (v, cur) => `${v < 0 ? '−' : ''}${C.fmtH(Math.abs(v))}<small>${cur}</small>`;
+  const amtT = (v, cur) => C.ui.amount(v, cur);
   const accSrc = (C.tx.find(t => !t.onCard && t.balance != null) || {}).src || '', accLast = (accSrc.match(/(\d{4})$/) || [])[1];
   $('cardsRail').innerHTML = ''; // the Cards page shows each card once, in its own block
   // Coming up
@@ -865,7 +865,7 @@ function renderDHome() {
         <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details">Account details</button></div>
         <p class="sub" style="font-size:12px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px">${C.balCheck ? C.balCheck('in:' + a.id) : ''}<span>${C.lastUpd ? esc(C.lastUpd('in:' + a.id)) : ''}</span></p>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
-        <p class="sub" style="font-size:12px;margin:0">Month-end balance</p>
+        <p class="sub" style="font-size:12px;margin:0">Month-end balance<span> · INR</span></p>
         ${a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : ''}
       </div>
       <div class="qa sq" style="margin:4px 0 0">

@@ -192,9 +192,9 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .ip-lh,.acc-sub{font-size:15px!important}
 
 /* shared amount cell: number, currency small underneath */
-.u-n small,.wd-n small,.ip-big small,.kpi .n small,.cc2-n small,.xb-big small{font-size:.5em;font-weight:600;color:var(--mute);margin-left:5px;letter-spacing:0}
-.amt{display:inline-flex;flex-direction:column;align-items:flex-end;font:600 16px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
-.amt small{font-size:12px;font-weight:500;color:var(--mute);margin-top:1px}.amt.pos{color:var(--pos,#16a34a)}
+.u-n small,.wd-n small,.ip-big small,.kpi .n small,.cc2-n small,.xb-big small{font-size:.5em;font-weight:600;color:var(--mute);margin:0;letter-spacing:0}
+.amt{display:inline;font:600 16px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.amt small,.bv .amt small,.ip-ra .amt small,.iv-r .amt small,.pf-bal .amt small{display:inline;font-size:.72em;font-weight:500;color:var(--mute);margin:0;letter-spacing:.02em;text-transform:none}.hero-a{font-size:inherit;font-weight:inherit}.amt.pos{color:var(--pos,#16a34a)}
 .bv .amt{font-size:inherit}.bv>.amt+small{display:none}
 /* anything marked hidden stays hidden, whatever its own style says */
 [hidden]{display:none!important}
@@ -801,7 +801,7 @@ html[data-theme=dark] .tabbar.pressing .lens{background:rgba(255,255,255,.14);bo
 .wdet.on{opacity:1;pointer-events:auto}
 .wd-name{font-size:15px;color:var(--mute);font-weight:600}
 .wd-n{font:800 clamp(36px,10.5vw,46px)/1.05 var(--font);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wd-n small{font-size:.4em;font-weight:700;letter-spacing:0;margin-left:5px;color:var(--mute)}.wd-n.setup{font-size:30px}
+.wd-n small{font-size:.4em;font-weight:700;letter-spacing:0;margin:0;color:var(--mute)}.wd-n.setup{font-size:30px}
 .wd-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:2px}.wd-meta{font-size:14px;color:var(--mute)}
 .wd-foot .mc-eye{background:none;color:var(--mute);min-height:32px;padding:0;font:500 14px var(--font);display:inline-flex;align-items:center;gap:6px}.wd-foot .mc-eye svg{width:18px;height:18px}
 .wd-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -1139,7 +1139,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .pf-ty{position:absolute;left:7.5cqw;top:18.5cqw;font-size:2.9cqw;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--sub)}
 .pf-bot{position:absolute;left:7.5cqw;right:7.5cqw;bottom:7cqw;display:flex;justify-content:space-between;align-items:flex-end}
 .pf-bal small{display:block;font-size:2.9cqw;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--sub);margin-bottom:1.6cqw}
-.pf-bal b{display:block;font-size:9cqw;font-weight:300;letter-spacing:-.02em;line-height:.8}.pf-bal b small{display:inline;font-size:3.4cqw;letter-spacing:.12em;margin:0 0 0 1.6cqw;font-weight:500;text-transform:none}
+.pf-bal b{display:block;font-size:9cqw;font-weight:300;letter-spacing:-.02em;line-height:.8}.pf-bal b small{display:inline;font-size:3.4cqw;letter-spacing:.12em;margin:0;font-weight:500;text-transform:none}
 .pf-navy{background:radial-gradient(120% 90% at 100% 100%,#2f5fa8 0%,#183057 38%,#0f1a2e 75%)}
 .pf-graphite{background:radial-gradient(120% 90% at 100% 100%,#5a6a86 0%,#2b323f 40%,#1b1f26 78%)}
 .pf-black{background:radial-gradient(110% 80% at 100% 100%,#1f4a39 0%,#1a1f1d 45%,#151515 80%);box-shadow:inset 0 0 0 1px #262626;--no:#3df0b4}
@@ -1628,7 +1628,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 180</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 181</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2030,9 +2030,10 @@ function describe(desc, amount) {
 // Transfers that only show your own name (e.g. money moved between your accounts) aren't a person to label
 const isMyName = t => { try { const me = String((window.__auth && window.__auth.profile && window.__auth.profile().name) || '').toLowerCase().split(/\s+/).filter(w => w.length > 2); const w = String(t || '').toLowerCase().split(/\s+/); return me.length > 0 && me.every(x => w.includes(x)); } catch (e) { return false; } };
 /* ---------- shared parts: every page shows money and rows the same way ----------
-   money()  in a sentence or a tag:  −AED 1,234.56 · ₹1,234.56
-   amount() at the right of a list row: −1,234.56 with the currency small underneath
-   hero()   a big figure: 1,234 with the currency small after it
+   One format everywhere (his rule): the currency code first, then the number, on one line: −AED 1,234.56 · INR 1,23,456.
+   money()  in a sentence or a tag
+   amount() at the right of a list row: the code small, the number in full size
+   hero()   a big figure, the same way
    Hidden amounts show •••• everywhere (the eye button). */
 const ui = (() => {
   const hidden = () => document.documentElement.classList.contains('hideamt');
@@ -2040,14 +2041,14 @@ const ui = (() => {
   const sym = cur => (cur || 'AED') + ' ';
   const sg = (v, s) => s === 'always' ? (v > 0 ? '+' : v < 0 ? '−' : '') : (v < 0 ? '−' : '');
   const money = (v, cur = 'AED', o = {}) => hidden() && !o.show ? `${sym(cur)}••••` : `${sg(v, o.sign)}${sym(cur)}${num(v, cur, o.dec ?? 2)}`;
-  const amount = (v, cur = 'AED', o = {}) => `<span class="amt${o.sign === 'always' && v > 0 ? ' pos' : ''}">${hidden() ? '••••' : sg(v, o.sign) + num(v, cur, o.dec ?? 2)}<small>${esc(cur)}</small></span>`;
-  const hero = (v, cur = 'AED', o = {}) => `${hidden() ? '••••' : sg(v, o.sign) + num(v, cur, o.dec ?? 2)}<small>${esc(cur)}</small>`;
+  const amount = (v, cur = 'AED', o = {}) => `<span class="amt${o.sign === 'always' && v > 0 ? ' pos' : ''}">${hidden() ? '' : sg(v, o.sign)}<small>${esc(cur)}</small> ${hidden() ? '••••' : num(v, cur, o.dec ?? 2)}</span>`;
+  const hero = (v, cur = 'AED', o = {}) => `<span class="amt hero-a">${hidden() ? '' : sg(v, o.sign)}<small>${esc(cur)}</small> ${hidden() ? '••••' : num(v, cur, o.dec ?? 2)}</span>`;
   const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
   const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
   // one payment row for every list: the icon comes from txIcon (money in, a person, or the category)
   const tx = ({ attr = '', cat, color, title, sub, v, cur = 'AED', tag = 'button' }) => `<${tag} class="tbx" ${attr}><span class="tbx-ic${v > 0 ? ' inn' : ''}" style="--c:${color || 'var(--mute)'}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${txIcon(cat, v, title)}"/></svg></span><span class="tbx-t"><b>${esc(title)}</b><span>${sub}</span></span><span class="tbx-r">${amount(v, cur, { sign: 'always' })}</span></${tag}>`;
-  // a figure on a card or tag: "−4,000.00 AED", the same order as every list
-  const fig = (v, cur = 'AED') => hidden() ? `•••• ${cur}` : `${v < 0 ? '−' : ''}${num(v, cur)} ${cur}`;
+  // a figure on a card or tag: plain text, the same as money()
+  const fig = (v, cur = 'AED') => money(v, cur);
   return { hidden, num, money, amount, hero, row, tx, chev, fig };
 })();
 // an amount in a sentence: "AED 1,234.00", or "AED ••••" while amounts are hidden – the one way every page writes it
@@ -3883,7 +3884,7 @@ function renderEnbdTop() {
         <span class="et-row" style="font-size:12px">${window.__core.balCheck ? window.__core.balCheck('enbd-acct') : ''}<span>${window.__core.lastUpd ? esc(window.__core.lastUpd('enbd-acct')) : ''}</span></span>
         <div class="iban">${info.iban ? esc(fmtIban(info.iban)) + cpBtn(info.iban, 'IBAN') : ''}<button class="cp" data-enbdinfo aria-label="Account details">Account details</button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((m, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(m)}: ${v == null ? 'no statement' : MH(v, 'AED')}"><span class="vv">${v == null ? '' : fmtK(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+m.slice(5) - 1]}</span></div>`; }).join('')}</div>
-        <p class="sub" style="font-size:12px;margin:0">Month-end balance</p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
+        <p class="sub" style="font-size:12px;margin:0">Month-end balance<span> · AED</span></p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
       </div>`;
   const crdTile = `<div class="etile crd">
         ${window.__core.cardFace ? window.__core.cardFace({ id: 'cc' }) : ''}

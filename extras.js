@@ -177,7 +177,7 @@ function budgetCard() {
   const old = $('xBudgetCardIn'); if (old) old.remove();
   const B = BS(), L = budgetCountries().filter(c => B[c] && (+B[c].total || B[c].groups.length || B[c].mode === 'salary'));
   box.innerHTML = `<button class="hc-h" data-go="d-budget">Budget<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>` + (L.length ? L.map(c => { const R = budgetOf(c, 0);
-    return `<button type="button" class="xb-row" data-go="d-budget" data-budc="${c}"><div class="xb-rh"><b>${esc(cName(c))}</b><span>${C.ui.money(Math.abs(R.left), R.cur)} ${R.left < 0 ? 'over' : 'left'}</span></div>${bar(R.money > 0 ? R.spent / R.money : 1, R.left < 0, R.money > 0 && R.spent / R.money >= .8)}</button>`; }).join('')
+    return `<button type="button" class="xb-row" data-go="d-budget" data-budc="${c}"><div class="xb-rh"><b>${esc(cName(c))}</b><span>${C.ui.money(Math.abs(R.left), R.cur, { dec: 0 })} ${R.left < 0 ? 'over' : 'left'}</span></div>${bar(R.money > 0 ? R.spent / R.money : 1, R.left < 0, R.money > 0 && R.spent / R.money >= .8)}</button>`; }).join('')
     : `<p class="empty" style="text-align:left;padding:4px 0">No budget yet</p><button type="button" class="ghost small" data-go="d-budget">Set a budget</button>`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('#xBudgetCard [data-budc]'); if (b) { bC = b.dataset.budc; C.setRegion(bC, true); } }, true);

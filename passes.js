@@ -40,7 +40,7 @@ function renderPasses() {
     <button type="button" class="ghost small" data-passadd="" style="margin-top:8px">Add other card</button>`;
 }
 // Accounts › Wallet: cards that hold money
-C.passRows = c => P().filter(p => (p.country || 'AE') === c && p.balance != null).map(p => `<button class="brow" data-pass="${esc(p.id)}"><span class="bi">${esc((p.name || '?')[0].toUpperCase())}</span><span class="bn"><b>${esc(p.name)}</b><span>${esc(KINDS[p.kind] || 'Card')}${p.balAsOf ? ' · updated ' + nice(p.balAsOf) : ''}</span></span><span class="bv">${C.fmtH(p.balance)}<small>${esc(p.cur || curOf(c))}</small></span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
+C.passRows = c => P().filter(p => (p.country || 'AE') === c && p.balance != null).map(p => `<button class="brow" data-pass="${esc(p.id)}"><span class="bi">${esc((p.name || '?')[0].toUpperCase())}</span><span class="bn"><b>${esc(p.name)}</b><span>${esc(KINDS[p.kind] || 'Card')}${p.balAsOf ? ' · updated ' + nice(p.balAsOf) : ''}</span></span><span class="bv">${C.ui.amount(p.balance, p.cur || curOf(c))}</span><svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('');
 // Home › Coming up: IDs and cards expiring soon
 const passDue = days => P().filter(p => p.expiry && daysTo(p.expiry) <= days).map(p => ({ pass: p.id, date: p.expiry, what: `${p.name} ${daysTo(p.expiry) < 0 ? 'expired' : 'expires'}`, late: daysTo(p.expiry) < 0, cur: 'AED' }));
 
