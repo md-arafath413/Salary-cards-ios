@@ -160,7 +160,12 @@ C.lastUpd = acct => {
 C.balCheck = acct => {
   const I = (C.balanceIssues || []).filter(b => acct.startsWith('in:') ? b.india && b.where === acct.slice(3) : !b.india && acct === 'enbd-acct' && !/card/i.test(b.where));
   if (!rowsOf(acct).some(t => t.balance != null || t.bal != null)) return '';
-  return I.length ? `<button type="button" class="bchk bad" data-go="statements">Balance off · ${C.nice(I.sort((a, b) => b.row.date.localeCompare(a.row.date))[0].row.date)}</button>` : '<span class="bchk ok">Matches the bank ✓</span>';
+  if (!I.length) return '<span class="bchk ok">Matches the bank ✓</span>';
+  // the latest break: by how much the balance jumps against the row before it, and when
+  const b = I.sort((x, y) => y.row.date.localeCompare(x.row.date))[0], bal = t => t.balance ?? t.bal;
+  const prev = rowsOf(acct).filter(t => t !== b.row && bal(t) != null && t.date < b.row.date).sort((x, y) => y.date.localeCompare(x.date))[0];
+  const gap = prev && b.before != null ? Math.round((b.before - bal(prev)) * 100) / 100 : null, cur = acct.startsWith('in:') ? 'INR' : 'AED';
+  return `<button type="button" class="bchk bad" data-go="statements">${gap ? 'Off by ' + C.ui.money(Math.abs(gap), cur) : 'Balance off'} · ${C.nice(b.row.date)}</button>`;
 };
 
 /* ---------- Statement health: everything that stops the totals being right, one tap each ---------- */

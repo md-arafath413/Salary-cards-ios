@@ -31,10 +31,10 @@ const owed = p => p.remaining ?? C.planLeft(p) * p.amt;
 const fh = v => C.ui.hidden() ? '••••' : fmt(v); // a figure without its currency, hidden like every other
 const endOf = p => C.planDates(p)[p.n - 1];
 const mon = d => new Date(pd(d)).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-// One row per running plan; tap it for the details
+// One row per running plan, two lines (name; provider · end): tap it for the details
 function planRow(p, L) {
   const nx = C.planNext(p), late = nx && pd(nx) < today();
-  return `<button type="button" class="ip-row ip-rg" data-iview="${esc(p.id)}">${ring(p)}<span class="ip-rt"><span class="ip-tag">${esc(L.name)}</span><b>${esc(p.name)}</b><span class="${late ? 'neg' : ''}">${late ? 'Overdue ' + nice(nx) + ' · ' : ''}${fh(p.amt)} a month · ends ${mon(endOf(p))}</span></span><span class="ip-ra">${fh(owed(p))}<small>${esc(L.cur)} left</small></span></button>`;
+  return `<button type="button" class="ip-row ip-rg" data-iview="${esc(p.id)}">${ring(p)}<span class="ip-rt"><b>${esc(p.name)}</b><span class="${late ? 'neg' : ''}">${esc(L.name)} · ${late ? 'overdue ' + nice(nx) : 'ends ' + mon(endOf(p))}</span></span><span class="ip-ra">${C.ui.amount(owed(p), L.cur)}<small>${fh(p.amt)} a month</small></span></button>`;
 }
 // A finished plan: run to the end, or paid off early (a payoff line on the card)
 function doneRow(p, L) {

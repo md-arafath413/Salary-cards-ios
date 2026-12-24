@@ -125,15 +125,15 @@ function renderTabby() {
   const lastPaid = L.find(s => s.paid && s.paid.date);
   const f = (l, v, cls = '') => `<div><div class="l">${l}</div><div class="n ${cls}">${v}</div></div>`;
   const dueOf = s => C.dueLabel(s.due, s.st === 'minpaid' && 'minimum paid'); // the one wording for due dates
+  // three figures in the grid; the minimum, its fee and the rest go behind one ⓘ (design rule)
   const facts = [
     cur ? f(`${mName(cur.m)} statement`, C.MH(cur.amt, 'AED')) : f('Nothing due', 'All statements paid', 'pos'),
     cur ? f('Payment due', dueOf(cur).t, dueOf(cur).late ? 'neg' : '') : null,
-    cur && cur.r.min ? f('Minimum amount', C.MH(cur.r.min, 'AED') + (cur.r.fee ? ` <small>+ ${C.fmtH(cur.r.fee)} fee next month</small>` : '')) : null,
-    cur && cur.paid ? f('Paid so far', C.MH(cur.paid.amt, 'AED'), 'pos') : null,
-    open && cur ? f(`${mName(open.m)} so far`, C.MH(open.amt, 'AED')) : null, // with no bill due, it equals what you owe
-    lastPaid ? f('Last repayment', `${C.MH(lastPaid.paid.amt, 'AED')}, ${nice(lastPaid.paid.date)}`) : null,
+    cur ? f('Left to pay', C.MH(cur.left, 'AED'), cur.left > 0 ? '' : 'pos') : open ? f(`${mName(open.m)} so far`, C.MH(open.amt, 'AED')) : null,
   ].filter(Boolean).join('');
-  const payTip = cur && cur.r.fee && cur.r.min ? `<p class="tb-tip">Pay ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to skip the ${C.MH(cur.r.fee, 'AED')} fee</p>` : '';
+  const more = [cur && cur.r.min && ['Minimum amount', C.MH(cur.r.min, 'AED')], cur && cur.r.fee && ['Fee if only the minimum is paid', C.MH(cur.r.fee, 'AED')],
+    cur && cur.paid && ['Paid so far', C.MH(cur.paid.amt, 'AED')], open && cur && [`${mName(open.m)} so far`, C.MH(open.amt, 'AED')], lastPaid && ['Last repayment', `${C.MH(lastPaid.paid.amt, 'AED')}, ${nice(lastPaid.paid.date)}`]];
+  const payTip = cur && cur.r.fee && cur.r.min && cur.left > 0 ? `<p class="tb-tip">Pay ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to skip the ${C.MH(cur.r.fee, 'AED')} fee</p>` : '';
   // Transactions: purchases you typed in + repayments
   const rows = T.tx.map(t => ({ date: t.date, t }))
     .concat(L.filter(s => s.paid && s.paid.date).map(s => ({ date: s.paid.date, pay: s })))
@@ -170,13 +170,12 @@ function renderTabby() {
   box.innerHTML = `${hasCash ? seg : ''}
     <div class="tiles2 one">
       <div class="etile crd tbt">
-        <span class="et-h">${I_('card')} Tabby Card</span>
         ${C.cardFace({ id: 'tc' })}
         ${N.avail != null ? `<span class="et-row"><span>Owed</span><span>${W.tbAsOf ? 'Updated ' + nice(W.tbAsOf.slice(0, 10)) : ''}</span></span>
         <span class="et-n">${money(-(N.owed || 0))}</span>
         ${N.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Available ${C.MH(N.avail, 'AED')}</span><span>Limit ${C.MH(N.limit, 'AED', 0)}</span></span>` : ''}`
         : `<span class="et-row"><span>Owes</span><span></span></span><span class="et-n">${money(N.owed)}</span><span class="et-row"><span>Add your limit to see what’s available</span></span>`}
-        <div class="facts ckf">${facts}</div>${payTip}
+        <div class="facts ckf">${facts}</div>${more.some(Boolean) ? `<div class="et-row ckf-foot"><span></span>${C.infoI('This statement', more, 'More statement figures')}</div>` : ''}${payTip}
         <div class="row"><button class="small" data-tbadd>${I_('plus')}Add purchase</button><button class="ghost small" data-wallet="card">Update limit</button></div>
       </div>
     </div>
