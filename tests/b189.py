@@ -1,0 +1,65 @@
+"""Build 189, made-up data: Personal and Family budgets on the same transactions (the budgets audit doc, section F).
+Old family records move to version 2 with every month's totals unchanged; one bank row split between two parts is
+"to family" in Personal and given in Family; more than the row is refused; one ATM withdrawal shared by two members
+leaves your cash and becomes theirs; their cash spends come off it; switching Personal · Family · Both changes no data;
+Home shows no budget. Run: python3 tests/b189.py"""
+import json, asyncio, datetime
+from playwright.async_api import async_playwright
+td = datetime.date.today(); M = td.isoformat()[:7]; D = f"{M}-02"
+DATA = {"tx": [{"id": "a1", "date": f"{M}-01", "desc": "SALARY", "amount": 8000, "balance": 8000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"},
+               {"id": "t1", "date": D, "desc": "TRANSFER TO TEST PERSON", "label": "To Test P.", "amount": -1000, "balance": 7000, "cat": "transfer", "src": "Emirates NBD Current Account ••9001", "key": "T1"},
+               {"id": "c1", "date": D, "desc": "ATM WITHDRAWAL", "label": "ATM Withdrawal", "amount": -400, "balance": 6600, "cat": "cash", "src": "Emirates NBD Current Account ••9001", "key": "C1"}],
+        "settings": {"rules": {}, "imports": [], "cards": [], "budgets": {"AE": {"total": 5000, "groups": []}}, "cashStart": {"AE": {"amt": 100, "at": 1}}, "links": {"c1": {"to": "cash", "c": "AE", "d": D, "amt": -400}}},
+        "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": [],
+                "family": {"budgets": {f"{M}": {"total": 3000, "cur": "AED", "cats": [{"id": "dad", "name": "Dad · medical", "alloc": 2000}, {"id": "gen", "name": "Home", "alloc": 1000}], "rentMode": "extra", "carry": "off"}},
+                           "members": ["Dad", "Mom"], "entries": [{"id": "e1", "kind": "expense", "amt": 50, "cat": "gen", "member": "Mom", "method": "bank", "date": D}], "audit": []}}, "dtx": []}
+async def main():
+    fails = 0
+    def check(n, ok, got=''):
+        nonlocal fails; fails += not ok; print('OK  ' if ok else 'FAIL', n, '' if ok else got)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
+        await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
+        pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: 'Assertion failed' in m.text and errs.append(m.text))
+        E = pg.evaluate
+        await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3500)
+        await E("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait');document.documentElement.classList.remove('hideamt');window.__core.renderAll()")
+        await E("window.__core.show('family')"); await pg.wait_for_timeout(300)
+        F = await E("(f => [f.v, f.people.map(p => p.name), f.entries[0].member === f.people[1].id, f.entries[0].member0, window.__core.famMonthNow().spent])(window.__core.dom.family)")
+        check(f'old family records moved to version 2, totals the same: {F}', F == [2, ['Dad', 'Mom'], True, 'Mom', 50])
+        spent0 = await E("window.__core.budgetOf('AE', 0).spent"); cash0 = await E("window.__core.cashNow('AE')")
+        async def give(rowid, vals):
+            await E(f"(window.__core.famSplit(window.__core.actItems().find(x => x.id === '{rowid}')), 0)"); await pg.wait_for_selector('#pkSheet[open]')
+            for k, v in vals.items():
+                el = await pg.query_selector(f'#pk_{k}')
+                if await el.evaluate("e=>e.tagName") == 'SELECT': await pg.select_option(f'#pk_{k}', label=v)
+                else: await pg.fill(f'#pk_{k}', v)
+            await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
+        await give('t1', {'to1': 'Dad · medical', 'amt1': '600', 'to2': 'Home', 'amt2': '400'})
+        R = await E("(R => [R.spent, R.toFamily])(window.__core.budgetOf('AE', 0))"); S = await E("(S => [S.given, S.cats.map(c => c.given)])(window.__core.famMonthNow())")
+        check(f'a 1,000 transfer split 600 + 400 is to family in Personal ({spent0} → {R}) and given in Family {S}', R == [spent0 - 1000, 1000] and S == [1000, [600, 400]])
+        n0 = await E("window.__core.dom.family.allocs.length")
+        await E("(window.__core.famSplit(window.__core.actItems().find(x => x.id === 't1')), 0)"); await pg.wait_for_selector('#pkSheet[open]'); await pg.fill('#pk_amt1', '1'); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
+        check('giving more than the payment is refused', await E("window.__core.dom.family.allocs.length") == n0 and 'Only 0' in await E("document.getElementById('pkSheet').innerText"))
+        await E("document.getElementById('pkSheet').open && document.getElementById('pkSheet').close()")
+        await give('c1', {'to1': 'Dad', 'amt1': '200', 'to2': 'Mom', 'amt2': '200'})
+        P = await E("window.__core.famMonthNow().people.map(p => p.cash)")
+        cash1 = await E("window.__core.cashNow('AE')"); check(f'one ATM withdrawal of 400 counted into your cash, shared: each holds 200 {P}, your cash {cash0} → {cash1}', P == [200, 200] and cash1 == cash0 - 400)
+        await E("window.__core.dom.family.entries.push({ id: 'e2', kind: 'expense', amt: 30, cat: 'gen', member: window.__core.dom.family.people[1].id, method: 'cash', date: '" + D + "' }); window.__core.show('family')")
+        check('a member’s cash spend comes off what they hold', await E("window.__core.famMonthNow().people.map(p => p.cash)") == [200, 170])
+        snap = await E("JSON.stringify([window.__core.settings.budgets, window.__core.dom.family])")
+        for v in ['d-budget', 'family', 'budgets', 'family']:
+            await E(f"window.__core.show('{v}')"); await pg.wait_for_timeout(200)
+            check(f'{v} has the Personal · Family · Both switch', await E(f"!!document.querySelector('#v-{v} .bud-seg')"))
+        check('switching modes changes no data', await E("JSON.stringify([window.__core.settings.budgets, window.__core.dom.family])") == snap)
+        both = await pg.inner_text('#v-budgets')
+        check(f'Both shows your own and the family side: {both[:120]!r}', 'Given to family' in both and 'Family' in both)
+        await E("window.__core.show('hub')"); await pg.wait_for_timeout(300)
+        check('Home shows no budget', await E("!document.getElementById('xBudgetCard')"))
+        check(f'no page errors {errs[:2]}', not errs)
+        await b.close()
+    print('ALL PASSED' if not fails else f'{fails} FAILED'); return fails
+if __name__ == '__main__':
+    raise SystemExit(asyncio.run(main()))

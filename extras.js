@@ -72,7 +72,8 @@ const rowOf = x => ({ id: x.id, date: x.d, amount: x.a, cat: x.cat, acct: x.acct
 function spendsOf(c, from, to) {
   if (!C.tally) return []; // the counting rule loads last (count.js); the very first paint before it shows no spending yet
   const mine = C.actItems().filter(x => ctryOf(x) === c), accts = new Set(mine.map(x => x.acct));
-  return C.tally(mine, from, to, a => accts.has(a)).L.filter(x => x.kind === 'spend').map(rowOf);
+  // a row (or part of one) given to family is "to family", not your spending (decision 25 Dec): only what's left counts
+  return C.tally(mine, from, to, a => accts.has(a)).L.filter(x => x.kind === 'spend').map(rowOf).map(t => { const g = C.famAllocated ? C.famAllocated(t.id) : 0; return g ? { ...t, amount: Math.min(0, t.amount + g) } : t; }).filter(t => t.amount < 0);
 }
 // a name in a budget line matches the clean name, the name it had before, or its shop, so cleaning names never drops a payment
 const nmAll = t => [t.label, t.label0, t.shop, t.desc, t.mer].filter(Boolean).map(x => String(x).trim().toLowerCase());
@@ -115,12 +116,19 @@ function budgetOf(c, off = 0) {
   const salaryPlan = cfg.mode === 'salary' && P.salary != null;
   const money = salaryPlan ? P.salary - fixedPlan : (+cfg.total || 0) - fixedPaid;
   const left = money - spent, days = P.open ? Math.max(1, Math.round((pd(P.to) - pd(t0)) / 864e5) + 1) : 0;
-  return { cfg, P, cur, fx, per, rest, restSum: rest.reduce((a, t) => a - t.amount, 0), spent, money, left, days, safe: days ? Math.max(0, left) / days : 0, salaryPlan, fixedPlan, cashOut, cashLogged, unlogged, unacc };
+  const toFamily = (C.famAllocs ? C.famAllocs() : []).filter(a => a.ctry === c && a.date >= P.from && a.date <= P.to).reduce((s, a) => s + a.amt, 0);
+  return { toFamily, cfg, P, cur, fx, per, rest, restSum: rest.reduce((a, t) => a - t.amount, 0), spent, money, left, days, safe: days ? Math.max(0, left) / days : 0, salaryPlan, fixedPlan, cashOut, cashLogged, unlogged, unacc };
 }
 const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() : ['AE', 'IN']; return L.length ? L : ['AE']; };
 const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 let openRest = false;
+// the budget page: the Personal · Family · Both switch on top, and what went to family this period
 function renderBudget() {
+  renderBudget0();
+  const R = budgetOf(bC, bOff);
+  vBudget.insertAdjacentHTML('afterbegin', (C.budgetSeg ? C.budgetSeg('d-budget') : '') + (R && R.toFamily ? `<p class="sub xb-fam">${C.ui.money(R.toFamily, R.cur, { dec: 0 })} given to family this period, not counted as your spending</p>` : ''));
+}
+function renderBudget0() {
   const L = budgetCountries(); bC = L.includes(C.region()) ? C.region() : L[0];
   const cfg = BS()[bC], sw = L.length > 1 ? `<div class="xb-sw">${C.gsw(L.map(c => ({ v: c, label: C.countryLabel(c) })), bC, 'data-budc')}</div>` : '';
   if (!cfg || (!+cfg.total && !cfg.groups.length && cfg.mode !== 'salary')) {
@@ -168,19 +176,9 @@ vBudget.addEventListener('click', e => {
 // "Link to…" from the list: this shop or person counts in that line from now on
 vBudget.addEventListener('change', e => {
   const s = e.target.closest('[data-bmove]'); if (!s || s.value === '') return;
-  const B = BS()[bC], g = B.groups[+s.value]; (g.names ||= []).push(s.dataset.bmove); C.persist([], true); renderBudget(); budgetCard();
+  const B = BS()[bC], g = B.groups[+s.value]; (g.names ||= []).push(s.dataset.bmove); C.persist([], true); renderBudget();
 });
-// on Home, under Coming up: what's left in each budget
-function budgetCard() {
-  const due = $('hubDue') && $('hubDue').closest('.hcard'); if (!due) return;
-  let box = $('xBudgetCard'); if (!box) { box = document.createElement('div'); box.id = 'xBudgetCard'; box.className = 'hcard'; due.after(box); }
-  const old = $('xBudgetCardIn'); if (old) old.remove();
-  const B = BS(), L = budgetCountries().filter(c => B[c] && (+B[c].total || B[c].groups.length || B[c].mode === 'salary'));
-  box.innerHTML = `<button class="hc-h" data-go="d-budget">Budget<svg class="i" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>` + (L.length ? L.map(c => { const R = budgetOf(c, 0);
-    return `<button type="button" class="xb-row" data-go="d-budget" data-budc="${c}"><div class="xb-rh"><b>${esc(cName(c))}</b><span>${C.ui.money(Math.abs(R.left), R.cur, { dec: 0 })} ${R.left < 0 ? 'over' : 'left'}</span></div>${bar(R.money > 0 ? R.spent / R.money : 1, R.left < 0, R.money > 0 && R.spent / R.money >= .8)}</button>`; }).join('')
-    : `<p class="empty" style="text-align:left;padding:4px 0">No budget yet</p><button type="button" class="ghost small" data-go="d-budget">Set a budget</button>`);
-}
-document.addEventListener('click', e => { const b = e.target.closest('#xBudgetCard [data-budc]'); if (b) { bC = b.dataset.budc; C.setRegion(bC, true); } }, true);
+// Budgets live on Accounts › Budget (25 Dec): Home shows none
 // edit sheet: total, and each group's amount, categories and named payments
 document.body.insertAdjacentHTML('beforeend', `<dialog id="xBudDlg" class="sheet-dlg"><form method="dialog" class="sheet-in" id="xBudForm">
   <h2 id="xbT">Budget</h2>
@@ -379,7 +377,7 @@ document.addEventListener('click', e => {
 /* ---------- draw with the rest of the app ---------- */
 function renderAll() { if (C.renderAll) C.renderAll(); else draw(); }
 function draw() {
-  try { budgetCard(); renderBudget(); } catch (e) { console.warn('budget', e); }
+  try { const old = $('xBudgetCard'); if (old) old.remove(); renderBudget(); } catch (e) { console.warn('budget', e); }
   try { subsCard(); renderSubs(); } catch (e) { console.warn('subs', e); }
   try { calChip(); } catch (e) { console.warn('calendar', e); }
   try { smsWarn(); } catch (e) { console.warn('sms check', e); }

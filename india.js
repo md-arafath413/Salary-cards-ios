@@ -340,7 +340,7 @@ function intlTotals() {
 // Cash in hand, one rule for every country: the amount you last counted, plus cash in and out since.
 // Until you count it once, Pocket doesn't guess (no made-up negative cash).
 const cashList = c => c === 'AE' ? C.tx.filter(isCash) : c === 'IN' ? C.dtx.filter(t => t.acct === 'cash') : (C.settings.wtx || []).filter(t => t.item === 'cash:' + c);
-C.cashNow = c => { const st = (C.settings.cashStart || {})[c]; if (!st) return null; return Math.round((st.amt + cashList(c).filter(t => (t.at || 0) > st.at).reduce((a, t) => a + t.amount, 0) + (C.cashLinked ? C.cashLinked(c, st.at) : 0)) * 100) / 100; }; // plus deposits, withdrawals and loans you linked to cash
+C.cashNow = c => { const st = (C.settings.cashStart || {})[c]; if (!st) return null; return Math.round((st.amt + cashList(c).filter(t => (t.at || 0) > st.at).reduce((a, t) => a + t.amount, 0) + (C.cashLinked ? C.cashLinked(c, st.at) : 0) - (C.famCashGiven ? C.famCashGiven(c, st.at) : 0)) * 100) / 100; }; // plus deposits, withdrawals and loans you linked to cash
 C.cashRow = (c, cur) => { const v = C.cashNow(c); return row(`data-cashset="${c}"`, C.tile('', 'cash'), C.placeName('', 'cash'), v == null ? 'Tap to count your cash' : 'Tap to update', v == null ? '<small>Set</small>' : C.ui.amount(v, cur)); };
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cashset]'); if (!b) return; const c = b.dataset.cashset;

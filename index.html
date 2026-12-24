@@ -1338,7 +1338,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 </dialog>
 <dialog id="txDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
-    <div class="nm-head"><h2 id="txdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button><button type="button" class="ghost small" data-budlink>Budget</button></span></div>
+    <div class="nm-head"><h2 id="txdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button><button type="button" class="ghost small" data-budlink>Budget</button><button type="button" class="ghost small" data-famsplit>Family</button></span></div>
     <p class="sub" id="txdSub" style="margin:0"></p>
     <p class="sub" id="txdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="txdCat">Category · every payment with this name</label><select id="txdCat"></select>
@@ -1430,7 +1430,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 </dialog>
 <dialog id="dtxDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
-    <div class="nm-head"><h2 id="dtdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button><button type="button" class="ghost small" data-budlink>Budget</button></span></div>
+    <div class="nm-head"><h2 id="dtdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button><button type="button" class="ghost small" data-budlink>Budget</button><button type="button" class="ghost small" data-famsplit>Family</button></span></div>
     <p class="sub" id="dtdSub" style="margin:0"></p>
     <p class="sub" id="dtdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="dtdCat">Category · every payment with this name</label><select id="dtdCat"></select>
@@ -1628,7 +1628,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 188</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 189</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1662,10 +1662,10 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <div class="fx-foot"><button type="button" class="info-i" id="fxInfo" aria-label="About this rate" aria-expanded="false" aria-controls="fxNote"><svg class="i" viewBox="0 0 24 24"><use href="#i-info"/></svg></button></div>
     </div>
     </details>
-    <div class="card opt-group acc-tools set-menu"><!-- family budget -->
+    <div class="card opt-group acc-tools set-menu"><!-- budgets, contacts and mobile plans -->
       <button type="button" class="set-row" data-go="contacts"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span><span class="me-t"><b>Contacts</b><span>Family, emergency, bank and insurance numbers</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="set-row" data-go="sims"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Mobile plans</b><span>Recharge and incoming-SMS reminders</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button type="button" class="set-row" data-go="family"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"/></svg></span><span class="me-t"><b>Family budget</b><span>Money sent home, and where it went</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="d-budget"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"/></svg></span><span class="me-t"><b>Budget</b><span>Personal and family</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Gold</h3>
     <div class="card opt-group set-menu"><!-- gold: the calculator now, your gold holdings next -->
@@ -3241,6 +3241,9 @@ function relink(from, to) {
   for (const l of settings.loans || []) { each(l, 'tx'); for (const p of l.back || []) each(p, 'id'); if ((l.skip || []).includes(from)) { l.skip = [...new Set(l.skip.map(sw))]; n++; } }
   for (const B of Object.values(settings.budgets || {})) for (const g of (B && B.groups) || []) if ((g.ids || []).includes(from)) { g.ids = [...new Set(g.ids.map(sw))]; n++; }
   const L = settings.links; if (L) { if (L[from]) { if (!L[to]) L[to] = L[from]; delete L[from]; n++; } for (const v of Object.values(L)) each(v, 'ref'); }
+  // family allocations and family expenses paid from a real row follow the row too (they live with the India data)
+  const F = dom.family; let dn = 0; if (F) { for (const a of F.allocs || []) if (a.row === from) { a.row = to; dn++; } for (const e of F.entries || []) if (e.row === from) { e.row = to; dn++; } }
+  if (dn) dpersist([], true);
   if (n) { settingsDirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 800); }
 }
 // Older data: a row folded before this rule (or folded without saying where) left its links pointing at nothing.

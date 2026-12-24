@@ -74,6 +74,7 @@ function paybacks() {
   return out;
 }
 let lastItem = null;
+C.lastItem = () => lastItem; // the row whose sheet is open (Link, Family split)
 document.addEventListener('click', e => { const r = e.target.closest('[data-txid],[data-dtx],[data-tbedit]'); if (r) { const id = r.dataset.txid || r.dataset.dtx || r.dataset.tbedit; lastItem = items().find(x => x.id === id) || null; } }, true);
 async function markLoan(x) {
   const v = await C.sheet({ title: 'Lent or borrowed', fields: [

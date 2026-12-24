@@ -26,10 +26,12 @@ async def main():
             await pg.wait_for_selector('#pkSheet[open]')
             for k, v in vals.items():
                 el = await pg.query_selector(f'#pk_{k}')
-                if await el.evaluate("e=>e.tagName") == 'SELECT': await pg.select_option(f'#pk_{k}', v)
+                if await el.evaluate("e=>e.tagName") == 'SELECT': await pg.select_option(f'#pk_{k}', label=v) if await el.evaluate(f"e=>![...e.options].some(o=>o.value==={json.dumps(v)})") else await pg.select_option(f'#pk_{k}', v)
                 else: await pg.fill(f'#pk_{k}', v)
             await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
         await pg.click('[data-fm=setup]'); await sheet({})  # the starter: 25,000 = Dad 10,000 + General 15,000, rent extra
+        for who in ('Dad', 'Mom'): await pg.click('[data-fm=member]'); await sheet({'name': who})
+        check('members are records you add', await E("window.__core.dom.family.people.map(p=>p.name).join()") == 'Dad,Mom')
         await pg.click('[data-fm=rent]'); await sheet({'amt': '4000', 'method': 'cash'})
         await pg.click('[data-fm=add]'); await sheet({'amt': '850', 'cat': 'dad', 'member': 'Dad', 'note': 'Pharmacy', 'method': 'cash'})
         await pg.click('[data-fm=add]'); await sheet({'amt': '26000', 'cat': 'gen', 'member': 'Mom', 'note': 'Groceries', 'method': 'bank'})
