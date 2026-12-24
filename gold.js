@@ -78,7 +78,7 @@ export const wasteTable = (weight, rate) => WASTE.map(p => ({ p, grams: Math.rou
 const G = () => {
   const g = (C.settings.gold ||= {});
   g.rates ||= {}; g.rateAt ||= {}; g.tax ||= {}; g.stones ||= []; g.ex ||= { grams: '', purity: 91.6, cut: '', cutIn: '%' };
-  if (g.rate) { // before build 183: one 22K rate per country, and wastage kept per way of giving it
+  if (g.rate) { // before build 184: one 22K rate per country, and wastage kept per way of giving it
     for (const [c, v] of Object.entries(g.rate)) if (v && !g.rates[`${c}||gold|91.6`]) { g.rates[`${c}||gold|91.6`] = v; g.rateAt[`${c}||gold|91.6`] = g.rateAt[c]; delete g.rateAt[c]; }
     if (['grams', 'amount', 'pct'].includes(g.mode)) { g.mk = { by: g.mode, v: (g.xs || {})[g.mode] ?? '' }; g.mode = 'buy'; }
     delete g.rate; delete g.xs;

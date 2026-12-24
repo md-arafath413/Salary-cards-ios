@@ -595,7 +595,7 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .sheet-dlg{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;border-radius:30px 30px 0 0;background:var(--card);color:var(--ink)}
 .sheet-dlg::backdrop{background:rgba(17,17,17,.35)}
 .sheet-in{display:grid;gap:8px;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
-.sheet-in h2{margin:0}.sheet-in .sub{margin:0 0 8px}.wstack[data-more]:not([data-more=''])::after{content:attr(data-more);position:absolute;top:2px;right:10px;z-index:30;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.45);color:#fff}.wcard.back .wtag{opacity:0}.wcard.back{filter:brightness(.82)}
+.sheet-in h2{margin:0}.sheet-in .sub{margin:0 0 8px}.wcard[data-more]::before{content:attr(data-more);position:absolute;top:9px;left:50%;transform:translateX(-50%);z-index:3;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.45);color:#fff}.wcard.back .wtag{opacity:0}.wcard.back{filter:brightness(.82)}
 .et-pay b{font-weight:700}.ins-friend{width:100%;background:none;border:0;border-top:1px solid var(--line,rgba(127,127,127,.15));color:inherit;font:inherit;text-align:left}
 .bchk.ok{color:var(--pos,#16a34a)}.bchk.bad{color:var(--pink,#e5484d);cursor:pointer}
 .offline-pill{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:90;font-size:12px;font-weight:600;padding:6px 12px;border-radius:14px;background:rgba(30,30,30,.82);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.offline-pill[hidden]{display:none}
@@ -1628,7 +1628,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 183</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 184</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>

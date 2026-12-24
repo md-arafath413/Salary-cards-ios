@@ -580,13 +580,15 @@ function layoutWallet(animate = true) {
       setCls(el, 'sel', sel && t === 0); setCls(el, 'back', !sel && t === 0); setCls(el, 'pile', false);
       if (el.getAttribute('aria-expanded') !== 'false') el.setAttribute('aria-expanded', 'false');
     });
-    const more = back.length > 3 && t === 0 ? '+' + (back.length - 3) : ''; if (box.dataset.more !== more) box.dataset.more = more;
+    // how many more are tucked away: a small badge on the top card of the pile, inside its strip, not beside the stack
+    const more = back.length > 3 && t === 0 ? '+' + (back.length - 3) : '';
+    order.forEach((el, k) => { const v = n - 1 - k === nb ? more : ''; if ((el.dataset.more || '') !== v) { if (v) el.dataset.more = v; else delete el.dataset.more; } });
     setSt(box, 'height', Math.round(nb * S + H + ((n - 1) * gap - nb * S) * t) + 'px');
   } else {
     const c = walletCards.find(x => x.id === wSel);
     det.innerHTML = wDetails(c); det.style.top = (H + 14) + 'px'; setCls(det, 'on', true);
     const pileTop = H + 14 + det.offsetHeight + 16; let j = 0;
-    box.dataset.more = '';
+    cards.forEach(el => delete el.dataset.more);
     cards.forEach(el => {
       el.style.opacity = 1; setCls(el, 'back', false);
       if (el.dataset.wid === wSel) { el.style.transform = 'translateY(0)'; el.style.zIndex = 60; setCls(el, 'sel', true); setCls(el, 'pile', false); el.setAttribute('aria-expanded', 'true'); }
