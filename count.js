@@ -68,16 +68,18 @@ function countDate(x) {
 // Add up rows between two dates (inclusive) for the accounts on the page.
 function tally(items, from, to, inScope = () => true) {
   const own = ownSets(), cat = k => C.CAT[k] || C.CAT.other, L = [];
-  const ins = new Map(), outs = new Map(); let I = 0, S = 0, R = 0;
+  const ins = new Map(), outs = new Map(); let I = 0, S = 0, R = 0, MI = 0, MO = 0, SM = 0;
   const put = (m, x) => { const c = cat(x.cat), e = m.get(c.name) || { k: c.name, v: 0, col: c.color, cat: x.cat }; e.v += Math.abs(x.a); m.set(c.name, e); };
   for (const x of items) {
     const d = countDate(x); if (d < from || d > to) continue;
-    const kind = countAs(x, inScope, own); if (kind === 'move') continue;
+    const kind = countAs(x, inScope, own);
+    if (kind === 'move') { if (x.a > 0) MI += x.a; else MO -= x.a; continue; } // your own money changing place
+    if (x.cat === 'salary' && d.slice(0, 7) !== x.d.slice(0, 7)) SM += x.a; // salary counted for the month it's for
     L.push({ ...x, kind });
     if (kind === 'income') { I += x.a; put(ins, x); } else if (kind === 'refund') R += x.a; else { S -= x.a; put(outs, x); }
   }
   // refunds lower what went out; the slices show what was spent before them
-  return { L, ins: [...ins.values()], outs: [...outs.values()], I, S, R, O: Math.max(0, S - R) };
+  return { L, ins: [...ins.values()], outs: [...outs.values()], I, S, R, O: Math.max(0, S - R), MI, MO, SM };
 }
 
 C.PAYLATER = PAYLATER; C.countAs = countAs; C.countDate = countDate; C.tally = tally;

@@ -1222,7 +1222,7 @@ const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href
 const row = (...a) => C.ui.row(...a);
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const thisM = () => iso(new Date()).slice(0, 7);
-const isCash = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
+const isCash = C.isCash; // one rule (index.html rowAcct)
 function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank = '', obCard = '', inRows }) {
   const box = $('accBody'); if (!box) return;
   const cards = C.settings.cards;
