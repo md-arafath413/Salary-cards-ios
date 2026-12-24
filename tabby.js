@@ -53,7 +53,7 @@ function statements() {
     const paidAmt = paid ? paid.amt : 0, left = Math.max(0, +(amt - paidAmt).toFixed(2));
     const due = r.due || nextM(m) + '-07', d = Math.round((pd(due) - today()) / 864e5);
     const st = m >= cm ? 'upcoming' : left <= 0.005 ? 'paid' : r.min && paidAmt >= r.min - 0.005 ? 'minpaid' : d < 0 ? 'late' : 'due';
-    return { m, r, amt, entered, has: list.length > 0, gap: r.amt != null && m < cm && list.length ? +(r.amt - (r.fees || 0) - entered).toFixed(2) : 0, paid, left, due, d, st };
+    return { m, r, amt, list, entered, has: list.length > 0, gap: r.amt != null && m < cm && list.length ? +(r.amt - (r.fees || 0) - entered).toFixed(2) : 0, paid, left, due, d, st };
   });
 }
 // Balance and what's owed, for the home page and this page
@@ -242,6 +242,11 @@ function openSt(m) {
   $('tsPaidAmt').value = P ? P.amt : r.paid === true ? (r.amt ?? '') : ''; $('tsPaidOn').value = P ? P.date || '' : '';
   $('tsAuto').textContent = s && s.paid && s.paid.auto ? `Found the payment: ${C.MH(s.paid.amt, 'AED')} on ${nice(s.paid.date)} from your ${s.paid.via}. Leave Paid empty to keep using it.` : s && s.has ? `You entered ${C.MH(s.entered, 'AED')} of purchases for this month.` : '';
   $('tsDel').classList.toggle('hide', !m || !S().stmts[m]);
+  // a statement bigger than its purchases in Pocket: show what is in, and add the rest in one tap
+  let g = $('tsGap'); if (!g) { g = document.createElement('div'); g.id = 'tsGap'; $('tsAuto').after(g); }
+  g.innerHTML = s && s.gap > 0.5 ? `<p class="sub" style="margin:8px 0 4px"><b>${C.MH(s.gap, 'AED')} is missing.</b> In Pocket for ${esc(mName(m))}:</p>
+    <div class="ts-gl">${s.list.slice().sort((a, b) => a.date.localeCompare(b.date)).map(t => `<div><span>${esc(nice(t.date))} · ${esc(t.mer)}</span><b>${t.refund ? '+' : ''}${C.MH(t.amt, 'AED')}</b></div>`).join('')}</div>
+    <button type="button" class="ghost small" data-tbgap="${s.gap}" data-tbgapm="${m}">Add the missing ${C.MH(s.gap, 'AED')}</button>` : '';
   $('tbStDlg').showModal();
 }
 $('tbStForm').addEventListener('submit', e => {
@@ -260,6 +265,7 @@ $('tbStForm').addEventListener('submit', e => {
 document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-tbadd]')) { openTx(null); return; }
+  const gp = t.closest('[data-tbgap]'); if (gp) { $('tbStDlg').close(); openTx(null); $('tbAmt').value = gp.dataset.tbgap; const e = new Date(+gp.dataset.tbgapm.slice(0, 4), +gp.dataset.tbgapm.slice(5, 7), 0); $('tbDate').value = iso(e); return; }
   const ed = t.closest('[data-tbedit]'); if (ed) { const x = S().tx.find(y => y.id === ed.dataset.tbedit); if (x) openTx(x); return; }
   const st = t.closest('[data-tbst]'); if (st) { openSt(st.dataset.tbst); return; }
   if (t.closest('[data-tbnewst]')) { openSt(null); return; }

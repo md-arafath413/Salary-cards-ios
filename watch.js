@@ -135,6 +135,7 @@ C.watchAlerts = () => {
     for (const p of paybacks()) out.push({ k: 'pb:' + p.x.id, t: `${C.personName(p.l.who)} ${p.l.dir === 'lent' ? 'paying back' : 'paid back'}?`, s: `${C.ui.money(Math.abs(p.x.a), p.x.cur)} on ${C.nice(p.x.d)}`, act: `pb|${p.l.id}|${p.x.id}` });
     for (const m of missingRecent()) out.push({ k: 'miss:' + m.acct + m.g.join(), t: `${m.w}: statement missing`, s: m.g.slice(0, 3).map(C.monLabel).join(', ') + (m.g.length > 3 ? ` +${m.g.length - 3}` : ''), go: 'statements' });
     const lc = cashToLink(); if (lc.length) out.push({ k: 'lc:' + lc.length, t: 'Link cash', s: `${lc.length} ATM withdrawal${lc.length === 1 ? '' : 's'} or deposit${lc.length === 1 ? '' : 's'}`, act: 'linkcash' });
+    const tw = twins(); if (tw.length) out.push({ k: 'tw:' + tw.map(g => g.key).join(), t: 'Possible duplicates', s: tw.slice(0, 2).map(g => `${g.rows[0].t} ${C.ui.money(Math.abs(g.rows[0].a), g.rows[0].cur)} ×${g.rows.length}`).join(', ') + (tw.length > 2 ? ` +${tw.length - 2}` : ''), act: 'twins' });
     const un = unsorted(); if (un.length) out.push({ k: 'sort:' + un.length, t: 'Sort these', s: un.slice(0, 3).join(', ') + (un.length > 3 ? ` +${un.length - 3}` : ''), act: 'sort' });
     const n = new Date(); if (n.getMonth() === 11 && n.getDate() >= 20 || n.getMonth() === 0 && n.getDate() <= 10) out.push({ k: 'yr' + n.getFullYear(), t: `Your ${n.getMonth() === 11 ? n.getFullYear() : n.getFullYear() - 1} in review`, s: 'What came in, went out and what you kept', act: 'yr' });
   } catch (e) { console.warn('watch', e); }
@@ -319,4 +320,23 @@ async function linkCash() {
   if (n) { C.persist([], true); C.renderAll(); }
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-nfact]'); if (a && a.dataset.nfact === 'linkcash') linkCash(); });
+/* ---------- Possible duplicates: the same shop, amount and day on one account, when a typed or SMS row is among them
+   (two statement rows are two real payments). Shown with the reason; you open a row to remove it, or say they differ. */
+const twinKey = x => [x.acct, x.d, Math.round(Math.abs(x.a) * 100), String(x.t || '').toLowerCase()].join('|');
+function twins() {
+  const ok = C.settings.twinOk || {}, by = new Map();
+  for (const x of C.actItems()) { if (!x.id || x.pair) continue; const k = twinKey(x); if (ok[k]) continue; (by.get(k) || by.set(k, []).get(k)).push(x); }
+  const typed = x => { const t = C.tx.find(r => r.id === x.id) || C.dtx.find(r => r.id === x.id) || {}; return t.src === 'Manual' || t.sms || t.manual; };
+  return [...by].filter(([, L]) => L.length > 1 && L.some(typed)).map(([key, rows]) => ({ key, rows, typed }));
+}
+async function twinSheet() {
+  const L = twins(); if (!L.length) return;
+  const g = L[0], how = x => g.typed(x) ? ((C.tx.find(r => r.id === x.id) || {}).sms ? 'from an SMS' : 'typed in') : 'from a statement';
+  const v = await C.sheet({ title: 'Same payment twice?', text: `${g.rows[0].t} · ${C.ui.money(Math.abs(g.rows[0].a), g.rows[0].cur)} · ${C.nice(g.rows[0].d)} · ${g.rows[0].w}. Same shop, amount and day.`,
+    lines: g.rows.map((x, i) => [`${i + 1}. ${how(x)}`, C.ui.money(Math.abs(x.a), x.cur)]), ok: 'They are different', cancel: 'Open to remove one',
+    html: '' });
+  if (v) { (C.settings.twinOk ||= {})[g.key] = 1; C.persist([], true); C.renderAll(); return; }
+  const r = g.rows.find(g.typed); if (r) { C.show('activity'); setTimeout(() => { const el = document.querySelector(`[data-txid="${r.id}"],[data-dtx="${r.id}"]`); if (el) el.click(); }, 300); }
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-nfact]'); if (a && a.dataset.nfact === 'twins') twinSheet(); });
 C.addReminders('watch', watchDue); // salary and money people owe you, into the one reminder list

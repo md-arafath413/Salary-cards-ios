@@ -731,6 +731,7 @@ button.tbx:active{transform:none;opacity:.6}
 .tcat{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:5px 0}
 .tcat-b{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}.tcat-b b{display:block;height:100%;border-radius:4px}
 .tcat>span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.ts-gl{font-size:13px;margin:0 0 8px}.ts-gl div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--mute)}.ts-gl b{color:var(--ink);font-weight:600}
 .tst-h{margin:16px 0 4px;font-size:15px;color:var(--mute);font-weight:600}.tsts .sec-h+.tst-h{margin-top:4px}
 .tst{display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:14px;align-items:center;width:100%;padding:8px 0;min-height:0;background:none;color:var(--ink);border-radius:0;text-align:left;font:inherit}
 button.tst:active{transform:none;opacity:.6}
@@ -1627,7 +1628,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 176</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 177</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -4134,7 +4135,7 @@ function upcomingList(days) {
   const byId = new Map([...tx, ...dtx, ...(settings.wtx || [])].map(t => [t.id, t]));
   for (const p of settings.plans) planDates(p).forEach((ds, i) => { if (i < p.paid) return; const d = pd(ds); if (d > end) return;
     const got = p.viaCard ? 0 : planPaidOf(p, i, byId); // part paid: the rest stays due
-    out.push({ date: ds, what: `${p.prov} – ${p.name} (${i + 1}/${p.n})${p.viaCard ? ' – added to your card bill' : ''}`, prov: p.prov, name: p.name, of: `${i + 1} of ${p.n}`, plan: p.id, i, amt: Math.round((p.amt - got) * 100) / 100, part: got, late: !p.viaCard && d < t0, info: !!p.viaCard }); });
+    out.push({ date: ds, what: `${p.prov} – ${p.name} (${i + 1}/${p.n})${p.viaCard ? ' – added to your card bill' : ''}`, prov: p.prov, name: p.name, of: `${i + 1} of ${p.n}`, plan: p.id, i, onDone: () => { if (p.paid === i) p.paid = i + 1; }, amt: Math.round((p.amt - got) * 100) / 100, part: got, late: !p.viaCard && d < t0, info: !!p.viaCard }); });
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -4688,6 +4689,9 @@ function remMark(key, how) {
   const S = (settings.remState ||= {}), cut = iso(new Date(Date.now() - 60 * 864e5)), tm = new Date(today()); tm.setDate(tm.getDate() + 1);
   for (const k of Object.keys(S)) if (S[k].d < cut) delete S[k];
   S[key] = how === 'done' ? { done: 1, d: x.date } : { later: iso(tm), d: x.date };
+  // Done means paid, everywhere: the feature that made the reminder records it its own way (a plan instalment, a
+  // subscription's month), so EMIs, Subscriptions, Coming up and Notifications all show the same thing
+  if (how === 'done' && typeof x.onDone === 'function') x.onDone();
   hNote = `${how === 'done' ? 'Done' : 'Later'} · ${x.what}`; recordChange(); persist([], true); renderAll();
 }
 addReminders('cards', upcomingList); addReminders('banks', bankDue); addReminders('india', inDue);
@@ -5569,7 +5573,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows

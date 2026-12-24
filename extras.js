@@ -254,6 +254,7 @@ function findSubs() {
       if (k < 0 || C.paidBy({ name: m.name, amt: m.amt, cur: m.cur, date: iso(dueK(k)) }, [x]).length === 0) continue;
       taken.add(x.t.id); if (k > paidK) { paidK = k; last = x; }
     }
+    if (m.doneTo) { const k = Math.round((pd(m.doneTo) - f) / DAY / step); if (k > paidK) paidK = k; } // ticked Done by you
     let k = 0; while (dueK(k) < now || k <= paidK) k++;
     out.push({ g: 'm:' + m.id, manual: m.id, ids: [], lastD: last ? last.t.date : m.first, tid: null, name: m.name, cur: m.cur, amt: m.amt, label: (m.every || 30.4) < 10 ? 'Weekly' : (m.every || 30.4) > 300 ? 'Yearly' : 'Monthly', next: iso(dueK(k)), stopped: false, monthly: m.amt * 30.4 / (m.every || 30.4) });
   }
@@ -291,7 +292,9 @@ function findSubs() {
 let subMemo = [-1, []];
 C.addReminders('subs', days => {
   if (subMemo[0] !== C.dataVer) subMemo = [C.dataVer, findSubs()];
-  return subMemo[1].filter(s => !s.stopped && C.daysTo({ date: s.next }) >= 0 && C.daysTo({ date: s.next }) <= days).map(s => ({ date: s.next, what: `${s.name} renews`, amt: s.amt, cur: s.cur }));
+  return subMemo[1].filter(s => !s.stopped && C.daysTo({ date: s.next }) >= 0 && C.daysTo({ date: s.next }) <= days).map(s => ({ date: s.next, what: `${s.name} renews`, amt: s.amt, cur: s.cur,
+    // Done on one you added by hand pays that month; one Pocket found moves on by itself when its payment arrives
+    onDone: s.manual ? () => { const m = (C.settings.subsManual || []).find(x => x.id === s.manual); if (m) m.doneTo = s.next; } : null }));
 });
 const ini = n => esc((String(n || '?').trim()[0] || '?').toUpperCase());
 // one subscription row: a letter tile, the name (tap to rename), how often and when, the price, and ×

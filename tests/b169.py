@@ -32,7 +32,7 @@ async def main():
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3000)
             await pg.evaluate("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait');window.__core.renderAll()")
-            got[name] = await pg.evaluate("window.__core.reminders ? null : window.__core.toPay().filter(x=>x.src==='subs').map(x=>[x.what,x.date])")
+            got[name] = await pg.evaluate("window.__core.toPay().filter(x=>x.src==='subs').map(x=>[x.what,x.date])")
             check(f'{name}: no page errors', not errs, errs[:2])
             await ctx.close()
         await b.close()
