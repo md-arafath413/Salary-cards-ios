@@ -44,12 +44,7 @@ button.xb-row{display:block;width:100%;text-align:left;background:none;color:var
 </style>`);
 
 /* ---------- pages ---------- */
-function addView(id, title, home) {
-  if (!C.VIEWS.includes(id)) C.VIEWS.push(id);
-  C.TITLES[id] = title; if (home) C.HUBX.push(id);
-  const s = document.createElement('section'); s.id = 'v-' + id; s.setAttribute('role', 'tabpanel'); s.hidden = true;
-  $('v-hub').parentElement.appendChild(s); return s;
-}
+const addView = C.addView; // the one way to add a page (index.html)
 const vBudget = addView('d-budget', 'Budget', false);
 const vSubs = addView('subs', 'Subscriptions', true);
 if (location.hash === '#subs' || location.hash === '#d-budget') C.show(location.hash.slice(1));
