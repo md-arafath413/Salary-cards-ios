@@ -1626,7 +1626,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 173</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 174</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1661,6 +1661,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     </div>
     </details>
     <div class="card opt-group acc-tools"><!-- tools: one row each -->
+      <button type="button" class="set-row" data-go="family"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"/></svg></span><span class="me-t"><b>Family budget</b><span>Money sent home, and where it went</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" class="set-row" data-go="gold"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h8l1.5-5h-8zM12 18h8l1.5-5h-8zM7.5 12h8l1.5-5h-8z"/></svg></span><span class="me-t"><b>Gold calculator</b><span>Price with making charges and tax</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
   </section>
@@ -5725,6 +5726,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script src="touchfx.js" defer></script>
 <script type="module" src="india.js"></script>
 <script type="module" src="gold.js"></script>
+<script type="module" src="family.js"></script>
 <script type="module" src="world.js"></script>
 <script type="module" src="instal.js"></script>
 <script type="module" src="passes.js"></script>
