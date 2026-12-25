@@ -126,7 +126,9 @@ let openRest = false;
 function renderBudget() {
   renderBudget0();
   const R = budgetOf(bC, bOff);
-  if (BS()[bC]) vBudget.insertAdjacentHTML('beforeend', '<button type="button" class="ghost small bud-reset" data-breset>Reset budget</button>');
+  // Reset shows wherever there's a budget to clear, so "Everything" can be reached from any country's page
+  const fam = C.dom.family || {};
+  if (Object.keys(BS()).length || Object.keys(fam.budgets || {}).length || (fam.entries || []).length || (fam.people || []).length) vBudget.insertAdjacentHTML('beforeend', '<button type="button" class="ghost small bud-reset" data-breset>Reset budget</button>');
   vBudget.insertAdjacentHTML('afterbegin', (C.budgetSeg ? C.budgetSeg('d-budget') : '') + (R && R.toFamily ? `<p class="sub xb-fam">${C.ui.money(R.toFamily, R.cur, { dec: 0 })} given to family this period, not counted as your spending</p>` : ''));
 }
 function renderBudget0() {
