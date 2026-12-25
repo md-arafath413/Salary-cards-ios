@@ -116,7 +116,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 
 .acc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 /* a page's tabs stay in reach while you scroll: they stick under the top bar, on every page */
-.acc-top,#actSeg,.xb-sw{position:sticky!important;top:calc(env(safe-area-inset-top) + var(--navh, 52px));z-index:25}
+.acc-top,#actSeg{position:sticky!important;top:calc(env(safe-area-inset-top) + var(--navh, 52px));z-index:25}
 .acc-top{background:var(--bg);padding:4px 0 8px}.acc-all{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:15px;color:var(--mute)}.acc-all b{color:var(--ink);font-size:17px}.acc-top .gsw{flex:1}
 .acc-one{flex:1;font:700 17px var(--font)}
 .acc-plus{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
@@ -1628,7 +1628,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 194</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 195</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1824,7 +1824,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <!-- SETTINGS › Contact us -->
   <section id="v-set-contact" role="tabpanel" hidden>
     <div class="card menu set-menu">
-      <a class="set-row" href="mailto:you@example.com?subject=Pocket%20app" id="ctMail"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Email us</b><span>you@example.com</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
       <a class="set-row" href="https://github.com/md-arafath413/Salary-cards-ios/issues/new?labels=bug&title=Problem:%20" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5M12 16.5v.1M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><span class="me-t"><b>Report a problem</b><span>Opens a new issue on GitHub</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
       <a class="set-row" href="https://github.com/md-arafath413/Salary-cards-ios/issues/new?labels=idea&title=Idea:%20" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></span><span class="me-t"><b>Suggest an idea</b><span>Something Pocket should do</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
     </div>
@@ -5762,6 +5761,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script type="module" src="gold.js"></script>
 <script type="module" src="sim.js"></script>
 <script type="module" src="contacts.js"></script>
+<script type="module" src="budui.js"></script>
 <script type="module" src="family.js"></script>
 <script type="module" src="world.js"></script>
 <script type="module" src="instal.js"></script>

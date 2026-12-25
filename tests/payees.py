@@ -15,7 +15,7 @@ DATA = {"tx": [{"id": "r1", "date": "2026-11-05", "desc": RMA, "label": "Bank tr
                      "names": [{"c": "AE", "name": "Room Rent", "a": 703, "ks": ["BANK TRANSFER TO ACCOUNT …0240"]}]},
         "dom": {"accounts": [{"id": "i1", "bank": "Indian Bank", "type": "Savings", "last4": "8642", "balance": 1000, "asOf": "2026-12-06"}], "deposits": [], "loans": [], "rules": {}, "imports": []},
         "dtx": [{"id": "d1", "acct": "i1", "date": "2026-12-01", "desc": "HDFC0MERUPI/MYJIO/XXXXX12345/myjio.easebuzz@hdfcbank /UPI/100000000002/Pay" + B, "label": "ATM Withdrawal", "label0": "Myjio", "key": "MYJIO", "amount": -299, "cat": "cash"},
-                {"id": "d2", "acct": "i1", "date": "2026-12-02", "desc": "TRAN DATE -(MMDD) 1209 TRAN TIME -(HHMMSS) 100029/SELF-HOMETOWN 04 Hometown IN/ATM WDL SEQ NO 1234" + B, "label": "x", "key": "X", "amount": -2000, "cat": "other"},
+                {"id": "d2", "acct": "i1", "date": "2026-12-02", "desc": "TRAN DATE -(MMDD) 1209 TRAN TIME -(HHMMSS) 101500/SELF-HOMETOWN 04 Hometown IN/ATM WDL SEQ NO 1234" + B, "label": "x", "key": "X", "amount": -2000, "cat": "other"},
                 {"id": "d3", "acct": "i1", "date": "2026-12-03", "desc": "ATM INSUFFICIENT FUNDS CHARGES" + B, "label": "x", "key": "Y", "amount": -25, "cat": "other"}]}
 async def main():
     async with async_playwright() as p:

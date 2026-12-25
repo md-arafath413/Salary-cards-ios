@@ -7,24 +7,9 @@ const money = (v, cur) => C.ui.money(Math.abs(v), cur);
 const DAY = 864e5;
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-.xb-top{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
-.xb-mon{display:flex;align-items:center;gap:6px}.xb-mon b{font:700 17px var(--font);min-width:120px;text-align:center}
-.xb-arr{width:40px;height:40px;min-height:0;border-radius:50%;padding:0;background:var(--fill);color:var(--ink);font-size:20px}
 .xb-big{font:800 38px var(--font);letter-spacing:-.02em}.xb-big.neg{color:var(--pink,#e5484d)}
 .xb-cap{color:var(--mute);font-size:15px;margin-top:2px}
-.xb-bar{height:10px;border-radius:6px;background:var(--fill);overflow:hidden;margin-top:12px}.xb-bar i{display:block;height:100%;border-radius:6px;background:var(--ink)}
-.xb-bar.over i{background:var(--pink,#e5484d)}
-.xb-bar.warn i{background:#f5b971}
 .xb-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}.xb-chk input{width:20px;height:20px}
-.xb-mini{display:flex;justify-content:space-between;margin-top:12px;font-size:14px;color:var(--mute)}.xb-mini b{color:var(--ink);font-size:17px}
-.xb-ln{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.xb-ln:first-of-type{border-top:0}.xb-ln b{font-weight:600}
-.xb-ln.xb-tot b{font-size:17px}.xb-lnb{width:100%;background:none;color:inherit;text-align:left;align-items:center;border-radius:0;min-height:52px}.xb-lnb small{display:block;font-size:13px;color:var(--mute);margin-top:2px}.xb-dim{color:var(--mute);font-weight:400}
-.xb-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.xb-stats span{display:block;font-size:13px;color:var(--mute)}.xb-stats b{display:block;font:700 17px var(--font);margin-top:2px}
-.xb-row{padding:14px 0;border-top:1px solid var(--line)}.xb-row:first-child{border-top:0;padding-top:4px}
-.xb-rh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.xb-rh b{flex:1;min-width:0;overflow-wrap:anywhere}.xb-rh span{flex-shrink:0}.xb-rh b{font:600 16px var(--font)}.xb-rh span{font-size:15px;color:var(--mute);white-space:nowrap}
-.xb-row .xb-bar{height:7px;margin-top:8px}
-.xb-edit{width:100%;margin-top:6px}
 .xs-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.xs-row:first-child{border-top:0}
 .xs-row .bi{flex:none}.xs-n{flex:1;min-width:0}.xs-n b{display:block;font:600 16px var(--font);overflow-wrap:anywhere}.xs-n span{font-size:14px;color:var(--mute)}
 .xs-a{font:600 16px var(--font);white-space:nowrap}.xs-x{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--fill);color:var(--mute);font-size:17px;flex:none}
@@ -35,9 +20,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .xe-b{display:grid;grid-template-columns:1fr 110px 34px;gap:8px;align-items:center;margin-bottom:8px}.xe-b select{grid-column:1/3}
 .xe-b input,.xe-b select{min-width:0}
 .xs-sum{display:flex;gap:18px;flex-wrap:wrap}
-.xb-sw{margin-bottom:12px}.xb-pen{width:40px;height:40px;min-height:0;border-radius:50%;padding:0;background:var(--fill);color:var(--ink);display:grid;place-items:center}
-button.xb-row{display:block;width:100%;text-align:left;background:none;color:var(--ink);font:inherit;min-height:0;border-radius:0}
-.xb-rest{border-top:1px solid var(--line);padding:6px 0}.xb-ri{display:flex;align-items:center;gap:10px;padding:8px 0}.xb-ri span{flex:1;min-width:0}.xb-ri b{display:block;font:600 15px var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xb-ri small{color:var(--mute);font-size:13px}.xb-ri select{width:auto;max-width:44%;margin:0;min-height:36px}
 .xe-g{padding:0 14px;margin-bottom:8px}.xe-g[open]{padding-bottom:12px}
 .xe-cats,.xe-names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;background:var(--fill);font-size:13px;cursor:pointer}.chip.on{background:var(--ink);color:var(--on,#fff)}.chip input{display:none}.chip button{background:none;color:inherit;min-height:0;padding:0 0 0 4px;font-size:15px}
@@ -48,7 +30,6 @@ const addView = C.addView; // the one way to add a page (index.html)
 const vBudget = addView('d-budget', 'Budget', false);
 const vSubs = addView('subs', 'Subscriptions', true);
 if (location.hash === '#subs' || location.hash === '#d-budget') C.show(location.hash.slice(1));
-const bar = (k, over, warn) => `<div class="xb-bar ${over ? 'over' : warn ? 'warn' : ''}"><i style="width:${Math.round(Math.min(1, Math.max(0, k)) * 100)}%"></i></div>`;
 
 /* ---------- Budget: one planner for every country ---------- */
 // A budget per country: a monthly total and groups. A group holds categories and named payments,
@@ -123,67 +104,66 @@ function budgetOf(c, off = 0) {
 }
 const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() : ['AE', 'IN']; return L.length ? L : ['AE']; };
 const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-let openRest = false;
-// the budget page: the Personal · Family · Both switch on top, and what went to family this period
+// the Personal page, drawn by the one budget layout (budui.js): left this month, parts (fixed lines and groups),
+// payments (with their part, or Link), Insights on its own page; the same for every country
 function renderBudget() {
-  renderBudget0();
-  const R = budgetOf(bC, bOff);
-  // Reset (this country's setup) when it has one; Delete all wherever any budget data exists
-  const fam = C.dom.family || {}, any = Object.keys(BS()).length || Object.keys(fam.budgets || {}).length || (fam.entries || []).length || (fam.people || []).length || C.cashLogged(bC);
-  if (any) vBudget.insertAdjacentHTML('beforeend', `<div class="bud-btns">${BS()[bC] ? '<button type="button" class="ghost small" data-breset="setup">Reset</button>' : ''}<button type="button" class="ghost small danger" data-breset="all">Delete all</button></div>`);
-  vBudget.insertAdjacentHTML('afterbegin', (C.budgetSeg ? C.budgetSeg('d-budget') : '') + (R && R.toFamily ? `<p class="sub xb-fam">${C.ui.money(R.toFamily, R.cur, { dec: 0 })} given to family this period, not counted as your spending</p>` : ''));
-}
-function renderBudget0() {
   const L = budgetCountries(); bC = L.includes(C.region()) ? C.region() : L[0];
-  const reg = C.budgetRegion ? C.budgetRegion(bC, 'data-budreg') : '', cfg = BS()[bC], sw = reg ? `<div class="xb-sw">${reg}</div>` : '';
+  const reg = C.budgetRegion ? C.budgetRegion(bC, 'data-budreg') : '', cfg = BS()[bC];
+  const fam = C.dom.family || {}, any = Object.keys(BS()).length || Object.keys(fam.budgets || {}).length || (fam.entries || []).length || (fam.people || []).length || C.cashLogged(bC);
+  const foot = any ? `<div class="bud-btns">${cfg ? '<button type="button" class="ghost small" data-breset="setup">Reset</button>' : ''}<button type="button" class="ghost small danger" data-breset="all">Delete all</button></div>` : '';
   if (!cfg || (!+cfg.total && !cfg.groups.length && cfg.mode !== 'salary')) {
-    vBudget.innerHTML = sw + `<div class="hcard"><b>No budget for ${esc(cName(bC))} yet</b><p class="sub" style="margin:4px 0 12px">A salary plan takes your fixed payments off the salary first and shows what's left to spend. A monthly amount suits a household budget.</p>
-      <div class="row"><button data-bnew="salary">Salary plan</button><button class="ghost" data-bnew="month">Monthly amount</button></div></div>`; return;
+    vBudget.innerHTML = (C.budgetSeg ? C.budgetSeg('d-budget') : '') + `<div class="bu-mon"><b>${esc(cName(bC))}</b>${reg}</div><div class="card"><b>No budget for ${esc(cName(bC))} yet</b><p class="sub" style="margin:4px 0 12px">A salary plan takes your fixed payments off the salary first and shows what's left to spend. A monthly amount suits a household budget.</p>
+      <div class="row"><button data-bnew="salary">Salary plan</button><button class="ghost" data-bnew="month">Monthly amount</button></div></div>` + foot; return;
   }
   const R = budgetOf(bC, bOff), cur = R.cur, M = v => C.ui.money(Math.abs(v), cur, { dec: 0 }), P = R.P;
-  const head = `<div class="xb-top"><div class="xb-mon"><button class="xb-arr" data-bm="-1" aria-label="Earlier">‹</button><b>${esc(P.label)}</b><button class="xb-arr" data-bm="1" aria-label="Later" ${P.last ? 'disabled' : ''}>›</button></div>${reg}<button class="xb-pen" data-bedit aria-label="Edit budget"><svg class="i" viewBox="0 0 24 24"><use href="#i-pen"/></svg></button></div>`;
-  const line = (name, v, cls = '') => `<div class="xb-ln ${cls}"><span>${name}</span><b>${v}</b></div>`;
-  // one row per fixed line: what it takes, and whether it's paid yet
-  const fixRow = ({ g, paid, out }) => `<button type="button" class="xb-ln xb-lnb" data-bgrp="${R.cfg.groups.indexOf(g)}"><span>${esc(g.name)}<small>${!+g.plan && !paid ? 'Set an amount' : paid >= out && paid > 0 ? '<span class="pos">✓ paid</span>' : `${M(paid)} paid of ${M(out)}`}</small></span><b>${R.salaryPlan ? '− ' : ''}${M(out)}</b></button>`;
-  const fixedRows = R.fx.map(fixRow).join('');
-  const plan = R.salaryPlan ? `<div class="hcard"><div class="xb-cap" style="margin:0 0 6px">Salary plan</div>${line('Salary', M(P.salary))}${fixedRows}${line('Spending money', `<span class="${R.money < 0 ? 'neg' : ''}">${R.money < 0 ? '−' : ''}${M(R.money)}</span>`, 'xb-tot')}</div>`
-    : P.noSalary ? `<div class="hcard"><p class="sub" style="margin:0">No salary found yet, so this shows the calendar month. It switches to salary to salary once Pocket sees your salary.</p></div>` : '';
-  const env = R.per.length ? `<div class="hcard"><div class="xb-cap" style="margin:0 0 6px">${R.salaryPlan ? 'Spending money' : 'Groups'}</div>${R.per.map(({ g, spent }, i) => `<button type="button" class="xb-row" data-bgrp="${R.cfg.groups.indexOf(g)}"><div class="xb-rh"><b>${esc(g.name)}</b><span>${M(spent)} of ${M(+g.plan || 0)}</span></div>${bar(g.plan ? spent / g.plan : 0, spent > (+g.plan || 0), g.plan && spent / g.plan >= .8)}</button>`).join('')}</div>` : '';
-  const cash = C.cashLogged(bC) ? (() => { const v = C.cashNow ? C.cashNow(bC) : null; return `<div class="hcard"><div class="xb-rh"><b>Family cash</b><button type="button" class="ghost small" data-cashset="${bC}">Count the cash</button></div>
-    ${line('In hand', v == null ? '<span class="xb-dim">Count it once</span>' : M(v))}${line('Taken out', M(R.cashOut))}${line('Spends logged', M(R.cashLogged))}
-    ${R.unacc ? line('Not accounted for', `<span class="neg">${M(R.unacc)}</span>`) : R.unlogged ? `<p class="sub" style="margin:6px 0 0">${M(R.unlogged)} not logged yet. If it isn't by ${nice(P.to)}, it counts as spent.</p>` : ''}</div>`; })() : '';
-  vBudget.innerHTML = head + `
-    <div class="hcard">
-      <div class="xb-cap" style="margin:0">${R.salaryPlan ? (P.open ? 'Left to spend until next salary' : 'Left at the end') : P.open ? 'Left this month' : 'Left at the end'}</div>
-      <div class="xb-big ${R.left < 0 ? 'neg' : ''}">${R.left < 0 ? '−' : ''}${M(R.left)}</div>
-      <div class="xb-cap">${R.left < 0 ? 'Over · spending money' : 'of'} ${R.money < 0 ? '−' : ''}${M(R.money)}${R.unacc ? ` · includes ${M(R.unacc)} cash not accounted for` : ''}</div>
-      ${bar(R.money > 0 ? R.spent / R.money : 1, R.left < 0, R.money > 0 && R.spent / R.money >= .8)}
-      ${P.open ? `<div class="xb-mini"><span><b>${M(R.safe)}</b> a day</span><span>${R.days} day${R.days === 1 ? '' : 's'} ${R.salaryPlan ? 'to salary' : 'left'}</span></div>` : ''}
-      ${R.salaryPlan ? `<p class="sub" style="margin:8px 0 0">Card spending counts here: it uses this period's money.</p>` : ''}
-    </div>
-    ${plan}
-    ${R.fx.length && !R.salaryPlan ? `<div class="hcard"><div class="xb-cap" style="margin:0 0 6px">Fixed bills</div>${fixedRows}</div>` : ''}
-    ${env}
-    <div class="hcard">
-      <button type="button" class="xb-row" data-brest><div class="xb-rh"><b>Not linked</b><span>${M(R.restSum)}</span></div></button>
-      ${openRest ? `<div class="xb-rest">${R.rest.length ? R.rest.sort((a, b) => a.amount - b.amount).map(t => `<div class="xb-ri"><span><b>${esc(nm(t))}</b><small>${nice(t.date)} · ${M(t.amount)}</small></span>${R.cfg.groups.length ? `<select data-bmove="${esc(nm(t))}" aria-label="Link ${esc(nm(t))}"><option value="">Link to…</option>${R.cfg.groups.map((g, i) => `<option value="${i}">${esc(g.name)}</option>`).join('')}</select>` : ''}</div>`).join('') : '<p class="empty">Everything is linked</p>'}</div>` : ''}
-    </div>
-    ${cash}`;
+  const parts = [...R.fx.map(({ g, paid, out }) => ({ attr: `data-bgrp="${R.cfg.groups.indexOf(g)}"`, name: g.name, right: !+g.plan && !paid ? 'Set an amount' : paid >= out && paid > 0 ? 'Paid' : `${M(paid)} of ${M(out)}`, cls: paid >= out && paid > 0 ? 'bu-dim' : '', frac: out ? paid / out : 0, sub: 'Fixed' })),
+    ...R.per.map(({ g, spent }) => { const plan = +g.plan || 0, left = plan - spent; return { attr: `data-bgrp="${R.cfg.groups.indexOf(g)}"`, name: g.name, right: plan ? (left < 0 ? 'Over by ' + M(-left) : M(left) + ' left') : M(spent) + ' spent', cls: left < 0 && plan ? 'neg' : '', frac: plan ? spent / plan : 0, over: plan && left < 0 }; })];
+  const groupOf = id => { for (const x of R.per) if (x.rows.some(t => t.id === id)) return x.g.name; for (const x of R.fx) if ((x.rows || []).some(t => t.id === id)) return x.g.name; return ''; };
+  const rows = [...R.per.flatMap(x => x.rows), ...R.fx.flatMap(x => x.rows || []), ...R.rest].sort((a, b) => b.date.localeCompare(a.date));
+  const showAll = vBudget.dataset.more === bC + bOff, shown = showAll ? rows : rows.slice(0, 6);
+  const kind = t => t.acct === 'cash' || /^cash/.test(t.acct || '') ? 'Cash' : /card|tabby|tamara/i.test(t.acct || '') ? 'Card' : 'Bank';
+  const src = {}; for (const t of rows) src[kind(t)] = (src[kind(t)] || 0) - t.amount;
+  const prev = budgetOf(bC, bOff - 1), over = R.per.filter(x => +x.g.plan && x.spent > +x.g.plan), top = R.per.slice().sort((a, b) => b.spent - a.spent)[0];
+  const cash = C.cashLogged(bC) ? (() => { const v = C.cashNow ? C.cashNow(bC) : null, line = (n, x) => `<div class="fm-r fm-ln"><span>${n}</span><b>${x}</b></div>`; return `<div class="card"><div class="fm-r"><b>Family cash</b><button type="button" class="ghost small" data-cashset="${bC}">Count the cash</button></div>
+    ${line('In hand', v == null ? 'Count it once' : M(v))}${line('Taken out', M(R.cashOut))}${line('Spends logged', M(R.cashLogged))}${R.unacc ? line('Not accounted for', `<span class="neg">${M(R.unacc)}</span>`) : ''}</div>`; })() : '';
+  vBudget.innerHTML = C.budPage({ page: 'd-budget', seg: 'd-budget', month: { label: P.label, prev: 'data-bm="-1"', next: 'data-bm="1"', nextOff: P.last }, region: reg,
+    hero: { cap: R.salaryPlan ? (P.open ? 'Left to spend until next salary' : 'Left at the end') : P.open ? 'Left this month' : 'Left at the end', left: R.left, cur, frac: R.money > 0 ? R.spent / R.money : 1, over: R.left < 0,
+      sub: `of ${R.money < 0 ? '−' : ''}${M(R.money)}${R.salaryPlan ? ` · salary ${M(P.salary)} less fixed ${M(R.fixedPlan || 0)}` : ''}${R.toFamily ? ` · ${M(R.toFamily)} to family, not counted` : ''}`,
+      stat: P.open ? `${M(R.safe)} a day · ${R.days} day${R.days === 1 ? '' : 's'} ${R.salaryPlan ? 'to salary' : 'left'}` : `Spent ${M(R.spent)}` },
+    parts: { add: 'data-bnewgrp', rows: parts, empty: 'Add parts: rent, food, family, …' },
+    payments: { link: R.rest.length ? 'data-blinkpick' : '', rows: shown.map(t => ({ attr: `data-bpay="${esc(t.id)}"`, title: nm(t), sub: `${nice(t.date)} · ${esc(groupOf(t.id) || 'Not linked')}`, amt: t.amount, cur, chip: groupOf(t.id) ? '' : 'Link' })), more: !showAll && rows.length > 6 ? `${rows.length - 6} more` : '' },
+    extra: cash, foot: `<div class="fm-chips"><button type="button" class="ghost" data-bedit>Edit budget</button></div>` + foot,
+    insights: { title: `${cName(bC)} · ${P.label}`, ring: R.money > 0 ? R.spent / R.money : 1, stats: [['Spent', M(R.spent)], ['Left', (R.left < 0 ? '−' : '') + M(R.left)], ['Fixed paid', M(R.fx.reduce((a, f) => a + f.paid, 0))], ['Not linked', M(R.restSum)]],
+      byPart: [...R.per.map(x => [x.g.name, x.spent]), ...R.fx.map(x => [x.g.name, x.paid]), ['Not linked', R.restSum]].filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), sources: Object.entries(src).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]),
+      cum: { ...C.budCum(rows.map(t => [t.date, -t.amount]), P.from, P.to), total: Math.max(0, R.money) }, cumLabel: `Spent through the period against ${Math.round(R.money)}`,
+      findings: [top && top.spent ? `Most went to ${esc(top.g.name)}: ${M(top.spent)}` : '', ...over.map(x => `${esc(x.g.name)} is over by ${M(x.spent - +x.g.plan)}`), R.rest.length ? `${R.rest.length} payment${R.rest.length === 1 ? '' : 's'} not linked to a part: ${M(R.restSum)}` : 'Every payment is in a part',
+        R.toFamily ? `${M(R.toFamily)} given to family, not counted as your spending` : '', prev && prev.spent ? `Against the period before: ${R.spent >= prev.spent ? '+' : '−'}${M(Math.abs(R.spent - prev.spent))}` : 'Period before: nothing to compare yet'].filter(Boolean) } });
+}
+// a payment into a part (budget line): only this payment, always this shop, or every payment of its kind
+async function linkPay(t0, cc) {
+  const B = BS()[cc]; if (!B || !B.groups.length) { bC = cc; C.setRegion(cc, true); C.show('d-budget'); return; }
+  const t = { id: t0.id, cat: t0.cat, label: t0.label, label0: t0.label0, shop: t0.shop, desc: t0.desc }, who = nm(t0) || 'this shop', now = whichGroup(t, B.groups);
+  const v = await C.sheet({ title: who, fields: [
+    { id: 'g', label: 'Part', value: now ? String(B.groups.indexOf(now)) : '', options: [['', 'Not linked']].concat(B.groups.map((g, i) => [String(i), g.name])) },
+    { id: 's', label: 'Link', value: 'always', options: [['one', 'Only this payment'], ['always', `Always ${who}`], ['cat', `Every ${(C.CATM[t.cat] || [t.cat])[0]} payment`]] }], ok: 'Save' });
+  if (!v) return;
+  const name = (t0.label || t0.desc || '').trim();
+  for (const g of B.groups) { g.ids = (g.ids || []).filter(x => x !== t.id); if (v.s !== 'cat') g.names = (g.names || []).filter(n => String(n).toLowerCase() !== name.toLowerCase()); if (v.s === 'cat') g.cats = (g.cats || []).filter(k => k !== t.cat); }
+  if (v.g !== '') { const g = B.groups[+v.g]; if (v.s === 'one') (g.ids ||= []).push(t.id); else if (v.s === 'cat') (g.cats ||= []).push(t.cat); else if (name) (g.names ||= []).push(name); }
+  C.persist([], true); C.renderAll();
 }
 vBudget.addEventListener('change', e => { if (e.target.matches('[data-budreg]')) { bC = e.target.value; bOff = 0; C.setRegion(bC, true); } });
 vBudget.addEventListener('click', e => {
   const rs = e.target.closest('[data-breset]'); if (rs) { C.budgetReset && C.budgetReset('personal', bC, rs.dataset.breset); return; } // Reset / Delete all (family.js)
   const a = e.target.closest('[data-bm]'); if (a) { bOff = Math.min(0, bOff + +a.dataset.bm); renderBudget(); return; }
   const c = e.target.closest('[data-budc]'); if (c) { bC = c.dataset.budc; bOff = 0; C.setRegion(bC, true); return; } // every page, this one included, draws with it
-  if (e.target.closest('[data-brest]')) { openRest = !openRest; renderBudget(); return; }
+  if (e.target.closest('[data-budmore]')) { vBudget.dataset.more = bC + bOff; renderBudget(); return; }
+  const py = e.target.closest('[data-bpay]'); if (py) { const R = budgetOf(bC, bOff), t = [...R.per.flatMap(x => x.rows), ...R.fx.flatMap(x => x.rows || []), ...R.rest].find(x => x.id === py.dataset.bpay); if (t) linkPay(t, bC); return; }
+  if (e.target.closest('[data-blinkpick]')) { const R = budgetOf(bC, bOff); (async () => { const v = await C.sheet({ title: 'Link a payment', ok: 'Next', fields: [{ id: 'p', label: 'Payment not in a part', value: R.rest[0] && R.rest[0].id, options: R.rest.slice().sort((a, b) => b.date.localeCompare(a.date)).map(t => [t.id, `${nice(t.date)} · ${nm(t)} · ${C.ui.money(-t.amount, R.cur, { show: true, dec: 0 })}`]) }] }); const t = v && R.rest.find(x => x.id === v.p); if (t) linkPay(t, bC); })(); return; }
+  if (e.target.closest('[data-bnewgrp]')) { openBudgetEdit(); setTimeout(() => { const a = $('xbAdd'); if (a) a.click(); }, 50); return; }
   const n = e.target.closest('[data-bnew]'); if (n) { openBudgetEdit(null, n.dataset.bnew); return; }
   const g = e.target.closest('[data-bgrp]'); if (g) { openBudgetEdit(+g.dataset.bgrp); return; }
   if (e.target.closest('[data-bedit]')) openBudgetEdit();
-});
-// "Link to…" from the list: this shop or person counts in that line from now on
-vBudget.addEventListener('change', e => {
-  const s = e.target.closest('[data-bmove]'); if (!s || s.value === '') return;
-  const B = BS()[bC], g = B.groups[+s.value]; (g.names ||= []).push(s.dataset.bmove); C.persist([], true); renderBudget();
 });
 // Budgets live on Accounts › Budget (25 Dec): Home shows none
 // edit sheet: total, and each group's amount, categories and named payments
@@ -405,16 +385,5 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-budlink]'); if (!b) return;
   const dlg = b.closest('dialog'), id = dlg && dlg.dataset.tid, c = dlg && dlg.dataset.c;
   const t0 = id && (c === 'IN' ? C.dtx : C.tx).find(x => x.id === id); if (!t0) return;
-  const cc = c === 'IN' ? 'IN' : 'AE', B = BS()[cc];
-  dlg.close('cancel');
-  if (!B || !B.groups.length) { bC = cc; C.setRegion(cc, true); C.show('d-budget'); return; }
-  const t = { id: t0.id, cat: t0.cat, label: t0.label, label0: t0.label0, shop: t0.shop, desc: t0.desc }, who = nm(t0) || 'this shop', now = whichGroup(t, B.groups);
-  const v = await C.sheet({ title: who, fields: [
-    { id: 'g', label: 'Budget line', value: now ? String(B.groups.indexOf(now)) : '', options: [['', 'Not linked']].concat(B.groups.map((g, i) => [String(i), g.name])) },
-    { id: 's', label: 'Link', value: 'always', options: [['one', 'Only this payment'], ['always', `Always ${who}`], ['cat', `Every ${(C.CATM[t.cat] || [t.cat])[0]} payment`]] }], ok: 'Save' });
-  if (!v) return;
-  const name = (t0.label || t0.desc || '').trim();
-  for (const g of B.groups) { g.ids = (g.ids || []).filter(x => x !== t.id); if (v.s !== 'cat') g.names = (g.names || []).filter(n => String(n).toLowerCase() !== name.toLowerCase()); if (v.s === 'cat') g.cats = (g.cats || []).filter(k => k !== t.cat); }
-  if (v.g !== '') { const g = B.groups[+v.g]; if (v.s === 'one') (g.ids ||= []).push(t.id); else if (v.s === 'cat') (g.cats ||= []).push(t.cat); else if (name) (g.names ||= []).push(name); }
-  C.persist([], true); C.renderAll();
+  dlg.close('cancel'); linkPay(t0, c === 'IN' ? 'IN' : 'AE');
 });
