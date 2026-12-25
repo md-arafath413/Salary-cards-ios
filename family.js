@@ -158,8 +158,9 @@ const personTile = `<span class="tbx-ic" style="--c:#7c6cf0"><svg class="i" view
 // a budget part named after two people ("A & B") can become two members: offered once, never done silently
 const twoNames = n => { const m = String(n || '').match(/^\s*([A-Za-z][A-Za-z .]+?)\s*(?:&|\band\b)\s*([A-Za-z][A-Za-z .]+?)\s*$/); return m ? [m[1].trim(), m[2].trim()] : null; };
 // rows in the transaction list that can feed the family: money out, in the month or a few days around it
-const nearRows = (fam, m, dayPad = 7) => { const from = C.iso(new Date(new Date(m + '-01T00:00:00').getTime() - dayPad * 864e5)), to = C.iso(new Date(new Date(nextM(m) + '-01T00:00:00').getTime() + (dayPad - 1) * 864e5));
-  return (C.actItems ? C.actItems() : []).filter(x => x.a < 0 && x.d >= from && x.d <= to && rowLeft(fam, x) > 0.005); };
+// only payments in the budget's own currency: an India (INR) budget never lists UAE (AED) rows, for any country
+const nearRows = (fam, m, cur, dayPad = 7) => { const from = C.iso(new Date(new Date(m + '-01T00:00:00').getTime() - dayPad * 864e5)), to = C.iso(new Date(new Date(nextM(m) + '-01T00:00:00').getTime() + (dayPad - 1) * 864e5));
+  return (C.actItems ? C.actItems() : []).filter(x => x.a < 0 && (!cur || x.cur === cur) && x.d >= from && x.d <= to && rowLeft(fam, x) > 0.005); };
 const days = (a, b) => Math.abs(new Date(a + 'T00:00:00') - new Date(b + 'T00:00:00')) / 864e5;
 /* an expense typed by hand that is really a recorded payment: the same amount (bank) or cash with an ATM withdrawal
    that has room for it, within 5 days. Shown as a Link chip; nothing is linked until it's tapped. */
@@ -180,7 +181,7 @@ function paint() {
   const foot = (fam.entries.length || fam.people.length || fam.allocs.length || S) ? `<div class="bud-btns">${S ? '<button type="button" class="ghost small" data-fm="reset">Reset</button>' : ''}<button type="button" class="ghost small danger" data-fm="delall">Delete all</button></div>` : '';
   if (fam.migrateFailed) { view.innerHTML = (C.budgetSeg ? C.budgetSeg('family') : '') + `<div class="card"><p class="sub">The family records couldn’t move to the new version, so nothing was changed. Your entries are as they were.</p></div>`; return; }
   if (!S) { view.innerHTML = (C.budgetSeg ? C.budgetSeg('family') : '') + `<div class="card"><p class="sub">Set the monthly family budget: the total and its parts.</p><button type="button" data-fm="setup">Set budget</button></div>` + foot; return; }
-  const B = S.B, rows = nearRows(fam, month), act = S.people.filter(p => !p.archived);
+  const B = S.B, rows = nearRows(fam, month, S.cur), act = S.people.filter(p => !p.archived);
   const offer = B.cats.map(c => [c, twoNames(c.name)]).find(([c, n]) => n && !n.every(x => fam.people.some(p => p.name.toLowerCase() === x.toLowerCase())) && !(fam.declined || []).includes(c.id));
   const items = C.actItems ? C.actItems() : [], itemOf = id => items.find(x => x.id === id), partName = id => (B.cats.find(c => c.id === id) || {}).name, who = id => (fam.people.find(p => p.id === id) || {}).name;
   // payments: each real row given to the family (its parts), then rent and expenses typed by hand
@@ -280,9 +281,9 @@ async function partSheet(id) {
 }
 // Link a payment: any recorded payment out around this month, then the split sheet (whole or parts of it)
 async function linkSheet() {
-  const fam = F(), rows = nearRows(fam, month).sort((a, b) => b.d.localeCompare(a.d));
+  const fam = F(), S = famMonth(fam, month), rows = nearRows(fam, month, S && S.cur).sort((a, b) => b.d.localeCompare(a.d));
   if (!rows.length) return C.ask('No payments to link', 'OK', false, 'Payments out in and around this month that aren’t fully given yet show here.');
-  const v = await C.sheet({ title: 'Link a payment', ok: 'Next', fields: [{ id: 'row', label: 'Recorded payment', value: rows[0].id, options: rows.slice(0, 80).map(x => [x.id, `${C.nice(x.d)} · ${x.t} · ${C.ui.money(Math.abs(x.a), x.cur, { show: true })}${allocsOf(fam, x.id).length ? ` (${C.ui.money(rowLeft(fam, x), x.cur, { show: true })} left)` : ''}`]) }] });
+  const v = await C.sheet({ title: 'Link a payment', ok: 'Next', fields: [{ id: 'row', label: 'Recorded payment', value: rows[0].id, rows: rows.slice(0, 200).map(x => ({ v: x.id, cat: x.cat, title: x.t, sub: esc(`${C.nice(x.d)} · ${x.w || ''}${allocsOf(fam, x.id).length ? ` · ${C.ui.money(rowLeft(fam, x), x.cur, { show: true })} left` : ''}`), a: x.a, cur: x.cur })) }] });
   if (v) splitSheet(rows.find(x => x.id === v.row));
 }
 async function memberSheet(id) {

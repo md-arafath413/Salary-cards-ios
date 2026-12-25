@@ -34,10 +34,9 @@ async def main():
         check('no logo wider than about half the card', not wide, wide)
         let = {n: round(h * lt, 2) for n, h, ar, lt in rows if n in ('Emirates NBD', 'Tabby', 'Tamara')}
         check(f'Emirates NBD, Tabby and Tamara letters the same height: {let}', len(let) == 3 and max(let.values()) - min(let.values()) < 0.1)
-        tops = await pg.evaluate("[...document.querySelectorAll('#wStack .wcard')].map(c => { const l = c.querySelector('.pf-logo'); if (!l) return null; let y = 0, e = l; while (e && e !== c) { y += e.offsetTop; e = e.offsetParent; } return [c.classList.contains('back') ? 'back' : 'front', Math.round(y / c.offsetWidth * 1000) / 10]; })")
-        # tucked-behind cards show only a strip, so their logo row sits higher – the same for every bank
-        back = [y for k, y in tops if k == 'back']; front = [y for k, y in tops if k == 'front']
-        check(f'every bank\'s logo starts the same distance from the top (% of card width): {tops}', len(tops) == 4 and max(back) - min(back) < 0.3 and len(front) == 1 and abs(front[0] - 6.5) < 0.3)
+        # build 196: every logo is centred on its card number's line, short wordmarks (Tabby) and tall logos alike
+        off = await pg.evaluate("[...document.querySelectorAll('#wStack .wcard .pf-top')].filter(t => t.querySelector('.pf-logo')).map(t => { const l = t.querySelector('.pf-logo').getBoundingClientRect(), n = t.querySelector('.pf-no').getBoundingClientRect(); return Math.round(Math.abs((l.top + l.bottom) - (n.top + n.bottom)) / 2 * 10) / 10; })")
+        check(f'every bank\'s logo centred on its number: {off}', len(off) == 4 and max(off) < 1.5)
         # and each bank in front: same place
         fr = []
         for i in range(4):

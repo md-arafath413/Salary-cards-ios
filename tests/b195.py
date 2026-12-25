@@ -61,7 +61,9 @@ async def main():
         gone = await E("window.__core.famMonthNow().cats.length") == 2; await pg.click('#toast'); await pg.wait_for_timeout(300)
         check('Delete part, and Undo brings it back', gone and await E("window.__core.famMonthNow().cats.length") == 3)
         # Link a payment: any payment out, then the split
-        await tap('[data-fm=link]'); await sheet({'row': next(o for o in await E("[...document.querySelectorAll('#pk_row option')].map(o => o.textContent)") if 'Test Shop' in o)})
+        await tap('[data-fm=link]'); await pg.wait_for_selector('#pkSheet[open]')
+        await pg.fill('#pkSheet .pk-q', 'test shop'); await E("[...document.querySelectorAll('#pkSheet [data-pkv]')].find(b => !b.hidden).click()")
+        await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
         await sheet({'to1': 'Home', 'amt1': '200'})
         check('Link a payment gives a recorded payment to a part', await E("window.__core.dom.family.allocs.some(a => !a.removed && a.row === 'r4' && a.part === 'p2')"))
         # Insights on its own page

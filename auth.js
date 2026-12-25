@@ -29,7 +29,6 @@ function paint() {
   $('pfName').textContent = p.name || 'Your profile';
   $('pfEmail').textContent = p.email || (auth ? '' : 'Not signed in');
   if (document.activeElement !== $('pfNameIn')) $('pfNameIn').value = p.name;
-  $('pfMail').textContent = p.email || '–';
   const google = user?.providerData?.some(x => x.providerId === 'google.com');
   $('pfVia').textContent = !user ? 'Not signed in' : google ? 'Google' : 'Email and password';
   $('pfRemove').classList.toggle('hide', !p.own);

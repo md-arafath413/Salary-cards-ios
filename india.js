@@ -580,15 +580,15 @@ function layoutWallet(animate = true) {
       setCls(el, 'sel', sel && t === 0); setCls(el, 'back', !sel && t === 0); setCls(el, 'pile', false);
       if (el.getAttribute('aria-expanded') !== 'false') el.setAttribute('aria-expanded', 'false');
     });
-    // how many more are tucked away: a small badge on the top card of the pile, inside its strip, not beside the stack
+    // how many more are tucked away: a small chip after the top card's number, so it never covers a logo
     const more = back.length > 3 && t === 0 ? '+' + (back.length - 3) : '';
-    order.forEach((el, k) => { const v = n - 1 - k === nb ? more : ''; if ((el.dataset.more || '') !== v) { if (v) el.dataset.more = v; else delete el.dataset.more; } });
+    order.forEach((el, k) => { const v = n - 1 - k === nb ? more : '', no = el.querySelector('.pf-no'); if (no && (no.dataset.more || '') !== v) { if (v) no.dataset.more = v; else delete no.dataset.more; } });
     setSt(box, 'height', Math.round(nb * S + H + ((n - 1) * gap - nb * S) * t) + 'px');
   } else {
     const c = walletCards.find(x => x.id === wSel);
     det.innerHTML = wDetails(c); det.style.top = (H + 14) + 'px'; setCls(det, 'on', true);
     const pileTop = H + 14 + det.offsetHeight + 16; let j = 0;
-    cards.forEach(el => delete el.dataset.more);
+    cards.forEach(el => { const no = el.querySelector('.pf-no'); if (no) delete no.dataset.more; });
     cards.forEach(el => {
       el.style.opacity = 1; setCls(el, 'back', false);
       if (el.dataset.wid === wSel) { el.style.transform = 'translateY(0)'; el.style.zIndex = 60; setCls(el, 'sel', true); setCls(el, 'pile', false); el.setAttribute('aria-expanded', 'true'); }
@@ -831,7 +831,7 @@ function acctInfo(a) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-dinfo]'); if (b) { const a = acctById(b.dataset.dinfo); if (a) acctInfo(a); } });
 $('aiEdit').addEventListener('click', () => $('acctInfoDlg').close());
 const fRk = v => C.shortNum(v, 'INR');
-const DCI = { groceries: 'bag', food: 'fork', shopping: 'bag', bills: 'globe', mobile: 'media', fuel: 'car', transport: 'car', health: 'plus', education: 'doc', rent: 'home', family: 'user', insurance: 'flag', subs: 'media', upi: 'send', transfer: 'send', cash: 'wallet', other: 'card', invest: 'trend', fd: 'bank', emi: 'loan', cc: 'card', charges: 'flag' };
+const DCI = { groceries: 'bag', food: 'fork', shopping: 'bag', bills: 'globe', mobile: 'phone', fuel: 'car', transport: 'car', health: 'plus', education: 'doc', rent: 'home', family: 'user', insurance: 'flag', subs: 'media', upi: 'send', transfer: 'send', cash: 'wallet', other: 'card', invest: 'trend', fd: 'bank', emi: 'loan', cc: 'card', charges: 'flag' };
 function dListHTML(list, both) {
   let lastD = ''; const y = String(new Date().getFullYear());
   return list.map(t => {
