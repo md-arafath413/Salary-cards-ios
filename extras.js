@@ -56,7 +56,7 @@ function spendsOf(c, from, to) {
   if (!C.tally) return []; // the counting rule loads last (count.js); the very first paint before it shows no spending yet
   const mine = C.actItems().filter(x => ctryOf(x) === c), accts = new Set(mine.map(x => x.acct));
   // a row (or part of one) given to family is "to family", not your spending (decision 25 Dec): only what's left counts
-  return C.tally(mine, from, to, a => accts.has(a)).L.filter(x => x.kind === 'spend').map(rowOf).map(t => { const g = C.famAllocated ? C.famAllocated(t.id) : 0; return g ? { ...t, amount: Math.min(0, t.amount + g) } : t; }).filter(t => t.amount < 0);
+  return C.tally(mine, from, to, a => accts.has(a)).L.filter(x => x.kind === 'spend').map(rowOf).map(t => { const g = (C.famAllocated ? C.famAllocated(t.id) : 0) + (C.famPending ? C.famPending(t.id) : 0); return g ? { ...t, amount: Math.min(0, t.amount + g) } : t; }).filter(t => t.amount < 0);
 }
 // a name in a budget line matches the clean name, the name it had before, or its shop, so cleaning names never drops a payment
 const nmAll = t => [t.label, t.label0, t.shop, t.desc, t.mer].filter(Boolean).map(x => String(x).trim().toLowerCase());

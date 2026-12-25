@@ -30,7 +30,7 @@ async def main():
         await E("window.__core.show('family')"); await pg.wait_for_timeout(300)
         check('an India budget from the old version moves over once', await E("!!window.__core.settings.budgets.IN && window.__core.dom.budget.moved === 1"))
         F = await E("(f => [f.v, f.people.map(p => p.name), f.entries[0].member === f.people[1].id, f.entries[0].member0, window.__core.famMonthNow().spent])(window.__core.dom.family)")
-        check(f'old family records moved to version 2, totals the same: {F}', F == [2, ['Dad', 'Mom'], True, 'Mom', 50])
+        check(f'old family records moved to version 3, totals the same: {F}', F == [3, ['Dad', 'Mom'], True, 'Mom', 50])
         spent0 = await E("window.__core.budgetOf('AE', 0).spent"); cash0 = await E("window.__core.cashNow('AE')")
         async def give(rowid, vals):
             await E(f"(window.__core.famSplit(window.__core.actItems().find(x => x.id === '{rowid}')), 0)"); await pg.wait_for_selector('#pkSheet[open]')
