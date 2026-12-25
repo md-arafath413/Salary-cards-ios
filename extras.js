@@ -126,9 +126,9 @@ let openRest = false;
 function renderBudget() {
   renderBudget0();
   const R = budgetOf(bC, bOff);
-  // Reset shows wherever there's a budget to clear, so "Everything" can be reached from any country's page
-  const fam = C.dom.family || {};
-  if (Object.keys(BS()).length || Object.keys(fam.budgets || {}).length || (fam.entries || []).length || (fam.people || []).length) vBudget.insertAdjacentHTML('beforeend', '<button type="button" class="ghost small bud-reset" data-breset>Reset budget</button>');
+  // Reset (this country's setup) when it has one; Delete all wherever any budget data exists
+  const fam = C.dom.family || {}, any = Object.keys(BS()).length || Object.keys(fam.budgets || {}).length || (fam.entries || []).length || (fam.people || []).length || C.cashLogged(bC);
+  if (any) vBudget.insertAdjacentHTML('beforeend', `<div class="bud-btns">${BS()[bC] ? '<button type="button" class="ghost small" data-breset="setup">Reset</button>' : ''}<button type="button" class="ghost small danger" data-breset="all">Delete all</button></div>`);
   vBudget.insertAdjacentHTML('afterbegin', (C.budgetSeg ? C.budgetSeg('d-budget') : '') + (R && R.toFamily ? `<p class="sub xb-fam">${C.ui.money(R.toFamily, R.cur, { dec: 0 })} given to family this period, not counted as your spending</p>` : ''));
 }
 function renderBudget0() {
@@ -170,7 +170,7 @@ function renderBudget0() {
 }
 vBudget.addEventListener('change', e => { if (e.target.matches('[data-budreg]')) { bC = e.target.value; bOff = 0; C.setRegion(bC, true); } });
 vBudget.addEventListener('click', e => {
-  if (e.target.closest('[data-breset]')) { C.budgetReset && C.budgetReset('personal', bC); return; } // the one Reset (family.js)
+  const rs = e.target.closest('[data-breset]'); if (rs) { C.budgetReset && C.budgetReset('personal', bC, rs.dataset.breset); return; } // Reset / Delete all (family.js)
   const a = e.target.closest('[data-bm]'); if (a) { bOff = Math.min(0, bOff + +a.dataset.bm); renderBudget(); return; }
   const c = e.target.closest('[data-budc]'); if (c) { bC = c.dataset.budc; bOff = 0; C.setRegion(bC, true); return; } // every page, this one included, draws with it
   if (e.target.closest('[data-brest]')) { openRest = !openRest; renderBudget(); return; }

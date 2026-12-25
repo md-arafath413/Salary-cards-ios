@@ -8,7 +8,8 @@ from playwright.async_api import async_playwright
 td = datetime.date.today(); M = td.isoformat()[:7]; D = f"{M}-02"
 DATA = {"tx": [{"id": "a1", "date": f"{M}-01", "desc": "SALARY", "amount": 8000, "balance": 8000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"},
                {"id": "t1", "date": D, "desc": "TRANSFER TO TEST PERSON", "label": "To Test P.", "amount": -1000, "balance": 7000, "cat": "transfer", "src": "Emirates NBD Current Account ••9001", "key": "T1"},
-               {"id": "c1", "date": D, "desc": "ATM WITHDRAWAL", "label": "ATM Withdrawal", "amount": -400, "balance": 6600, "cat": "cash", "src": "Emirates NBD Current Account ••9001", "key": "C1"}],
+               {"id": "c1", "date": D, "desc": "ATM WITHDRAWAL", "label": "ATM Withdrawal", "amount": -400, "balance": 6600, "cat": "cash", "src": "Emirates NBD Current Account ••9001", "key": "C1"},
+               {"id": "m1", "date": D, "desc": "Tea", "label": "Tea", "amount": -10, "cat": "food", "src": "Manual", "paid": "cash", "key": "M1"}],
         "settings": {"rules": {}, "imports": [], "cards": [], "budgets": {"AE": {"total": 5000, "groups": []}}, "cashStart": {"AE": {"amt": 100, "at": 1}}, "links": {"c1": {"to": "cash", "c": "AE", "d": D, "amt": -400}}},
         "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": [],
                 "family": {"budgets": {f"{M}": {"total": 3000, "cur": "AED", "cats": [{"id": "dad", "name": "Dad · medical", "alloc": 2000}, {"id": "gen", "name": "Home", "alloc": 1000}], "rentMode": "extra", "carry": "off"}},
@@ -58,23 +59,24 @@ async def main():
         check(f'Both shows your own and the family side: {both[:120]!r}', 'Given to family' in both and 'Family' in both)
         # one small country picker, no big region buttons; Family has it too (build 190)
         await E("window.__core.show('d-budget')"); await pg.wait_for_timeout(300)
-        check('Personal: a small country picker, no big buttons', await E("!!document.querySelector('#v-d-budget select.bud-reg') && !document.querySelector('#v-d-budget [data-budc]')"))
+        check('Personal: a small country picker, no big buttons; Reset and Delete all', await E("!!document.querySelector('#v-d-budget select.bud-reg') && !document.querySelector('#v-d-budget [data-budc]') && !!document.querySelector('[data-breset=setup]') && !!document.querySelector('[data-breset=all]')"))
         check('Family: the same picker', await E("(window.__core.show('family'), !!document.querySelector('#v-family select.bud-reg'))"))
         # reset clears the setup only, and Undo puts it back
-        await E("window.__core.show('d-budget')"); await pg.wait_for_timeout(200); await pg.click('[data-breset]'); await pg.wait_for_selector('#pkSheet[open]'); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
-        gone = await E("!window.__core.settings.budgets.AE && window.__core.tx.length === 3"); await pg.click('#toast'); await pg.wait_for_timeout(200)
-        check('Personal reset clears the budget only; Undo brings it back', gone and await E("window.__core.settings.budgets.AE.total") == 5000)
+        await E("window.__core.show('d-budget')"); await pg.wait_for_timeout(200); await pg.click('[data-breset=setup]'); await pg.wait_for_timeout(300)
+        gone = await E("!window.__core.settings.budgets.AE && window.__core.tx.length === 4"); await pg.click('#toast'); await pg.wait_for_timeout(200)
+        check('Personal reset clears the budget only; Undo brings it back', gone and await E("window.__core.settings.budgets.AE.total") == 5000 and await E("window.__core.tx.length") == 4)
         await E("window.__core.show('family')"); await pg.wait_for_timeout(200); n = await E("window.__core.dom.family.entries.length + window.__core.dom.family.allocs.length")
-        await pg.click('[data-fm=reset]'); await pg.wait_for_selector('#pkSheet[open]'); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
+        await pg.click('[data-fm=reset]'); await pg.wait_for_timeout(300)
         gone = await E(f"Object.keys(window.__core.dom.family.budgets).length === 0 && window.__core.dom.family.entries.length + window.__core.dom.family.allocs.length === {n}"); await pg.click('#toast'); await pg.wait_for_timeout(200)
         check('Family reset clears the budget only, keeps expenses and money given; Undo brings it back', gone and await E("Object.keys(window.__core.dom.family.budgets).length") == 1)
         # Everything: both budgets start over (setups, family expenses, members, money given); transactions stay; Undo
-        await E("document.querySelector('[data-fm=reset]').click()"); await pg.wait_for_selector('#pkSheet[open]'); await pg.select_option('#pk_what', 'all'); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
-        A = await E("(f => [Object.keys(window.__core.settings.budgets).length, Object.keys(f.budgets).length, f.entries.length, f.people.length, f.allocs.length, window.__core.tx.length])(window.__core.dom.family)")
-        check(f'reset everything clears both budgets and keeps transactions {A}', A == [0, 0, 0, 0, 0, 3])
+        await E("document.querySelector('[data-fm=delall]').click()"); await pg.wait_for_selector('#pkSheet[open]')
+        Q = await E("document.getElementById('pkSheet').innerText"); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
+        A = await E("(f => [Object.keys(window.__core.settings.budgets).length, Object.keys(f.budgets).length, f.entries.length, f.people.length, f.allocs.length, window.__core.tx.map(t => t.id).join(), !!(window.__core.settings.links || {}).c1])(window.__core.dom.family)")
+        check(f'Delete all asks once, then clears both budgets, family records, the typed cash spend and the cash link; bank rows stay {A}', 'Cash spends typed in' in Q and A[:5] == [0, 0, 0, 0, 0] and sorted(A[5].split(',')) == ['a1', 'c1', 't1'] and not A[6])
         await pg.click('#toast'); await pg.wait_for_timeout(300)
-        A = await E("(f => [Object.keys(window.__core.settings.budgets).length, f.entries.length, f.people.length, f.allocs.length])(window.__core.dom.family)")
-        check(f'Undo brings everything back {A}', A[0] == 1 and A[1] == 2 and A[2] == 2 and A[3] == 4)
+        A = await E("(f => [Object.keys(window.__core.settings.budgets).length, f.entries.length, f.people.length, f.allocs.length, window.__core.tx.map(t => t.id).sort().join(), !!window.__core.settings.links.c1])(window.__core.dom.family)")
+        check(f'Undo brings everything back {A}', A == [1, 2, 2, 4, 'a1,c1,m1,t1', True])
         await E("window.__core.show('hub')"); await pg.wait_for_timeout(300)
         check('Home shows no budget', await E("!document.getElementById('xBudgetCard')"))
         check(f'no page errors {errs[:2]}', not errs)
