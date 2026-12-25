@@ -11,7 +11,7 @@ DATA = {"tx": [{"id": "a1", "date": f"{M}-01", "desc": "SALARY", "amount": 8000,
                {"id": "c1", "date": D, "desc": "ATM WITHDRAWAL", "label": "ATM Withdrawal", "amount": -400, "balance": 6600, "cat": "cash", "src": "Emirates NBD Current Account ••9001", "key": "C1"},
                {"id": "m1", "date": D, "desc": "Tea", "label": "Tea", "amount": -10, "cat": "food", "src": "Manual", "paid": "cash", "key": "M1"}],
         "settings": {"rules": {}, "imports": [], "cards": [], "budgets": {"AE": {"total": 5000, "groups": []}}, "cashStart": {"AE": {"amt": 100, "at": 1}}, "links": {"c1": {"to": "cash", "c": "AE", "d": D, "amt": -400}}},
-        "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": [],
+        "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": [], "budget": {"total": 9000, "buckets": [{"id": "b1", "name": "Old group", "plan": 9000, "rule": "cash"}]},
                 "family": {"budgets": {f"{M}": {"total": 3000, "cur": "AED", "cats": [{"id": "dad", "name": "Dad · medical", "alloc": 2000}, {"id": "gen", "name": "Home", "alloc": 1000}], "rentMode": "extra", "carry": "off"}},
                            "members": ["Dad", "Mom"], "entries": [{"id": "e1", "kind": "expense", "amt": 50, "cat": "gen", "member": "Mom", "method": "bank", "date": D}], "audit": []}}, "dtx": []}
 async def main():
@@ -28,6 +28,7 @@ async def main():
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3500)
         await E("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait');document.documentElement.classList.remove('hideamt');window.__core.renderAll()")
         await E("window.__core.show('family')"); await pg.wait_for_timeout(300)
+        check('an India budget from the old version moves over once', await E("!!window.__core.settings.budgets.IN && window.__core.dom.budget.moved === 1"))
         F = await E("(f => [f.v, f.people.map(p => p.name), f.entries[0].member === f.people[1].id, f.entries[0].member0, window.__core.famMonthNow().spent])(window.__core.dom.family)")
         check(f'old family records moved to version 2, totals the same: {F}', F == [2, ['Dad', 'Mom'], True, 'Mom', 50])
         spent0 = await E("window.__core.budgetOf('AE', 0).spent"); cash0 = await E("window.__core.cashNow('AE')")
@@ -74,9 +75,11 @@ async def main():
         Q = await E("document.getElementById('pkSheet').innerText"); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
         A = await E("(f => [Object.keys(window.__core.settings.budgets).length, Object.keys(f.budgets).length, f.entries.length, f.people.length, f.allocs.length, window.__core.tx.map(t => t.id).join(), !!(window.__core.settings.links || {}).c1])(window.__core.dom.family)")
         check(f'Delete all asks once, then clears both budgets, family records, the typed cash spend and the cash link; bank rows stay {A}', 'Cash spends typed in' in Q and A[:5] == [0, 0, 0, 0, 0] and sorted(A[5].split(',')) == ['a1', 'c1', 't1'] and not A[6])
+        await E("window.__core.renderAll(); window.__core.show('d-budget')"); await pg.wait_for_timeout(300)
+        check('the India budget from the old version does not come back after Delete all', await E("!window.__core.settings.budgets.IN"))
         await pg.click('#toast'); await pg.wait_for_timeout(300)
         A = await E("(f => [Object.keys(window.__core.settings.budgets).length, f.entries.length, f.people.length, f.allocs.length, window.__core.tx.map(t => t.id).sort().join(), !!window.__core.settings.links.c1])(window.__core.dom.family)")
-        check(f'Undo brings everything back {A}', A == [1, 2, 2, 4, 'a1,c1,m1,t1', True])
+        check(f'Undo brings everything back {A}', A == [2, 2, 2, 4, 'a1,c1,m1,t1', True])
         await E("window.__core.show('hub')"); await pg.wait_for_timeout(300)
         check('Home shows no budget', await E("!document.getElementById('xBudgetCard')"))
         check(f'no page errors {errs[:2]}', not errs)

@@ -57,9 +57,11 @@ const curOfC = c => c === 'AE' ? 'AED' : c === 'IN' ? 'INR' : (C.worldCurOf ? C.
 const cName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : (C.worldName ? C.worldName(c) : c);
 const BS = () => {
   const s = C.settings; s.budgets ||= {};
-  // an India budget from before this version becomes the India budget here, groups kept
+  // an India budget from before this version becomes the India budget here, groups kept — once: marked moved, so a
+  // Reset or Delete all of the India budget stays done (it used to come back from the old copy every time)
   const old = C.dom && C.dom.budget;
-  if (old && !s.budgets.IN && old.buckets) s.budgets.IN = { total: +old.total || 0, groups: old.buckets.map(b => ({ id: b.id, name: b.name, plan: +b.plan || 0, cats: b.rule === 'cash' ? ['cash'] : String(b.rule || '').startsWith('cat:') ? [b.rule.slice(4)] : [], names: b.rule === 'word' && b.word ? [b.word] : [] })) };
+  if (old && !old.moved && s.budgets.IN) { old.moved = 1; C.dpersist([], true); }
+  if (old && !old.moved && old.buckets && (old.moved = 1, C.dpersist([], true), true)) s.budgets.IN = { total: +old.total || 0, groups: old.buckets.map(b => ({ id: b.id, name: b.name, plan: +b.plan || 0, cats: b.rule === 'cash' ? ['cash'] : String(b.rule || '').startsWith('cat:') ? [b.rule.slice(4)] : [], names: b.rule === 'word' && b.word ? [b.word] : [] })) };
   return s.budgets;
 };
 let bC = 'AE', bOff = 0; // the country is the app's one choice (C.region); bOff: 0 = this period, −1 the one before…

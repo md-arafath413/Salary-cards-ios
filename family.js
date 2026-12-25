@@ -337,7 +337,7 @@ C.budgetReset = async (page, ctry, what = 'setup') => {
   // the copy for Undo holds only what this action removes: rows and links come back only after Delete all
   const copy = JSON.stringify({ fam, P, cashStart: St.cashStart || null, cashLogged: St.cashLogged || null, links: what === 'all' ? cashLinks : [], rows: what === 'all' ? cashRows : [] });
   if (what === 'all') {
-    for (const k of Object.keys(P)) delete P[k];
+    for (const k of Object.keys(P)) delete P[k]; if (C.dom.budget) C.dom.budget.moved = 1; // the old India budget never comes back
     const keepMembers = fam.members; for (const k of Object.keys(fam)) delete fam[k]; Object.assign(fam, blank()); if (keepMembers) fam.members = keepMembers;
     delete St.cashStart; delete St.cashLogged; for (const [id] of cashLinks) delete St.links[id];
     const gone = new Set(cashRows.map(([, t]) => t)), mt = new Set(), md = new Set();
