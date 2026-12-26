@@ -20,6 +20,7 @@ const r2 = v => Math.round(v * 100) / 100;
 const uid = (p = 'f') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const STARTER = () => ({ total: 25000, cur: curOfC(REG()), cats: [{ id: 'dad', name: 'Dad · personal & medical', alloc: 10000 }, { id: 'gen', name: 'General family', alloc: 15000 }], rentMode: 'extra', carry: 'off' });
 const live = a => !a.removed;
+const mL = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); // the one month label on every budget page
 const curOfC = c => (C.worldCurOf ? C.worldCurOf(c) : c === 'IN' ? 'INR' : 'AED');
 const budCountries = () => { const L = (C.worldCountries ? C.worldCountries() : []).slice(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.push(c); return L; };
 
@@ -109,7 +110,8 @@ export function famMonth(fam, m, ctry, depth = 0) {
   const A = (fam.allocs || []).filter(a => live(a) && budOf(a) === ctry), Am = A.filter(a => mKey(a.date) === m);
   let carryIn = 0;
   const usedIn = pm => (fam.entries || []).some(e => !e.deleted && mine(e) && mKey(e.date) === pm) || A.some(a => mKey(a.date) === pm);
-  if (B.carry === 'on' && depth < 36 && usedIn(prevM(m))) { const P = famMonth(fam, prevM(m), ctry, depth + 1); if (P) carryIn = Math.max(0, P.left); }
+  const chose = (fam.monthEnd || {})[ctry + '|' + prevM(m)], carry = chose ? chose === 'carry' : B.carry === 'on';
+  if (carry && depth < 36 && usedIn(prevM(m))) { const P = famMonth(fam, prevM(m), ctry, depth + 1); if (P) carryIn = Math.max(0, P.left); }
   const extra = B.rentMode === 'extra', base = B.total + carryIn, avail = extra ? base + rentIn : base, youFund = extra ? B.total : Math.max(0, B.total - rentIn);
   const rentUsed = Math.min(rentIn, extra ? Math.max(0, spent - base) : spent);
   const given = { cur: 0, other: {} }; for (const a of Am) { const v = inBudgetCur(a, cur); if (v != null) given.cur += v; else given.other[a.cur] = r2((given.other[a.cur] || 0) + a.amt); }
@@ -181,6 +183,7 @@ export function famMonth(fam, m, ctry, depth = 0) {
   // carry forward only from a month that was used; a second country's budget is its own
   k.budgets['IN|2026-12'].carry = 'on'; console.assert(famMonth(k, '2026-12', 'IN').carryIn === 0, 'no carry from an unused month');
   k.budgets['IN|2027-01'] = { ...k.budgets['IN|2026-12'] }; console.assert(famMonth(k, '2027-01', 'IN').carryIn === 20293, 'carry from a used month');
+  k.monthEnd = { 'IN|2026-12': 'spent' }; console.assert(famMonth(k, '2027-01', 'IN').carryIn === 0, 'Mark as spent stops the carry'); k.monthEnd = { 'IN|2026-12': 'carry' }; k.budgets['IN|2026-12'].carry = 'off'; console.assert(famMonth(k, '2027-01', 'IN').carryIn === 20293, 'Carry forward chosen for the month');
   k.budgets['AE|2026-12'] = { total: 500, cur: 'AED', cats: [], rentMode: 'extra', carry: 'off' }; console.assert(famMonth(k, '2026-12', 'AE').left === 500 && famMonth(k, '2026-12', 'IN').left === 20293, 'one budget per country');
 }
 const F = () => { const f = (C.dom.family ||= blank()); if ((f.v || 1) < 3) { try { C.autoBackup && C.autoBackup('now'); } catch (e) {} if (migrate(f) === 'moved') save(); } return f; };
@@ -215,7 +218,7 @@ C.budgetRegion = (on, attr) => `<select class="bud-reg" ${attr} aria-label="Coun
 
 /* ---------- the Family page ---------- */
 let month = mKey(iso(today()));
-const view = C.addView('family', 'Family budget', true, paint);
+const view = C.addView('family', 'Budget', true, paint);
 const MONEY = (v, cur = 'INR') => C.ui.money(v, cur, { dec: 0 });
 const personTile = `<span class="tbx-ic" style="--c:#7c6cf0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span>`;
 // a budget part named after two people ("A & B") can become two members: offered once, never done silently
@@ -239,49 +242,67 @@ function linkEntry(fam, e, row) { // the typed expense becomes a link to the rea
 }
 function paint() {
   const fam = F(), reg = REG(), S = FM(), cur = (S && S.cur) || curOfC(reg), I = v => MONEY(v, cur);
-  const base = { page: 'family', seg: 'family', month: { label: C.monthLabel(month), prev: 'data-fm="prev"', next: 'data-fm="next"' }, region: C.budgetRegion(reg, 'data-fmreg') };
-  const foot = (fam.entries.length || fam.people.length || fam.allocs.length || S) ? `<div class="bud-btns">${S ? '<button type="button" class="ghost small" data-fm="reset">Reset</button>' : ''}<button type="button" class="ghost small danger" data-fm="delall">Delete all</button></div>` : '';
+  const base = { page: 'family', seg: 'family', month: { label: mL(month), prev: 'data-fm="prev"', next: 'data-fm="next"' }, region: C.budgetRegion(reg, 'data-fmreg') };
+  const foot = fam.entries.length || fam.people.length || fam.allocs.length || S; // anything to delete
   if (fam.migrateFailed) { view.innerHTML = (C.budgetSeg ? C.budgetSeg('family') : '') + `<div class="card"><p class="sub">The family records couldn’t move to the new version, so nothing was changed. Your entries are as they were.</p></div>`; return; }
-  if (!S) { view.innerHTML = (C.budgetSeg ? C.budgetSeg('family') : '') + `<div class="bu-mon"><b>${esc(C.monthLabel(month))}</b>${base.region}</div><div class="card"><p class="sub">Set the monthly family budget for ${esc(C.countryLabel ? C.countryLabel(reg) : reg)}: the total and its parts.</p><button type="button" data-fm="setup">Set budget</button></div>` + foot; return; }
+  if (!S) { const has = Object.keys(fam.budgets || {}).map(k => k.split('|')[0]).filter((c, i, L) => c !== reg && L.indexOf(c) === i);
+    view.innerHTML = C.budPage({ ...base, menu: foot ? [{ icon: 'logout', label: 'Delete all', sub: 'Plan, linked payments and typed expenses', danger: 1, run: () => C.budgetReset('family', reg, 'all') }] : [],
+      empty: { title: `No family budget for ${C.countryLabel ? C.countryLabel(reg) : reg} yet`, text: `Set a limit and its parts.${has.length ? ` ${has.map(c => C.countryLabel ? C.countryLabel(c) : c).join(', ')} ${has.length === 1 ? 'has' : 'have'} its own family budget.` : ''}`, btn: '<button type="button" data-fm="setup">Set budget</button>' } }); return; }
   const B = S.B, rows = nearRows(fam, month, S.cur), act = S.people.filter(p => !p.archived);
   const offer = B.cats.map(c => [c, twoNames(c.name)]).find(([c, n]) => n && !n.every(x => fam.people.some(p => p.name.toLowerCase() === x.toLowerCase())) && !(fam.declined || []).includes(c.id));
   const items = C.actItems ? C.actItems() : [], itemOf = id => items.find(x => x.id === id), partName = id => (B.cats.find(c => c.id === id) || {}).name, who = id => (fam.people.find(p => p.id === id) || {}).name;
   // payments: each real row given to the family (its parts), then rent and expenses typed by hand
   const Am = (fam.allocs || []).filter(a => live(a) && mKey(a.date) === month), byRow = {};
   for (const a of Am) (byRow[a.row] ||= []).push(a);
-  const pays = [...Object.entries(byRow).map(([id, L]) => { const x = itemOf(id) || { t: 'Payment', d: L[0].date, cur: L[0].cur }; return { d: x.d, at: 0, r: { attr: `data-fmrow="${esc(id)}"`, title: x.t, sub: `${C.nice(x.d)} · ${L.map(a => partName(a.part) || who(a.member) || '—').join(' · ')}${x.cat === 'cash' ? ' · cash' : ''}`, amt: L.reduce((t, a) => t + a.amt, 0), cur: L[0].cur } }; }),
-    ...S.rows.map(e => { const mt = matchFor(fam, e, rows); return { d: e.date, at: e.at || 0, r: { attr: `data-fment="${e.id}"${mt ? ` data-fmmatch="${esc(mt.id)}"` : ''}`, title: e.kind === 'rent' ? 'Rent' : e.note || partName(e.cat) || 'Expense', sub: `${C.nice(e.date)}${e.kind === 'rent' ? (partName(e.cat) ? ' · to ' + esc(partName(e.cat)) : ' · family pool') + (who(e.member) ? ' · held by ' + esc(who(e.member)) : '') : (partName(e.cat) ? ' · ' + esc(partName(e.cat)) : '')} · ${e.method === 'cash' ? 'cash' : 'bank'}${e.kind === 'expense' ? ' · typed' : ''}`, amt: e.amt, pos: e.kind === 'rent', chip: mt ? 'Link' : '' } }; })]
+  const part = id => { const i = B.cats.findIndex(c => c.id === id); return i < 0 ? null : { icon: C.budIcon(B.cats[i]), color: C.budColor(B.cats[i], i) }; };
+  const look = id => part(id) || { icon: 'pie', color: 'var(--mute)' };
+  const pays = [...Object.entries(byRow).map(([id, L]) => { const x = itemOf(id) || { t: 'Payment', d: L[0].date, cur: L[0].cur }, k = look(L[0].part); return { d: x.d, at: 0, r: { attr: `data-fmrow="${esc(id)}"`, ...k, title: x.t, sub: `${C.nice(x.d)} · ${esc(L.map(a => partName(a.part) || who(a.member) || 'Family pool').join(' · '))}`, amt: L.reduce((t, a) => t + a.amt, 0), cur: L[0].cur } }; }),
+    ...S.rows.map(e => { const mt = matchFor(fam, e, rows), k = look(e.cat); return { d: e.date, at: e.at || 0, r: { attr: `data-fment="${e.id}"${mt ? ` data-fmmatch="${esc(mt.id)}"` : ''}`, ...k, title: e.kind === 'rent' ? 'Rent' : e.note || partName(e.cat) || 'Expense', sub: `${C.nice(e.date)} · ${e.kind === 'rent' ? (partName(e.cat) ? 'added to ' + esc(partName(e.cat)) : 'family pool') : esc(partName(e.cat) || 'Family pool')}`, amt: e.amt, cur, pos: e.kind === 'rent', chip: mt ? 'Link' : '' } }; })]
     .sort((x, y) => y.d.localeCompare(x.d) || y.at - x.at);
   const showAll = view.dataset.more === month, shown = showAll ? pays : pays.slice(0, 5);
-  const used = S.avail ? S.used / S.avail : 0, sources = {};
-  for (const a of Am) { const k = a.from === 'cash' ? 'ATM cash' : 'Bank'; sources[k] = (sources[k] || 0) + (inBudgetCur(a, cur) || 0); }
-  for (const e of S.rows) if (e.kind === 'expense') { const k = e.method === 'cash' ? 'Cash' : 'Bank'; sources[k] = (sources[k] || 0) + e.amt; }
-  if (S.rentAssigned) sources['Rent cash'] = S.rentAssigned;
-  const P = FM(prevM(month), 1), cashShare = S.givenAll ? Math.round(((sources['ATM cash'] || 0) + (sources.Cash || 0) + (sources['Rent cash'] || 0)) / S.givenAll * 100) : 0;
-  const lefts = S.cats.filter(c => c.left > 0.5), overs = S.cats.filter(c => c.left < -0.5), unlinked = S.rows.filter(e => matchFor(fam, e, rows)).length;
-  const findings = [
-    lefts.length ? `${lefts.map(c => `${I(c.left)} of ${esc(c.name)}`).join(', ')} still to give${S.fromAcct ? ', in your account' : ''}` : overs.length ? '' : 'Everything planned is given',
-    ...overs.map(c => `${esc(c.name)} is over by ${I(-c.left)}`),
-    S.givenAll ? `Cash is ${cashShare}% of what was given` : '',
-    S.rentIn ? `Rent ${I(S.rentIn)}: ${S.rentAssigned ? `${I(S.rentAssigned)} sent to parts` : 'kept in the family pool'}` : '',
-    ...Object.entries(S.givenOther).map(([k, v]) => `${MONEY(v, k)} given in ${k} isn't counted: link it to the ${cur} that arrived`),
-    unlinked ? `${unlinked} typed expense${unlinked === 1 ? '' : 's'} match${unlinked === 1 ? 'es' : ''} a recorded payment: tap Link to count ${unlinked === 1 ? 'it' : 'them'} once` : '',
-    P ? `Against ${C.monthLabel(prevM(month))}: ${S.givenAll >= P.givenAll ? '+' : '−'}${I(Math.abs(S.givenAll - P.givenAll))} given` : 'Last month: nothing to compare yet'].filter(Boolean);
-  const [y, mo] = month.split('-').map(Number), last = `${month}-${String(new Date(y, mo, 0).getDate()).padStart(2, '0')}`;
-  const cum = C.budCum([...Am.map(a => [a.date, inBudgetCur(a, cur) || 0]), ...S.rows.filter(e => e.kind === 'expense' || inParts(B, e.cat)).map(e => [e.date, e.amt])], month + '-01', last);
-  const html = C.budPage({ ...base,
-    hero: { cap: 'Left this month', left: S.left, cur, frac: used, over: S.left < 0, sub: `of ${I(S.avail)} · budget ${I(B.total)}${B.rentMode === 'extra' && S.rentIn ? ' + rent ' + I(S.rentIn) : ''}${S.carryIn ? ' + carried ' + I(S.carryIn) : ''}`, stat: `Given ${I(S.givenAll)}` },
-    parts: { add: 'data-fm="addpart"', empty: 'Add the parts of the budget: Dad, the household, …', rows: S.cats.map(c => ({ attr: c.pool ? 'data-fm="pool"' : `data-fmpart="${esc(c.id)}"`, name: c.name + (c.person && who(c.person) ? ' · ' + who(c.person) : ''), right: c.left < -0.5 ? 'Over by ' + I(-c.left) : c.left < 0.5 && c.toSpend > 0 ? 'Done' : I(c.left) + ' left', cls: c.left < -0.5 ? 'neg' : c.left < 0.5 ? 'bu-dim' : '', frac: c.toSpend ? c.used / c.toSpend : 0, over: c.left < -0.5 })) },
+  const overs = S.cats.filter(c => c.left < -0.5), unlinked = S.rows.filter(e => matchFor(fam, e, rows)).length;
+  const today = C.iso(new Date()), [y, mo] = month.split('-').map(Number), last = `${month}-${String(new Date(y, mo, 0).getDate()).padStart(2, '0')}`, open = today <= last && today >= month + '-01';
+  const daysLeft = open ? Math.round((new Date(last + 'T00:00:00') - new Date(today + 'T00:00:00')) / 864e5) + 1 : 0;
+  // month end: last month's money left, carried forward or marked as spent; your choice each month
+  const PM = FM(prevM(month), 1), me = fam.monthEnd || {}, key = REG() + '|' + prevM(month);
+  const ask = PM && PM.used > 0 && PM.left > 0.5 && !me[key] ? `<div class="card bu-me"><b>${esc(mL(prevM(month)))} ended with ${I(PM.left)} left</b><p class="sub">Carry it into this month, or mark it as spent.</p><div class="row"><button type="button" data-fmme="carry">Carry forward</button><button type="button" class="ghost" data-fmme="spent">Mark as spent</button></div></div>` : '';
+  const rentPart = B.cats.find(c => S.rows.some(e => e.kind === 'rent' && e.cat === c.id));
+  const html = C.budPage({ ...base, menuTitle: `Family · ${C.countryLabel ? C.countryLabel(reg) : reg}`,
+    hero: { label: 'Family spending', icon: 'home', pill: B.rentMode === 'extra' ? 'Rent: extra money' : 'Rent: part of budget', info: ['Family spending', [['Budget', I(B.total)], S.rentIn ? ['Rent received', I(S.rentIn)] : null, S.carryIn ? ['Carried in', I(S.carryIn)] : null, ['To spend', I(S.avail)], ['Used', I(S.used)], ['Left', (S.left < 0 ? '−' : '') + I(Math.abs(S.left))]].filter(Boolean)],
+      frac: S.avail ? S.used / S.avail : 0, over: S.left < 0, l1: `<b>${I(S.used)}</b> used`, l2: `<b>${I(S.avail)}</b> to spend`, big: (S.left < 0 ? '−' : '') + I(Math.abs(S.left)), small: open ? `left · ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go` : 'left at the end', neg: S.left < 0 },
+    tiles: [{ title: 'Rent', icon: 'home', color: '#a78bfa', frac: S.rentIn ? 1 : 0, p1: S.rentIn ? `<b>${I(S.rentIn)}</b> received` : 'No rent this month', p2: S.rentIn ? (rentPart ? `Added to <b>${esc(rentPart.name)}</b>` : 'In the family pool') : 'Tap Rent when it comes', attr: 'data-fm="rent"' }, C.savingsTile ? C.savingsTile() : null].filter(Boolean),
+    acts: [{ icon: 'plus', label: 'Expense', attr: 'data-fm="add"' }, { icon: 'home', label: 'Rent', attr: 'data-fm="rent"' }, { icon: 'send', label: 'Link', attr: 'data-fm="link"' }, { icon: 'bars', label: 'Insights', attr: 'data-budins="family"' }, { icon: 'pen', label: 'Edit', attr: 'data-fm="setup"' }],
+    extra: ask,
+    parts: { add: 'data-fm="addpart"', empty: 'Add the parts of the budget: Dad, the household, …', reorder: (a, b) => { const L = B.cats.slice(), [c] = L.splice(a, 1); L.splice(b, 0, c); putBudget({ ...B, cats: L }); },
+      rows: S.cats.map((c, i) => { const k = c.pool ? { icon: 'pie', color: '#9aa1a8' } : look(c.id), done = c.toSpend > 0 && Math.abs(c.left) < 0.5;
+        return { attr: c.pool ? 'data-fm="setup"' : `data-fmpart="${esc(c.id)}"`, name: c.name + (c.person && who(c.person) ? ' · ' + who(c.person) : ''), ...k, sub: c.pool ? 'Not planned into a part' : c.rent && B.rentMode === 'extra' ? `${I(c.alloc).replace(/^[A-Z]{3}\s*/, '')} + rent ${I(c.rent).replace(/^[A-Z]{3}\s*/, '')}` : `${C.nice(month + '-01')} – ${C.nice(last)}`,
+          frac: c.toSpend ? c.used / c.toSpend : 0, over: c.left < -0.5, plan: I(c.toSpend), used: done ? 'Done' : c.left < -0.5 ? `Over by ${I(-c.left)}` : `${I(c.used)} used`, usedCls: done ? 'ok' : c.left < -0.5 ? 'neg' : '' }; }) },
     payments: { link: 'data-fm="link"', empty: 'Link the payments that went to the family, or add an expense.', rows: shown.map(x => x.r), more: !showAll && pays.length > 5 ? `${pays.length - 5} more` : '' },
-    extra: (Object.keys(S.givenOther).length ? `<div class="card"><p class="sub" style="margin:0">${Object.entries(S.givenOther).map(([k, v]) => `${MONEY(v, k)} given in ${k} isn't counted here: link it to the ${cur} that arrived (Activity › the payment › Link › Sent home)`).join('<br>')}</p></div>` : '') + (offer ? `<div class="card fm-offer"><span>Make <b>${esc(offer[1][0])}</b> and <b>${esc(offer[1][1])}</b> two members, each with their own cash?</span><div class="gd-btns"><button type="button" data-fmsplitnames="${esc(offer[0].id)}">Make members</button><button type="button" class="ghost" data-fmkeep="${esc(offer[0].id)}">Keep as one</button></div></div>` : ''),
-    foot: `<div class="fm-chips"><button type="button" class="ghost" data-fm="add">Add expense</button><button type="button" class="ghost" data-fm="rent">Rent received</button><button type="button" class="ghost" data-fm="setup">Budget</button></div>
-      <div class="bu-h"><span>Members</span><button type="button" class="bu-act" data-fm="member">+ Add member</button></div>
-      <div class="card bu-list">${act.map(p => `<button type="button" class="fm-mem" data-fmmem="${esc(p.id)}">${personTile}<span class="fm-mt"><b>${esc(p.name)}</b><span>${p.relation ? esc(p.relation) + ' · ' : ''}spent ${I(p.spent)}</span></span>${p.cashIn ? `<span class="fm-mv"><b>${I(p.cash)}</b><span>cash held</span></span>` : ''}</button>`).join('') || '<p class="sub" style="margin:0">No members yet.</p>'}</div>
-      ${fam.people.some(p => p.archived) ? `<details class="card"><summary>Archived members</summary>${fam.people.filter(p => p.archived).map(p => `<button type="button" class="fm-mem" data-fmmem="${esc(p.id)}">${personTile}<span class="fm-mt"><b>${esc(p.name)}</b><span>archived ${C.nice(p.archived)}</span></span></button>`).join('')}</details>` : ''}` + foot,
-    insights: { title: `Family · ${C.monthLabel(month)}`, ring: used, stats: [['Given', I(S.givenAll)], ['From your account', I(S.fromAcct)], ['Rent', I(S.rentIn)], ['Left', I(S.left)]],
-      byPart: S.cats.map(c => [c.name, c.given]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), sources: Object.entries(sources).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]),
-      cum: { ...cum, total: S.avail }, cumLabel: `Given through the month against ${Math.round(S.avail)} to spend`, findings } });
+    foot: `<div class="bu-h"><span>Members</span><button type="button" class="bu-act" data-fm="member">+ Add member</button></div>
+      <div class="card bu-list">${act.map(p => `<button type="button" class="bu-row" data-fmmem="${esc(p.id)}">${personTile}<span class="bu-rt"><b>${esc(p.name)}</b><span>${p.relation ? esc(p.relation) : 'Member'}</span></span><span class="bu-rr"><b>${I(p.spent)}</b><span>spent</span></span></button>`).join('') || '<p class="sub" style="margin:10px 0">No members yet.</p>'}</div>
+      ${fam.people.some(p => p.archived) ? `<details class="card"><summary>Archived members</summary>${fam.people.filter(p => p.archived).map(p => `<button type="button" class="bu-row" data-fmmem="${esc(p.id)}">${personTile}<span class="bu-rt"><b>${esc(p.name)}</b><span>archived ${C.nice(p.archived)}</span></span></button>`).join('')}</details>` : ''}`,
+    menu: [{ icon: 'pen', label: 'Edit budget', sub: 'Limit, parts and rent option', run: setupSheet }, { icon: 'trend', label: 'Savings goal', sub: 'One goal for all your budgets', color: '#4ade80', run: () => C.savingsGoalSheet() },
+      { icon: 'clock', label: 'Month end', sub: 'Carry forward or mark as spent', color: '#a78bfa', run: monthEndSheet }, { icon: 'back', label: 'Reset', sub: 'Start this plan again; payments stay', color: '#fb923c', run: () => C.budgetReset('family', REG(), 'setup') },
+      { icon: 'logout', label: 'Delete all', sub: 'Plan, linked payments and typed expenses', danger: 1, run: () => C.budgetReset('family', REG(), 'all') }],
+    insights: (period, withRent) => {
+      const ms = period === 'year' ? Array.from({ length: +month.slice(5) }, (_, i) => `${month.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`) : [month];
+      const Ss = ms.map(m => m === month ? S : FM(m, 1)).filter(Boolean), used = Ss.reduce((t, X) => t + X.used, 0), budget = Ss.reduce((t, X) => t + (withRent ? X.avail : X.avail - (X.B.rentMode === 'extra' ? X.rentIn : 0)), 0), left = budget - used;
+      const by = B.cats.map((c, i) => [c.name, C.budColor(c, i), Ss.reduce((t, X) => t + ((X.cats.find(x => x.id === c.id) || {}).used || 0), 0)]); const pool = Ss.reduce((t, X) => t + ((X.cats.find(x => x.pool) || {}).used || 0), 0); if (pool > 0) by.push(['Family pool', '#9aa1a8', pool]);
+      const hist = []; for (let k = period === 'year' ? +month.slice(5) - 1 : 5; k >= 0; k--) { let m = month; for (let j = 0; j < k; j++) m = prevM(m); const X = m === month ? S : FM(m, 1); hist.push([new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short' }), X ? X.used : 0, m === month]); }
+      return { cur, title: `Family · ${period === 'year' ? month.slice(0, 4) : mL(month)}`, chip: C.countryLabel ? C.countryLabel(reg) : reg, toggle: 'Include rent money', ring: { segs: by.filter(x => x[2] > 0).map(x => [x[1], x[2]]), total: I(used), label: 'Total used' },
+        minis: [['#7cc0f2', 1, 'Budget', I(budget)], ['#f472b6', budget > 0 ? used / budget : 1, 'Used', I(used)], ['#4ade80', budget > 0 ? Math.max(0, left) / budget : 0, 'Left', (left < 0 ? '−' : '') + I(Math.abs(left))]],
+        bars: { title: period === 'year' ? 'This year by month' : 'Last six months', unit: cur, rows: hist, plan: withRent ? S.avail : S.avail - (B.rentMode === 'extra' ? S.rentIn : 0) }, parts: by.filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]),
+        notes: [...overs.map(c => `${esc(c.name)} is over by ${I(-c.left)}`), ...Object.entries(S.givenOther).map(([k, v]) => `${MONEY(v, k)} in ${k} isn't counted: link it to the ${cur} that arrived`),
+          unlinked ? `${unlinked} typed expense${unlinked === 1 ? '' : 's'} match${unlinked === 1 ? 'es' : ''} a recorded payment: tap Link to count ${unlinked === 1 ? 'it' : 'them'} once` : '', S.carryIn ? `${I(S.carryIn)} carried in from last month` : ''].filter(Boolean) };
+    } });
   view.innerHTML = html;
+}
+// month end for the family budget: last month's money left, carried forward or marked as spent
+async function monthEndSheet() {
+  const fam = F(), PM = FM(prevM(month), 1), key = REG() + '|' + prevM(month), I = v => MONEY(v, (PM && PM.cur) || curOfC(REG()));
+  const v = await C.sheet({ title: `${mL(prevM(month))} ended`, text: PM && PM.left > 0 ? `${I(PM.left)} was left in the family budget.` : 'Nothing was left over.', ok: 'Save',
+    fields: [{ id: 'c', label: 'What happens to it', value: (fam.monthEnd || {})[key] || 'spent', options: [['carry', 'Carry forward: add it to this month'], ['spent', 'Mark as spent: close it, nothing moves']] }] });
+  if (!v) return; (fam.monthEnd ||= {})[key] = v.c; save(); paint();
 }
 const inParts = (B, id) => !!id && B.cats.some(c => c.id === id);
 const log = (what, before, after) => { F().audit.unshift({ at: Date.now(), what, before: before ?? null, after: after ?? null }); F().audit.length = Math.min(F().audit.length, 500); };
@@ -311,15 +332,15 @@ async function entrySheet(e, kind) {
 }
 async function setupSheet() {
   const fam = F(), B = FB() || STARTER();
-  const v = await C.sheet({ title: 'Family budget · ' + (C.monthLabel(month)), ok: 'Save', text: `${C.countryLabel ? C.countryLabel(REG()) : REG()}, from this month on. Past months keep their own budget.`,
+  const v = await C.sheet({ title: 'Family budget · ' + (mL(month)), ok: 'Save', text: `${C.countryLabel ? C.countryLabel(REG()) : REG()}, from this month on. Past months keep their own budget.`,
     fields: [{ id: 'total', label: `Monthly budget (${B.cur || 'INR'})`, type: 'number', value: B.total },
       { id: 'newName', label: 'Add a part (name, optional)', value: '' }, { id: 'newAmt', label: 'Its amount', type: 'number', value: '' },
       { id: 'rentMode', label: 'Rent from the house, this month on', value: B.rentMode, options: [['extra', 'Extra money on top of the budget'], ['included', 'Part of the budget (you send less)']] },
-      { id: 'carry', label: 'Money left at month end', value: B.carry, options: [['off', 'Start fresh each month'], ['on', 'Carry forward to next month']] }] });
+    ] });
   if (!v) return;
   const cats = B.cats.map(c => ({ ...c }));
   if ((v.newName || '').trim() && amt(v.newAmt) > 0) cats.push({ id: uid(), name: v.newName.trim(), alloc: amt(v.newAmt) });
-  putBudget({ ...B, total: amt(v.total), cur: B.cur || curOfC(REG()), cats, rentMode: v.rentMode, carry: v.carry });
+  putBudget({ ...B, total: amt(v.total), cur: B.cur || curOfC(REG()), cats, rentMode: v.rentMode });
 }
 // a changed budget is a new version for the open month; months before keep theirs
 function putBudget(nb) { const fam = F(), k = BK(); nb = { ...nb, at: Date.now(), v: ((fam.budgets[k] || {}).v || 0) + 1 }; log('Budget', fam.budgets[k] || null, nb); fam.budgets[k] = nb; save(); paint(); }
@@ -330,14 +351,15 @@ async function partSheet(id) {
   const S = FM(), sc = S && S.cats.find(x => x.id === id), items = C.actItems ? C.actItems() : [];
   const linked = id ? [...(fam.allocs || []).filter(a => live(a) && a.part === id && mKey(a.date) === month).map(a => [`${(items.find(x => x.id === a.row) || {}).t || 'Payment'} · ${C.nice(a.date)}`, MONEY(a.amt, a.cur)]),
     ...(fam.entries || []).filter(e => !e.deleted && e.cat === id && mKey(e.date) === month).map(e => [`${e.kind === 'rent' ? 'Rent' : e.note || 'Typed expense'} · ${C.nice(e.date)}`, MONEY(e.amt, B.cur || 'INR')])] : [];
-  const v = await C.sheet({ title: id ? c.name : 'Add part', ok: 'Save', text: sc ? `${MONEY(sc.used, B.cur)} used of ${MONEY(sc.toSpend, B.cur)} this month: bills ${MONEY(sc.direct, B.cur)}, handed over ${MONEY(sc.handed, B.cur)}${sc.withThem ? `, ${MONEY(sc.withThem, B.cur)} of it not logged as spent yet` : ''}` : '',
-    fields: [{ id: 'name', label: 'Name', value: c.name }, { id: 'alloc', label: `Planned each month (${B.cur || 'INR'})`, type: 'number', value: c.alloc },
+  const v = await C.sheet({ title: id ? c.name : 'Add part', ok: 'Save', text: sc ? `${MONEY(sc.used, B.cur)} used of ${MONEY(sc.toSpend, B.cur)} this month` : '',
+    fields: [{ id: 'alloc', label: `Planned each month · ${B.cur || 'INR'}`, big: 1, step: 500, value: c.alloc }, { id: 'name', label: 'Name', value: c.name },
+      { id: 'icon', label: 'Icon', value: C.budIcon(c), options: C.BUD_ICONS }, { id: 'color', label: 'Colour', value: (C.BUD_COLORS.find(([, h]) => h === C.budColor(c, B.cats.indexOf(c) < 0 ? B.cats.length : B.cats.indexOf(c))) || [''])[0], options: C.BUD_COLORS.map(([k]) => [k, k[0].toUpperCase() + k.slice(1)]) },
       { id: 'person', label: 'For a person (optional)', value: c.person || '', options: [['', 'No one · shared'], ...fam.people.filter(p => !p.archived || p.id === c.person).map(p => [p.id, p.name])] },
       { id: 'scope', label: 'Change', value: 'on', options: [['on', 'From this month on'], ['only', 'This month only']] }],
     lines: linked.length ? [['Linked this month', ''], ...linked] : null,
     html: id ? `<button type="button" class="ghost danger small" id="fmPartDel">Delete part</button>` : '' });
   if (!v || !(v.name || '').trim()) return;
-  const n = { id: c.id || uid(), name: v.name.trim(), alloc: amt(v.alloc), person: v.person || '' };
+  const n = { id: c.id || uid(), name: v.name.trim(), alloc: amt(v.alloc), person: v.person || '', icon: v.icon, color: v.color };
   if (v.scope === 'only' && !fam.budgets[BK(nextM(month))]) fam.budgets[BK(nextM(month))] = { ...B, cats: B.cats.map(x => ({ ...x })) }; // next month keeps the plan as it was
   putBudget({ ...B, cats: id ? B.cats.map(x => x.id === id ? (({ logs, ...y }) => ({ ...y, ...n }))(x) : x) : [...B.cats, n] }); // the old Spending setting goes
 }
@@ -364,6 +386,7 @@ async function memberSheet(id) {
   save(); paint();
 }
 view.addEventListener('click', async e => {
+  const me = e.target.closest('[data-fmme]'); if (me) { const fam = F(); (fam.monthEnd ||= {})[REG() + '|' + prevM(month)] = me.dataset.fmme; save(); paint(); return; }
   const b = e.target.closest('[data-fm],[data-fment],[data-fmpart],[data-fmmem],[data-fmsplitnames],[data-fmkeep],[data-fmrow],[data-budmore]'); if (!b) return; const d = b.dataset, fam = F();
   if (d.fmmatch && e.target.closest('.bu-chip')) { // Link chip: the typed expense becomes the recorded payment
     const x = fam.entries.find(y => y.id === d.fment), row = (C.actItems ? C.actItems() : []).find(y => y.id === d.fmmatch); if (!x || !row) return;
@@ -388,8 +411,6 @@ view.addEventListener('click', async e => {
   if (d.fmkeep) { (fam.declined ||= []).push(d.fmkeep); save(); return paint(); }
   const k = d.fm;
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
-  else if (k === 'reset') { C.budgetReset('family', '', 'setup'); }
-  else if (k === 'delall') { C.budgetReset('family', '', 'all'); }
   else if (k === 'addpart') partSheet(null); else if (k === 'link') linkSheet();
   else if (k === 'add') entrySheet(null, 'expense'); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
 });
@@ -435,36 +456,69 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- Both: Personal and Family together, every allocation counted once ---------- */
-const vBoth = C.addView('budgets', 'Budgets', true, paintBoth);
+/* ---------- the savings plan: one goal over every budget ----------
+   Saved in a month = salary that came in − what you spent (every Personal budget) − what the family used (every Family budget),
+   in your salary's currency at the planning rate. Money sent home is neither: it only moves your money. */
+const homeC = () => (C.settings.savings || {}).home || (['AE', 'IN', ...budCountries()].find(c => (C.actItems ? C.actItems() : []).some(x => x.cat === 'salary' && x.a > 0 && (x.cur === curOfC(c)))) || 'AE');
+const toHome = (v, cur, hc) => { if (cur === hc) return v; const a = C.planRate ? C.planRate(cur) : null, b = C.planRate ? C.planRate(hc) : 1; return a ? v / a * (b || 1) : 0; };
+C.savingsOf = (m = month, withFixed = true) => {
+  const hc = curOfC(homeC()), last = lastDay(m), from = m + '-01', fam = F(), items = C.actItems ? C.actItems() : [];
+  const salary = items.filter(x => x.cat === 'salary' && x.a > 0 && x.cur === hc && x.d >= from && x.d <= last).reduce((t, x) => t + x.a, 0);
+  const own = Object.keys((C.settings.budgets) || {}).map(c => { const cur = curOfC(c), v = C.spentIn ? C.spentIn(c, from, last, withFixed) : 0; return { kind: 'you', c, cur, v, home: toHome(v, cur, hc) }; });
+  const fams = [...new Set(Object.keys(fam.budgets || {}).map(k => k.split('|')[0]))].map(c => { const S = famMonth(fam, m, c); return S ? { kind: 'family', c, cur: S.cur, v: S.used, plan: S.avail, home: toHome(S.used, S.cur, hc) } : null; }).filter(Boolean);
+  const rows = [...own, ...fams].filter(r => r.v > 0 || r.plan), spent = rows.reduce((t, r) => t + r.home, 0), goal = +(C.settings.savings || {}).goal || 0;
+  return { hc, salary: r2(salary), spent: r2(spent), saved: r2(salary - spent), goal, rows };
+};
+C.savingsTile = () => { const v = C.savingsOf(C.iso(new Date()).slice(0, 7)), M = x => MONEY(Math.abs(x), v.hc);
+  return { title: 'Savings', icon: 'trend', color: '#4ade80', frac: v.goal ? v.saved / v.goal : 0, p1: `<b>${v.saved < 0 ? '−' : ''}${M(v.saved)}</b> saved so far`, p2: v.goal ? `Goal <b>${M(v.goal)}</b> a month` : 'Set a savings goal', attr: 'data-budmode="budgets"' }; };
+C.savingsGoalSheet = async () => {
+  const s = (C.settings.savings ||= {}), hc = curOfC(homeC()), others = [...new Set([...Object.keys(C.settings.budgets || {}), ...Object.keys(F().budgets || {}).map(k => k.split('|')[0])].map(curOfC))].filter(c => c !== hc);
+  const v = await C.sheet({ title: 'Savings goal', ok: 'Save', text: 'Saved = salary − your spending − what the family used. Money sent home only moves your money.',
+    fields: [{ id: 'goal', label: `Save each month · ${hc}`, big: 1, step: 500, value: s.goal || '' }, ...others.map(c => ({ id: 'r_' + c, label: `Rate: ${c} for 1 ${hc} (empty: your latest transfer)`, type: 'number', value: (s.rates || {})[c] || '' }))] });
+  if (!v) return; s.goal = amt(v.goal); s.rates = {}; for (const c of others) if (amt(v['r_' + c]) > 0) s.rates[c] = amt(v['r_' + c]); C.persist([], true); C.renderAll();
+};
+
+/* ---------- Both: the savings plan over every budget ---------- */
+const vBoth = C.addView('budgets', 'Budget', true, paintBoth);
 function paintBoth() {
-  const fam = F(), reg = C.region ? C.region() : 'AE', cur = curOfC(reg), M = v => MONEY(v, cur);
-  const R = C.budgetOf && (C.settings.budgets || {})[reg] ? C.budgetOf(reg, 0) : null, S = famMonth(fam, month, reg);
-  const base = { page: 'budgets', seg: 'budgets', month: { label: C.monthLabel(month), prev: 'data-bothm="-1"', next: 'data-bothm="1"' }, region: C.budgetRegion(reg, 'data-bothreg') };
-  if (!R && !S) { vBoth.innerHTML = (C.budgetSeg ? C.budgetSeg('budgets') : '') + `<div class="bu-mon"><b>${esc(C.monthLabel(month))}</b>${base.region}</div><div class="card"><p class="sub">No personal or family budget in ${cur} yet.</p></div>`; return; }
-  const own = R ? { left: R.left, plan: R.money, used: R.spent } : { left: 0, plan: 0, used: 0 }, fm = S ? { left: S.left, plan: S.avail, used: S.used } : { left: 0, plan: 0, used: 0 };
-  const plan = own.plan + fm.plan, usedAll = own.used + fm.used;
+  const v = C.savingsOf(month), hc = v.hc, M = x => MONEY(Math.abs(x), hc), S = x => (x < 0 ? '−' : '') + M(x), lbl = c => (C.countryLabel ? C.countryLabel(c) : c).replace(/^[\u{1F1E6}-\u{1F1FF}]{2}\s*/u, '');
+  const base = { page: 'budgets', seg: 'budgets', month: { label: mL(month), prev: 'data-bothm="-1"', next: 'data-bothm="1"', nextOff: month >= C.iso(new Date()).slice(0, 7) }, region: `<span class="bu-chipr">${esc(hc)}</span>`, menuTitle: 'Both budgets',
+    menu: [{ icon: 'trend', label: 'Savings goal', sub: v.goal ? `${M(v.goal)} a month` : 'Not set yet', color: '#4ade80', run: () => C.savingsGoalSheet() }, { icon: 'globe', label: 'Exchange rate', sub: 'For the savings plan only', run: () => C.savingsGoalSheet() }] };
+  if (!v.rows.length) { vBoth.innerHTML = C.budPage({ ...base, empty: { title: 'No budgets yet', text: 'Set a Personal or a Family budget first; this page adds them up into your savings.', btn: '<button type="button" data-budmode="d-budget">Personal budget</button>' } }); return; }
+  const total = v.rows.reduce((t, r) => t + r.home, 0) || 1, rateTxt = r => r.cur === hc ? '' : ` at ${(C.planRate(r.cur) / (C.planRate(hc) || 1)).toFixed(2)}`;
+  const you = v.rows.find(r => r.kind === 'you' && r.cur === hc) || v.rows.find(r => r.kind === 'you'), fm = v.rows.find(r => r.kind === 'family');
+  const R = you && C.budgetOf ? C.budgetOf(you.c, 0) : null, lim = R ? R.money + R.fixedPaid - R.sentHome : 0, I = (x, c) => MONEY(Math.abs(x), c);
+  const tile = (r, title) => r ? (r.kind === 'you'
+    ? { title, icon: 'wallet', color: '#7cc0f2', frac: lim ? r.v / lim : 0, p1: `<b>${I(r.v, r.cur)}</b> spent`, p2: lim ? `<b>${Math.round(r.v / lim * 100)}%</b> of the limit` : 'No limit set', attr: 'data-budmode="d-budget"' }
+    : { title, icon: 'home', color: '#fb923c', frac: r.plan ? r.v / r.plan : 0, p1: `<b>${I(r.v, r.cur)}</b> of ${I(r.plan, r.cur).replace(/^[A-Z]{3}\s*/, '')}`, p2: `<b>${r.plan ? Math.round(r.v / r.plan * 100) : 0}%</b> used${rateTxt(r) ? ' ·' + rateTxt(r) : ''}`, attr: 'data-budmode="family"' }) : null;
+  const rowsOf = list => list.map((r, i) => ({ attr: `data-budmode="${r.kind === 'you' ? 'd-budget' : 'family'}"`, name: `${r.kind === 'you' ? 'You' : 'Family'} · ${lbl(r.c)}`, icon: r.kind === 'you' ? 'wallet' : 'home', color: ['#7cc0f2', '#f472b6', '#fb923c', '#a78bfa'][i % 4],
+    sub: r.cur === hc ? (r.kind === 'you' ? 'Parts and fixed bills' : 'Family budget') : `${I(r.v, r.cur)}${rateTxt(r)}`, frac: r.home / total, plan: M(r.home), used: `${Math.round(r.home / total * 100)}% of all` }));
   vBoth.innerHTML = C.budPage({ ...base,
-    hero: { cap: 'Left this month, both', left: own.left + fm.left, cur, frac: plan ? usedAll / plan : 0, over: own.left + fm.left < 0, sub: `your own ${R ? M(own.left) : '—'} · family ${S ? M(fm.left) : '—'}`, stat: `${R ? 'Spent ' + M(own.used) : ''}${R && S ? ' · ' : ''}${S ? 'given to family ' + M(S.givenAll) : ''}` },
-    parts: { rows: [R && { attr: 'data-budmode="d-budget"', name: 'Your own', right: (own.left < 0 ? 'Over by ' + M(-own.left) : M(own.left) + ' left'), cls: own.left < 0 ? 'neg' : '', frac: own.plan ? own.used / own.plan : 0, over: own.left < 0 },
-      S && { attr: 'data-budmode="family"', name: 'Family', right: (fm.left < 0 ? 'Over by ' + M(-fm.left) : M(fm.left) + ' left'), cls: fm.left < 0 ? 'neg' : '', frac: fm.plan ? fm.used / fm.plan : 0, over: fm.left < 0 }].filter(Boolean) },
-    foot: `<p class="sub" style="margin:8px 2px">Money given to family counts once: in Family, not as your own spending.</p>`,
-    insights: { title: `Both · ${C.monthLabel(month)}`, ring: plan ? usedAll / plan : 0, stats: [['Your own spent', R ? M(own.used) : '—'], ['Given to family', S ? M(S.givenAll) : '—'], ['Left, your own', R ? M(own.left) : '—'], ['Left, family', S ? M(fm.left) : '—']],
-      byTitle: 'By part, both', byPart: [...(R ? R.per.map(x => [x.g.name, x.spent]) : []), ...(S ? S.cats.map(c => ['Family · ' + c.name, c.given]) : [])].filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10),
-      sources: [['Your own', own.used], ['Family', S ? S.givenAll : 0]].filter(x => x[1] > 0), cum: { ...C.budCum([], month + '-01', month + '-28'), total: plan }, cumLabel: 'Both budgets',
-      findings: [R && S ? `Together: ${M(usedAll)} used of ${M(plan)}` : '', R && R.toFamily ? `${M(R.toFamily)} you gave to family counts in Family only` : '', S && S.rentIn ? `Rent ${M(S.rentIn)} is family money, not your income` : ''].filter(Boolean) } });
+    hero: { label: 'Saved this month', icon: 'trend', color: '#4ade80', barColor: 'linear-gradient(90deg,#22c55e,#4ade80)', pill: v.goal ? `Goal ${M(v.goal)}` : 'Set a goal', info: ['Saved this month', [['Salary in', M(v.salary)], ...v.rows.map(r => [`${r.kind === 'you' ? 'You' : 'Family'} · ${lbl(r.c)}`, `${M(r.home)}${r.cur !== hc ? ' (' + I(r.v, r.cur) + ')' : ''}`]), ['Saved', S(v.saved)], v.goal ? ['Goal', M(v.goal)] : null].filter(Boolean)],
+      frac: v.goal ? v.saved / v.goal : (v.salary ? v.saved / v.salary : 0), over: v.saved < 0, l1: v.salary ? `<b>${M(v.salary)}</b> salary` : 'No salary this month yet', l2: `<b>${M(v.spent)}</b> spent`, big: S(v.saved), small: v.goal ? `saved · ${Math.max(0, Math.round(v.saved / v.goal * 100))}% of goal` : 'saved this month', neg: v.saved < 0 },
+    tiles: [tile(you, `You · ${you ? lbl(you.c) : ''}`), tile(fm, `Family · ${fm ? lbl(fm.c) : ''}`)].filter(Boolean),
+    acts: [{ icon: 'bars', label: 'Insights', attr: 'data-budins="budgets"' }, { icon: 'trend', label: 'Goal', attr: 'data-bothgoal' }, { icon: 'globe', label: 'Rate', attr: 'data-bothgoal' }, { icon: 'wallet', label: 'Personal', attr: 'data-budmode="d-budget"' }, { icon: 'home', label: 'Family', attr: 'data-budmode="family"' }],
+    parts: { title: 'Where the money went', rows: rowsOf(v.rows) },
+    insights: (period, withFixed) => {
+      const ms = period === 'year' ? Array.from({ length: +month.slice(5) }, (_, i) => `${month.slice(0, 4)}-${String(i + 1).padStart(2, '0')}`) : [month], V = ms.map(m => C.savingsOf(m, withFixed));
+      const salary = V.reduce((t, x) => t + x.salary, 0), spent = V.reduce((t, x) => t + x.spent, 0), saved = salary - spent, by = {};
+      V.forEach(x => x.rows.forEach(r => { const k = `${r.kind === 'you' ? 'You' : 'Family'} · ${lbl(r.c)}`; by[k] = (by[k] || 0) + r.home; }));
+      const cols = ['#7cc0f2', '#f472b6', '#fb923c', '#a78bfa', '#2dd4bf'], parts = Object.entries(by).map(([k, x], i) => [k, cols[i % cols.length], x]);
+      const hist = []; for (let k = period === 'year' ? +month.slice(5) - 1 : 5; k >= 0; k--) { let m = month; for (let j = 0; j < k; j++) m = prevM(m); hist.push([new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short' }), Math.max(0, C.savingsOf(m, withFixed).saved), m === month]); }
+      return { cur: hc, title: `Both · ${period === 'year' ? month.slice(0, 4) : mL(month)}`, chip: hc, toggle: 'Include fixed bills', ring: { segs: parts.filter(x => x[2] > 0).map(x => [x[1], x[2]]), total: M(spent), label: 'Spent, both sides' },
+        minis: [['#7cc0f2', 1, 'Salary', M(salary)], ['#f472b6', salary ? spent / salary : 1, 'Spent', M(spent)], ['#4ade80', salary ? Math.max(0, saved) / salary : 0, 'Saved', S(saved)]],
+        bars: { title: period === 'year' ? 'Saved each month' : 'Saved, last six months', unit: hc, rows: hist, plan: v.goal }, parts: parts.filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]),
+        notes: [v.goal && saved < v.goal * ms.length ? `${M(v.goal * ms.length - saved)} short of the goal` : v.goal ? 'Goal reached' : 'Set a savings goal in the ⋯ menu', ...v.rows.filter(r => r.cur !== hc).map(r => `${r.cur} counted ${rateTxt(r).trim()} for 1 ${hc}`)].filter(Boolean) };
+    } });
 }
-vBoth.addEventListener('change', e => { if (e.target.matches('[data-bothreg]')) C.setRegion(e.target.value, true); });
-vBoth.addEventListener('click', e => { const b = e.target.closest('[data-bothm]'); if (b) { month = +b.dataset.bothm < 0 ? prevM(month) : nextM(month); paintBoth(); } });
+vBoth.addEventListener('click', e => { if (e.target.closest('[data-bothgoal]')) { C.savingsGoalSheet(); return; } const b = e.target.closest('[data-bothm]'); if (b) { month = +b.dataset.bothm < 0 ? prevM(month) : nextM(month); paintBoth(); } });
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 #v-family .card,#v-budgets .card,#v-d-budget .card{margin-bottom:10px}.bud-seg{margin:0 0 12px}
 .fm-r{display:flex;justify-content:space-between;align-items:center;gap:10px}.fm-ln{padding:6px 0;font-size:14px}.fm-ln span{color:var(--sub)}
-.fm-mem{display:flex;width:100%;align-items:center;gap:12px;padding:10px 0;background:none!important;box-shadow:none!important;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;color:var(--ink);min-height:0}
-.fm-mt{flex:1;min-width:0;display:flex;flex-direction:column}.fm-mt span{font-size:13px;color:var(--mute)}.fm-mv{display:flex;flex-direction:column;align-items:flex-end}.fm-mv span{font-size:12px;color:var(--mute)}
-.fm-chips{display:flex;gap:8px;margin:12px 0 4px}.fm-chips button{flex:1;white-space:nowrap;font-size:14px;padding:0 8px}
 .fm-offer span{display:block;font-size:14px}#v-family .gd-btns{display:flex;gap:8px;margin-top:10px}#v-family .gd-btns button{flex:1}
 .bud-reg{width:auto;min-height:36px;height:36px;padding:0 28px 0 12px;font-size:14px;border-radius:18px;flex:none}
-.bud-btns{display:flex;justify-content:center;gap:8px;margin:12px 0 14px}.bud-btns .danger{color:var(--neg,#e5484d)}
+
 </style>`);
 /* Two buttons on both budget pages (his ask, 25 Dec):
    Reset      clears the open page's budget setup (a country's, or the family's). No question; Undo puts it back.

@@ -78,7 +78,7 @@ function periodOf(c, off) {
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + off); const m = iso(d).slice(0, 7), end = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
   return { from: m + '-01', to: end, next: addDays(end, 1), label: mLabel(m), last: off === 0, open: t0 <= end, noSalary: cfg.mode === 'salary' };
 }
-function budgetOf(c, off = 0) {
+function budgetOf(c, off = 0, depth = 0) {
   const cfg = BS()[c] || { total: 0, groups: [] }, P = periodOf(c, off), cur = curOfC(c), t0 = iso(new Date());
   const fixed = cfg.groups.filter(g => g.fixed), env = cfg.groups.filter(g => !g.fixed);
   // fixed lines: every payment out in the period that belongs to them, whatever its kind (a card bill, money sent home)
@@ -97,11 +97,23 @@ function budgetOf(c, off = 0) {
   const fixedPlan = fx.reduce((a, f) => a + f.out, 0);
   // salary plan: what's left of the salary after the fixed lines; a monthly amount: the amount, fixed bills included
   const salaryPlan = cfg.mode === 'salary' && P.salary != null;
-  const money = salaryPlan ? P.salary - fixedPlan : (+cfg.total || 0) - fixedPaid;
+  // month end (build 198): what the period before left over is carried in only when you chose Carry forward for it
+  const before = depth < 24 && (cfg.monthEnd || {})[periodOf(c, off - 1).from] === 'carry' ? budgetOf(c, off - 1, depth + 1) : null, carryIn = before ? Math.max(0, before.left) : 0;
+  const money = (salaryPlan ? P.salary - fixedPlan : (+cfg.total || 0) - fixedPaid) + carryIn;
+  // money sent home in a fixed line moves your money to the family's country: never spending for the savings plan
+  const isHome = t => t.cat === 'remit' || ((C.linkOf && C.linkOf(t.id)) || {}).to === 'home';
+  const sentHome = fx.reduce((a, f) => a + f.rows.filter(isHome).reduce((b, t) => b - t.amount, 0), 0);
   const left = money - spent, days = P.open ? Math.max(1, Math.round((pd(P.to) - pd(t0)) / 864e5) + 1) : 0;
   const toFamily = (C.famAllocs ? C.famAllocs() : []).filter(a => a.ctry === c && a.date >= P.from && a.date <= P.to).reduce((s, a) => s + a.amt, 0);
-  return { toFamily, cfg, P, cur, fx, per, rest, restSum: rest.reduce((a, t) => a - t.amount, 0), spent, money, left, days, safe: days ? Math.max(0, left) / days : 0, salaryPlan, fixedPlan, cashOut, cashLogged, unlogged, unacc };
+  return { toFamily, carryIn, sentHome, fixedPaid, cfg, P, cur, fx, per, rest, restSum: rest.reduce((a, t) => a - t.amount, 0), spent, money, left, days, safe: days ? Math.max(0, left) / days : 0, salaryPlan, fixedPlan, cashOut, cashLogged, unlogged, unacc };
 }
+/* spending in a country between two dates, for the savings plan: every spend, plus fixed bills you pay (rent, phone, EMIs).
+   Money sent home only moves your money to the family's country, and a card repayment pays spends already counted: neither is spending. */
+C.spentIn = (c, from, to, withFixed = true) => {
+  const fixed = ((BS()[c] || {}).groups || []).filter(g => g.fixed), taken = new Set(); let fixedOut = 0;
+  for (const x of C.actItems()) if (x.a < 0 && ctryOf(x) === c && x.d >= from && x.d <= to) { const t = rowOf(x), g = whichGroup(t, fixed); if (!g) continue; taken.add(t.id); if (withFixed && !['remit', 'ccpay'].includes(t.cat) && ((C.linkOf && C.linkOf(t.id)) || {}).to !== 'home') fixedOut -= t.amount; }
+  return spendsOf(c, from, to).filter(t => !taken.has(t.id)).reduce((a, t) => a - t.amount, 0) + fixedOut;
+};
 const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() : ['AE', 'IN']; return L.length ? L : ['AE']; };
 const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 // the Personal page, drawn by the one budget layout (budui.js): left this month, parts (fixed lines and groups),
@@ -109,35 +121,56 @@ const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { m
 function renderBudget() {
   const L = budgetCountries(); bC = L.includes(C.region()) ? C.region() : L[0];
   const reg = C.budgetRegion ? C.budgetRegion(bC, 'data-budreg') : '', cfg = BS()[bC];
-  const fam = C.dom.family || {}, any = Object.keys(BS()).length || Object.keys(fam.budgets || {}).length || (fam.entries || []).length || (fam.people || []).length || C.cashLogged(bC);
-  const foot = any ? `<div class="bud-btns">${cfg ? '<button type="button" class="ghost small" data-breset="setup">Reset</button>' : ''}<button type="button" class="ghost small danger" data-breset="all">Delete all</button></div>` : '';
+  const base = { page: 'd-budget', seg: 'd-budget', region: reg, menuTitle: `Personal · ${cName(bC)}` };
+  const fam = C.dom.family || {}, any = Object.keys(BS()).length || Object.keys(fam.budgets || {}).length || (fam.entries || []).length;
+  const menuAll = any ? [{ icon: 'logout', label: 'Delete all', sub: 'Every budget, linked payments and typed expenses', run: () => C.budgetReset && C.budgetReset('personal', bC, 'all'), danger: 1 }] : [];
   if (!cfg || (!+cfg.total && !cfg.groups.length && cfg.mode !== 'salary')) {
-    vBudget.innerHTML = (C.budgetSeg ? C.budgetSeg('d-budget') : '') + `<div class="bu-mon"><b>${esc(cName(bC))}</b>${reg}</div><div class="card"><b>No budget for ${esc(cName(bC))} yet</b><p class="sub" style="margin:4px 0 12px">A salary plan takes your fixed payments off the salary first and shows what's left to spend. A monthly amount suits a household budget.</p>
-      <div class="row"><button data-bnew="salary">Salary plan</button><button class="ghost" data-bnew="month">Monthly amount</button></div></div>` + foot; return;
+    vBudget.innerHTML = C.budPage({ ...base, month: { label: cName(bC), prev: 'disabled', next: 'disabled', nextOff: 1 }, menu: menuAll,
+      empty: { title: `No personal budget for ${cName(bC)} yet`, text: 'A salary plan takes your fixed bills off the salary first. A monthly amount is one limit for the month.', btn: '<div class="row"><button type="button" data-bnew="salary">Salary plan</button><button type="button" class="ghost" data-bnew="month">Monthly amount</button></div>' } });
+    return;
   }
-  const R = budgetOf(bC, bOff), cur = R.cur, M = v => C.ui.money(Math.abs(v), cur, { dec: 0 }), P = R.P;
-  const parts = [...R.fx.map(({ g, paid, out }) => ({ attr: `data-bgrp="${R.cfg.groups.indexOf(g)}"`, name: g.name, right: !+g.plan && !paid ? 'Set an amount' : paid >= out && paid > 0 ? 'Paid' : `${M(paid)} of ${M(out)}`, cls: paid >= out && paid > 0 ? 'bu-dim' : '', frac: out ? paid / out : 0, sub: 'Fixed' })),
-    ...R.per.map(({ g, spent }) => { const plan = +g.plan || 0, left = plan - spent; return { attr: `data-bgrp="${R.cfg.groups.indexOf(g)}"`, name: g.name, right: plan ? (left < 0 ? 'Over by ' + M(-left) : M(left) + ' left') : M(spent) + ' spent', cls: left < 0 && plan ? 'neg' : '', frac: plan ? spent / plan : 0, over: plan && left < 0 }; })];
-  const groupOf = id => { for (const x of R.per) if (x.rows.some(t => t.id === id)) return x.g.name; for (const x of R.fx) if ((x.rows || []).some(t => t.id === id)) return x.g.name; return ''; };
+  const R = budgetOf(bC, bOff), cur = R.cur, M = v => C.ui.money(Math.abs(v), cur, { dec: 0 }), S = v => (v < 0 ? '−' : '') + M(v), P = R.P;
+  const span = `${nice(P.from)} – ${nice(P.to)}`, G = R.cfg.groups;
+  const info = g => { const f = R.fx.find(x => x.g === g); if (f) return { fixed: 1, plan: f.out, used: f.paid }; const p = R.per.find(x => x.g === g); return { plan: +g.plan || 0, used: p ? p.spent : 0 }; };
+  const parts = G.map((g, i) => { const k = info(g), over = !k.fixed && k.plan && k.used > k.plan, paid = k.fixed && k.used >= k.plan && k.used > 0;
+    return { attr: `data-bgrp="${i}"`, name: g.name, icon: C.budIcon(g), color: C.budColor(g, i), sub: k.fixed ? 'Fixed bill' : span, frac: k.plan ? k.used / k.plan : 0, over,
+      plan: k.plan ? M(k.plan) : 'No limit', used: k.fixed ? (paid ? 'Paid' : `${M(k.used)} paid`) : over ? `Over by ${M(k.used - k.plan)}` : `${M(k.used)} spent`, usedCls: paid ? 'ok' : over ? 'neg' : '' }; });
+  const groupOf = id => { for (const x of [...R.per, ...R.fx]) if ((x.rows || []).some(t => t.id === id)) return x.g; return null; };
   const rows = [...R.per.flatMap(x => x.rows), ...R.fx.flatMap(x => x.rows || []), ...R.rest].sort((a, b) => b.date.localeCompare(a.date));
-  const showAll = vBudget.dataset.more === bC + bOff, shown = showAll ? rows : rows.slice(0, 6);
-  const kind = t => t.acct === 'cash' || /^cash/.test(t.acct || '') ? 'Cash' : /card|tabby|tamara/i.test(t.acct || '') ? 'Card' : 'Bank';
-  const src = {}; for (const t of rows) src[kind(t)] = (src[kind(t)] || 0) - t.amount;
-  const prev = budgetOf(bC, bOff - 1), over = R.per.filter(x => +x.g.plan && x.spent > +x.g.plan), top = R.per.slice().sort((a, b) => b.spent - a.spent)[0];
+  const showAll = vBudget.dataset.more === bC + bOff, shown = showAll ? rows : rows.slice(0, 5);
+  const due = Math.max(0, R.fixedPlan - R.fixedPaid), prev = bOff === 0 ? budgetOf(bC, -1) : null, me = R.cfg.monthEnd || {};
+  const ask = prev && prev.left > 0.5 && (prev.spent > 0 || prev.fixedPaid > 0) && !me[prev.P.from] ? `<div class="card bu-me"><b>${esc(prev.P.label)} ended with ${M(prev.left)} left</b><p class="sub">Carry it into this period, or mark it as spent.</p><div class="row"><button type="button" data-bme="carry">Carry forward</button><button type="button" class="ghost" data-bme="spent">Mark as spent</button></div></div>` : '';
   const cash = C.cashLogged(bC) ? (() => { const v = C.cashNow ? C.cashNow(bC) : null, line = (n, x) => `<div class="fm-r fm-ln"><span>${n}</span><b>${x}</b></div>`; return `<div class="card"><div class="fm-r"><b>Family cash</b><button type="button" class="ghost small" data-cashset="${bC}">Count the cash</button></div>
     ${line('In hand', v == null ? 'Count it once' : M(v))}${line('Taken out', M(R.cashOut))}${line('Spends logged', M(R.cashLogged))}${R.unacc ? line('Not accounted for', `<span class="neg">${M(R.unacc)}</span>`) : ''}</div>`; })() : '';
-  vBudget.innerHTML = C.budPage({ page: 'd-budget', seg: 'd-budget', month: { label: P.label, prev: 'data-bm="-1"', next: 'data-bm="1"', nextOff: P.last }, region: reg,
-    hero: { cap: R.salaryPlan ? (P.open ? 'Left to spend until next salary' : 'Left at the end') : P.open ? 'Left this month' : 'Left at the end', left: R.left, cur, frac: R.money > 0 ? R.spent / R.money : 1, over: R.left < 0,
-      sub: `of ${R.money < 0 ? '−' : ''}${M(R.money)}${R.salaryPlan ? ` · salary ${M(P.salary)} less fixed ${M(R.fixedPlan || 0)}` : ''}${R.toFamily ? ` · ${M(R.toFamily)} to family, not counted` : ''}`,
-      stat: P.open ? `${M(R.safe)} a day · ${R.days} day${R.days === 1 ? '' : 's'} ${R.salaryPlan ? 'to salary' : 'left'}` : `Spent ${M(R.spent)}` },
-    parts: { add: 'data-bnewgrp', rows: parts, empty: 'Add parts: rent, food, family, …' },
-    payments: { link: R.rest.length ? 'data-blinkpick' : '', rows: shown.map(t => ({ attr: `data-bpay="${esc(t.id)}"`, title: nm(t), sub: `${nice(t.date)} · ${esc(groupOf(t.id) || 'Not linked')}`, amt: t.amount, cur, chip: groupOf(t.id) ? '' : 'Link' })), more: !showAll && rows.length > 6 ? `${rows.length - 6} more` : '' },
-    extra: cash, foot: `<div class="fm-chips"><button type="button" class="ghost" data-bedit>Edit budget</button></div>` + foot,
-    insights: { title: `${cName(bC)} · ${P.label}`, ring: R.money > 0 ? R.spent / R.money : 1, stats: [['Spent', M(R.spent)], ['Left', (R.left < 0 ? '−' : '') + M(R.left)], ['Fixed paid', M(R.fx.reduce((a, f) => a + f.paid, 0))], ['Not linked', M(R.restSum)]],
-      byPart: [...R.per.map(x => [x.g.name, x.spent]), ...R.fx.map(x => [x.g.name, x.paid]), ['Not linked', R.restSum]].filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), sources: Object.entries(src).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]),
-      cum: { ...C.budCum(rows.map(t => [t.date, -t.amount]), P.from, P.to), total: Math.max(0, R.money) }, cumLabel: `Spent through the period against ${Math.round(R.money)}`,
-      findings: [top && top.spent ? `Most went to ${esc(top.g.name)}: ${M(top.spent)}` : '', ...over.map(x => `${esc(x.g.name)} is over by ${M(x.spent - +x.g.plan)}`), R.rest.length ? `${R.rest.length} payment${R.rest.length === 1 ? '' : 's'} not linked to a part: ${M(R.restSum)}` : 'Every payment is in a part',
-        R.toFamily ? `${M(R.toFamily)} given to family, not counted as your spending` : '', prev && prev.spent ? `Against the period before: ${R.spent >= prev.spent ? '+' : '−'}${M(Math.abs(R.spent - prev.spent))}` : 'Period before: nothing to compare yet'].filter(Boolean) } });
+  vBudget.innerHTML = C.budPage({ ...base, month: { label: P.label, prev: 'data-bm="-1"', next: 'data-bm="1"', nextOff: P.last },
+    hero: { label: 'Spending', icon: 'wallet', pill: P.open ? `${M(R.safe)} a day` : 'Period closed', info: ['Spending', [[R.salaryPlan ? 'Salary' : 'Monthly amount', M(R.salaryPlan ? P.salary : +R.cfg.total || 0)], ['Fixed bills', M(R.salaryPlan ? R.fixedPlan : R.fixedPaid)], R.carryIn ? ['Carried in', M(R.carryIn)] : null, ['To spend', S(R.money)], ['Spent', M(R.spent)], ['Left', S(R.left)], R.toFamily ? ['Given to family, not counted here', M(R.toFamily)] : null].filter(Boolean)],
+      frac: R.money > 0 ? R.spent / R.money : 1, over: R.left < 0, l1: `<b>${M(R.spent)}</b> spent`, l2: `<b>${S(R.money)}</b> to spend`, big: S(R.left), small: P.open ? `left · ${R.days} day${R.days === 1 ? '' : 's'} to go` : 'left at the end', neg: R.left < 0 },
+    tiles: [{ title: 'Fixed bills', icon: 'home', color: '#a78bfa', frac: R.fixedPlan ? R.fixedPaid / R.fixedPlan : 0, p1: R.fx.length ? `<b>${M(R.fixedPaid)}</b> paid` : 'No fixed bills yet', p2: R.fx.length ? `<b>${M(due)}</b> still due` : 'Add one: rent, phone, …', attr: 'data-bedit' }, C.savingsTile ? C.savingsTile() : null].filter(Boolean),
+    acts: [{ icon: 'plus', label: 'Add part', attr: 'data-bnewgrp' }, { icon: 'send', label: 'Link', attr: 'data-blinkpick' }, { icon: 'bars', label: 'Insights', attr: 'data-budins="d-budget"' }, { icon: 'clock', label: 'Month end', attr: 'data-bmend' }, { icon: 'pen', label: 'Edit', attr: 'data-bedit' }],
+    extra: ask + cash,
+    parts: { add: 'data-bnewgrp', rows: parts, empty: 'Add parts: rent, food, transport, …', reorder: (a, b) => { const [g] = G.splice(a, 1); G.splice(b, 0, g); C.persist([], true); renderBudget(); } },
+    payments: { link: R.rest.length ? 'data-blinkpick' : '', empty: 'No payments in this period yet.', rows: shown.map(t => { const g = groupOf(t.id), i = g ? G.indexOf(g) : -1; return { attr: `data-bpay="${esc(t.id)}"`, icon: g ? C.budIcon(g) : 'pie', color: g ? C.budColor(g, i) : 'var(--mute)', title: nm(t), sub: `${nice(t.date)} · ${esc(g ? g.name : 'Not in a part')}`, amt: t.amount, cur, chip: g ? '' : 'Link' }; }), more: !showAll && rows.length > 5 ? `${rows.length - 5} more` : '' },
+    menu: [{ icon: 'pen', label: 'Edit budget', sub: 'Limit, parts and fixed bills', run: () => openBudgetEdit() }, { icon: 'trend', label: 'Savings goal', sub: 'One goal for all your budgets', run: () => C.savingsGoalSheet && C.savingsGoalSheet(), color: '#4ade80' },
+      { icon: 'clock', label: 'Month end', sub: 'Carry forward or mark as spent', run: monthEndSheet, color: '#a78bfa' }, { icon: 'back', label: 'Reset', sub: 'Start this plan again; payments stay', run: () => C.budgetReset && C.budgetReset('personal', bC, 'setup'), color: '#fb923c' }, ...menuAll],
+    insights: (period, withFixed) => {
+      const L = [bOff]; if (period === 'year') { const y = P.from.slice(0, 4); for (let o = bOff - 1; o > bOff - 12 && periodOf(bC, o).from.slice(0, 4) === y; o--) L.unshift(o); }
+      const Rs = L.map(o => o === bOff ? R : budgetOf(bC, o)), of = X => (withFixed ? X.spent + X.fixedPaid - X.sentHome : X.spent), lim = X => (withFixed ? X.money + X.fixedPaid - X.sentHome : X.money);
+      const spent = Rs.reduce((s, X) => s + of(X), 0), limit = Rs.reduce((s, X) => s + lim(X), 0), left = limit - spent;
+      const by = G.map((g, i) => [g.name, C.budColor(g, i), Rs.reduce((s, X) => { const f = X.fx.find(x => x.g.name === g.name), p = X.per.find(x => x.g.name === g.name); return s + (p ? p.spent : f && withFixed ? f.paid - f.rows.filter(t => t.cat === 'remit').reduce((a, t) => a - t.amount, 0) : 0); }, 0)]);
+      const rest = Rs.reduce((s, X) => s + X.restSum, 0); if (rest > 0) by.push(['Not in a part', '#9aa1a8', rest]);
+      const hist = []; for (let o = bOff - (period === 'year' ? 11 : 5); o <= bOff; o++) { const pp = periodOf(bC, o); if (period === 'year' && pp.from.slice(0, 4) !== P.from.slice(0, 4)) continue; const X = o === bOff ? R : budgetOf(bC, o); hist.push([new Date(pp.from + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' }), Math.max(0, of(X)), o === bOff]); }
+      return { cur, title: `Personal · ${period === 'year' ? P.from.slice(0, 4) : P.label}`, chip: C.countryLabel ? C.countryLabel(bC) : cName(bC), toggle: 'Include fixed bills', ring: { segs: by.filter(x => x[2] > 0).map(x => [x[1], x[2]]), total: M(spent), label: 'Total spent' },
+        minis: [['#7cc0f2', 1, 'Limit', M(limit)], ['#f472b6', limit > 0 ? spent / limit : 1, 'Spent', M(spent)], ['#4ade80', limit > 0 ? Math.max(0, left) / limit : 0, 'Left', S(left)]],
+        bars: { title: period === 'year' ? 'This year by month' : 'Last six periods', unit: cur, rows: hist, plan: lim(R) }, parts: by.filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]),
+        notes: [...R.per.filter(x => +x.g.plan && x.spent > +x.g.plan).map(x => `${esc(x.g.name)} is over by ${M(x.spent - +x.g.plan)}`), R.rest.length ? `${R.rest.length} payment${R.rest.length === 1 ? '' : 's'} not in a part: ${M(R.restSum)}` : '', R.carryIn ? `${M(R.carryIn)} carried in from the period before` : '', R.toFamily ? `${M(R.toFamily)} given to family counts in Family, not here` : ''].filter(Boolean) };
+    } });
+}
+// month end: what the period before left over is carried forward, or marked as spent (nothing moves); your choice each time
+async function monthEndSheet() {
+  const cfg = BS()[bC]; if (!cfg) return; const p = budgetOf(bC, bOff - 1), M = v => C.ui.money(Math.abs(v), curOfC(bC), { dec: 0 });
+  const v = await C.sheet({ title: `${p.P.label} ended`, text: p.left > 0 ? `${M(p.left)} was left in Personal · ${cName(bC)}.` : 'Nothing was left over.', ok: 'Save',
+    fields: [{ id: 'c', label: 'What happens to it', value: (cfg.monthEnd || {})[p.P.from] || 'spent', options: [['carry', 'Carry forward: add it to this period'], ['spent', 'Mark as spent: close it, nothing moves']] }] });
+  if (!v) return; (cfg.monthEnd ||= {})[p.P.from] = v.c; C.persist([], true); renderBudget();
 }
 // a payment into a part (budget line): only this payment, always this shop, or every payment of its kind
 async function linkPay(t0, cc) {
@@ -154,11 +187,13 @@ async function linkPay(t0, cc) {
 }
 vBudget.addEventListener('change', e => { if (e.target.matches('[data-budreg]')) { bC = e.target.value; bOff = 0; C.setRegion(bC, true); } });
 vBudget.addEventListener('click', e => {
-  const rs = e.target.closest('[data-breset]'); if (rs) { C.budgetReset && C.budgetReset('personal', bC, rs.dataset.breset); return; } // Reset / Delete all (family.js)
   const a = e.target.closest('[data-bm]'); if (a) { bOff = Math.min(0, bOff + +a.dataset.bm); renderBudget(); return; }
   const c = e.target.closest('[data-budc]'); if (c) { bC = c.dataset.budc; bOff = 0; C.setRegion(bC, true); return; } // every page, this one included, draws with it
   if (e.target.closest('[data-budmore]')) { vBudget.dataset.more = bC + bOff; renderBudget(); return; }
   const py = e.target.closest('[data-bpay]'); if (py) { const R = budgetOf(bC, bOff), t = [...R.per.flatMap(x => x.rows), ...R.fx.flatMap(x => x.rows || []), ...R.rest].find(x => x.id === py.dataset.bpay); if (t) linkPay(t, bC); return; }
+  const me = e.target.closest('[data-bme]'); if (me) { const cfg = BS()[bC], p = budgetOf(bC, bOff - 1); (cfg.monthEnd ||= {})[p.P.from] = me.dataset.bme; C.persist([], true); renderBudget(); return; }
+  if (e.target.closest('[data-bmend]')) { monthEndSheet(); return; }
+  if (e.target.closest('[data-blinkpick]') && !budgetOf(bC, bOff).rest.length) { C.sheet({ title: 'Nothing to link', text: 'Every payment in this period is already in a part.', ok: 'OK', cancel: null }); return; }
   if (e.target.closest('[data-blinkpick]')) { const R = budgetOf(bC, bOff); (async () => { const v = await C.sheet({ title: 'Link a payment', ok: 'Next', fields: [{ id: 'p', label: 'Payment not in a part', value: R.rest[0] && R.rest[0].id, rows: R.rest.slice().sort((a, b) => b.date.localeCompare(a.date)).map(t => ({ v: t.id, cat: t.cat, title: nm(t) || 'Payment', sub: esc(nice(t.date) + (t.src ? ' · ' + t.src : '')), a: t.amount, cur: R.cur })) }] }); const t = v && R.rest.find(x => x.id === v.p); if (t) linkPay(t, bC); })(); return; }
   if (e.target.closest('[data-bnewgrp]')) { openBudgetEdit(); setTimeout(() => { const a = $('xbAdd'); if (a) a.click(); }, 50); return; }
   const n = e.target.closest('[data-bnew]'); if (n) { openBudgetEdit(null, n.dataset.bnew); return; }
@@ -182,6 +217,7 @@ const catChoices = () => (bC === 'IN' ? C.CATM && Object.keys(C.CATM) : Object.k
 function paintDraft(focus) {
   $('xbList').innerHTML = draft.groups.map((g, i) => `<details class="card xe-g" data-i="${i}" ${focus === i ? 'open' : ''}><summary>${esc(g.name || 'New group')}<span class="set-v">${g.plan ? C.ui.money(g.plan, curOfC(bC), { dec: 0 }) : ''}</span></summary>
     <div class="xe-b"><input data-f="name" value="${esc(g.name)}" placeholder="Name" aria-label="Group name"><input data-f="plan" value="${g.plan ? Math.round(g.plan) : ''}" inputmode="numeric" placeholder="Amount" aria-label="Amount"><button type="button" class="xs-x" data-del="${i}" aria-label="Remove ${esc(g.name)}">×</button></div>
+    <div class="xe-b"><select data-f="icon" aria-label="Icon">${C.BUD_ICONS.map(([k, l]) => `<option value="${k}" ${C.budIcon(g) === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><select data-f="color" aria-label="Colour">${C.BUD_COLORS.map(([k], j) => `<option value="${k}" ${C.budColor(g, i) === C.BUD_COLORS[j][1] ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></div>
     <label class="xb-chk"><input type="checkbox" data-fixed ${g.fixed ? 'checked' : ''}> Fixed: paid out first${draft.mode === 'salary' ? ' from the salary' : ''}</label>
     <div class="xe-cats">${catChoices().map(k => `<label class="chip ${(g.cats || []).includes(k) ? 'on' : ''}"><input type="checkbox" data-cat="${k}" ${(g.cats || []).includes(k) ? 'checked' : ''}>${esc(C.CATM[k][0])}</label>`).join('')}</div>
     ${(g.names || []).length ? `<div class="xe-names">${g.names.map((n, j) => `<span class="chip on">${esc(n)}<button type="button" data-unname="${j}" aria-label="Remove ${esc(n)}">×</button></span>`).join('')}</div>` : ''}

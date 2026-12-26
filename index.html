@@ -123,7 +123,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .acc-home{box-shadow:inset 0 0 0 1.5px rgba(159,208,255,.45)!important;margin-left:auto}.acc-home+.acc-plus{margin-left:8px}
 .hc-list{display:grid;gap:2px;margin:4px 0 6px}.hc-row{display:grid;grid-template-columns:30px 44px 1fr auto;align-items:center;gap:10px;padding:8px 2px;border-radius:12px;background:var(--card,transparent);touch-action:none}
 .hc-row.hc-drag{position:relative;z-index:2;box-shadow:0 8px 24px -8px rgba(0,0,0,.45);background:var(--fill)}.hc-row b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hc-row .sw{-webkit-appearance:none!important;appearance:none!important;border-radius:999px!important} /* the sheet's input styles must not turn it back into a box */
+.sw{-webkit-appearance:none!important;appearance:none!important;border-radius:999px!important} /* a switch everywhere: the checkbox styles of sheets and forms must not turn it back into a box */
 .hc-grip{width:30px;height:44px;display:grid;place-items:center;color:var(--mute);cursor:grab}.hc-grip svg{width:20px;height:20px} /* its own name: .hc-h is the Home card heading */
 .hc-row .hc-face{width:44px;container-type:inline-size;aspect-ratio:1.594;border-radius:5px;overflow:hidden;position:relative}.hc-row .hc-face>img{width:100%;height:100%;object-fit:cover;display:block}
 .acc-track[style*="--n"]{transform:translateX(calc(var(--i)*-100%))}
@@ -1634,7 +1634,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 197</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 198</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -5630,7 +5630,9 @@ function sheet(o) {
   if (!d) { d = document.createElement('dialog'); d.id = 'pkSheet'; d.className = 'sheet-dlg'; document.body.append(d); }
   // a field with `rows` is a payment picker: a search box over real payment rows (icon, name, date · account, amount), one tap picks
   const pick = x => `<input type="hidden" id="pk_${x.id}" value="${esc(x.value ?? '')}"><input type="search" class="pk-q" data-pkq="${x.id}" placeholder="Search name or amount" autocomplete="off" enterkeyhint="search"><div class="pk-rows" data-pkrows="${x.id}">${x.rows.map(r => ui.tx({ attr: `type="button" data-pkv="${esc(r.v)}" data-pkf="${x.id}" data-pks="${esc((r.title + ' ' + Math.abs(r.a)).toLowerCase())}" aria-pressed="${String(r.v) === String(x.value)}"`, cat: r.cat, color: catColor(r.cat), title: r.title, sub: r.sub, v: r.a, cur: r.cur })).join('')}</div>`;
-  const f = (o.fields || []).map(x => `<div><label for="pk_${x.id}">${esc(x.label)}</label>${x.rows ? pick(x) : x.options ? `<select id="pk_${x.id}">${x.options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(x.value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : `<input id="pk_${x.id}" type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(x.value ?? '')}" autocomplete="off">`}</div>`).join('');
+  // a field with `big` is an amount with − and + (steps of `step`): the main number of a sheet
+  const big = x => `<div class="pk-big"><button type="button" class="ghost" data-pkstep="-${x.step || 100}" data-pkf="${x.id}" aria-label="Less">−</button><input id="pk_${x.id}" inputmode="decimal" autocomplete="off" value="${esc(x.value ?? '')}" placeholder="0"><button type="button" data-pkstep="${x.step || 100}" data-pkf="${x.id}" aria-label="More">+</button></div>`;
+  const f = (o.fields || []).map(x => `<div><label for="pk_${x.id}">${esc(x.label)}</label>${x.big ? big(x) : x.rows ? pick(x) : x.options ? `<select id="pk_${x.id}">${x.options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(x.value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : `<input id="pk_${x.id}" type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(x.value ?? '')}" autocomplete="off">`}</div>`).join('');
   d.innerHTML = `<form method="dialog" class="sheet-in"><h2>${esc(o.title)}</h2>${o.text ? `<p class="sub">${esc(o.text)}</p>` : ''}${o.html || ''}${o.lines ? `<div class="sh-lines">${o.lines.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b || '')}</b></div>`).join('')}</div>` : ''}${f ? `<div class="form">${f}</div>` : ''}
     <div class="row" style="margin-top:14px"><button value="ok" class="${o.danger ? 'danger' : ''}">${esc(o.ok || 'OK')}</button>${o.cancel === null ? '' : `<button value="cancel" class="ghost" formnovalidate>${esc(o.cancel || 'Cancel')}</button>`}</div></form>`;
   return new Promise(res => {
@@ -5643,6 +5645,10 @@ document.addEventListener('click', e => {
   const r = e.target.closest('#pkSheet [data-pkv]'); if (!r) return; e.preventDefault();
   $('pk_' + r.dataset.pkf).value = r.dataset.pkv;
   r.parentElement.querySelectorAll('[data-pkv]').forEach(b => b.setAttribute('aria-pressed', String(b === r)));
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('#pkSheet [data-pkstep]'); if (!b) return; e.preventDefault();
+  const i = $('pk_' + b.dataset.pkf), v = (+String(i.value).replace(/[^\d.]/g, '') || 0) + +b.dataset.pkstep; i.value = String(Math.max(0, Math.round(v)));
 });
 document.addEventListener('input', e => {
   const q = e.target.closest('#pkSheet [data-pkq]'); if (!q) return; const t = q.value.trim().toLowerCase();

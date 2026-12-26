@@ -69,7 +69,7 @@ async def main():
         # Insights on its own page
         await tap('[data-budins="family"]'); await pg.wait_for_timeout(300)
         T = await pg.inner_text('#v-bud-insights')
-        check('Insights opens on its own page with charts and findings', all(k in T for k in ['By part', 'Where it came from', 'Through the month', 'Findings']))
+        check('Insights opens on its own page: month or year, ring, three rings, by month, by part', all(k in T for k in ['This month', 'This year', 'Total used', 'Budget', 'Used', 'Left', 'Last six months', 'By part']))
         # Personal and Both on the same layout
         for v in ['d-budget', 'budgets']:
             await E(f"window.__core.setRegion('IN', true); window.__core.show('{v}')"); await pg.wait_for_timeout(400)

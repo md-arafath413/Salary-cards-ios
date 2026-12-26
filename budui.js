@@ -1,86 +1,182 @@
-/* Pocket · one budget page for Personal, Family, Both and every country (design: claude/pocket-budget-redesign.md).
-   Each budget builds a model; this file draws it the same way everywhere:
-     page      switch · month · country · left this month (with Insights) · parts (Add part) · payments (Link a payment) · foot
-     insights  its own page: ring, By part, Where it came from, Through the month, Findings
-   Ice blue is only in the bars, the ring and the charts. */
+/* Pocket · one budget page for Personal, Family, Both and every country (build 198; previews in claude/pocket-budget-redesign.md).
+   A budget and savings planner, not a bank: limit, used, left, saved. Each budget builds a model; this file draws it the
+   same way everywhere, with the same sizes:
+     page      switch · month · country · main card · two small cards · five actions · parts (drag ⠿ to reorder) · payments
+     insights  its own page: This month / This year, one switch, ring by part, three small rings, by month
+     ⋯ menu    in the top bar: the budget's own settings (edit, goal, month end, reset, delete all)
+   Colours: each part has its own; ice blue is the app's own (bars, charts); the main card is dark in both themes. */
 const C = window.__core;
 const { esc } = C;
 const pct = f => Math.round(Math.min(1, Math.max(0, f || 0)) * 100);
-const bar = (f, over, h = 6) => `<div class="bu-bar${over ? ' over' : ''}" style="height:${h}px"><i style="width:${pct(f)}%"></i></div>`;
 const sh = v => { const a = Math.abs(v); return a >= 1e5 ? (a / 1e5).toFixed(a >= 1e6 ? 0 : 1).replace(/\.0$/, '') + 'L' : a >= 1000 ? (a / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(a)); };
 
-/* model: { page, seg, month: { label, prev, next, nextOff }, region, hero: { cap, left, cur, sub, frac, over, stat }, parts: { title, add, rows: [{ attr, name, right, cls, frac, over, sub }] },
-           payments: { title, link, rows: [{ attr, title, sub, amt, cur, pos, chip }], more }, extra, foot, insights } */
+/* ---------- part colours and icons: one list for every budget ---------- */
+C.BUD_COLORS = [['pink', '#f472b6'], ['blue', '#60a5fa'], ['orange', '#fb923c'], ['violet', '#a78bfa'], ['green', '#4ade80'], ['teal', '#2dd4bf'], ['yellow', '#eab308'], ['ice', '#7cc0f2'], ['red', '#f87171']];
+C.BUD_ICONS = [['fork', 'Food'], ['bag', 'Shopping'], ['car', 'Transport'], ['home', 'Home'], ['phone', 'Phone & internet'], ['media', 'Subscriptions'], ['user', 'A person'], ['pen', 'School'], ['loan', 'Loan'], ['cash', 'Cash'], ['card', 'Card'], ['trend', 'Savings'], ['globe', 'Travel'], ['pie', 'Other']];
+const ICON_BY = [[/food|grocer|eat|restaur|dining|meal/i, 'fork'], [/shop|amazon|cloth/i, 'bag'], [/transport|taxi|car\b|fuel|petrol|bus|metro|salik|nol/i, 'car'], [/rent|home|house|household/i, 'home'],
+  [/phone|mobile|internet|broadband|wifi|\bdu\b|etisalat|jio|airtel|bill|electric|water/i, 'phone'], [/subscri|netflix|spotify|media|prime/i, 'media'], [/school|educat|fees|tuition|book/i, 'pen'],
+  [/loan|emi/i, 'loan'], [/cash/i, 'cash'], [/card/i, 'card'], [/saving|invest|gold/i, 'trend'], [/travel|trip|flight|holiday/i, 'globe'], [/dad|mom|mum|father|mother|grand|sister|brother|aunt|uncle|wife|son|daughter|elder|medic|health|family|person/i, 'user']];
+C.budIcon = p => p.icon || (ICON_BY.find(([re]) => re.test(p.name || '')) || [0, 'pie'])[1];
+C.budColor = (p, i) => (C.BUD_COLORS.find(([k]) => k === p.color) || C.BUD_COLORS[i % C.BUD_COLORS.length])[1];
+const tileIc = (icon, color, cls = 'bu-ic') => `<span class="${cls}" style="--c:${color}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${icon}"/></svg></span>`;
+const bar = (f, over, color) => `<span class="bu-bar${over ? ' over' : ''}"><i style="width:${pct(f)}%${color ? ';background:' + color : ''}"></i></span>`;
+
+/* model: { page, seg, month: { label, prev, next, nextOff }, region (html),
+     hero: { label, icon, color, pill, info: [title, lines], frac, over, l1, l2, big, small, neg },
+     tiles: [{ title, icon, color, frac, p1, p2, attr }] (two), acts: [{ icon, label, attr }] (up to five), extra (html),
+     parts: { title, add, rows: [{ attr, id, name, icon, color, sub, frac, over, plan, used, usedCls }], reorder(from, to) },
+     payments: { title, link, rows: [{ attr, icon, color, title, sub, amt, cur, pos, chip }], more },
+     menu: [{ icon, label, sub, run, danger }], insights(period, toggle) → see paintIns, empty: { title, text, btn } } */
 const models = {};
+C.budModel = page => models[page];
 C.budPage = M => {
-  models[M.page] = M; const H = M.hero, money = (v, c) => C.ui.money(v, c || H.cur, { dec: 0 });
-  const month = `<div class="bu-mon"><button type="button" class="bu-arr" ${M.month.prev} aria-label="Earlier">‹</button><b>${esc(M.month.label)}</b><button type="button" class="bu-arr" ${M.month.next} aria-label="Later"${M.month.nextOff ? ' disabled' : ''}>›</button>${M.region || ''}</div>`;
-  const hero = `<div class="card bu-hero"><div class="bu-cap">${esc(H.cap)}</div><div class="bu-big${H.left < 0 ? ' neg' : ''}">${H.left < 0 ? '−' : ''}${money(Math.abs(H.left))}</div>
-    ${H.sub ? `<div class="bu-cap">${H.sub}</div>` : ''}${bar(H.frac, H.over)}
-    <div class="bu-r bu-hf"><span class="bu-cap">${H.stat || ''}</span>${M.insights ? `<button type="button" class="bu-ins" data-budins="${esc(M.page)}">Insights<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bars"/></svg></button>` : ''}</div></div>`;
+  models[M.page] = M; setMore(M.page);
+  const month = `<div class="bu-mon"><button type="button" class="bu-arr" ${M.month.prev} aria-label="Earlier">‹</button><b>${esc(M.month.label)}</b><button type="button" class="bu-arr" ${M.month.next} aria-label="Later"${M.month.nextOff ? ' disabled' : ''}>›</button><span class="bu-reg">${M.region || ''}</span></div>`;
+  const top = (C.budgetSeg ? C.budgetSeg(M.seg) : '') + month;
+  if (M.empty) return top + `<div class="bu-empty">${tileIc('plus', '#7cc0f2')}<b>${esc(M.empty.title)}</b><p>${esc(M.empty.text)}</p>${M.empty.btn || ''}</div>`;
+  const H = M.hero, hero = `<div class="bu-hero"><div class="bu-hh"><span class="bu-lab">${tileIc(H.icon, H.color || '#7cc0f2', 'bu-ic sm')}${esc(H.label)}</span>${H.pill ? `<span class="bu-pill">${esc(H.pill)}${H.info && C.infoI ? C.infoI(H.info[0], H.info[1]) : ''}</span>` : ''}</div>
+    ${bar(H.frac, H.over, H.barColor)}<div class="bu-hb"><span class="bu-hl"><span>${H.l1}</span><span>${H.l2}</span></span><span class="bu-big${H.neg ? ' neg' : ''}">${H.big}<small>${esc(H.small)}</small></span></div></div>`;
+  const tiles = (M.tiles || []).length ? `<div class="bu-two">${M.tiles.map(t => `<${t.attr ? 'button type="button"' : 'div'} class="bu-tile" ${t.attr || ''}><span class="bu-th">${tileIc(t.icon, t.color, 'bu-ic sm')}<b>${esc(t.title)}</b></span>${bar(t.frac, false, t.color)}<span class="bu-tp">${t.p1}</span><span class="bu-tp">${t.p2}</span></${t.attr ? 'button' : 'div'}>`).join('')}</div>` : '';
+  const acts = (M.acts || []).length ? `<div class="bu-acts">${M.acts.map(a => `<button type="button" class="bu-a" ${a.attr}>${tileIc(a.icon, 'var(--ink)', 'bu-ai')}<span>${esc(a.label)}</span></button>`).join('')}</div>` : '';
   const P = M.parts, parts = P ? `<div class="bu-h"><span>${esc(P.title || 'Parts')}</span>${P.add ? `<button type="button" class="bu-act" ${P.add}>+ Add part</button>` : ''}</div>
-    <div class="card bu-list">${P.rows.length ? P.rows.map(r => `<button type="button" class="bu-part" ${r.attr || ''}><span class="bu-r"><b>${esc(r.name)}</b><span class="${r.cls || 'bu-dim'}">${r.right}<svg class="i bu-chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></span></span>${bar(r.frac, r.over, 5)}${r.sub ? `<span class="bu-sub">${r.sub}</span>` : ''}</button>`).join('') : `<p class="sub" style="margin:0">${esc(P.empty || 'No parts yet.')}</p>`}</div>` : '';
-  const Y = M.payments, pay = Y ? `<div class="bu-h"><span>${esc(Y.title || 'Payments')}</span>${Y.link ? `<button type="button" class="bu-act" ${Y.link}>Link a payment</button>` : ''}</div>
-    <div class="card bu-list">${Y.rows.length ? Y.rows.map(r => `<${r.attr ? 'button type="button"' : 'div'} class="bu-pay" ${r.attr || ''}><span class="bu-pt"><b>${esc(r.title)}</b><span>${r.sub}</span></span><span class="bu-pa"><b class="${r.pos ? 'bu-pos' : ''}">${r.pos ? '+' : '−'}${money(Math.abs(r.amt), r.cur)}</b>${r.chip ? `<span class="bu-chip">${esc(r.chip)}</span>` : ''}</span></${r.attr ? 'button' : 'div'}>`).join('') : `<p class="sub" style="margin:0">${esc(Y.empty || 'No payments yet.')}</p>`}
+    <div class="card bu-list" ${P.reorder ? `data-budlist="${esc(M.page)}"` : ''}>${P.rows.length ? P.rows.map((r, i) => `<div class="bu-row bu-part" data-budi="${i}"><button type="button" class="bu-rb" ${r.attr || ''}>${tileIc(r.icon, r.color)}<span class="bu-rt"><b>${esc(r.name)}</b><span>${r.sub || ''}</span>${bar(r.frac, r.over, r.color)}</span><span class="bu-rr"><b>${r.plan}</b><span class="${r.usedCls || ''}">${r.used}</span></span></button>${P.reorder ? `<span class="bu-grip" data-budgrip aria-label="Move ${esc(r.name)}" role="button" tabindex="0">⠿</span>` : ''}</div>`).join('') : `<p class="sub" style="margin:10px 0">${esc(P.empty || 'No parts yet.')}</p>`}</div>` : '';
+  const Y = M.payments, money = (v, c) => C.ui.money(v, c, { dec: 0 });
+  const pay = Y ? `<div class="bu-h"><span>${esc(Y.title || 'Payments')}</span>${Y.link ? `<button type="button" class="bu-act" ${Y.link}>Link a payment</button>` : ''}</div>
+    <div class="card bu-list">${Y.rows.length ? Y.rows.map(r => `<${r.attr ? 'button type="button"' : 'div'} class="bu-row bu-pay" ${r.attr || ''}>${tileIc(r.icon || 'pie', r.color || 'var(--mute)')}<span class="bu-rt"><b>${esc(r.title)}</b><span>${r.sub}</span></span><span class="bu-rr"><b class="${r.pos ? 'bu-pos' : ''}">${r.raw || (r.pos ? '+' : '−') + money(Math.abs(r.amt), r.cur)}</b>${r.chip ? `<span class="bu-chip">${esc(r.chip)}</span>` : ''}</span></${r.attr ? 'button' : 'div'}>`).join('') : `<p class="sub" style="margin:10px 0">${esc(Y.empty || 'Nothing yet.')}</p>`}
       ${Y.more ? `<button type="button" class="bu-more" data-budmore="${esc(M.page)}">${Y.more}</button>` : ''}</div>` : '';
-  return (C.budgetSeg ? C.budgetSeg(M.seg) : '') + month + hero + (M.extra || '') + parts + pay + (M.foot || '');
+  return top + hero + tiles + acts + (M.extra || '') + parts + pay + (M.foot || '');
 };
+
+/* ---------- ⋯ in the top bar: the budget's own settings ---------- */
+function setMore(page) {
+  let b = document.getElementById('navMore');
+  if (!b) { const r = document.querySelector('#nav .nav-r'); if (!r) return; r.insertAdjacentHTML('afterbegin', '<button class="ib" id="navMore" aria-label="Budget settings" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>'); b = document.getElementById('navMore'); }
+  b.dataset.page = page; b.hidden = !(models[page] && (models[page].menu || []).length);
+}
+const BUD_PAGES = ['d-budget', 'family', 'budgets'];
+// the button shows only on a budget page: every other page hides it
+new MutationObserver(() => { const b = document.getElementById('navMore'); if (!b) return; const on = BUD_PAGES.find(p => { const s = document.getElementById('v-' + p); return s && !s.hidden; }); b.hidden = !(on && models[on] && (models[on].menu || []).length); if (on) b.dataset.page = on; })
+  .observe(document.querySelector('.wrap') || document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+let menuRun = [];
+document.addEventListener('click', e => {
+  if (e.target.closest('#navMore')) {
+    const M = models[e.target.closest('#navMore').dataset.page]; if (!M) return; menuRun = M.menu;
+    C.sheet({ title: M.menuTitle || 'Budget', cancel: 'Close', ok: 'Done', html: `<div class="bu-menu">${M.menu.map((x, i) => `<button type="button" class="bu-mi${x.danger ? ' danger' : ''}" data-bumenu="${i}">${tileIc(x.icon, x.danger ? '#f87171' : x.color || '#7cc0f2')}<span class="bu-rt"><b>${esc(x.label)}</b><span>${esc(x.sub || '')}</span></span><svg class="i bu-chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('')}</div>` });
+    return;
+  }
+  const m = e.target.closest('[data-bumenu]'); if (!m) return;
+  e.preventDefault(); const run = menuRun[+m.dataset.bumenu]; document.getElementById('pkSheet').close('cancel'); if (run) setTimeout(() => run.run(), 80);
+});
+
+/* ---------- drag ⠿ to put a part higher or lower ---------- */
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-budgrip]'); if (!g) return;
+  const list = g.closest('[data-budlist]'), row = g.closest('.bu-row'); if (!list || !row) return;
+  e.preventDefault(); g.setPointerCapture(e.pointerId);
+  const rows = [...list.querySelectorAll('.bu-part')], r0 = row.getBoundingClientRect();
+  drag = { list, row, rows, from: rows.indexOf(row), to: rows.indexOf(row), y0: e.clientY, h: r0.height, page: list.dataset.budlist };
+  row.classList.add('lift');
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return; const dy = e.clientY - drag.y0; drag.row.style.transform = `translateY(${dy}px) scale(1.02)`;
+  const n = drag.rows.length, to = Math.max(0, Math.min(n - 1, drag.from + Math.round(dy / drag.h)));
+  drag.to = to; drag.rows.forEach((r, i) => { if (r === drag.row) return; const s = i > drag.from && i <= to ? -drag.h : i < drag.from && i >= to ? drag.h : 0; r.style.transform = s ? `translateY(${s}px)` : ''; });
+});
+const endDrag = () => {
+  if (!drag) return; const { from, to, page, rows, row } = drag; drag = null;
+  rows.forEach(r => { r.style.transform = ''; }); row.classList.remove('lift');
+  if (from !== to && models[page] && models[page].parts && models[page].parts.reorder) models[page].parts.reorder(from, to);
+};
+document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
+// keyboard: ⠿ then arrow up or down moves the part one place
+document.addEventListener('keydown', e => {
+  const g = e.target.closest('[data-budgrip]'); if (!g || !/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault();
+  const list = g.closest('[data-budlist]'), rows = [...list.querySelectorAll('.bu-part')], i = rows.indexOf(g.closest('.bu-row')), j = i + (e.key === 'ArrowUp' ? -1 : 1), M = models[list.dataset.budlist];
+  if (j >= 0 && j < rows.length && M && M.parts.reorder) M.parts.reorder(i, j);
+});
 
 /* ---------- Insights: its own page ---------- */
-let insFrom = 'family';
+let insFrom = 'family', insPeriod = 'month', insToggle = true;
 const vIns = C.addView('bud-insights', 'Insights', true, paintIns);
-document.addEventListener('click', e => { const b = e.target.closest('[data-budins]'); if (b) { insFrom = b.dataset.budins; C.show('bud-insights'); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-budins]'); if (b) { insFrom = b.dataset.budins; insPeriod = 'month'; insToggle = true; C.show('bud-insights'); } });
+vIns.addEventListener('click', e => { const p = e.target.closest('[data-insp]'); if (p) { insPeriod = p.dataset.insp; paintIns(); } });
+vIns.addEventListener('change', e => { if (e.target.matches('[data-inst]')) { insToggle = e.target.checked; paintIns(); } });
+function ring(segs, total, label) {
+  const r = 84, L = 2 * Math.PI * r, sum = segs.reduce((s, x) => s + x[1], 0), gap = segs.length > 1 ? 7 : 0; let off = 0;
+  const arcs = sum ? segs.map(([c, v]) => { const len = Math.max(0.5, L * v / sum - gap), s = `<circle cx="104" cy="104" r="${r}" fill="none" stroke="${c}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${len.toFixed(1)} ${L.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"/>`; off += L * v / sum; return s; }).join('') : '';
+  return `<svg class="bu-ring" width="208" height="208" viewBox="0 0 208 208" role="img" aria-label="${esc(label + ' ' + total)}"><g transform="rotate(-90 104 104)"><circle cx="104" cy="104" r="${r}" fill="none" stroke="var(--fill)" stroke-width="18"/>${arcs}</g>
+    <text x="104" y="96" text-anchor="middle" fill="currentColor" opacity=".6" font-size="12.5">${esc(label)}</text><text x="104" y="124" text-anchor="middle" fill="currentColor" font-size="25" font-weight="700">${esc(total)}</text></svg>`;
+}
+const mini = ([color, f, label, value]) => { const L = 2 * Math.PI * 21; return `<span class="bu-st"><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--fill)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${Math.max(0.5, L * Math.min(1, Math.max(0, f))).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 27 27)"/></svg>${esc(label)}<b>${value}</b></span>`; };
+function bars(rows, plan, unit) { // rows: [[label, value, current]]
+  const n = rows.length, W = 320, gw = W / n, bw = Math.min(40, gw - 10), max = Math.max(1, plan || 0, ...rows.map(r => r[1])) * 1.12, y = v => 104 - 86 * v / max;
+  const cur = rows.findIndex(r => r[2]), cx = cur >= 0 ? gw * cur + gw / 2 : 0, tip = cur >= 0 ? sh(rows[cur][1]) : '';
+  return `<svg width="100%" viewBox="0 0 ${W} 124" role="img" aria-label="${esc(rows.map(r => `${r[0]} ${Math.round(r[1])}`).join(', '))}">
+    ${plan ? `<line x1="0" y1="${y(plan).toFixed(1)}" x2="${W}" y2="${y(plan).toFixed(1)}" stroke="#7cc0f2" stroke-dasharray="4 5" opacity=".6"/>` : ''}
+    ${rows.map((r, i) => `<rect x="${(gw * i + (gw - bw) / 2).toFixed(1)}" y="${y(r[1]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(104 - y(r[1])).toFixed(1)}" rx="${Math.min(10, bw / 3).toFixed(1)}" fill="${r[2] ? '#7cc0f2' : 'var(--fill)'}"/>`).join('')}
+    ${cur >= 0 && rows[cur][1] > 0 ? `<rect x="${(cx - 30).toFixed(1)}" y="${Math.max(0, y(rows[cur][1]) - 24).toFixed(1)}" width="60" height="19" rx="9.5" fill="currentColor"/><text x="${cx.toFixed(1)}" y="${(Math.max(0, y(rows[cur][1]) - 24) + 13.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--card)">${tip}</text>` : ''}
+    ${rows.map((r, i) => `<text x="${(gw * i + gw / 2).toFixed(1)}" y="121" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="${r[2] ? 1 : .55}">${esc(r[0])}</text>`).join('')}</svg>`;
+}
+/* insights(period, toggle) → { title, chip, toggle: label, ring: { segs: [[color, value]], total, label }, minis: [[color, fraction, label, value]] (three),
+   bars: { title, unit, rows: [[label, value, current]], plan }, parts: [[name, color, value]], notes: [] } */
 function paintIns() {
   const M = models[insFrom]; if (!M || !M.insights) { vIns.innerHTML = '<div class="card"><p class="sub">Open a budget first.</p></div>'; return; }
-  const I = M.insights, cur = M.hero.cur, money = v => C.ui.money(v, cur, { dec: 0 }), f = pct(I.ring), R = 36, L = 2 * Math.PI * R;
-  const ring = `<svg width="84" height="84" viewBox="0 0 86 86" role="img" aria-label="${f} percent used"><circle cx="43" cy="43" r="${R}" fill="none" stroke="var(--fill)" stroke-width="9"/><circle cx="43" cy="43" r="${R}" fill="none" stroke="${I.ring > 1 ? 'var(--neg,#e5484d)' : '#a9dcff'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(L * f / 100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 43 43)"/><text x="43" y="48" text-anchor="middle" fill="currentColor" font-size="15">${Math.round((I.ring || 0) * 100)}%</text></svg>`;
-  const max = Math.max(1, ...I.byPart.map(x => x[1]));
-  const byPart = I.byPart.length ? `<svg width="100%" height="${I.byPart.length * 26}" viewBox="0 0 300 ${I.byPart.length * 26}" role="img" aria-label="${esc(I.byPart.map(([n, v]) => `${n} ${Math.round(v)}`).join(', '))}">${I.byPart.map(([n, v], i) => { const w = Math.max(2, 150 * v / max); return `<text x="0" y="${i * 26 + 15}" fill="currentColor" opacity=".75" font-size="11">${esc(String(n).slice(0, 18))}</text><rect x="110" y="${i * 26 + 5}" width="${w.toFixed(1)}" height="12" rx="3" fill="#a9dcff"/><text x="${(116 + w).toFixed(1)}" y="${i * 26 + 15}" fill="currentColor" font-size="10">${sh(v)}</text>`; }).join('')}</svg>` : '<p class="sub" style="margin:0">Nothing yet.</p>';
-  const tot = I.sources.reduce((s, x) => s + x[1], 0), shades = ['#a9dcff', '#5c8fb3', '#2f4d63', '#1e3342'];
-  let x0 = 0; const src = tot ? `<svg width="100%" height="16" viewBox="0 0 300 16" preserveAspectRatio="none" role="img" aria-label="${esc(I.sources.map(([n, v]) => `${n} ${Math.round(v)}`).join(', '))}">${I.sources.map(([, v], i) => { const w = 300 * v / tot, r = `<rect x="${x0.toFixed(1)}" y="0" width="${Math.max(0, w - 2).toFixed(1)}" height="16" rx="3" fill="${shades[i % 4]}"/>`; x0 += w; return r; }).join('')}</svg>
-    <div class="bu-leg">${I.sources.map(([n, v], i) => `<span><i style="background:${shades[i % 4]}"></i>${esc(n)} <b>${money(v)}</b></span>`).join('')}</div>` : '<p class="sub" style="margin:0">Nothing yet.</p>';
-  const C2 = I.cum, cmax = Math.max(C2.total || 0, ...C2.points.map(p => p[1]), 1), X = d => (300 * (d - 1) / Math.max(1, C2.days - 1)).toFixed(1), Yv = v => (88 - 78 * v / cmax).toFixed(1);
-  const pts = [[1, 0], ...C2.points]; let run = '';
-  for (let i = 0; i < pts.length; i++) { if (i) run += ` ${X(pts[i][0])},${Yv(pts[i - 1][1])}`; run += ` ${X(pts[i][0])},${Yv(pts[i][1])}`; }
-  const end = Math.min(C2.days, C2.today || C2.days); run += ` ${X(end)},${Yv(pts[pts.length - 1][1])}`;
-  const cum = `<svg width="100%" height="104" viewBox="0 0 300 104" role="img" aria-label="${esc(I.cumLabel || 'Through the month')}">${C2.total ? `<line x1="0" y1="${Yv(C2.total)}" x2="300" y2="${Yv(C2.total)}" stroke="currentColor" opacity=".25" stroke-dasharray="4 4"/><text x="300" y="${(+Yv(C2.total) - 3).toFixed(1)}" text-anchor="end" fill="currentColor" opacity=".6" font-size="10">${sh(C2.total)}</text>` : ''}
-    <polyline fill="none" stroke="#a9dcff" stroke-width="2.5" points="${run.trim()}"/><text x="0" y="102" fill="currentColor" opacity=".6" font-size="10">${esc(C2.first)}</text><text x="300" y="102" text-anchor="end" fill="currentColor" opacity=".6" font-size="10">${esc(C2.last)}</text></svg>`;
-  vIns.innerHTML = `<p class="bu-cap" style="margin:0 2px 10px">${esc(I.title)}</p>
-    <div class="card bu-ring">${ring}<div class="bu-stats">${I.stats.map(([l, v]) => `<span>${esc(l)}<b>${v}</b></span>`).join('')}</div></div>
-    <div class="bu-h"><span>${esc(I.byTitle || 'By part')}</span></div><div class="card">${byPart}</div>
-    <div class="bu-h"><span>Where it came from</span></div><div class="card">${src}</div>
-    <div class="bu-h"><span>Through the month</span></div><div class="card">${cum}</div>
-    <div class="bu-h"><span>Findings</span></div><div class="card bu-list">${I.findings.map(t => `<p class="bu-find">${t}</p>`).join('')}</div>`;
+  const I = M.insights(insPeriod, insToggle), money = v => C.ui.money(v, I.cur, { dec: 0 });
+  vIns.innerHTML = `<div class="bu-mon"><b>${esc(I.title)}</b><span class="bu-reg"><span class="bu-chipr">${esc(I.chip)}</span></span></div>
+    <div class="seg bu-tabs" role="tablist">${[['month', 'This month'], ['year', 'This year']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${insPeriod === k}" data-insp="${k}">${l}</button>`).join('')}</div>
+    ${I.toggle ? `<div class="card bu-tog"><span id="buTogL">${esc(I.toggle)}</span><input type="checkbox" role="switch" class="sw" aria-labelledby="buTogL" data-inst ${insToggle ? 'checked' : ''}></div>` : ''}
+    <div class="bu-ringw">${ring(I.ring.segs, I.ring.total, I.ring.label)}</div>
+    <div class="bu-stats">${I.minis.map(mini).join('')}</div>
+    <div class="card"><div class="bu-ch"><b>${esc(I.bars.title)}</b><span>${esc(I.bars.unit)}</span></div>${bars(I.bars.rows, I.bars.plan, I.bars.unit)}</div>
+    ${I.parts.length ? `<div class="bu-h"><span>By part</span></div><div class="card bu-list">${I.parts.map(([n, c, v]) => `<div class="bu-row bu-ip"><span class="bu-dot" style="background:${c}"></span><span class="bu-rt"><b>${esc(n)}</b></span><span class="bu-rr"><b>${money(v)}</b></span></div>`).join('')}</div>` : ''}
+    ${I.notes.length ? `<div class="bu-h"><span>Notes</span></div><div class="card bu-list">${I.notes.map(t => `<p class="bu-find">${t}</p>`).join('')}</div>` : ''}`;
 }
-// a run of dated amounts into the points the line chart draws: [day of the period, running total]
-C.budCum = (rows, from, to) => {
-  const d0 = new Date(from + 'T00:00:00'), days = Math.round((new Date(to + 'T00:00:00') - d0) / 864e5) + 1, by = {};
-  for (const [d, v] of rows) { const k = Math.round((new Date(d + 'T00:00:00') - d0) / 864e5) + 1; if (k >= 1 && k <= days) by[k] = (by[k] || 0) + v; }
-  let s = 0; const points = Object.keys(by).map(Number).sort((a, b) => a - b).map(k => [k, (s += by[k])]);
-  const t = Math.round((new Date(C.iso(new Date()) + 'T00:00:00') - d0) / 864e5) + 1;
-  return { points, days, today: Math.min(days, Math.max(1, t)), first: C.nice(from), last: C.nice(to) };
-};
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-.bu-mon{display:flex;align-items:center;gap:8px;margin:0 0 10px}.bu-mon b{flex:1;font:600 17px var(--font)}
-.bu-arr{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important;font-size:18px}
-.bu-arr[disabled]{opacity:.35}
-.bu-cap{font-size:13px;color:var(--mute)}.bu-big{font:700 32px var(--font);margin:2px 0}.bu-big.neg{color:var(--neg,#e5484d)}
-.bu-bar{background:var(--fill);border-radius:4px;overflow:hidden;margin:8px 0 0}.bu-bar i{display:block;height:100%;background:#a9dcff;border-radius:4px}.bu-bar.over i{background:var(--neg,#e5484d)}
-.bu-r{display:flex;justify-content:space-between;align-items:center;gap:10px}.bu-hf{margin-top:10px}
-.bu-ins{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;font-size:14px}.bu-ins svg{width:16px;height:16px}
-.bu-h{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 6px;font-size:13px;color:var(--mute)}
-.bu-act{min-height:30px;padding:0 4px;background:none!important;box-shadow:none!important;color:var(--ink)!important;font-size:14px;font-weight:600}
-.bu-list{padding-top:4px;padding-bottom:4px}
-.bu-part,.bu-pay{display:flex;width:100%;padding:11px 0;background:none!important;box-shadow:none!important;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);text-align:left;min-height:0}
-.bu-part{flex-direction:column;align-items:stretch}.bu-list>:last-child{border-bottom:0}
-.bu-dim{color:var(--mute)}.bu-chev{width:14px;height:14px;margin-left:4px;vertical-align:-2px;opacity:.5}.bu-sub{font-size:12px;color:var(--mute);margin-top:4px}
-.bu-pay{justify-content:space-between;align-items:center;gap:10px}.bu-pt{display:flex;flex-direction:column;min-width:0}.bu-pt b{font-weight:600}.bu-pt span{font-size:12px;color:var(--mute)}
-.bu-pa{display:flex;flex-direction:column;align-items:flex-end;gap:3px;white-space:nowrap}.bu-pos{color:var(--pos,#1a7f37)}
+.bu-mon{display:flex;align-items:center;gap:8px;margin:0 0 12px;height:40px}.bu-mon b{font:600 17px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.bu-reg{margin-left:auto;flex:none}
+.bu-arr{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:none!important;color:var(--mute)!important;box-shadow:none!important;font-size:20px;flex:none}.bu-arr[disabled]{opacity:.3}
+.bu-chipr{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:18px;background:var(--fill);font-size:13.5px}
+.bu-hero{height:196px;border-radius:26px;padding:18px;display:flex;flex-direction:column;color:#f3f5f7;background:radial-gradient(120% 90% at 100% 0%,#1d3a52 0%,#121a22 45%,#0d0f12 100%);border:1px solid rgba(255,255,255,.07);margin-bottom:10px}
+.bu-hh{display:flex;justify-content:space-between;align-items:center;gap:8px;height:34px}.bu-lab{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15.5px;white-space:nowrap;min-width:0}
+.bu-pill{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.09);border-radius:99px;padding:0 4px 0 10px;height:28px;font-size:12.5px;color:#cfd6dd;white-space:nowrap}.bu-pill .info-i{color:#cfd6dd;min-height:0;width:24px;height:24px}
+.bu-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}.bu-ic svg{width:19px;height:19px}.bu-ic.sm{width:34px;height:34px;border-radius:11px}.bu-ic.sm svg{width:17px;height:17px}
+.bu-bar{display:block;height:6px;border-radius:6px;background:var(--fill);overflow:hidden;flex:none}.bu-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#4f9fdc,#8fc8f5)}.bu-bar.over i{background:var(--neg,#e5484d)!important}
+.bu-hero .bu-bar{height:9px;margin-top:18px;background:rgba(255,255,255,.08)}
+.bu-hb{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:auto}.bu-hl{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13.5px;color:#c9ced4}.bu-hl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-hl b{color:#f3f5f7;font-weight:600}
+.bu-big{font:700 28px var(--font);letter-spacing:-.4px;text-align:right;white-space:nowrap}.bu-big small{display:block;font-size:12.5px;font-weight:400;color:#aab2ba;letter-spacing:0}.bu-big.neg{color:#ff8a8a}
+.bu-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.bu-tile{height:150px;border-radius:20px;padding:14px;background:var(--card);display:flex;flex-direction:column;min-width:0;text-align:left;color:var(--ink);border:0;box-shadow:none!important;min-height:0}
+.bu-th{display:flex;align-items:center;gap:10px;min-width:0}.bu-th b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-tile .bu-bar{margin:14px 0 10px}
+.bu-tp{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}.bu-tp b{color:var(--ink);font-weight:600}
+.bu-acts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}
+.bu-a{display:flex;flex-direction:column;align-items:center;gap:6px;background:none!important;box-shadow:none!important;border:0;padding:0;min-height:0;color:var(--ink);font-size:12px;white-space:nowrap}
+.bu-ai{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:var(--card);color:var(--c)}.bu-ai svg{width:20px;height:20px}
+.bu-h{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px;height:22px;font:600 15px var(--font)}
+.bu-act{min-height:0;padding:0 2px;background:none!important;box-shadow:none!important;color:#4f9fdc!important;font-size:13.5px;font-weight:500}
+html[data-theme=dark] .bu-act{color:#8fc8f5!important}
+.bu-list{padding:2px 14px!important}
+.bu-row{display:flex;align-items:center;gap:12px;height:72px;border-bottom:1px solid var(--line);width:100%;background:none;color:var(--ink);text-align:left;border-radius:0;padding:0;min-height:0;box-shadow:none!important}
+button.bu-row{border-top:0;border-left:0;border-right:0}.bu-list>.bu-row:last-of-type{border-bottom:0}
+.bu-rb{flex:1;display:flex;align-items:center;gap:12px;height:100%;background:none!important;box-shadow:none!important;border:0;padding:0;min-height:0;color:var(--ink);text-align:left;min-width:0}
+.bu-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.bu-rt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-rt>span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bu-rt .bu-bar{height:4px;margin-top:4px}
+.bu-rr{flex:none;width:96px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.bu-rr b{font-size:14.5px;font-weight:600;white-space:nowrap}.bu-rr span{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.bu-rr .ok{color:var(--pos,#16a34a)}.bu-rr .neg{color:var(--neg,#e5484d)}.bu-pos{color:var(--pos,#16a34a)}
+.bu-grip{width:22px;flex:none;text-align:center;font-size:18px;color:var(--mute);opacity:.55;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.bu-part{transition:transform .15s}.bu-part.lift{transition:none;position:relative;z-index:3;background:var(--card);border-radius:16px;box-shadow:0 14px 30px rgba(0,0,0,.35),inset 0 0 0 1.5px #8fc8f5!important}.bu-part.lift .bu-grip{color:#8fc8f5;opacity:1}
 .bu-chip{font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink)}
-.bu-more{width:100%;min-height:36px;background:none!important;box-shadow:none!important;color:var(--mute)!important;font-size:13px}
-.bu-ring{display:flex;align-items:center;gap:14px}.bu-stats{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.bu-stats span{display:flex;flex-direction:column;font-size:12px;color:var(--mute)}.bu-stats b{font:600 15px var(--font);color:var(--ink);margin-top:2px}
-.bu-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px}.bu-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.bu-leg b{font-weight:600}
-.bu-find{margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.bu-find:last-child{border-bottom:0}
+.bu-more{width:100%;height:46px;min-height:0;background:none!important;box-shadow:none!important;color:var(--mute)!important;font-size:13.5px}
+.bu-empty{height:196px;border-radius:26px;border:1.5px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:0 28px;margin-bottom:10px}.bu-empty p{color:var(--mute);font-size:13.5px;margin:0}
+.bu-menu{margin:6px 0 4px}.bu-mi{display:flex;align-items:center;gap:12px;width:100%;height:62px;min-height:0;padding:0;background:none!important;box-shadow:none!important;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);text-align:left}.bu-mi:last-child{border-bottom:0}.bu-mi.danger b{color:var(--neg,#e5484d)}
+.bu-chev{width:14px;height:14px;opacity:.45;flex:none}
+.bu-tabs{margin:0 0 10px}.bu-tog{display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 14px!important;font-size:14.5px}
+.bu-ringw{display:grid;place-items:center;height:226px}.bu-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px}
+.bu-st{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mute)}.bu-st b{font-size:15px;color:var(--ink);white-space:nowrap}
+.bu-ch{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.bu-ch span{color:var(--mute)}
+.bu-ip{height:52px}.bu-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.bu-find{margin:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.bu-find:last-child{border-bottom:0}
 #v-bud-insights .card{margin-bottom:10px}
+.pk-big{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0}.pk-big input{width:150px;text-align:center;font:700 34px var(--font);background:none!important;border:0!important;box-shadow:none!important;padding:0}
+.pk-big button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:22px}
 </style>`);

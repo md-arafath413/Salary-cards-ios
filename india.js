@@ -375,6 +375,9 @@ async function getLiveFx(force) {
     if (j && j.result === 'success' && j.rates && j.rates.INR > 0) { fxLive = { rates: j.rates, at: Date.now(), upd: (j.time_last_update_unix || 0) * 1000 }; try { localStorage.setItem('sc.fxlive', JSON.stringify(fxLive)); } catch (e) {} if ($('fxRateT')) paintFx(); }
   } catch (e) {}
 }
+// the planning rate for budgets (build 198): units of a currency for 1 AED. Rupees use the rate you set for the savings plan,
+// else your latest money sent home, else today's market rate; other currencies today's market rate
+C.planRate = cur => cur === 'AED' ? 1 : cur === 'INR' ? (+((C.settings.savings || {}).rates || {}).INR || (autoFx() || {}).rate || (fxLive && fxLive.rates.INR) || 24) : (+((C.settings.savings || {}).rates || {})[cur] || (fxLive && fxLive.rates[cur]) || null);
 const fxRate = () => +C.dom.fx || (fxLive && fxLive.rates.INR) || (autoFx() || {}).rate || 24;
 C.dUpcoming = d => dUpcoming(d); // feeds the one due list (Home, Notifications)
 function dUpcoming(days) {
