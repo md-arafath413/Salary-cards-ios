@@ -163,7 +163,9 @@
     ['Bank charges & fees', 'رسوم بنكية', 'வங்கிக் கட்டணங்கள்', 'बैंक शुल्क'],
   ];
   const idx = { ar: 1, ta: 2, hi: 3 }[lang];
-  const map = new Map(); if (idx) for (const r of T) if (!map.has(r[0])) map.set(r[0], r[idx]);
+  // keys match whatever the casing (Pocket writes its own words in sentence case; the table is older)
+  const M = new Map(); if (idx) for (const r of T) if (!M.has(r[0].toLowerCase())) M.set(r[0].toLowerCase(), r[idx]);
+  const map = { has: k => M.has(k.toLowerCase()), get: k => M.get(String(k).toLowerCase()) };
   window.__i18n = { lang, LANGS, t: s => map.get(s) || s };
   if (!idx) return;
   const SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|CODE)$/;

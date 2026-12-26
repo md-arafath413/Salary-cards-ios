@@ -19,7 +19,8 @@ const ICON_BY = [[/food|grocer|eat|restaur|dining|meal/i, 'fork'], [/shop|amazon
 C.budIcon = p => p.icon || (ICON_BY.find(([re]) => re.test(p.name || '')) || [0, 'pie'])[1];
 C.budColor = (p, i) => (C.BUD_COLORS.find(([k]) => k === p.color) || C.BUD_COLORS[i % C.BUD_COLORS.length])[1];
 const tileIc = (icon, color, cls = 'bu-ic') => `<span class="${cls}" style="--c:${color}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${icon}"/></svg></span>`;
-const bar = (f, over, color) => `<span class="bu-bar${over ? ' over' : ''}"><i style="width:${pct(f)}%${color ? ';background:' + color : ''}"></i></span>`;
+// a bar fades from dark into its colour (the part's, else the page's)
+const bar = (f, over, color) => `<span class="bu-bar${over ? ' over' : ''}"><i style="width:${pct(f)}%${color ? `;background:linear-gradient(90deg,color-mix(in srgb,${color} 35%,#000),${color})` : ''}"></i></span>`;
 
 /* model: { page, seg, month: { label, prev, next, nextOff }, region (html),
      hero: { label, icon, color, pill, info: [title, lines], frac, over, l1, l2, big, small, neg },
@@ -114,7 +115,8 @@ function bars(rows, plan, unit) { // rows: [[label, value, current]]
   const cur = rows.findIndex(r => r[2]), cx = cur >= 0 ? gw * cur + gw / 2 : 0, tip = cur >= 0 ? sh(rows[cur][1]) : '';
   return `<svg width="100%" viewBox="0 0 ${W} 124" role="img" aria-label="${esc(rows.map(r => `${r[0]} ${Math.round(r[1])}`).join(', '))}">
     ${plan ? `<line x1="0" y1="${y(plan).toFixed(1)}" x2="${W}" y2="${y(plan).toFixed(1)}" stroke="#7cc0f2" stroke-dasharray="4 5" opacity=".6"/>` : ''}
-    ${rows.map((r, i) => `<rect x="${(gw * i + (gw - bw) / 2).toFixed(1)}" y="${y(r[1]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(104 - y(r[1])).toFixed(1)}" rx="${Math.min(10, bw / 3).toFixed(1)}" fill="${r[2] ? '#7cc0f2' : 'var(--fill)'}"/>`).join('')}
+    ${rows.map((r, i) => `<rect class="bu-track" x="${(gw * i + (gw - bw) / 2).toFixed(1)}" y="18" width="${bw.toFixed(1)}" height="86" rx="${Math.min(10, bw / 3).toFixed(1)}" fill="var(--fill)" opacity=".55"/>`).join('')}
+    ${rows.map((r, i) => `<rect x="${(gw * i + (gw - bw) / 2).toFixed(1)}" y="${y(r[1]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(104 - y(r[1])).toFixed(1)}" rx="${Math.min(10, bw / 3).toFixed(1)}" fill="${r[2] ? 'var(--pc,#7cc0f2)' : 'color-mix(in srgb,var(--pc,#7cc0f2) 35%,var(--fill))'}"/>`).join('')}
     ${cur >= 0 && rows[cur][1] > 0 ? `<rect x="${(cx - 30).toFixed(1)}" y="${Math.max(0, y(rows[cur][1]) - 24).toFixed(1)}" width="60" height="19" rx="9.5" fill="currentColor"/><text x="${cx.toFixed(1)}" y="${(Math.max(0, y(rows[cur][1]) - 24) + 13.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--card)">${tip}</text>` : ''}
     ${rows.map((r, i) => `<text x="${(gw * i + gw / 2).toFixed(1)}" y="121" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="${r[2] ? 1 : .55}">${esc(r[0])}</text>`).join('')}</svg>`;
 }
@@ -141,10 +143,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .bu-hh{display:flex;justify-content:space-between;align-items:center;gap:8px;height:34px}.bu-lab{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15.5px;white-space:nowrap;min-width:0}
 .bu-pill{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.09);border-radius:99px;padding:0 4px 0 10px;height:28px;font-size:12.5px;color:#cfd6dd;white-space:nowrap}.bu-pill .info-i{color:#cfd6dd;min-height:0;width:24px;height:24px}
 .bu-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}.bu-ic svg{width:19px;height:19px}.bu-ic.sm{width:34px;height:34px;border-radius:11px}.bu-ic.sm svg{width:17px;height:17px}
-.bu-bar{display:block;height:6px;border-radius:6px;background:var(--fill);overflow:hidden;flex:none}.bu-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#4f9fdc,#8fc8f5)}.bu-bar.over i{background:var(--neg,#e5484d)!important}
+.bu-bar{display:block;height:6px;border-radius:6px;background:var(--fill);overflow:hidden;flex:none}.bu-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--pc2,#3f86c4),var(--pc,#8fc8f5))}.bu-bar.over i{background:var(--neg,#e5484d)!important}
 .bu-hero .bu-bar{height:9px;margin-top:18px;background:rgba(255,255,255,.08)}
 .bu-hb{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:auto}.bu-hl{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13.5px;color:#c9ced4}.bu-hl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-hl b{color:#f3f5f7;font-weight:600}
-.bu-big{font:700 28px var(--font);letter-spacing:-.4px;text-align:right;white-space:nowrap}.bu-big small{display:block;font-size:12.5px;font-weight:400;color:#aab2ba;letter-spacing:0}.bu-big.neg{color:#ff8a8a}
+.bu-big{font:400 28px var(--font);letter-spacing:-.4px;text-align:right;white-space:nowrap}.bu-big small{display:block;font-size:12.5px;font-weight:400;color:#aab2ba;letter-spacing:0}.bu-big.neg{color:#ff8a8a}
 .bu-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
 .bu-tile{height:150px;border-radius:20px;padding:14px;background:var(--card);display:flex;flex-direction:column;min-width:0;text-align:left;color:var(--ink);border:0;box-shadow:none!important;min-height:0}
 .bu-th{display:flex;align-items:center;gap:10px;min-width:0}.bu-th b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-tile .bu-bar{margin:14px 0 10px}

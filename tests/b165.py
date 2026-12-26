@@ -53,7 +53,7 @@ async def main():
         check('the second file has another password: asked again for it only', 'acct other pw.pdf' in t and "doesn't open this one" in t)
         await pg.fill('#ssPw', 'second2'); await E("document.querySelector('[data-ssunlock]').click()"); await pg.wait_for_selector('[data-sssave]', timeout=15000)
         R = await E("[...document.querySelectorAll('.ss-item')].map(d=>({acc:d.querySelector('select').selectedOptions[0].textContent, m:d.querySelector('[data-ssmon]').value, n:d.querySelector('[data-ssname]').value, w:[...d.querySelectorAll('.ss-warn')].map(x=>x.textContent)}))")
-        check(f'each statement found its own account, month and name: {R}', len(R) == 2 and 'Credit Card' in R[0]['acc'] and R[0]['m'] == '2023-03' and R[0]['n'] == 'ENBD_CreditCard_March_2023.pdf' and 'Current Account' in R[1]['acc'] and R[1]['n'] == 'ENBD_CurrentAccount_March_2023.pdf' and not R[0]['w'] and not R[1]['w'])
+        check(f'each statement found its own account, month and name: {R}', len(R) == 2 and 'Credit card' in R[0]['acc'] and R[0]['m'] == '2023-03' and R[0]['n'] == 'ENBD_CreditCard_March_2023.pdf' and 'Current account' in R[1]['acc'] and R[1]['n'] == 'ENBD_CurrentAccount_March_2023.pdf' and not R[0]['w'] and not R[1]['w'])
         check('a file that isn\'t a PDF is listed, not saved', "photo.pdf: This isn't a PDF" in (await E("document.getElementById('ssBody').innerText")).replace('\n', ' '))
         await E("document.querySelector('[data-sssave]').click()"); await pg.wait_for_timeout(1000)
         sh = await E("window.__shared||[]"); ok = len(sh) == 2
