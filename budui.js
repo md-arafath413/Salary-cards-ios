@@ -186,6 +186,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .bu-ai{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:var(--card);color:var(--c)}.bu-ai svg{width:20px;height:20px}
 .bu-h{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px;height:22px;font:500 15px var(--font)}
 .bu-act{min-height:0;padding:0 2px;background:none!important;box-shadow:none!important;color:#4f9fdc!important;font-size:13.5px;font-weight:500}
+.bu-act+.bu-act{margin-left:14px}
 html[data-theme=dark] .bu-act{color:#8fc8f5!important}
 .bu-list{padding:2px 14px!important}
 .bu-row{display:flex;align-items:center;gap:12px;height:72px;border-bottom:1px solid var(--line);width:100%;background:none;color:var(--ink);text-align:left;border-radius:0;padding:0;min-height:0;box-shadow:none!important}

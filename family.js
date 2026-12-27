@@ -309,7 +309,7 @@ function paint() {
   const html = C.budPage({ ...base, menuTitle: `Family · ${C.countryLabel ? C.countryLabel(reg) : reg}`,
     hero: { label: 'Family spending', icon: 'home', pill: B.rentMode === 'extra' ? 'Rent: extra money' : 'Rent: part of budget', info: ['Family spending', [['Budget', I(B.total)], S.rentIn ? ['Rent received', I(S.rentIn)] : null, S.carryIn ? ['Carried in', I(S.carryIn)] : null, ['To spend', I(S.avail)], ['Used', I(S.used)], ['Left', (S.left < 0 ? '−' : '') + I(Math.abs(S.left))]].filter(Boolean)],
       frac: S.avail ? S.used / S.avail : 0, over: S.left < 0, l1: `<b>${I(S.used)}</b> used`, l2: `<b>${I(S.avail)}</b> to spend`, big: (S.left < 0 ? '−' : '') + I(Math.abs(S.left)), small: open ? `left · ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go` : 'left at the end', neg: S.left < 0 },
-    tiles: [{ title: 'Rent', icon: 'home', color: '#a78bfa', frac: S.rentIn ? 1 : 0, p1: S.rentIn ? `<b>${I(S.rentIn)}</b> received` : 'No rent this month', p2: S.rentIn ? (rentPart ? `Added to <b>${esc(rentPart.name)}</b>` : 'In the family pool') : 'Tap Rent when it comes', attr: 'data-fm="rent"' }, C.savingsTile ? C.savingsTile() : null].filter(Boolean),
+    tiles: [{ title: 'Rent', icon: 'home', color: '#a78bfa', frac: S.rentIn ? 1 : 0, p1: S.rentIn ? `<b>${I(S.rentIn)}</b> received` : 'No rent this month', p2: S.rentIn ? (rentPart ? `Added to <b>${esc(rentPart.name)}</b>` : 'In the family pool') : 'Tap Rent when it comes', attr: 'data-fm="rentopen"' }, C.savingsTile ? C.savingsTile() : null].filter(Boolean),
     acts: [{ icon: 'plus', label: 'Expense', attr: 'data-fm="add"' }, { icon: 'home', label: 'Rent', attr: 'data-fm="rent"' }, { icon: 'send', label: 'Link', attr: 'data-fm="link"' }, { icon: 'bars', label: 'Insights', attr: 'data-budins="family"' }, { icon: 'pen', label: 'Edit', attr: 'data-fm="setup"' }],
     extra: ask,
     parts: { add: 'data-fm="addpart"', empty: 'Add the parts of the budget: Dad, the household, …', reorder: (a, b) => { const L = B.cats.slice(), [c] = L.splice(a, 1); L.splice(b, 0, c); putBudget({ ...B, cats: L }); },
@@ -371,7 +371,8 @@ function paintPart() {
       <div class="bu-hb"><span class="bu-hl"><span>of ${esc(num(c.toSpend, I))} for</span><span>${esc(mL(month))}</span></span><span class="bu-big">${I(c.used)}</span></div></div>`;
   vPart.innerHTML = `${hero}
     <div class="card bu-tog"><span id="fpTrL">Track spending<small class="sub" style="display:block">${c.track ? 'See what the money given was spent on' : 'Off: giving the money is the end of it'}</small></span><input type="checkbox" role="switch" class="sw" aria-labelledby="fpTrL" data-fptrack ${c.track ? 'checked' : ''}></div>
-    <div class="bu-h"><span>Money given</span><button type="button" class="bu-act" data-fm="link">Link</button></div>
+    <div class="bu-h"><span>Money given</span><span><button type="button" class="bu-act" data-fm="rentto">+ Rent</button><button type="button" class="bu-act" data-fm="link">Link</button></span></div>
+    ${c.rent && S.B.rentMode === 'extra' ? `<p class="note">Rent is extra money this month, so this part can use ${esc(num(c.toSpend, I))} (${esc(num(c.toSpend - c.rent, I))} + ${esc(num(c.rent, I))} rent). If the rent is part of the budget, change it in Edit.</p>` : ''}
     <div class="card bu-list">${gave || '<p class="empty">Link the transfer or cash you gave for this part.</p>'}</div>
     ${direct ? `<div class="bu-h"><span>Paid directly</span></div><div class="card bu-list">${direct}</div>` : ''}
     ${c.track ? `<div class="bu-h"><span>Spent from it</span><span><button type="button" class="bu-act" data-fm="paste">Paste</button><button type="button" class="bu-act" data-fm="add">+ Add expense</button></span></div>
@@ -420,6 +421,23 @@ async function monthEndSheet() {
 const inParts = (B, id) => !!id && B.cats.some(c => c.id === id);
 const log = (what, before, after) => { F().audit.unshift({ at: Date.now(), what, before: before ?? null, after: after ?? null }); F().audit.length = Math.min(F().audit.length, 500); };
 const methods = () => [['cash', 'Cash'], ['bank', 'Bank']];
+// this month's rent: one opens as it is, several are listed first
+async function pickRent(L, title) {
+  if (L.length < 2) return L[0];
+  const cur = (FB() || {}).cur || 'INR', v = await C.sheet({ title, ok: 'Next', fields: [{ id: 'r', label: 'Rent', value: L[0].id, options: L.map(e => [e.id, `${C.nice(e.date)} · ${MONEY(e.amt, cur)}`]) }] });
+  return v && L.find(e => e.id === v.r);
+}
+const monthRent = () => ((FM() || {}).rows || []).filter(e => e.kind === 'rent');
+// the Rent tile: the rent already received opens to change it (where it goes); no rent yet → Rent received
+async function openRent() { const L = monthRent(); if (!L.length) return entrySheet(null, 'rent'); const e = await pickRent(L, 'Rent received'); if (e) entrySheet(e); }
+// a part's "+ Rent": rent not yet given to a part is linked to this one; none → Rent received, going to this part
+async function rentTo(part) {
+  const B = FB(), c = B && B.cats.find(x => x.id === part); if (!c) return;
+  const L = monthRent().filter(e => !inParts(B, e.cat)); if (!L.length) return entrySheet(null, 'rent', part);
+  const e = await pickRent(L, 'Rent for ' + c.name), cur = B.cur || 'INR'; if (!e) return;
+  if (L.length === 1 && !(await C.ask(`Add rent to ${c.name}?`, 'Add', false, `${MONEY(e.amt, cur)} received on ${C.nice(e.date)} counts as money given to ${c.name}.`))) return;
+  const before = { ...e }; e.cat = part; e.editedAt = Date.now(); log('Changed', before, { ...e }); save(); paint();
+}
 async function entrySheet(e, kind, part = '') {
   const fam = F(), B = FB() || STARTER(), isRent = (e ? e.kind : kind) === 'rent', cur = B.cur || 'INR', act = fam.people.filter(p => !p.archived || (e && p.id === e.member));
   const v = await C.sheet({ title: e ? (isRent ? 'Rent' : 'Family expense') : isRent ? 'Rent received' : 'Add family expense', ok: 'Save', danger: false,
@@ -427,7 +445,7 @@ async function entrySheet(e, kind, part = '') {
       ...(isRent ? [] : [{ id: 'cat', label: 'Part of the budget', value: e ? e.cat : part || (B.cats[0] && B.cats[0].id), options: B.cats.map(c => [c.id, c.name]) },
         { id: 'member', label: 'Spent by', value: e ? e.member || '' : '', options: [['', 'Not a member'], ...act.map(p => [p.id, p.name])] },
         { id: 'note', label: 'Note', value: e ? e.note : '' }]),
-      ...(isRent ? [{ id: 'cat', label: 'Goes to', value: e ? e.cat || '' : '', options: [['', 'Family pool'], ...B.cats.map(c => [c.id, c.name])] },
+      ...(isRent ? [{ id: 'cat', label: 'Goes to', value: e ? e.cat || '' : part, options: [['', 'Family pool'], ...B.cats.map(c => [c.id, c.name])] },
         { id: 'member', label: 'Held by', value: e ? e.member || '' : '', options: [['', 'No one · kept aside'], ...act.map(p => [p.id, p.name])] }] : []),
       { id: 'method', label: isRent ? 'Received as' : 'Paid with', value: e ? (e.method === 'cash' ? 'cash' : 'bank') : 'cash', options: methods() },
       { id: 'date', label: 'Date', type: 'date', value: e ? e.date : (mKey(iso(today())) === month ? iso(today()) : month + '-01') }] });
@@ -526,7 +544,7 @@ const famClick = async e => {
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
   const here = e.currentTarget === vPart ? partId : '';
   if (k === 'addpart') partSheet(null); else if (k === 'link') linkSheet(here);
-  else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'paste') pasteSheet(here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
+  else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'paste') pasteSheet(here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'rentopen') openRent(); else if (k === 'rentto') rentTo(here); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
 };
 view.addEventListener('click', famClick); vPart.addEventListener('click', famClick);
 // Remove inside a sheet: kept in the record as removed (nothing is ever lost), and recounted
