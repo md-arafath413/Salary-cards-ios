@@ -49,7 +49,6 @@ async def main():
         await E("(b => { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#pkSheet [data-fpck=\"0\"]'))"); await W(150)
         check('ticking a row changes the button', await E("document.querySelector('#pkSheet button[value=ok]').textContent") == 'Add 4 expenses \u00b7 INR 2,565')
         await E("(b => { b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); })(document.querySelector('#pkSheet [data-fpck=\"0\"]'))"); await W(150)
-        await E("document.documentElement.dataset.theme='dark'"); await pg.screenshot(path='/home/claude/pocket-private/tmp/s206-sheet.png')
         await E("document.querySelector('#pkSheet button[value=ok]').click()"); await W(700)
         ents = await E("window.__core.dom.family.entries.filter(e => !e.deleted && e.src === 'paste').map(e => [e.date, e.note, e.amt, e.method, e.cat])")
         check(f'3 cash expenses of the part, named as typed: {ents}', ents == [['2026-12-12', 'Tuition', 250, 'cash', 'g'], ['2026-12-14', 'Food \u2013 Beans', 610, 'cash', 'g'], ['2026-12-26', 'Food \u2013 Fruit & Nuts', 475, 'cash', 'g']], ents)
