@@ -42,6 +42,12 @@ jobs:
         env: { K: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
         run: |
           if [ -n "$K" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Deploy key not set yet, skipping deploy"; fi
+      - name: Stamp this deploy on the service worker
+        # Pocket opens from its saved files; iPhone fetches new ones only when sw.js changes. Each deploy's own
+        # commit id goes into the version, so every deploy reaches every phone, whatever was changed.
+        run: |
+          sed -i "s/^const VERSION = '\([^']*\)';/const VERSION = '\1-${GITHUB_SHA::8}';/" sw.js
+          grep -q "^const VERSION = '.*-${GITHUB_SHA::8}';" sw.js
       - name: Go live (push to main)
         if: steps.key.outputs.ok == '1' && github.event_name == 'push'
         uses: FirebaseExtended/action-hosting-deploy@v0
