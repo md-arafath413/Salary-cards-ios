@@ -144,7 +144,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 #splash.out{opacity:0;pointer-events:none}
 .pin-box{-webkit-text-security:disc;text-security:disc} /* PIN boxes: hidden digits without being a password field (no saved-password or passkey offer) */
 .sp-in{display:grid;justify-items:center;gap:14px}
-.sp-mark{width:76px;height:76px;position:relative}.sp-mark img{width:100%;height:100%;position:relative;border-radius:20px}
+.sp-mark{width:76px;height:76px;position:relative}.sp-mark svg{width:100%;height:100%;position:relative;border-radius:20px;display:block}
 .sp-mark::before{content:"";position:absolute;inset:-46px;border-radius:50%;background:radial-gradient(circle,rgba(159,208,255,.42),rgba(159,208,255,0) 68%);opacity:.7}
 .sp-name{font:500 30px/1 var(--font);letter-spacing:-.02em;color:#f4f7fb}
 .sp-tag{font:500 14px/1 var(--font);color:rgba(207,232,255,.6);margin-top:-4px}
@@ -1261,14 +1261,12 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 <script src="logos/in/banks.js"></script>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-mark"><img src="pocket-mark.svg" alt=""></div><b class="sp-name" data-noi18n>Pocket</b><span class="sp-tag">More than a wallet</span></div></div>
+<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-mark"><svg viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" fill="#9ef59a"/><g transform="rotate(-9 512 400)"><rect x="352" y="196" width="320" height="300" rx="44" fill="#fff"/><rect x="352" y="250" width="320" height="34" fill="#111" opacity=".9"/></g><path d="M232 392 H792 V592 Q792 690 708 742 L556 836 Q512 862 468 836 L316 742 Q232 690 232 592 Z" fill="#111"/><path d="M286 446 H738 V588 Q738 662 674 702 L540 784 Q512 800 484 784 L350 702 Q286 662 286 588 Z" fill="none" stroke="#9ef59a" stroke-width="10" stroke-dasharray="26 20" stroke-linecap="round"/></svg></div><b class="sp-name" data-noi18n>Pocket</b><span class="sp-tag">More than a wallet</span></div></div>
 <script>
 // Opening screen: shown until Home is drawn from the data on this phone (the 'pocket:ready' event), then it fades out.
-// Tap to go straight in. Never longer than 4 s; not after an update reload.
+// Tap to go straight in. Never longer than 4 s. It also covers the one reload that brings a new build.
 (() => {
   const el = document.getElementById('splash');
-  let upd = false; try { upd = sessionStorage.getItem('sc.updreload') === '1'; sessionStorage.removeItem('sc.updreload'); } catch (e) {}
-  if (upd) { el.remove(); return; }
   let done = false;
   const go = () => { if (done) return; done = true; requestAnimationFrame(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }); };
   el.addEventListener('click', go);
@@ -1697,7 +1695,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 207</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 208</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2415,6 +2413,9 @@ async function attachCloud(adapter, id, listen) {
   });
 }
 let storeReadyRes; const storeReady = new Promise(r => { storeReadyRes = r; });
+// every part of Pocket is a script that adds its own pages and Home cards; DOMContentLoaded comes after the last one has run,
+// so the first drawing of Home has all of them (Home never builds up piece by piece in front of you)
+const allParts = new Promise(r => document.readyState === 'complete' ? r() : addEventListener('DOMContentLoaded', r, { once: true }));
 // Sample data for exploring before sign-in: kept in memory only, never saved or synced.
 async function demoStart(data) {
   await storeReady;
@@ -2445,6 +2446,7 @@ async function initStore() {
     }
   } catch (e) { ok = false; }
   if (!ok) { mode = 'local'; await lsLoad(); setSave('Saved on this device'); }
+  await allParts;
   sortTx();
   dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   renderAll();
@@ -5877,7 +5879,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadSW || reloaded) return;
-    const go = () => { if (reloaded) return; if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { setTimeout(go, 3000); return; } reloaded = true; try { sessionStorage.setItem('sc.updreload', '1'); } catch (e) {} location.reload(); };
+    const go = () => { if (reloaded) return; if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { setTimeout(go, 3000); return; } reloaded = true; location.reload(); };
     go();
   });
   navigator.serviceWorker.register('sw.js').then(r => { const chk = () => r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); }); }).catch(() => {});

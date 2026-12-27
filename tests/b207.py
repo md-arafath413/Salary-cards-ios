@@ -6,6 +6,7 @@ import asyncio, json, pathlib, io
 from playwright.async_api import async_playwright
 from PIL import Image, ImageChops
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+src = (ROOT / 'tests' / 'consistency.py').read_text(); ns = {}; exec(src[:src.index('async def main')], ns); DATA = ns['DATA']
 async def main():
     fails = 0
     def check(n, ok, got=''):
@@ -19,6 +20,8 @@ async def main():
         pg = await ctx.new_page(); await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(800)
         anim = await pg.evaluate("[...document.querySelectorAll('#splash, #splash *')].map(e => getComputedStyle(e).animationName).filter(a => a && a !== 'none')")
         check(f'the opening screen does not fade in or grow: {anim}', not anim, anim)
+        logo = await pg.evaluate("[document.querySelectorAll('#splash svg').length, document.querySelectorAll('#splash img').length]")
+        check(f'the opening logo is drawn in the page, no file to wait for: {logo}', logo == [1, 0], logo)
         await pg.evaluate("document.body.style.visibility='hidden'; const s=document.getElementById('splash'); s.style.visibility='visible'; s.classList.remove('out'); s.style.transition='none'")
         shot = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB'); launch = Image.open(ROOT / 'launch' / '1320x2868.png').convert('RGB')
         d = ImageChops.difference(shot, launch).convert('L').point(lambda v: 255 if v > 40 else 0)
@@ -28,14 +31,17 @@ async def main():
         # 2. it leaves when Home is drawn; 3. the saved name is there before sign-in loads (sign-in can't load here)
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
-        await ctx.add_init_script("addEventListener('pocket:ready', () => { window.__readyAt = performance.now(); }, { once: true })")
-        await ctx.add_init_script("if(!sessionStorage.s){localStorage.clear();localStorage.setItem('sc.user','u-test');localStorage.setItem('sc.profile.u-test',JSON.stringify({acct:{name:'Sam Rivers',email:'sam@example.com',photo:''}}));sessionStorage.s=1}")
+        # what Home holds at the moment the opening screen is told to go: every part of Home must be drawn by then
+        await ctx.add_init_script("addEventListener('pocket:ready', () => { window.__readyAt = performance.now(); window.__atReady = { name: (document.getElementById('hubName') || {}).textContent, net: document.querySelectorAll('#hubSum button').length, cards: document.querySelectorAll('#v-hub .pface').length }; }, { once: true })")
+        await ctx.add_init_script("if(!sessionStorage.s){localStorage.clear();localStorage.setItem('sc.user','u-test');localStorage.setItem('sc.profile.u-test',JSON.stringify({acct:{name:'Sam Rivers',email:'sam@example.com',photo:''}}));localStorage.setItem('salaryCards',"+json.dumps(json.dumps(DATA))+");sessionStorage.s=1}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8765/index.html')
         await pg.wait_for_timeout(3000)
         t = await pg.evaluate("[window.__readyAt ? 'ready' : 'none', Math.round(window.__readyAt || 0)]")
         gone = await pg.evaluate("!document.getElementById('splash')")
         check(f'Home drawn → the opening screen goes ({t[0]})', t[0] == 'ready' and gone, t)
+        at = await pg.evaluate("window.__atReady")
+        check(f'when the opening screen goes, Home is whole (name, net worth, cards): {at}', at and at['name'] == 'Sam' and at['net'] > 0 and at['cards'] > 0, at)
         name = await pg.evaluate("document.getElementById('hubName').textContent")
         av = await pg.evaluate("(document.querySelector('[data-avatar]') || {}).innerText || ''")
         check(f'Home has the saved name and initials before sign-in loads: {name} {av}', name == 'Sam' and av.strip() == 'SR', (name, av))
