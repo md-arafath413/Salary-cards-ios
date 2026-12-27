@@ -1,7 +1,7 @@
-# Pocket's own site: every push to main goes live on Firebase Hosting (finance-tracker-c993d.web.app),
-# every pull request gets a private preview link. Code stays on GitHub; your data never goes here.
-# Needs one repository secret: FIREBASE_SERVICE_ACCOUNT (the JSON key of a Firebase service account).
-# Nothing deploys unless every regression test passes first (tests/run_all.py, made-up data only).
+# Pocket's own site: every push to main goes live on GitHub Pages once every test passes (Pages source: GitHub Actions).
+# Firebase Hosting too, once its key is set: FIREBASE_SERVICE_ACCOUNT (the JSON key of a Firebase service account);
+# a pull request then gets a private preview link. Code stays on GitHub; your data never goes here.
+# Nothing goes live unless every regression test passes first (tests/run_all.py, made-up data only).
 name: Deploy to Firebase Hosting
 on:
   push: { branches: [main] }
@@ -33,6 +33,21 @@ jobs:
         run: cd tests/rules && npm install --no-audit --no-fund
       - name: Check every Firestore rule
         run: npx -y firebase-tools@13 emulators:exec --only firestore --project demo-pocket "node tests/rules/rules.test.mjs"
+  pages:
+    # the app's own files only (no tests or tools), live once every test above passed
+    needs: [test, rules]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.go.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gather the app's files
+        run: mkdir _site && rsync -a --exclude '.git*' --exclude tests --exclude tools --exclude _site --exclude '*.md' --exclude '*.py' ./ _site/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: go
+        uses: actions/deploy-pages@v4
   deploy:
     needs: [test, rules]
     runs-on: ubuntu-latest
