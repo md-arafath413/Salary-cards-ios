@@ -109,13 +109,12 @@ function budgetOf(c, off = 0, depth = 0) {
 }
 /* spending in a country between two dates, for the savings plan: every spend, plus fixed bills you pay (rent, phone, EMIs).
    Money sent home only moves your money to the family's country, and a card repayment pays spends already counted: neither is spending. */
-C.spentIn = (c, from, to, withFixed = true) => {
+// noRemit: money sent home is left out (the savings plan counts the family's use of it once, on the family side)
+C.spentIn = (c, from, to, withFixed = true, noRemit = false) => {
   const fixed = ((BS()[c] || {}).groups || []).filter(g => g.fixed), taken = new Set(); let fixedOut = 0;
   for (const x of C.actItems()) if (x.a < 0 && ctryOf(x) === c && x.d >= from && x.d <= to) { const t = rowOf(x), g = whichGroup(t, fixed); if (!g) continue; taken.add(t.id); if (withFixed && !['remit', 'ccpay'].includes(t.cat) && ((C.linkOf && C.linkOf(t.id)) || {}).to !== 'home') fixedOut -= t.amount; }
-  return spendsOf(c, from, to).filter(t => !taken.has(t.id)).reduce((a, t) => a - t.amount, 0) + fixedOut;
+  return spendsOf(c, from, to).filter(t => !taken.has(t.id) && !(noRemit && t.cat === 'remit')).reduce((a, t) => a - t.amount, 0) + fixedOut;
 };
-// money sent home leaves this country's spending only to be spent by the family; the savings plan counts the family's side once
-C.sentHomeIn = (c, from, to) => spendsOf(c, from, to).filter(t => t.cat === 'remit').reduce((a, t) => a - t.amount, 0);
 const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() : ['AE', 'IN']; return L.length ? L : ['AE']; };
 const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 // the Personal page, drawn by the one budget layout (budui.js): left this month, parts (fixed lines and groups),
@@ -411,7 +410,7 @@ function draw() {
 const prev = C.renderWorld; C.renderWorld = () => { if (prev) prev(); draw(); };
 // pages render when opened
 const prevShow = C.show;
-window.addEventListener('hashchange', () => { if (location.hash === '#subs') renderSubs(); if (location.hash === '#d-budget') renderBudget(); });
+C.onShow(v => { if (v === 'subs') renderSubs(); if (v === 'd-budget') renderBudget(); });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'subs') setTimeout(renderSubs); if (g.dataset.go === 'd-budget') setTimeout(renderBudget); }, true);
 draw();
 C.budgetOf = budgetOf; C.findSubs = findSubs; C.smsProblem = smsProblem;

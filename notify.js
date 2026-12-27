@@ -69,8 +69,7 @@ page.addEventListener('click', e => {
   if (e.target.closest('[data-nfmore]')) { smsShow += 20; render(); return; }
   if (e.target.closest('[data-nfsms]')) setTimeout(() => { const o = $('openSms'); if (o) o.click(); }, 60);
 });
-document.addEventListener('click', e => { const g = e.target.closest('[data-go="reminders"]'); if (g) { render(); markSeen(); } }, true);
-window.addEventListener('hashchange', () => { if (location.hash === '#reminders') { render(); markSeen(); } });
+C.onShow(v => { if (v === 'reminders') { render(); markSeen(); } });
 
 const prev = C.renderWorld; C.renderWorld = () => { if (prev) prev(); try { render(); } catch (e) { console.warn('notifications', e); } };
 render();

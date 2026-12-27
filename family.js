@@ -466,7 +466,7 @@ C.savingsOf = (m = month, withFixed = true) => {
   const salary = items.filter(x => x.cat === 'salary' && x.a > 0 && x.cur === hc && x.d >= from && x.d <= last).reduce((t, x) => t + x.a, 0);
   // your own spending in the salary's country always counts, budget or not (a month without a Personal budget still has spending);
   // money sent home is not spent here (the family's use of it is counted on its side)
-  const own = [...new Set([homeC(), ...Object.keys((C.settings.budgets) || {})])].map(c => { const cur = curOfC(c), v = C.spentIn ? C.spentIn(c, from, last, withFixed) - (C.sentHomeIn ? C.sentHomeIn(c, from, last) : 0) : 0; return { kind: 'you', c, cur, v, home: toHome(v, cur, hc) }; });
+  const own = [...new Set([homeC(), ...Object.keys((C.settings.budgets) || {})])].map(c => { const cur = curOfC(c), v = C.spentIn ? C.spentIn(c, from, last, withFixed, true) : 0; return { kind: 'you', c, cur, v, home: toHome(v, cur, hc) }; });
   const fams = [...new Set(Object.keys(fam.budgets || {}).map(k => k.split('|')[0]))].map(c => { const S = famMonth(fam, m, c); return S ? { kind: 'family', c, cur: S.cur, v: S.used, plan: S.avail, home: toHome(S.used, S.cur, hc) } : null; }).filter(Boolean);
   const rows = [...own, ...fams].filter(r => r.v > 0 || r.plan), spent = rows.reduce((t, r) => t + r.home, 0), goal = +(C.settings.savings || {}).goal || 0;
   return { hc, salary: r2(salary), spent: r2(spent), saved: r2(salary - spent), goal, rows };

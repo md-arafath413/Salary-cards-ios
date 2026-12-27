@@ -910,7 +910,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-acct]'); if (b) { openAcctForm(b.dataset.acct); return; } // data-acct always means the account form; a statement's account is data-upacct
   const ch = e.target.closest('[data-dchip]'); if (ch) { dSel = ch.dataset.dchip; try { localStorage.setItem('sc.dacct', dSel); } catch (er) {} renderDHome(); return; }
   const see = e.target.closest('[data-dsee]'); if (see) { C.openActivity('india', see.dataset.dsee === 'all' || !see.dataset.dsee ? '' : 'in:' + see.dataset.dsee); return; }
-  const go = e.target.closest('[data-dgo]'); if (go) { if (go.dataset.dgo) { dSel = go.dataset.dgo; try { localStorage.setItem('sc.dacct', dSel); } catch (er) {} } show('d-home'); try { history.replaceState(null, '', '#d-home'); } catch (er) {} renderDHome(); }
+  const go = e.target.closest('[data-dgo]'); if (go) { if (go.dataset.dgo) { dSel = go.dataset.dgo; try { localStorage.setItem('sc.dacct', dSel); } catch (er) {} } show('d-home'); renderDHome(); }
 });
 $('daSave').addEventListener('click', () => {
   const v = f => $('da_' + f).value.trim();
@@ -1193,7 +1193,7 @@ $('dWipe').addEventListener('click', async () => {
 });
 function renderDom() { renderDHome(); renderDTx(); renderDDeps(); renderDLoans(); renderDImports(); }
 resetDepForm(); resetLoanForm();
-document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { show('d-activity'); try { history.replaceState(null, '', '#d-activity'); } catch (er) {} $('dManual').open = true; $('dmDesc').focus(); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { show('d-activity'); $('dManual').open = true; $('dmDesc').focus(); } });
 
 C.addDom = (amt, note, inc, opt = {}) => {
   const a = opt.acct === 'cash' ? { id: 'cash' } : acctById(opt.acct) || C.dom.accounts[0]; if (!a) return 'Add an Indian bank account first, or choose Cash.';
@@ -1300,7 +1300,7 @@ C.bankNow = () => { const out = []; try { const I = intlTotals(); if (I.has) out
 C.actScope = () => { const k = actKind, a = actAcct; const name = a ? (actAccounts(actItems()).find(([x]) => x === a) || [, 'Account'])[1] : k === 'all' ? 'Everything' : k === 'uae' ? 'UAE' : k === 'india' ? 'India' : k.startsWith('w:') ? k.slice(2) : k;
   return { name, kind: k, acct: a, f: x => (k === 'all' || x.k === k || (k === 'uae' && x.cur === 'AED' && !String(x.k).startsWith('w:')) || (k === 'india' && x.cur === 'INR' && !String(x.k).startsWith('w:'))) && (!a || x.acct === a) }; };
 C.dSelAcct = () => dSel || (C.dom.accounts[0] || {}).id || '';
-C.openActivity = (kind, acct, o = {}) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 30; actMonth = o.month || ''; $('actQ').value = o.q || ''; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} renderActivity(); };
+C.openActivity = (kind, acct, o = {}) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 30; actMonth = o.month || ''; $('actQ').value = o.q || ''; show('activity'); renderActivity(); };
 let actFiltOpen = false;
 function renderActivity() {
   const box = $('actBody'); if (!box) return;

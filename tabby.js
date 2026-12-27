@@ -177,12 +177,12 @@ function renderTabby() {
         ${N.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Available ${C.MH(N.avail, 'AED')}</span><span>Limit ${C.MH(N.limit, 'AED', 0)}</span></span>` : ''}`
         : `<span class="et-row"><span>Owes</span><span></span></span><span class="et-n">${money(N.owed)}</span><span class="et-row"><span>Add your limit to see what’s available</span></span>`}
         <div class="facts ckf">${facts}</div>${more.some(Boolean) ? `<div class="et-row ckf-foot"><span></span>${C.infoI('This statement', more, 'More statement figures')}</div>` : ''}${payTip}
-        <div class="row"><button class="small" data-tbadd>${I_('plus')}Add purchase</button><button class="ghost small" data-wallet="card">Update limit</button></div>
       </div>
     </div>
     <div class="qa sq" style="margin:4px 0 0">
       <button data-tbadd><span>${I_('plus')}</span>Add purchase</button>
       <button data-tbnewst><span>${I_('doc')}</span>Add statement</button>
+      <button data-wallet="card"><span>${I_('pen')}</span>Update limit</button>
     </div>
     <div class="card"><div class="sec-h"><span>Transactions</span>${rows.length > 8 ? `<button data-tbmore>${showAllTx ? 'Show less' : 'See all'}</button>` : ''}</div>
       ${rows.length ? txHTML : '<p class="empty">No purchases yet</p>'}</div>

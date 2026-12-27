@@ -1166,6 +1166,13 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .tbx-ic,.mic,.xs-row .bi,.ptile{border-radius:12px!important}
 .st-health .bn>span,.tbx-t span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .xs-ended{margin-top:12px}.xs-ended summary{font-weight:600}.xs-ended .xs-row{border-top:0}
+.draw-err{margin:var(--s2) 0 var(--s3);padding:var(--s3) var(--s4);border-radius:16px;background:color-mix(in srgb,var(--warn,#f0a53a) 16%,transparent);color:var(--ink);font:500 13px/1.4 var(--font)}
+/* every tap area is at least 44 points (Apple's minimum), whatever it looks like: switches are 44 tall, and a small icon or text
+   button keeps its look but gets an invisible 44-point hit area around it */
+:root{--tap:44px}
+.seg button,.wseg button,.gsw button,.bchips button,.qk-pay button,.fx-rate,.fx-mid input,.month select,button.small,.bu-chipr,.bud-reg,.thsw2 button,.acc-top .ib,[data-dinfo],[data-enbdinfo]{min-height:var(--tap)!important}
+:where(.info-i,.bu-arr,.bu-grip,.xs-x,.cp,.bu-rb,.bu-a,.bu-more,.ins-btn,.nf-act button,.fx-cur,.fx-swap,.sec-h button,.bchips button,button.small){position:relative} /* :where: never overrides a position a control already has */
+.info-i::after,.bu-arr::after,.bu-grip::after,.xs-x::after,.cp::after,.bu-rb::after,.bu-a::after,.bu-more::after,.ins-btn::after,.nf-act button::after,.fx-cur::after,.fx-swap::after,.sec-h button::after,.bchips button::after,button.small::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 /* every bar that stays while the page scrolls (top bar, country switch) is the same see-through glass: the page colour
    shows through, so no solid band sits on the glow; and nothing reads under the clock: a soft fade sits behind it */
 .nav.scrolled,.acc-top,.act-top{background:color-mix(in srgb,var(--bg) 62%,transparent)!important;-webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);border-bottom-color:transparent!important}
@@ -1683,7 +1690,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 200</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 201</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -4153,7 +4160,7 @@ document.addEventListener('click', e => {
   if (bk) { curBank = bk.dataset.bankchip; try { localStorage.setItem('sc.bank', curBank); } catch (er) {} renderBanks(); renderEnbdTop(); window.scrollTo(0, 0); return; }
   // From Home: open a bank page on the right side
   const og = e.target.closest('[data-ovgo]');
-  if (og) { curBank = og.dataset.ovbank || 'enbd'; ovMode = og.dataset.ovgo === 'crd' ? 'crd' : 'acc'; try { localStorage.setItem('sc.ovmode', ovMode); localStorage.setItem('sc.bank', curBank); } catch (er) {} show('overview'); try { history.replaceState(null, '', '#overview'); } catch (er) {} renderBanks(); renderEnbdTop(); }
+  if (og) { curBank = og.dataset.ovbank || 'enbd'; ovMode = og.dataset.ovgo === 'crd' ? 'crd' : 'acc'; try { localStorage.setItem('sc.ovmode', ovMode); localStorage.setItem('sc.bank', curBank); } catch (er) {} show('overview'); renderBanks(); renderEnbdTop(); }
 });
 let enbdInfoData = null;
 $('aiEdit').addEventListener('click', async () => { // Emirates NBD's own account has no form: its one typed detail is the card number
@@ -4634,11 +4641,14 @@ function show(v, back) {
   if (v === 'd-insights' && window.__core.openInsight) { window.__core.openInsight('d-home'); return; } // one Insight page
   if ((v === 'transactions' || v === 'd-activity') && window.__core.openActivity) { window.__core.openActivity(v === 'transactions' ? 'uae' : 'india', ''); return; }
   if (!VIEWS.includes(v)) v = 'hub';
+  if ($('v-' + curView) && !$('v-' + curView).hidden) scrollMem[curView] = window.scrollY; // where you were, for Back
   if (!back && v !== curView && $('v-' + curView) && !$('v-' + curView).hidden) { navStack.push(curView); if (navStack.length > 40) navStack.shift(); }
   if (ROOTS.includes(v)) navStack.length = 0;
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
   const sec = secOf(v); document.body.dataset.sec = sec; document.body.dataset.view = v; curView = v;
-  document.querySelectorAll('#htabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === v)));
+  // the bottom-bar tab stays lit on every page under it: the tab you came from
+  const lit = ROOTS.includes(v) ? v : navStack.find(x => ROOTS.includes(x)) || 'hub';
+  document.querySelectorAll('#htabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === lit)));
   $('title').textContent = $('navT').textContent = TITLES[v];
   const sub = SUBS.includes(v);
   const prev = navStack[navStack.length - 1] || 'hub';
@@ -4651,8 +4661,19 @@ function show(v, back) {
   if (v === 'statements' && window.__core && window.__core.renderStatements) window.__core.renderStatements();
   if (window.__core && window.__core.insightPaint) window.__core.insightPaint(v);
   if (PAGES[v]) safely(v, PAGES[v]);
-  window.scrollTo(0, 0);
+  for (const f of showHooks) safely('show ' + v, () => f(v)); // other files' pages draw when shown, not on an address change
+  // Back returns to where you were on that page; anything else opens at the top
+  const y = back ? scrollMem[v] : 0; window.scrollTo(0, 0); if (y) requestAnimationFrame(() => window.scrollTo(0, y));
+  // the address follows the page in one place: a page opens a step the phone's own Back can return to; a bottom-bar tab replaces it
+  if (!popping && location.hash !== '#' + v) try { if (ROOTS.includes(v) || back) history.replaceState({ v }, '', '#' + v); else { history.pushState({ v }, '', '#' + v); depth++; } } catch (er) {}
 }
+const scrollMem = {}, showHooks = []; let popping = false, depth = 0;
+// the phone's Back (gesture, button) and Pocket's Back are one: both step back through the same pages
+addEventListener('popstate', () => {
+  const v = location.hash.slice(1) || 'hub'; depth = Math.max(0, depth - 1);
+  while (navStack.length && navStack[navStack.length - 1] !== v) navStack.pop(); navStack.pop();
+  popping = true; try { show(v, true); } finally { popping = false; }
+});
 /* ---------- Pocket look (build 199): what the shared styles can't do alone, done once for every page ----------
    page colour  ice blue; a page about one card or bank takes that brand's own colour (Tabby green, the bank's colour)
    decimals     every money figure shows its cents faded (64.00), wherever any page writes it
@@ -4716,7 +4737,7 @@ for (const nav of document.querySelectorAll('.tabbar')) {
   };
   nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
 }
-$('back').addEventListener('click', () => { let to = navStack.pop(); while (to === curView) to = navStack.pop(); to = to || 'hub'; show(to, true); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
+$('back').addEventListener('click', () => { if (depth > 0) { history.back(); return; } let to = navStack.pop(); while (to === curView) to = navStack.pop(); to = to || 'hub'; show(to, true); });
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 24), { passive: true });
 let lastFold = null;
 $('toast').addEventListener('click', () => {
@@ -4736,9 +4757,9 @@ $('toast').addEventListener('click', () => {
 });
 document.addEventListener('contextmenu', e => { if (e.target.closest('img')) e.preventDefault(); });
 $('cardList').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.ed) d.open ? openEdit.add(d.dataset.ed) : openEdit.delete(d.dataset.ed); }, true);
-$('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v; show(to); try { history.replaceState(null, '', '#' + to); } catch (er) {} });
-document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && g.id === 'toast' && /^(fold|iundo|undo|plandraft:.*)$/.test(g.dataset.go)) return; if (g) { show(g.dataset.go); try { history.replaceState(null, '', '#' + g.dataset.go); } catch (er) {} } });
-window.addEventListener('hashchange', () => { if (location.hash === '#add') { try { history.replaceState(null, '', '#hub'); } catch (er) {} show('hub'); openQuick(); return; } show(location.hash.slice(1)); });
+$('htabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; const to = b.dataset.v; show(to); });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && g.id === 'toast' && /^(fold|iundo|undo|plandraft:.*)$/.test(g.dataset.go)) return; if (g) { show(g.dataset.go); } });
+window.addEventListener('hashchange', () => { if (location.hash === '#add') { show('hub'); openQuick(); return; } if (location.hash.slice(1) !== curView) show(location.hash.slice(1)); }); // Back already showed it (popstate)
 $('usualSal').addEventListener('change', e => { settings.salary = e.target.value === '' ? null : parseFloat(e.target.value); persist([], true); renderOverview(); });
 $('ovMonth').addEventListener('change', e => { ovMonth = e.target.value; renderOverview(); });
 
@@ -5014,7 +5035,7 @@ $('nfToast').addEventListener('change', () => { try { localStorage.setItem('sc.d
 document.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleHide(); }, true);
 window.__paintHide = paintHide;
 paintHide();
-$('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $('hubQ').value.trim(); if (window.__core.openActivity) { window.__core.openActivity('all', '', { q }); $('hubQ').value = ''; return; } $('actQ').value = q; show('activity'); try { history.replaceState(null, '', '#activity'); } catch (er) {} $('hubQ').blur(); });
+$('hubSearch').addEventListener('submit', e => { e.preventDefault(); const q = $('hubQ').value.trim(); if (window.__core.openActivity) { window.__core.openActivity('all', '', { q }); $('hubQ').value = ''; return; } $('actQ').value = q; show('activity'); $('hubQ').blur(); });
 /* ---------- quick add (Back Tap shortcut opens …/?add=1&amt=25&note=Lunch&where=uae) ---------- */
 let qkWhere = 'uae';
 let qkPay = 'cash';
@@ -5096,12 +5117,15 @@ function quickSave(amt, note, where, inc, opt = {}) {
 function openQuick(p) {
   qkWhere = p && p.where === 'india' ? 'india' : p && p.where && /^[A-Z]{2}$/.test(p.where) ? p.where : 'uae'; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); paintWhere(); if (p && p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) { qkPay = p.pay; paintPay(); }
   $('qkAmt').value = p && p.amt || ''; $('qkNote').value = p && p.note || ''; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); $('qkMsg').textContent = '';
-  $('quickDlg').showModal(); setTimeout(() => ($('qkAmt').value ? $('qkNote') : $('qkAmt')).focus(), 60);
+  delete $('quickForm').dataset.busy; $('quickDlg').showModal(); setTimeout(() => ($('qkAmt').value ? $('qkNote') : $('qkAmt')).focus(), 60);
 }
 $('quickForm').addEventListener('submit', e => {
   if (e.submitter && e.submitter.value !== 'save') return;
+  // one tap adds one payment: a second tap while "Added" plays is ignored (the lock lifts when the sheet opens again)
+  if ($('quickForm').dataset.busy) { e.preventDefault(); return; }
   const err = quickSave($('qkAmt').value, $('qkNote').value, qkWhere, $('qkIn').checked, { pay: qkPay });
   if (err) { e.preventDefault(); $('qkMsg').textContent = err; return; }
+  $('quickForm').dataset.busy = '1';
   if (window.fxOk && !matchMedia('(prefers-reduced-motion: reduce)').matches) { e.preventDefault(); window.fxOk($('qkSave'), 'Added', 700); setTimeout(() => $('quickDlg').close(), 520); }
 });
 // Called by auth.js once the app is unlocked (signed in, or sign-in switched off).
@@ -5718,7 +5742,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
@@ -5736,7 +5760,15 @@ function fixAcctLive() {
 }
 function fixSmsLive() { fixAcctLive(); try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
 // One page failing to draw must never blank the others: each part draws on its own.
-const safely = (name, f) => { try { f(); } catch (e) { console.error('draw ' + name, e); } };
+// a part of a page that fails to draw keeps its old figures, so it says so (never a silent stale balance); the note clears on the next good draw
+const drawErr = new Set();
+function drawNote() {
+  let n = $('drawErr'); if (!drawErr.size) { if (n) n.remove(); return; }
+  if (!n) { n = document.createElement('p'); n.id = 'drawErr'; n.className = 'draw-err'; n.setAttribute('role', 'status'); }
+  n.textContent = 'Part of this page couldn’t update, so some figures may be out of date. Close and reopen Pocket; if it stays, tell us from Profile › Contact us.';
+  const v = $('v-' + curView); if (v && n.parentElement !== v) v.prepend(n);
+}
+const safely = (name, f) => { try { f(); drawErr.delete(name); } catch (e) { console.error('draw ' + name, e); drawErr.add(name); } drawNote(); };
 // Settings shows where each thing stands, not what it is
 function paintSettingValues() {
   const set = (id, t) => { const el = $(id); if (el && t) el.textContent = t; };
