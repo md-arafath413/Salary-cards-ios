@@ -31,7 +31,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isOwner(fid) { return signedIn() && request.auth.uid == fid; }
     function memberDoc(fid) { return /databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid); }
-    function isMember(fid) { return signedIn() && exists(memberDoc(fid)) && get(memberDoc(fid)).data.get('blocked', false) != true; // a missing field reads as not blocked }
+    // a member with no 'blocked' field is not blocked
+    function isMember(fid) { return signedIn() && exists(memberDoc(fid)) && get(memberDoc(fid)).data.get('blocked', false) != true; }
     // a part a member may add to: you switched it on for them, and your Pocket has it open (its money given, tracking on)
     function partOpen(fid, cat) {
       return cat in get(memberDoc(fid)).data.parts
