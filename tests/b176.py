@@ -34,7 +34,7 @@ async def main():
         await E("window.__core.show('overview')"); await pg.wait_for_timeout(400)
         await E("(document.querySelector('[data-ovmode=crd]')||{click(){}}).click()"); await pg.wait_for_timeout(400)
         cp = await E("(document.getElementById('cardPanel')||{}).innerText||''")
-        check(f'card panel: spends 200, the EMI said apart: {cp[:160]!r}', 'Card spends' in cp and 'in card EMIs, counted when you bought' in cp and (await T('enbd-card'))[1] == 200)
+        check(f'card panel: spends 200, the EMI said apart: {cp[:160]!r}', 'Bought on the card' in cp and 'were counted when you bought' in cp and (await T('enbd-card'))[1] == 200)
         await E("document.getElementById('insBtn') && document.getElementById('insBtn').click()"); await pg.wait_for_timeout(500)
         ins = await E("(document.getElementById('insBody')||{}).innerText||''")
         check(f'the card\'s Insight: spent on this card, paid to it: {ins[:200]!r}', 'Spent on this card' in ins and 'Paid to it' in ins and 'Spent more than came in' not in ins)

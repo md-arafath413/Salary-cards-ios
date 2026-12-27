@@ -186,7 +186,7 @@ function renderTabby() {
     </div>
     <div class="card"><div class="sec-h"><span>Transactions</span>${rows.length > 8 ? `<button data-tbmore>${showAllTx ? 'Show less' : 'See all'}</button>` : ''}</div>
       ${rows.length ? txHTML : '<p class="empty">No purchases yet</p>'}</div>
-    ${cats.length ? `<div class="card"><div class="sec-h"><span>${MFULL[+cm.slice(5) - 1]} by category</span><span class="sub" style="font-size:13px">${C.MH(ctot, 'AED')}</span></div>
+    ${cats.length ? `<div class="card"><div class="sec-h"><span>Bought in ${MFULL[+cm.slice(5) - 1]}</span><span class="sub" style="font-size:13px">${C.MH(ctot, 'AED')}</span></div>
       ${cats.map(([id, v]) => { const c = CAT[id] || CAT.other; return `<div class="tcat"><span>${esc(c.name)}</span><span class="tcat-b"><b style="width:${(v / ctot * 100).toFixed(1)}%;background:${c.color}"></b></span><span>${C.fmtH(v)}</span></div>`; }).join('')}</div>` : ''}
     <div class="card tsts"><div class="sec-h"><span>Statements</span><button data-tbnewst>Add</button></div>
       ${grp('Current', curL)}${grp('Upcoming', upL)}${grp('Paid', showAllSt ? paidL : paidL.slice(0, 6))}

@@ -1690,7 +1690,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 201</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 202</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2271,8 +2271,28 @@ function histLabel(rows, keys) {
       for (const k of new Set([...Object.keys(o), ...Object.keys(n)])) if (k[0] !== '_' && JSON.stringify(o[k]) !== JSON.stringify(n[k])) f.add(H_FIELDS[k] || 'Changed'); }
     out.push(`${[...f].slice(0, 2).join(', ') || 'Changed'} · ${ch.length === 1 && name ? name : pl(ch.length)}`);
   }
-  const s = [...new Set(keys.map(k => H_NAMES[k] || 'Settings'))]; if (s.length && !out.length) out.push(s.slice(0, 2).join(', '));
+  const s = [...new Set(keys.map(k => (k === 'family' && famChange()) || H_NAMES[k] || 'Settings'))]; if (s.length && !out.length) out.push(s.slice(0, 2).join(', '));
   return out.join(' · ') || 'Changed';
+}
+// what changed in the family budget, in a few words ("Dad: INR 8,000 → 10,000", "Added Rent INR 4,000"), so Undo can be chosen with confidence
+function famChange() {
+  try {
+    const o = JSON.parse(hBase.D.family || '{}'), n = dom.family || {}, M = (v, c) => ui.money(v, c || 'INR', { dec: 0, show: 1 });
+    const oe = new Map((o.entries || []).map(e => [e.id, e])), ne = new Map((n.entries || []).map(e => [e.id, e]));
+    const added = [...ne.values()].filter(e => !oe.has(e.id)), gone = [...oe.values()].filter(e => !ne.has(e.id));
+    const what = e => `${e.note || (e.kind === 'rent' ? 'Rent' : e.kind === 'give' ? 'Given' : 'Expense')} ${M(e.amt)}`;
+    if (added.length) return `Added ${what(added[0])}${added.length > 1 ? ` +${added.length - 1}` : ''}`;
+    if (gone.length) return `Removed ${what(gone[0])}${gone.length > 1 ? ` +${gone.length - 1}` : ''}`;
+    for (const [k, b] of Object.entries(n.budgets || {})) { const a = (o.budgets || {})[k]; if (!a) return `New budget ${k.split('|')[1] || ''}`.trim();
+      if (a.total !== b.total) return `Budget ${M(a.total, b.cur)} → ${M(b.total, b.cur)}`;
+      for (const c of b.cats || []) { const p = (a.cats || []).find(x => x.id === c.id); if (!p) return `Added part ${c.name}`; if (p.alloc !== c.alloc) return `${c.name}: ${M(p.alloc, b.cur)} → ${M(c.alloc, b.cur)}`; if (p.name !== c.name) return `Renamed part ${p.name} → ${c.name}`; }
+      for (const p of a.cats || []) if (!(b.cats || []).some(x => x.id === p.id)) return `Removed part ${p.name}`; }
+    const na = (n.allocs || []).filter(x => !x.removed).length, oa = (o.allocs || []).filter(x => !x.removed).length;
+    if (na !== oa) return na > oa ? 'Linked a payment' : 'Took back a payment';
+    if (JSON.stringify(o.monthEnd) !== JSON.stringify(n.monthEnd)) return 'Month end choice';
+    if ((n.people || []).length !== (o.people || []).length) return (n.people || []).length > (o.people || []).length ? 'Added a member' : 'Removed a member';
+  } catch (e) {}
+  return '';
 }
 let hNote = ''; // an Undo names itself
 function recordChange() {
@@ -3819,11 +3839,13 @@ function renderCardPanel() {
   if (T) { cs.by = {}; for (const x of T.L) if (x.kind === 'spend') cs.by[x.cat] = (cs.by[x.cat] || 0) - x.a; cs.spent = T.S; cs.moved = T.MO; }
   if (!cs.list.length) { box.classList.add('hide'); return; }
   box.classList.remove('hide');
-  const cats = Object.entries(cs.by).sort((a, b) => b[1] - a[1]), max = cats[0] ? cats[0][1] : 1;
-  const food = (cs.by.food || 0) + (cs.by.groceries || 0), bn = cs.by.bnpl || 0, intr = cs.by.charges || 0;
+  // interest and bank fees are what the card cost, not what you bought: they are named on their own line, never a spending bar
+  const intr = cs.by.charges || 0; delete cs.by.charges;
+  const cats = Object.entries(cs.by).sort((a, b) => b[1] - a[1]), max = cats[0] ? cats[0][1] : 1, bought = cats.reduce((t, [, v]) => t + v, 0);
+  const food = (cs.by.food || 0) + (cs.by.groceries || 0), bn = cs.by.bnpl || 0;
   const days = new Set(cs.list.filter(t => t.cat === 'food').map(t => t.date)).size;
   box.innerHTML = `<h2>Spent on your credit card in ${monthLabel(ovMonth)}</h2>
-    <p class="sub">Card spends · ${MH(cs.spent, 'AED')}${cs.moved ? ` · plus ${MH(cs.moved, 'AED')} in card EMIs, counted when you bought` : ''}</p>
+    <p class="sub">Bought on the card · ${MH(bought, 'AED')}${intr ? ` · interest and fees ${MH(intr, 'AED')}` : ''}${cs.moved ? ` · this month's EMI instalments (${MH(cs.moved, 'AED')}) were counted when you bought` : ''}</p>
     <div class="bars">${cats.map(([c, v]) => `<div class="bar"><span>${esc(CAT[c].name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${catColor(c)}"></b></span><span class="v">${fmtH(v)}</span></div>`).join('')}</div>
     ${food ? `<p class="sub" style="margin-top:10px">Food & groceries: ${MH(food, 'AED')} over ${days} day${days === 1 ? '' : 's'} with food purchases.${bn ? ` Pay later on this card: ${MH(bn, 'AED')}.` : ''}${intr ? ` Interest charged: ${MH(intr, 'AED')}.` : ''}</p>` : ''}`;
 }
@@ -4199,7 +4221,7 @@ function setOvMode(to) {
   const seg = document.querySelector('#enbdTop .ov-seg');
   if (seg) { seg.dataset.on = to; seg.querySelectorAll('[data-ovmode]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.ovmode === to))); }
   $('enbdTop').classList.add('ov-swap', to === 'crd' ? 'to-l' : 'to-r');
-  setTimeout(() => { renderEnbdTop(); $('enbdTop').classList.remove('ov-swap', 'to-l', 'to-r'); }, 230);
+  setTimeout(() => { renderEnbdTop(); renderAlerts(); $('enbdTop').classList.remove('ov-swap', 'to-l', 'to-r'); }, 230);
 }
 document.addEventListener('click', e => {
   const m = e.target.closest('[data-ovmode]');
@@ -4217,7 +4239,10 @@ function renderAlerts() {
   if (s && s.income > 0 && s.remit / s.income > 0.35) out.push(['warn', `${Math.round(s.remit / s.income * 100)}% of your income was sent home`, 'That leaves little for card payments. Try sending after your card minimums are paid, or a fixed amount each month.']);
   // money out includes paying your own card and sending money home: those move your money, they are not spending, so the line says what it is
   if (s && s.income > 0 && s.out > s.income) out.push(['warn', `${MH(s.out - s.income, 'AED')} more went out than came in`, `${MH(s.out - s.income, 'AED')} more left this account than came in this month (card payments and money sent home included)${s.opening != null ? `, taken from your starting balance of ${fmtH(s.opening)}` : ''}. If this repeats, the balance runs out.`]);
-  for (const c of settings.cards) {
+  // each alert sits on the page it is about: the account's own on Current account, a card's on Credit card, plans on neither
+  const acct = ovMode !== 'crd';
+  if (!acct) out.length = 0;
+  for (const c of acct ? [] : settings.cards) {
     if (!c.due || !(c.balance > 0)) continue;
     const days = Math.round((pd(c.due) - t0) / 864e5);
     const B = cardBill(c), left = B.min ? B.minLeft : Math.max(0, minPay(c.balance) - B.paid);
@@ -4229,7 +4254,7 @@ function renderAlerts() {
     else if (c.info && c.info.limit && c.info.current > c.info.limit && !liveOk(c)) out.push(['', `${cardName(c)} was over its limit`, `Balance ${MH(c.info.current, 'AED')} (including ${MH(c.info.current - c.info.totalDue, 'AED')} instalment plan) on a ${MH(c.info.limit, 'AED', 0)} limit – available credit was ${MH(c.info.available, 'AED')}. Going over the limit costs AED 292.95 a month.`]);
     else if (c.limit && c.balance > c.limit) out.push(['', `${cardName(c)} is over its limit`, 'Emirates NBD charges AED 292.95 each month you are over the limit.']);
   }
-  for (const p of settings.plans) { const nx = planNext(p); if (nx && pd(nx) < t0) out.push(['', `${p.prov}: ${p.name} looks overdue`, `The instalment due ${nice(nx)} isn't marked as paid. If you've paid it, tap "Mark next paid" on the Instalments tab.`]); }
+  for (const p of acct ? [] : settings.plans) { const nx = planNext(p); if (nx && pd(nx) < t0) out.push(['', `${p.prov}: ${p.name} looks overdue`, `The instalment due ${nice(nx)} isn't marked as paid. If you've paid it, tap "Mark next paid" on the Instalments tab.`]); }
   // one line each; a warning that needs doing something carries that one step as a button: [kind, line, why, [label, page]]
   $('alerts').innerHTML = out.map(([k, h, , act]) => `<div class="alert ${k}"><b>${esc(h)}</b>${act ? `<button type="button" class="link small al-act" data-go="${esc(act[1])}">${esc(act[0])}</button>` : ''}</div>`).join('');
 }
