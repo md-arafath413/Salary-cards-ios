@@ -54,10 +54,10 @@ async def main():
         # parts: add, edit, delete (with Undo)
         await tap('[data-fm=addpart]'); await sheet({'name': 'Gifts', 'alloc': '800'})
         check('Add part', await E("window.__core.famMonthNow().cats.filter(c => !c.pool).map(c => c.name).join()") == 'Elder,Home,Gifts')
-        await tap('[data-fmpart] >> nth=2'); await sheet({'name': 'Gifts & festivals', 'alloc': '900'})
+        await tap('[data-fmpart] >> nth=2'); await E("document.getElementById('navMore').click()"); await pg.wait_for_timeout(250); await E("document.querySelector('#pkSheet [data-bumenu=\"0\"]').click()"); await pg.wait_for_timeout(250); await sheet({'name': 'Gifts & festivals', 'alloc': '900'})
         P = await E("(c => [c.name, c.alloc, c.logs])(window.__core.famMonthNow().cats[2])")
         check(f'Edit part: name and amount {P}', P[:2] == ['Gifts & festivals', 900] and P[2] is None)
-        await tap('[data-fmpart] >> nth=2'); await pg.wait_for_selector('#pkSheet[open]'); await pg.click('#fmPartDel'); await pg.wait_for_timeout(300)
+        await tap('[data-fmpart] >> nth=2'); await E("document.getElementById('navMore').click()"); await pg.wait_for_timeout(250); await E("document.querySelector('#pkSheet [data-bumenu=\"0\"]').click()"); await pg.wait_for_timeout(250); await pg.wait_for_selector('#pkSheet[open]'); await pg.click('#fmPartDel'); await pg.wait_for_timeout(300)
         gone = await E("window.__core.famMonthNow().cats.filter(c => !c.pool).length") == 2; await pg.click('#toast'); await pg.wait_for_timeout(300)
         check('Delete part, and Undo brings it back', gone and await E("window.__core.famMonthNow().cats.filter(c => !c.pool).length") == 3)
         # Link a payment: any payment out, then the split

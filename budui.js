@@ -56,6 +56,8 @@ C.budPage = M => {
      tx: { see (attr), html, empty }, st: { see (attr), rows: [{ attr, title, sub, amt (html) }], empty, more (html) },
      menuTitle, menu: [{ icon, label, sub, run }] }
    The look is the Budget page's (hero, action row, section heads, rows); a page only fills in its figures. */
+// a page that isn't a budget or an account page can still put its own extras behind ⋯
+C.pageMenu = (page, title, menu) => { models[page] = { ...(models[page] || {}), page, menuTitle: title, menu }; setMore(page); };
 // a menu item can name a button's data attribute instead of a function: the page's own click handler then does the work
 C.tapAttr = attr => { const t = document.createElement('div'); t.innerHTML = `<button ${attr}></button>`; const x = t.firstChild; x.hidden = true; document.body.append(x); x.click(); x.remove(); };
 const ACT_ICONS = ['plus', 'doc', 'list', 'pie'], ACT_NAMES = ['Add', 'Statement', 'Activity', 'Insights'];

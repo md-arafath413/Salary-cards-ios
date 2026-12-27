@@ -74,7 +74,7 @@ async def main():
         await E("window.__core.show('family')"); await pg.wait_for_timeout(300); await drag('v-family', 1, -1)
         fo = await E("window.__core.famMonthNow().cats.filter(c => !c.pool).map(c => c.name).join()"); check(f'Family: drag School to the top {fo}', fo == 'School,Home', fo)
         # a part's icon and colour
-        await E("document.querySelector('#v-family [data-fmpart=\"b\"]').click()"); await pg.wait_for_selector('#pkSheet[open]')
+        await E("document.querySelector('#v-family [data-fmpart=\"b\"]').click()"); await pg.wait_for_timeout(300); await E("document.getElementById('navMore').click()"); await pg.wait_for_timeout(250); await E("document.querySelector('#pkSheet [data-bumenu=\"0\"]').click()"); await pg.wait_for_timeout(250); await pg.wait_for_selector('#pkSheet[open]')
         await pg.select_option('#pk_icon', 'pen'); await pg.select_option('#pk_color', 'green'); await E("document.querySelector('#pkSheet [data-pkstep=\"500\"]').click()")
         await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
         c = await E("(c => [c.icon, c.color, c.alloc])(window.__core.famMonthNow().cats.find(c => c.id === 'b'))")

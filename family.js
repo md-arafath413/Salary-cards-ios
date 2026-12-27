@@ -121,11 +121,15 @@ export function famMonth(fam, m, ctry, depth = 0) {
     const bills = sum(al.filter(a => kindOf(a, rowOf) === 'bill'), V), gave = sum(al.filter(a => kindOf(a, rowOf) !== 'bill'), V);
     const typedBank = sum(ty.filter(e => e.method !== 'cash'), e => e.amt), logged = sum(ty.filter(e => e.method === 'cash'), e => e.amt);
     const direct = bills + typedBank, handed = gave + rt, used = direct + Math.max(handed, logged);
-    return { direct: r2(direct), handed: r2(handed), logged: r2(logged), withThem: r2(Math.max(0, handed - logged)), used: r2(used), linked: r2(bills + gave), spent: r2(sum(ty, e => e.amt)), rent: r2(rt), given: r2(used) };
+    return { direct: r2(direct), handed: r2(handed), logged: r2(logged), withThem: r2(Math.max(0, handed - logged)), used: r2(used), linked: r2(bills + gave), spent: r2(sum(ty, e => e.amt)), rent: r2(rt), given: r2(used),
+      // the records behind these figures, so a part's page lists exactly what was counted
+      recs: { gave: al.filter(a => kindOf(a, rowOf) !== 'bill'), bills: al.filter(a => kindOf(a, rowOf) === 'bill'), cash: ty.filter(e => e.method === 'cash'), bank: ty.filter(e => e.method !== 'cash') } };
   };
   const inParts = new Set(B.cats.map(c => c.id));
   const cats = B.cats.map(c => { const rt = sum(rentRows.filter(e => e.cat === c.id), e => e.amt), k = count(Am.filter(a => a.part === c.id), ex.filter(e => e.cat === c.id), rt), toSpend = c.alloc + (extra ? rt : 0);
-    return { ...c, ...k, toSpend: r2(toSpend), left: r2(toSpend - k.used) }; });
+    k.recs.rent = rentRows.filter(e => e.cat === c.id);
+    // Track spending: the part's own choice; a part never set tracks once cash spending is typed for it
+    return { ...c, ...k, track: c.track ?? k.logged > 0, toSpend: r2(toSpend), left: r2(toSpend - k.used) }; });
   const rentPool = sum(rentRows.filter(e => !inParts.has(e.cat)), e => e.amt), planned = sum(B.cats, c => c.alloc);
   const pk = count(Am.filter(a => !inParts.has(a.part)), ex.filter(e => !inParts.has(e.cat)), 0), poolTo = base - planned + (extra ? rentPool : 0);
   if (Math.abs(poolTo) > 0.005 || pk.used > 0.005) cats.push({ id: '', name: 'Family pool', pool: true, alloc: r2(base - planned), ...pk, toSpend: r2(poolTo), left: r2(poolTo - pk.used) });
@@ -220,6 +224,13 @@ C.budgetRegion = (on, attr) => `<select class="bud-reg" ${attr} aria-label="Coun
 let month = mKey(iso(today()));
 const view = C.addView('family', 'Budget', true, paint);
 const MONEY = (v, cur = 'INR') => C.ui.money(v, cur, { dec: 0 });
+/* One wording for a part, on its row and its own page. A part is "given" when money was handed over for it (a transfer or
+   cash linked to it, or rent sent to it) or it doesn't track its spending; then its state is Done, still to give, or over. */
+const given = c => c.handed > 0.005 || c.track === false;
+const num = (v, I) => I(v).replace(/^[A-Z]{3}\s*/, '');
+const partState = (c, I) => { const done = c.toSpend > 0 && Math.abs(c.left) < 0.5;
+  return done ? (given(c) ? 'Given · Done' : 'Done') : c.left < -0.5 ? `Over by ${I(-c.left)}` : given(c) ? `${I(c.left)} still to give` : `${I(c.used)} used`; };
+const partLine = (c, I) => !c.track ? 'Not tracking spending' : c.logged > c.handed + 0.005 ? `Spent ${num(c.logged, I)} of ${num(c.handed, I)} given` : `Spent ${num(c.logged, I)} · ${num(c.withThem, I)} in hand`;
 const personTile = `<span class="tbx-ic" style="--c:#7c6cf0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span>`;
 // a budget part named after two people ("A & B") can become two members: offered once, never done silently
 const twoNames = n => { const m = String(n || '').match(/^\s*([A-Za-z][A-Za-z .]+?)\s*(?:&|\band\b)\s*([A-Za-z][A-Za-z .]+?)\s*$/); return m ? [m[1].trim(), m[2].trim()] : null; };
@@ -275,9 +286,10 @@ function paint() {
     acts: [{ icon: 'plus', label: 'Expense', attr: 'data-fm="add"' }, { icon: 'home', label: 'Rent', attr: 'data-fm="rent"' }, { icon: 'send', label: 'Link', attr: 'data-fm="link"' }, { icon: 'bars', label: 'Insights', attr: 'data-budins="family"' }, { icon: 'pen', label: 'Edit', attr: 'data-fm="setup"' }],
     extra: ask,
     parts: { add: 'data-fm="addpart"', empty: 'Add the parts of the budget: Dad, the household, …', reorder: (a, b) => { const L = B.cats.slice(), [c] = L.splice(a, 1); L.splice(b, 0, c); putBudget({ ...B, cats: L }); },
-      rows: S.cats.map((c, i) => { const k = c.pool ? { icon: 'pie', color: '#9aa1a8' } : look(c.id), done = c.toSpend > 0 && Math.abs(c.left) < 0.5;
-        return { attr: c.pool ? 'data-fm="setup"' : `data-fmpart="${esc(c.id)}"`, name: c.name + (c.person && who(c.person) ? ' · ' + who(c.person) : ''), ...k, sub: c.pool ? 'Not planned into a part' : c.rent && B.rentMode === 'extra' ? `${I(c.alloc).replace(/^[A-Z]{3}\s*/, '')} + rent ${I(c.rent).replace(/^[A-Z]{3}\s*/, '')}` : `${C.nice(month + '-01')} – ${C.nice(last)}`,
-          frac: c.toSpend ? c.used / c.toSpend : 0, over: c.left < -0.5, plan: I(c.toSpend), used: done ? 'Done' : c.left < -0.5 ? `Over by ${I(-c.left)}` : `${I(c.used)} used`, usedCls: done ? 'ok' : c.left < -0.5 ? 'neg' : '' }; }) },
+      rows: S.cats.map((c, i) => { const k = c.pool ? { icon: 'pie', color: '#9aa1a8' } : look(c.id), G = given(c), done = c.toSpend > 0 && Math.abs(c.left) < 0.5;
+        return { attr: c.pool ? 'data-fm="setup"' : `data-fmpart="${esc(c.id)}"`, name: c.name + (c.person && who(c.person) ? ' · ' + who(c.person) : ''), ...k,
+          sub: !c.pool && G ? partLine(c, I) : c.pool ? 'Not planned into a part' : c.rent && B.rentMode === 'extra' ? `${I(c.alloc).replace(/^[A-Z]{3}\s*/, '')} + rent ${I(c.rent).replace(/^[A-Z]{3}\s*/, '')}` : `${C.nice(month + '-01')} – ${C.nice(last)}`,
+          frac: c.toSpend ? c.used / c.toSpend : 0, over: c.left < -0.5, plan: I(c.toSpend), used: partState(c, I), usedCls: done ? 'ok' : c.left < -0.5 ? 'neg' : '' }; }) },
     payments: { link: 'data-fm="link"', empty: 'Link the payments that went to the family, or add an expense.', rows: shown.map(x => x.r), more: !showAll && pays.length > 5 ? `${pays.length - 5} more` : '' },
     foot: `<div class="bu-h"><span>Members</span><button type="button" class="bu-act" data-fm="member">+ Add member</button></div>
       <div class="card bu-list">${act.map(p => `<button type="button" class="bu-row" data-fmmem="${esc(p.id)}">${personTile}<span class="bu-rt"><b>${esc(p.name)}</b><span>${p.relation ? esc(p.relation) : 'Member'}</span></span><span class="bu-rr"><b>${I(p.spent)}</b><span>spent</span></span></button>`).join('') || '<p class="sub" style="margin:10px 0">No members yet.</p>'}</div>
@@ -297,8 +309,51 @@ function paint() {
           unlinked ? `${unlinked} typed expense${unlinked === 1 ? '' : 's'} match${unlinked === 1 ? 'es' : ''} a recorded payment: tap Link to count ${unlinked === 1 ? 'it' : 'them'} once` : '', S.carryIn ? `${I(S.carryIn)} carried in from last month` : ''].filter(Boolean) };
     } });
   view.innerHTML = html;
+  if (C.curView === 'fam-part') paintPart(); // a part's own page shows the same records, so it redraws with them
 }
 // month end for the family budget: last month's money left, carried forward or marked as spent
+/* ---------- one part's own page: what was given for it, and, when it tracks its spending, what was spent from it ---------- */
+let partId = '';
+const vPart = C.addView('fam-part', 'Part', false, paintPart);
+function openPart(id) { partId = id; C.show('fam-part'); }
+function paintPart() {
+  const fam = F(), S = FM(), c = S && S.cats.find(x => x.id === partId); if (!c) { vPart.innerHTML = '<div class="card"><p class="sub">This part is not in this month’s budget.</p></div>'; return; }
+  const cur = S.cur, I = v => MONEY(v, cur), items = C.actItems ? C.actItems() : [], itemOf = id => items.find(x => x.id === id) || {}, R = c.recs;
+  C.setTitle && C.setTitle('fam-part', c.name);
+  C.pageMenu && C.pageMenu('fam-part', c.name, [{ icon: 'pen', label: 'Edit part', sub: 'Amount, name, icon, person', run: () => partSheet(c.id) }]);
+  const done = c.toSpend > 0 && Math.abs(c.left) < 0.5, pill = done ? (c.track ? `Given ${num(c.handed, I)} · Done` : 'Done') : partState(c, I);
+  const row = (attr, icon, color, t, sub, r, r2) => `<${attr ? 'button type="button"' : 'div'} class="bu-row" ${attr || ''}><span class="bu-ic" style="--c:${color}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${icon}"/></svg></span><span class="bu-rt"><b>${esc(t)}</b><span>${sub}</span></span><span class="bu-rr"><b>${r}</b>${r2 ? `<span>${r2}</span>` : ''}</span></${attr ? 'button' : 'div'}>`;
+  // money given: transfers and cash linked to this part, and rent sent to it
+  const gave = [...R.gave.map(a => ({ d: a.date, h: row(`data-fmrow="${esc(a.row)}"`, (itemOf(a.row).cat === 'cash' || a.from === 'cash') ? 'wallet' : 'send', '#3ccf72', itemOf(a.row).t || 'Payment', esc(`${C.nice(a.date)}${itemOf(a.row).w ? ' · ' + itemOf(a.row).w : ''}`), I(a.amt)) })),
+    ...R.rent.map(e => ({ d: e.date, h: row(`data-fment="${e.id}"`, 'home', '#a78bfa', 'Rent', esc(C.nice(e.date)), I(e.amt)) }))].sort((a, b) => b.d.localeCompare(a.d)).map(x => x.h).join('');
+  // paid by you straight to a shop or a bill: counted, but not taken from what was given
+  const direct = [...R.bills.map(a => ({ d: a.date, h: row(`data-fmrow="${esc(a.row)}"`, 'doc', 'var(--mute)', itemOf(a.row).t || 'Payment', esc(C.nice(a.date)), I(a.amt)) })),
+    ...R.bank.map(e => ({ d: e.date, h: row(`data-fment="${e.id}"`, 'doc', 'var(--mute)', e.note || 'Expense', esc(`${C.nice(e.date)} · paid by bank`), I(e.amt)) }))].sort((a, b) => b.d.localeCompare(a.d)).map(x => x.h).join('');
+  // spent from it, oldest first, each with what was still in hand after it
+  let inHand = c.handed; const byDay = [];
+  for (const e of R.cash.slice().sort((a, b) => a.date.localeCompare(b.date) || (a.at || 0) - (b.at || 0))) { inHand -= e.amt;
+    if (!byDay.length || byDay[byDay.length - 1].d !== e.date) byDay.push({ d: e.date, rows: [] });
+    byDay[byDay.length - 1].rows.push(row(`data-fment="${e.id}"`, 'bag', 'var(--mute)', e.note || 'Expense', esc((fam.people.find(p => p.id === e.member) || {}).name || 'Cash'), '−' + num(e.amt, I), inHand < -0.005 ? `<span class="neg">over by ${num(-inHand, I)}</span>` : `${num(inHand, I)} left`)); }
+  const spent = byDay.map(x => `<div class="tbx-d">${esc(C.nice(x.d))}</div><div class="card bu-list">${x.rows.join('')}</div>`).join('');
+  const hero = c.track
+    ? `<div class="bu-hero ac-hero tall"><div class="bu-hh"><span class="bu-lab">${c.logged > c.handed + 0.005 ? 'Spent past what was given' : 'In hand'}</span><span class="bu-pill ac-upd">${esc(pill)}</span></div>
+      <div class="bu-hb"><span class="bu-hl"><span>of ${esc(num(c.handed, I))} given</span><span>${esc(mL(month))}${c.direct ? ` · ${esc(num(c.direct, I))} paid directly` : ''}</span></span><span class="bu-big${c.logged > c.handed + 0.005 ? ' neg' : ''}">${c.logged > c.handed + 0.005 ? '−' : ''}${I(Math.abs(c.handed - c.logged))}</span></div>
+      <div class="ac-tiles"><div class="ac-tile"><span>Given</span><b>${num(c.handed, I)}</b></div><div class="ac-tile"><span>Spent</span><b>${num(c.logged, I)}</b></div><div class="ac-tile"><span>In hand</span><b>${num(c.withThem, I)}</b></div></div></div>`
+    : `<div class="bu-hero ac-hero"><div class="bu-hh"><span class="bu-lab">Given</span><span class="bu-pill ac-upd">${esc(pill)}</span></div>
+      <div class="bu-hb"><span class="bu-hl"><span>of ${esc(num(c.toSpend, I))} for</span><span>${esc(mL(month))}</span></span><span class="bu-big">${I(c.used)}</span></div></div>`;
+  vPart.innerHTML = `${hero}
+    <div class="card bu-tog"><span id="fpTrL">Track spending<small class="sub" style="display:block">${c.track ? 'See what the money given was spent on' : 'Off: giving the money is the end of it'}</small></span><input type="checkbox" role="switch" class="sw" aria-labelledby="fpTrL" data-fptrack ${c.track ? 'checked' : ''}></div>
+    <div class="bu-h"><span>Money given</span><button type="button" class="bu-act" data-fm="link">Link</button></div>
+    <div class="card bu-list">${gave || '<p class="empty">Link the transfer or cash you gave for this part.</p>'}</div>
+    ${direct ? `<div class="bu-h"><span>Paid directly</span></div><div class="card bu-list">${direct}</div>` : ''}
+    ${c.track ? `<div class="bu-h"><span>Spent from it</span><button type="button" class="bu-act" data-fm="add">+ Add expense</button></div>
+      ${spent || `<div class="card bu-list"><p class="empty">Add what was spent from the money given.</p></div>`}`
+      : `<p class="note">No expenses are asked for. Turn on Track spending any time to list what the money was spent on.</p>`}`;
+}
+// the switch is saved on the part, from this month on
+async function setTrack(id, on) { const B = FB(); if (!B) return; putBudget({ ...B, cats: B.cats.map(x => x.id === id ? { ...x, track: !!on } : x) }); }
+vPart.addEventListener('change', e => { if (e.target.matches('[data-fptrack]')) setTrack(partId, e.target.checked); });
+
 async function monthEndSheet() {
   const fam = F(), PM = FM(prevM(month), 1), key = REG() + '|' + prevM(month), I = v => MONEY(v, (PM && PM.cur) || curOfC(REG()));
   const v = await C.sheet({ title: `${mL(prevM(month))} ended`, text: PM && PM.left > 0 ? `${I(PM.left)} was left in the family budget.` : 'Nothing was left over.', ok: 'Save',
@@ -308,11 +363,11 @@ async function monthEndSheet() {
 const inParts = (B, id) => !!id && B.cats.some(c => c.id === id);
 const log = (what, before, after) => { F().audit.unshift({ at: Date.now(), what, before: before ?? null, after: after ?? null }); F().audit.length = Math.min(F().audit.length, 500); };
 const methods = () => [['cash', 'Cash'], ['bank', 'Bank']];
-async function entrySheet(e, kind) {
+async function entrySheet(e, kind, part = '') {
   const fam = F(), B = FB() || STARTER(), isRent = (e ? e.kind : kind) === 'rent', cur = B.cur || 'INR', act = fam.people.filter(p => !p.archived || (e && p.id === e.member));
   const v = await C.sheet({ title: e ? (isRent ? 'Rent' : 'Family expense') : isRent ? 'Rent received' : 'Add family expense', ok: 'Save', danger: false,
     fields: [{ id: 'amt', label: `Amount (${cur})`, type: 'number', value: e ? e.amt : '' },
-      ...(isRent ? [] : [{ id: 'cat', label: 'Part of the budget', value: e ? e.cat : B.cats[0] && B.cats[0].id, options: B.cats.map(c => [c.id, c.name]) },
+      ...(isRent ? [] : [{ id: 'cat', label: 'Part of the budget', value: e ? e.cat : part || (B.cats[0] && B.cats[0].id), options: B.cats.map(c => [c.id, c.name]) },
         { id: 'member', label: 'Spent by', value: e ? e.member || '' : '', options: [['', 'Not a member'], ...act.map(p => [p.id, p.name])] },
         { id: 'note', label: 'Note', value: e ? e.note : '' }]),
       ...(isRent ? [{ id: 'cat', label: 'Goes to', value: e ? e.cat || '' : '', options: [['', 'Family pool'], ...B.cats.map(c => [c.id, c.name])] },
@@ -344,7 +399,7 @@ async function setupSheet() {
   putBudget({ ...B, total: amt(v.total), cur: B.cur || curOfC(REG()), cats, rentMode: v.rentMode });
 }
 // a changed budget is a new version for the open month; months before keep theirs
-function putBudget(nb) { const fam = F(), k = BK(); nb = { ...nb, at: Date.now(), v: ((fam.budgets[k] || {}).v || 0) + 1 }; log('Budget', fam.budgets[k] || null, nb); fam.budgets[k] = nb; save(); paint(); }
+function putBudget(nb, m = month) { const fam = F(), k = BK(m); nb = { ...nb, at: Date.now(), v: ((fam.budgets[k] || {}).v || 0) + 1 }; log('Budget', fam.budgets[k] || null, nb); fam.budgets[k] = nb; save(); paint(); }
 /* a part: add, edit, delete. Name, monthly plan, the person it's for, how its spending counts, and whether a change
    is for this month on or this month only; the sheet lists what's linked to it this month. */
 async function partSheet(id) {
@@ -365,11 +420,11 @@ async function partSheet(id) {
   putBudget({ ...B, cats: id ? B.cats.map(x => x.id === id ? (({ logs, ...y }) => ({ ...y, ...n }))(x) : x) : [...B.cats, n] }); // the old Spending setting goes
 }
 // Link a payment: any recorded payment out around this month, then the split sheet (whole or parts of it)
-async function linkSheet() {
+async function linkSheet(part = '') {
   const fam = F(), S = FM(), rows = nearRows(fam, month, S && S.cur).sort((a, b) => b.d.localeCompare(a.d));
   if (!rows.length) return C.ask('No payments to link', 'OK', false, 'Payments out in and around this month that aren’t fully given yet show here.');
   const v = await C.sheet({ title: 'Link a payment', ok: 'Next', fields: [{ id: 'row', label: 'Recorded payment', value: rows[0].id, rows: rows.slice(0, 200).map(x => ({ v: x.id, cat: x.cat, title: x.t, sub: esc(`${C.nice(x.d)} · ${x.w || ''}${allocsOf(fam, x.id).length ? ` · ${C.ui.money(rowLeft(fam, x), x.cur, { show: true })} left` : ''}`), a: x.a, cur: x.cur })) }] });
-  if (v) splitSheet(rows.find(x => x.id === v.row), month);
+  if (v) splitSheet(rows.find(x => x.id === v.row), month, part);
 }
 async function memberSheet(id) {
   const fam = F(), p = id && fam.people.find(x => x.id === id), S = FM(), I = v => MONEY(v, (S && S.cur) || curOfC(REG()));
@@ -386,7 +441,7 @@ async function memberSheet(id) {
   else { const n = { id: uid('m'), name: v.name.trim(), relation: (v.relation || '').trim(), archived: '' }; fam.people.push(n); log('Member', null, n); }
   save(); paint();
 }
-view.addEventListener('click', async e => {
+const famClick = async e => {
   const me = e.target.closest('[data-fmme]'); if (me) { const fam = F(); (fam.monthEnd ||= {})[REG() + '|' + prevM(month)] = me.dataset.fmme; save(); paint(); return; }
   const b = e.target.closest('[data-fm],[data-fment],[data-fmpart],[data-fmmem],[data-fmsplitnames],[data-fmkeep],[data-fmrow],[data-budmore]'); if (!b) return; const d = b.dataset, fam = F();
   if (d.fmmatch && e.target.closest('.bu-chip')) { // Link chip: the typed expense becomes the recorded payment
@@ -406,15 +461,17 @@ view.addEventListener('click', async e => {
     if (act) return entrySheet(x);
     return;
   }
-  if (d.fmpart) return partSheet(d.fmpart);
+  if (d.fmpart) return openPart(d.fmpart);
   if (d.fmmem) return memberSheet(d.fmmem);
   if (d.fmsplitnames) { const c = (FB() || { cats: [] }).cats.find(x => x.id === d.fmsplitnames), n = c && twoNames(c.name); if (n) for (const name of n) if (!fam.people.some(p => p.name.toLowerCase() === name.toLowerCase())) { const m = { id: uid('m'), name, relation: '', archived: '' }; fam.people.push(m); log('Member', null, m); } save(); return paint(); }
   if (d.fmkeep) { (fam.declined ||= []).push(d.fmkeep); save(); return paint(); }
   const k = d.fm;
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
-  else if (k === 'addpart') partSheet(null); else if (k === 'link') linkSheet();
-  else if (k === 'add') entrySheet(null, 'expense'); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
-});
+  const here = e.currentTarget === vPart ? partId : '';
+  if (k === 'addpart') partSheet(null); else if (k === 'link') linkSheet(here);
+  else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
+};
+view.addEventListener('click', famClick); vPart.addEventListener('click', famClick);
 // Remove inside a sheet: kept in the record as removed (nothing is ever lost), and recounted
 document.addEventListener('click', e => {
   const id = e.target.id; if (!['fmDel', 'fmArch', 'fmPartDel'].includes(id)) return; const fam = F(); $('pkSheet').close('cancel');
@@ -423,6 +480,7 @@ document.addEventListener('click', e => {
   else { // Delete part: from this month on; earlier months and its payments stay; Undo puts it back
     const B = FB(), k = BK(), own = fam.budgets[k]; if (!B) return; const gone = B.cats.find(c => c.id === view.dataset.part);
     putBudget({ ...B, cats: B.cats.filter(c => c.id !== view.dataset.part) });
+    if (C.curView === 'fam-part') history.back(); // its page is gone with it
     C.undoToast && C.undoToast('Part deleted', gone ? gone.name : '', () => { const f = F(); if (own) f.budgets[k] = own; else delete f.budgets[k]; save(); paint(); }); return;
   }
   save(); paint();
@@ -430,10 +488,11 @@ document.addEventListener('click', e => {
 view.addEventListener('change', e => {
   if (!e.target.matches('[data-fmreg]')) return; const fam = F(); fam.region = e.target.value; save(); paint(); // only switches which country's budget shows
 });
-view.addEventListener('click', e => { const r = e.target.closest('[data-fment]'); if (r) view.dataset.open = r.dataset.fment; const q = e.target.closest('[data-fmpart]'); if (q) view.dataset.part = q.dataset.fmpart; }, true);
+const famMark = e => { const r = e.target.closest('[data-fment]'); if (r) view.dataset.open = r.dataset.fment; const q = e.target.closest('[data-fmpart]'); if (q) view.dataset.part = q.dataset.fmpart; };
+view.addEventListener('click', famMark, true); vPart.addEventListener('click', famMark, true);
 
 /* ---------- Family on any transaction: give it, or parts of it, to members or budget parts ---------- */
-async function splitSheet(row, forMonth = '') {
+async function splitSheet(row, forMonth = '', part = '') {
   const fam = F(); if (!row || !row.id || !(row.a < 0)) return C.ask('Only money that went out can go to family', 'OK', false, '');
   const B = FB(forMonth || mKey(row.d)) || FB(), act = fam.people.filter(p => !p.archived), left = rowLeft(fam, row);
   const opts = [...act.map(p => ['m:' + p.id, p.name]), ...((B && B.cats) || []).map(c => ['p:' + c.id, c.name])];
@@ -441,13 +500,18 @@ async function splitSheet(row, forMonth = '') {
   const had = allocsOf(fam, row.id);
   const v = await C.sheet({ title: 'Give to family', text: `${row.t} · ${C.ui.money(Math.abs(row.a), row.cur, { show: true })}${had.length ? ` · ${C.ui.money(left, row.cur, { show: true })} not given yet` : ''}`, ok: 'Save',
     lines: had.map(a => [`${(fam.people.find(p => p.id === a.member) || B.cats.find(c => c.id === a.part) || { name: '—' }).name}`, C.ui.money(a.amt, a.cur, { show: true })]),
-    fields: [1, 2, 3].flatMap(i => [{ id: 'to' + i, label: i === 1 ? 'To' : 'And to', value: i === 1 ? opts[0][0] : '', options: i === 1 ? opts : [['', '—'], ...opts] }, { id: 'amt' + i, label: `Amount (${row.cur})`, type: 'number', value: i === 1 ? left : '' }]),
+    fields: [...[1, 2, 3].flatMap(i => [{ id: 'to' + i, label: i === 1 ? 'To' : 'And to', value: i === 1 ? (part && opts.some(o => o[0] === 'p:' + part) ? 'p:' + part : opts[0][0]) : '', options: i === 1 ? opts : [['', '—'], ...opts] }, { id: 'amt' + i, label: `Amount (${row.cur})`, type: 'number', value: i === 1 ? left : '' }]),
+      // what happens after: saved on each budget part this goes to (a member has no such choice)
+      ...(B && B.cats.length ? [{ id: 'track', label: 'For a budget part', value: (() => { const c = B.cats.find(x => x.id === part) || B.cats.find(x => 'p:' + x.id === opts[0][0]); return c && c.track === false ? 'off' : 'on'; })(), options: [['on', 'Track what it’s spent on'], ['off', 'Just mark it given']] }] : [])],
     html: had.length ? '<button type="button" class="ghost danger small" id="fmUnalloc">Take back what was given</button>' : '' });
   if (!v) return;
   const parts = [1, 2, 3].filter(i => v['to' + i] && amt(v['amt' + i]) > 0).map(i => { const [k, id] = v['to' + i].split(':'); return { member: k === 'm' ? id : '', part: k === 'p' ? id : '', amt: v['amt' + i] }; });
   const r = allocate(fam, row, parts, '', REG(), forMonth);
   if (r.error) return C.ask(r.error, 'OK', false, `${C.ui.money(left, row.cur, { show: true })} of this payment can still be given.`);
-  log('Given', null, r.made); save(); C.renderAll && C.renderAll(); paint();
+  log('Given', null, r.made);
+  const parts2 = parts.map(x => x.part).filter(Boolean), Bm = FB(forMonth || mKey(row.d));
+  if (v.track && parts2.length && Bm && Bm.cats.some(c => parts2.includes(c.id) && c.track !== (v.track === 'on'))) putBudget({ ...Bm, cats: Bm.cats.map(c => parts2.includes(c.id) ? { ...c, track: v.track === 'on' } : c) }, forMonth || mKey(row.d));
+  save(); C.renderAll && C.renderAll(); paint();
 }
 let splitRow = null;
 document.addEventListener('click', e => { if (!e.target.closest('[data-famsplit]')) return; const d = e.target.closest('dialog'); splitRow = C.lastItem ? C.lastItem() : null; if (d) d.close(); splitSheet(splitRow); });
