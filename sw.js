@@ -1,6 +1,6 @@
 // Offline cache for Pocket. Bump VERSION when files change.
-const VERSION = 'pocket-v211'; // v164 was used by the sync fix before build 164; a new name so phones refresh
-const FILES = ['./', './index.html', './india.js', './gold.js', './sim.js', './contacts.js', './budui.js', './family.js', './count.js', './insight.js', './watch.js', './auth.js', './lock.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf-lib.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf', './logos/mark/enbd.png', './logos/mark/indianbank.png', './logos/mark/visa.png', './logos/mark/rupay.png', './logos/mark/tamara.png', './tabby.js', './xlsx.js', './banks.js', './uppill.js', './touchfx.js', './i18n.js', './world.js', './instal.js', './passes.js', './extras.js', './names.js', './notify.js', './same.js', './guest.js', './logos/mark/tabby.png', './logos/in/banks.js'];
+const VERSION = 'pocket-v212'; // v164 was used by the sync fix before build 164; a new name so phones refresh
+const FILES = ['./', './index.html', './india.js', './gold.js', './sim.js', './contacts.js', './budui.js', './family.js', './count.js', './insight.js', './watch.js', './auth.js', './lock.js', './firebase-config.js', './manifest.webmanifest', './pdf.min.mjs', './pdf-lib.min.mjs', './pdf.worker.min.mjs', './icon-180.png', './icon-192.png', './icon-512.png', './pocket-mark.svg', './fonts/Outfit.ttf', './logos/mark/enbd.png', './logos/mark/indianbank.png', './logos/mark/visa.png', './logos/mark/rupay.png', './logos/mark/tamara.png', './tabby.js', './xlsx.js', './banks.js', './uppill.js', './touchfx.js', './i18n.js', './world.js', './instal.js', './passes.js', './extras.js', './names.js', './notify.js', './same.js', './guest.js', './famshare.js', './member.html', './member.js', './logos/mark/tabby.png', './logos/in/banks.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -20,7 +20,8 @@ self.addEventListener('fetch', e => {
   // fetches sw.js on every opening, the new worker saves every file afresh (install), takes over, and the page reloads once.
   // A file not saved yet (a bank logo, a launch picture) is fetched once and kept. Offline, the saved copy is all there is.
   e.respondWith(caches.open(VERSION).then(async cache => {
-    const key = req.mode === 'navigate' ? './index.html' : req;
+    // every address opens Pocket (index.html), except a page of its own (member.html: a family member's phone)
+    const key = req.mode === 'navigate' && !/\/(?!index\.html$)[^/]+\.html$/.test(u.pathname) ? './index.html' : req;
     const hit = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
     if (hit) return hit;
     try { const res = await fetch(req); if (res.ok) await cache.put(key, res.clone()); return res; }

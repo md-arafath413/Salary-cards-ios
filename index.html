@@ -1700,7 +1700,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 211</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 212</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -5751,11 +5751,13 @@ function sheet(o) {
   const pick = x => `<input type="hidden" id="pk_${x.id}" value="${esc(x.value ?? '')}"><input type="search" class="pk-q" data-pkq="${x.id}" placeholder="Search name or amount" autocomplete="off" enterkeyhint="search"><div class="pk-rows" data-pkrows="${x.id}">${x.rows.map(r => ui.tx({ attr: `type="button" data-pkv="${esc(r.v)}" data-pkf="${x.id}" data-pks="${esc((r.title + ' ' + Math.abs(r.a)).toLowerCase())}" aria-pressed="${String(r.v) === String(x.value)}"`, cat: r.cat, color: catColor(r.cat), title: r.title, sub: r.sub, v: r.a, cur: r.cur })).join('')}</div>`;
   // a field with `big` is an amount with − and + (steps of `step`): the main number of a sheet
   const big = x => `<div class="pk-big"><button type="button" class="ghost" data-pkstep="-${x.step || 100}" data-pkf="${x.id}" aria-label="Less">−</button><input id="pk_${x.id}" inputmode="decimal" autocomplete="off" value="${esc(x.value ?? '')}" placeholder="0"><button type="button" data-pkstep="${x.step || 100}" data-pkf="${x.id}" aria-label="More">+</button></div>`;
-  const f = (o.fields || []).map(x => `<div><label for="pk_${x.id}">${esc(x.label)}</label>${x.big ? big(x) : x.rows ? pick(x) : x.options ? `<select id="pk_${x.id}">${x.options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(x.value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : `<input id="pk_${x.id}" type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(x.value ?? '')}" autocomplete="off">`}</div>`).join('');
+  // a field with `checks` is a list of switches ([value, label] pairs; `value` is the list switched on): it gives back that list
+  const checks = x => `<div class="pk-checks" id="pk_${x.id}">${x.checks.map(([v, t]) => `<label class="pk-check"><span>${esc(t)}</span><input type="checkbox" role="switch" class="sw" data-pkc="${x.id}" value="${esc(v)}" ${(x.value || []).includes(v) ? 'checked' : ''}></label>`).join('')}</div>`;
+  const f = (o.fields || []).map(x => `<div><label for="pk_${x.id}">${esc(x.label)}</label>${x.big ? big(x) : x.rows ? pick(x) : x.checks ? checks(x) : x.options ? `<select id="pk_${x.id}">${x.options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(x.value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : `<input id="pk_${x.id}" type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(x.value ?? '')}" autocomplete="off">`}</div>`).join('');
   d.innerHTML = `<form method="dialog" class="sheet-in"><h2>${esc(o.title)}</h2>${o.text ? `<p class="sub">${esc(o.text)}</p>` : ''}${o.html || ''}${o.lines ? `<div class="sh-lines">${o.lines.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b || '')}</b></div>`).join('')}</div>` : ''}${f ? `<div class="form">${f}</div>` : ''}
     <div class="row" style="margin-top:14px"><button value="ok" class="${o.danger ? 'danger' : ''}">${esc(o.ok || 'OK')}</button>${o.cancel === null ? '' : `<button value="cancel" class="ghost" formnovalidate>${esc(o.cancel || 'Cancel')}</button>`}</div></form>`;
   return new Promise(res => {
-    d.addEventListener('close', () => { if (d.returnValue !== 'ok') return res(null); const v = {}; for (const x of o.fields || []) v[x.id] = $('pk_' + x.id).value; res(v); }, { once: true });
+    d.addEventListener('close', () => { if (d.returnValue !== 'ok') return res(null); const v = {}; for (const x of o.fields || []) v[x.id] = x.checks ? [...d.querySelectorAll(`[data-pkc="${x.id}"]:checked`)].map(i => i.value) : $('pk_' + x.id).value; res(v); }, { once: true });
     d.showModal(); const first = d.querySelector('input:not([type=hidden]):not(.pk-q)'), h = d.querySelector('h2'); h.tabIndex = -1;
     setTimeout(() => (first || h).focus({ preventScroll: true }), 60); // a picker's search box waits for a tap, so the keyboard doesn't cover the list
   });
@@ -5883,6 +5885,7 @@ function renderAll() {
   const X = window.__core;
   if (X.renderDom) safely('hub', X.renderHub);
   if (X.renderWorld) safely('world', X.renderWorld);
+  for (const f of X.onRender || []) safely('after render', f); // modules that follow every change (famshare.js)
 }
 show(location.hash.slice(1));
 renderAll();
@@ -5909,6 +5912,7 @@ window.__app = { importFile, get tx() { return tx; }, get settings() { return se
 <script type="module" src="contacts.js"></script>
 <script type="module" src="budui.js"></script>
 <script type="module" src="family.js"></script>
+<script type="module" src="famshare.js"></script>
 <script type="module" src="world.js"></script>
 <script type="module" src="instal.js"></script>
 <script type="module" src="passes.js"></script>

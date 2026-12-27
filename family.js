@@ -452,7 +452,7 @@ async function entrySheet(e, kind, part = '') {
   if (!v) return;
   const a = amt(v.amt); if (!(a > 0)) return;
   const rec = { kind: isRent ? 'rent' : 'expense', ctry: e ? e.ctry || REG() : REG(), amt: a, cat: v.cat || '', member: v.member || '', note: isRent ? '' : (v.note || '').trim(), method: v.method, date: v.date || iso(today()) };
-  if (e) { const before = { ...e }; Object.assign(e, rec, { editedAt: Date.now() }); log('Changed', before, { ...e }); }
+  if (e) { const before = { ...e }; Object.assign(e, rec, { editedAt: Date.now() }); log('Changed', before, { ...e }); C.famPush && C.famPush(e); }
   else {
     // the same amount for the same part on the same day, entered twice: ask before keeping both
     const twin = fam.entries.find(x => !x.deleted && x.kind === rec.kind && x.amt === rec.amt && x.cat === rec.cat && x.date === rec.date);
@@ -506,15 +506,31 @@ async function memberSheet(id) {
   if (p) { // the person's summary first; Edit opens the form
     const P = (S && S.people.find(x => x.id === id)) || { spent: 0, given: 0, cash: 0, rows: [] };
     const last = fam.entries.filter(e => !e.deleted && e.member === id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-    const act = await C.sheet({ title: p.name, ok: 'Edit', cancel: 'Close', lines: [P.cashIn ? ['Cash they hold', I(P.cash)] : null, ['Given this month', I(P.given)], ['Spent this month', I(P.spent)], ...last.map(e => [`${C.nice(e.date)} · ${e.note || 'Expense'}`, I(e.amt)])].filter(Boolean),
+    const act = await C.sheet({ title: p.name, ok: 'Edit', cancel: 'Close', lines: [p.login ? ['Pocket login', p.login + (p.blocked ? ' · paused' : '')] : null, P.cashIn ? ['Cash they hold', I(P.cash)] : null, ['Given this month', I(P.given)], ['Spent this month', I(P.spent)], ...last.map(e => [`${C.nice(e.date)} · ${e.note || 'Expense'}`, I(e.amt)])].filter(Boolean),
       html: `<button type="button" class="ghost small" id="fmArch" data-id="${esc(id)}">${p.archived ? 'Bring back' : 'Archive'}</button>` });
     if (!act) return;
   }
-  const v = await C.sheet({ title: p ? 'Edit ' + p.name : 'Add member', ok: 'Save', fields: [{ id: 'name', label: 'Name', value: p ? p.name : '' }, { id: 'relation', label: 'Relation (optional)', value: p ? p.relation || '' : '' }] });
+  // a Pocket login lets the member add expenses from their own phone, to the parts you switch on for them
+  const B = FB(), online = !!(window.__auth && window.__auth.store && window.__auth.store.uid()), link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'member.html';
+  const login = online ? [{ id: 'parts', label: 'Can add expenses to', value: p ? p.parts || [] : [], checks: (B ? B.cats : []).map(c => [c.id, c.name]) },
+    { id: 'lang', label: 'Their language', value: p && p.lang === 'ta' ? 'ta' : 'en', options: [['en', 'English'], ['ta', 'தமிழ் · Tamil']] },
+    ...(p && p.uid ? [{ id: 'blocked', label: 'Access', value: p.blocked ? '1' : '', options: [['', 'Can sign in'], ['1', 'Paused · can’t sign in']] }] : []),
+    { id: 'login', label: p && p.uid ? 'New login · username (blank keeps the current one)' : 'Login · username (optional)', value: '', type: 'text' },
+    { id: 'pw', label: 'Password (8 or more)', value: '', type: 'password' }] : [];
+  const v = await C.sheet({ title: p ? 'Edit ' + p.name : 'Add member', ok: 'Save',
+    text: online ? `${p && p.login ? `Login: ${p.login}${p.blocked ? ' (paused)' : ''}. ` : ''}Members sign in at ${link}. A part takes their expenses once its money is given and Track spending is on.` : 'Sign in to Pocket to give this member a login.',
+    fields: [{ id: 'name', label: 'Name', value: p ? p.name : '' }, { id: 'relation', label: 'Relation (optional)', value: p ? p.relation || '' : '' }, ...login] });
   if (!v || !(v.name || '').trim()) return;
-  if (p) { const before = { ...p }; Object.assign(p, { name: v.name.trim(), relation: (v.relation || '').trim() }); log('Member', before, { ...p }); }
-  else { const n = { id: uid('m'), name: v.name.trim(), relation: (v.relation || '').trim(), archived: '' }; fam.people.push(n); log('Member', null, n); }
+  const sets = { name: v.name.trim(), relation: (v.relation || '').trim(), ...(online ? { parts: v.parts, lang: v.lang, blocked: v.blocked === '1' } : {}) };
+  let who = p;
+  if (p) { const before = { ...p }; Object.assign(p, sets); log('Member', before, { ...p }); }
+  else { who = { id: uid('m'), archived: '', ...sets }; fam.people.push(who); log('Member', null, who); }
   save(); paint();
+  if (!online) return;
+  if ((v.login || '').trim()) {
+    try { const u = await C.famLogin(who, v.login, v.pw); save(); paint(); await C.sheet({ title: 'Login made', text: `${who.name} signs in at ${link} as ${u}, with the password you set.`, ok: 'Done', cancel: null }); }
+    catch (er) { await C.ask('Login not made', 'OK', false, er.message); }
+  } else C.famMemberSync(who);
 }
 const famClick = async e => {
   const me = e.target.closest('[data-fmme]'); if (me) { const fam = F(); (fam.monthEnd ||= {})[REG() + '|' + prevM(month)] = me.dataset.fmme; save(); paint(); return; }
@@ -550,7 +566,7 @@ view.addEventListener('click', famClick); vPart.addEventListener('click', famCli
 // Remove inside a sheet: kept in the record as removed (nothing is ever lost), and recounted
 document.addEventListener('click', e => {
   const id = e.target.id; if (!['fmDel', 'fmArch', 'fmPartDel'].includes(id)) return; const fam = F(); $('pkSheet').close('cancel');
-  if (id === 'fmDel') { const x = fam.entries.find(y => y.id === view.dataset.open); if (!x) return; x.deleted = Date.now(); log('Removed', { ...x, deleted: undefined }, null); }
+  if (id === 'fmDel') { const x = fam.entries.find(y => y.id === view.dataset.open); if (!x) return; x.deleted = Date.now(); log('Removed', { ...x, deleted: undefined }, null); C.famPush && C.famPush(x); }
   else if (id === 'fmArch') { const p = fam.people.find(y => y.id === e.target.dataset.id); if (!p) return; const before = { ...p }; p.archived = p.archived ? '' : iso(today()); log('Member', before, { ...p }); }
   else { // Delete part: from this month on; earlier months and its payments stay; Undo puts it back
     const B = FB(), k = BK(), own = fam.budgets[k]; if (!B) return; const gone = B.cats.find(c => c.id === view.dataset.part);
