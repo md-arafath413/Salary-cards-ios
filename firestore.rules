@@ -1,0 +1,77 @@
+rules_version = '2';
+// Pocket's Firestore rules: the one copy. Backup › Copy Firebase rule gives you this file to paste in Firebase,
+// and tests/rules/rules.test.mjs checks every rule below in GitHub's test run before anything goes live.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Your own Pocket: only you, signed in, can read or change it ----------
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Latest backup for your iCloud Drive shortcut: readable only with your secret key
+    match /users/{uid}/bk/{key} {
+      allow get: if exists(/databases/$(database)/documents/users/$(uid)/meta/shortcut)
+        && key == get(/databases/$(database)/documents/users/$(uid)/meta/shortcut).data.k;
+    }
+    // Shortcut inbox: Back Tap and Bank SMS shortcuts may add an entry only with your secret key
+    match /users/{uid}/inbox/{id} {
+      allow create: if request.resource.data.k is string
+        && exists(/databases/$(database)/documents/users/$(uid)/meta/shortcut)
+        && request.resource.data.k == get(/databases/$(database)/documents/users/$(uid)/meta/shortcut).data.k
+        && request.resource.data.keys().hasOnly(['k', 'amt', 'note', 'where', 'in', 'when'])
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200000));
+    }
+
+    // ---------- Family: the budget you share with the members you add ----------
+    // families/{fid}: fid is the owner's own account id, so only you can ever own your family space.
+    //   members/{m}  who may sign in, and which parts each may add to   (you write; the member reads their own)
+    //   view/budget  the family budget a member sees, published by your Pocket  (you write; members read)
+    //   entries/{id} expenses: a member adds and changes only their own, only to parts open to them  (you: all)
+    // memberOf/{m}   tells a member's phone which family it belongs to   (you write; the member reads their own)
+    function signedIn() { return request.auth != null; }
+    function isOwner(fid) { return signedIn() && request.auth.uid == fid; }
+    function memberDoc(fid) { return /databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid); }
+    // a member with no 'blocked' field is not blocked
+    function isMember(fid) { return signedIn() && exists(memberDoc(fid)) && get(memberDoc(fid)).data.get('blocked', false) != true; }
+    // a part a member may add to: you switched it on for them, and your Pocket has it open (its money given, tracking on)
+    function partOpen(fid, cat) {
+      return cat in get(memberDoc(fid)).data.parts
+        && cat in get(/databases/$(database)/documents/families/$(fid)/view/budget).data.open;
+    }
+    function goodEntry(d) {
+      return d.keys().hasOnly(['id', 'kind', 'amt', 'cat', 'note', 'method', 'date', 'by', 'at', 'deleted'])
+        && d.kind == 'expense' && d.amt is number && d.amt > 0 && d.amt < 10000000
+        && d.cat is string && d.method in ['cash', 'bank'] && d.date is string && d.date.size() == 10
+        && (!('note' in d) || (d.note is string && d.note.size() <= 200))
+        && (!('deleted' in d) || d.deleted is bool);
+    }
+
+    match /memberOf/{m} {
+      allow read: if signedIn() && request.auth.uid == m;
+      // only the family that added this member (its members/{m} written first) can point them at itself, and nobody can take them over
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['fid']) && request.resource.data.fid == request.auth.uid
+        && exists(/databases/$(database)/documents/families/$(request.auth.uid)/members/$(m));
+      allow update: if signedIn() && resource.data.fid == request.auth.uid && request.resource.data.keys().hasOnly(['fid']) && request.resource.data.fid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.fid == request.auth.uid;
+    }
+    match /families/{fid}/members/{m} {
+      allow read: if isOwner(fid) || (signedIn() && request.auth.uid == m);
+      allow write: if isOwner(fid);
+    }
+    match /families/{fid}/view/{doc} {
+      allow read: if isOwner(fid) || isMember(fid);
+      allow write: if isOwner(fid);
+    }
+    match /families/{fid}/entries/{id} {
+      allow read: if isOwner(fid) || isMember(fid);
+      allow write: if isOwner(fid);
+      allow create: if isMember(fid) && goodEntry(request.resource.data) && request.resource.data.id == id
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time
+        && partOpen(fid, request.resource.data.cat);
+      // a member changes (or removes, with deleted: true) only what they added, and keeps it in a part open to them
+      allow update: if isMember(fid) && resource.data.by == request.auth.uid && goodEntry(request.resource.data)
+        && request.resource.data.id == id && request.resource.data.by == request.auth.uid && request.resource.data.at == resource.data.at
+        && partOpen(fid, request.resource.data.cat);
+    }
+  }
+}
