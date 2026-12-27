@@ -34,7 +34,7 @@ async def main():
         check(f'preview counts both months: {prev}', prev == 'All 2 matching')
         await pg.fill('#nmIn', 'Home internet plan'); await pg.click('#nmForm button[value=save]'); await pg.wait_for_timeout(500)
         pages = {}
-        for v in ['d-activity', 'd-home', 'activity', 'subs']:
+        for v in ['d-home', 'activity', 'subs']:  # d-activity is an old address: it opens Activity
             await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(450)
             pages[v] = await pg.evaluate(f"document.getElementById('v-{v}').innerText")
         for v, txt in pages.items(): check(f'"Home internet plan" on {v}', 'Home internet plan' in txt and 'AutoPay · Zed' not in txt)

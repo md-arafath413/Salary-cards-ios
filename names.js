@@ -43,7 +43,8 @@ function repairCurrencyNames() {
 /* ---------- applied on every draw, before the pages ---------- */
 let repaired = false;
 C.applyNames = () => {
-  if (!repaired) { repaired = true; if (repairCurrencyNames()) { C.persist([], true); C.dpersist([], true); } }
+  // once, but only when the SMS reader is there to do it (it can load after the first draw); until then it waits for the next draw
+  if (!repaired && window.__parseSms && C.smsLogGet) { repaired = true; if (repairCurrencyNames()) { C.persist([], true); C.dpersist([], true); } }
   const yours = new Set();
   for (const c of ['AE', 'IN']) for (const t of list(c)) {
     const r = ruleFor(t, c); if (r) yours.add(t);

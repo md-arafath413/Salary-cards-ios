@@ -1690,7 +1690,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 202</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 203</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2165,12 +2165,14 @@ const FULL = 'This iPhone’s storage for Pocket is full – changes still reach
 function setSave(t) { $('saveState').textContent = t; $('saveState').hidden = !t || /^(Saved on this device|Synced to your account|Saving…|Syncing…|Saved to your Claude account|Loading…)$/.test(t); }
 // Exploring without an account (sample data): nothing is saved, and any change asks you to sign in first (guest.js)
 function persist(months, sett) {
+  dataVer++; // a change: every count worked out from the old data is stale
   if (mode === 'demo') { window.__guest?.blocked?.(); return; }
   for (const m of months || []) dirtyMonths.add(m);
   if (sett) settingsDirty = true;
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
 }
 function dpersist(months, sett) {
+  dataVer++; // a change: every count worked out from the old data is stale
   if (mode === 'demo') { window.__guest?.blocked?.(); return; }
   for (const m of months || []) dDirtyMonths.add(m);
   if (sett) dSettDirty = true;
@@ -3664,10 +3666,15 @@ function payLeg(t, c) {
   return '';
 }
 // Every payment to card c, each once: [{ amount, date, card, acct }] (card/acct: what each side shows)
+// the pairing (same.js cardPays) is the slowest count in Pocket and every card figure asks for it several times a draw, so its
+// answer is kept for exactly the payments it was given: any change to those rows (added, removed, amount, date, side) asks again
+const payMemo = new Map();
 function cardPayments(c) {
   const rows = [];
   for (const t of tx) { const side = payLeg(t, c); if (side) rows.push({ side, amount: Math.abs(t.amount), date: t.date, desc: t.desc, hand: t.src === 'Manual', row: t }); }
-  return window.__same.cardPays(rows);
+  const key = (c.last4 || '') + '#' + rows.map(r => `${r.side}${r.amount}${r.date}${r.hand ? 'h' : ''}${r.desc}`).join('|');
+  const hit = payMemo.get(key); if (hit && hit.rows.every((r, i) => r.row === rows[i].row)) return hit.out;
+  const out = window.__same.cardPays(rows); if (payMemo.size > 20) payMemo.clear(); payMemo.set(key, { rows, out }); return out;
 }
 // Where a card's outstanding figure comes from, and when: the bank's SMS or app, or the statement plus spends since
 function cardSource(c) {
@@ -4685,6 +4692,7 @@ function show(v, back) {
   if (HUBTABS.includes(v) && window.__core && window.__core.renderHub) window.__core.renderHub();
   if (v === 'statements' && window.__core && window.__core.renderStatements) window.__core.renderStatements();
   if (window.__core && window.__core.insightPaint) window.__core.insightPaint(v);
+  if (stale.delete(v)) (pageDraws()[v] || []).forEach(([n, f]) => safely(n, f));
   if (PAGES[v]) safely(v, PAGES[v]);
   for (const f of showHooks) safely('show ' + v, () => f(v)); // other files' pages draw when shown, not on an address change
   // Back returns to where you were on that page; anything else opens at the top
@@ -4693,6 +4701,12 @@ function show(v, back) {
   if (!popping && location.hash !== '#' + v) try { if (ROOTS.includes(v) || back) history.replaceState({ v }, '', '#' + v); else { history.pushState({ v }, '', '#' + v); depth++; } } catch (er) {}
 }
 const scrollMem = {}, showHooks = []; let popping = false, depth = 0;
+// which drawing each page needs; a stale page is drawn the moment it is shown
+const stale = new Set();
+const pageDraws = () => { const X = window.__core, india = X.renderDom ? [['india', X.renderDom]] : [];
+  return { 'set-history': [['history', renderHistory]], overview: [['banks', renderBanks], ['overview', renderOverview], ['enbd', renderEnbdTop]], transactions: [['tx', renderTx]],
+    cards: [['cards', renderCards]], payoff: [['payoff', renderPayoff]], statements: [['imports', renderImports]], 'set-app': [['backup', renderBackupInfo]],
+    tabby: X.renderTabby ? [['tabby', X.renderTabby]] : [], 'd-home': india, 'd-deposits': india, 'd-loans': india }; };
 // the phone's Back (gesture, button) and Pocket's Back are one: both step back through the same pages
 addEventListener('popstate', () => {
   const v = location.hash.slice(1) || 'hub'; depth = Math.max(0, depth - 1);
@@ -5934,14 +5948,17 @@ function renderAll() {
   safely('settings', paintSettingValues);
   safely('sms', fixSmsLive);
   if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }
+  dataVer++; // the repairs may have changed rows: counts worked out before them are stale
   safely('plans', () => { if (settlePlans()) persist([], true); }); // instalments paid by real payments (before History's starting point on load)
   if (PAGES[curView] && !$('v-' + curView).hidden) safely(curView, PAGES[curView]);
-  if (window.__core.applyNames) { safely('names', window.__core.applyNames); if (hSettle) { hSettle = false; histSnap(); } } // names.js loads a moment after the first draw
+  if (window.__core.applyNames) { safely('names', window.__core.applyNames); dataVer++; if (hSettle) { hSettle = false; histSnap(); } } // names.js loads a moment after the first draw
   safely('cards', refreshCards);
-  for (const [n, f] of [['history', renderHistory], ['overview', renderOverview], ['banks', renderBanks], ['enbd', renderEnbdTop], ['tx', renderTx], ['cards', renderCards], ['payoff', renderPayoff], ['imports', renderImports], ['reminders', renderReminders], ['backup', renderBackupInfo]]) safely(n, f);
+  // a page that isn't on screen isn't drawn now: it is marked stale and drawn when you open it (show), so one change costs
+  // one page, not fifteen. Home, the bell's count and the world/notification hooks always run: they feed what is on screen.
+  for (const [n, f] of [['reminders', renderReminders]]) safely(n, f);
+  for (const [v, L] of Object.entries(pageDraws())) { if ($('v-' + v) && !$('v-' + v).hidden) L.forEach(([n, f]) => safely(n, f)); else stale.add(v); }
   const X = window.__core;
-  if (X.renderTabby) safely('tabby', X.renderTabby);
-  if (X.renderDom) { safely('india', X.renderDom); safely('hub', X.renderHub); }
+  if (X.renderDom) safely('hub', X.renderHub);
   if (X.renderWorld) safely('world', X.renderWorld);
 }
 show(location.hash.slice(1));

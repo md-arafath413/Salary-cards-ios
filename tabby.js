@@ -41,7 +41,10 @@ function matchRepayments() {
   }
   return out;
 }
-function statements() {
+// worked out once per data version (every Tabby figure on Home, Accounts, Cards and Notifications asks for it)
+let stMemo = { v: -1, r: null };
+function statements() { if (stMemo.v !== C.dataVer || !stMemo.r) stMemo = { v: C.dataVer, r: statements0() }; return stMemo.r; }
+function statements0() {
   const T = S(), cm = curM(), auto = matchRepayments(), months = new Set(Object.keys(T.stmts));
   for (const t of T.tx) months.add(mOf(t.date));
   return [...months].sort().reverse().map(m => {
