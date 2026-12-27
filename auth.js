@@ -9,14 +9,16 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 let fa = null, auth = null, user = null, signUp = false, sync = null, unInbox = null, shortcutInfo = null, Fmod = null, fdbRef = null;
 
 /* ---------- profile (kept on this iPhone, per account) ---------- */
-const pKey = () => 'sc.profile.' + (user ? user.uid : 'local');
+// the account known on this phone (sc.user, kept by sign-in) is used before sign-in has loaded, so Home opens with your name
+const known = () => { try { return localStorage.getItem('sc.user') || ''; } catch (e) { return ''; } };
+const pKey = () => 'sc.profile.' + (user ? user.uid : known() || 'local');
 const readP = () => { try { return JSON.parse(localStorage.getItem(pKey()) || '{}'); } catch (e) { return {}; } };
 const writeP = p => { try { localStorage.setItem(pKey(), JSON.stringify(p)); } catch (e) { window.__core?.sheet?.({ title: 'That picture is too big', ok: 'OK' }); } };
 function profile() {
   const p = readP();
   const email = user?.email || '';
-  const name = p.name || user?.displayName || (email ? email.split('@')[0].replace(/[._\d]+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase()) : '');
-  return { name, email, photo: p.photo || user?.photoURL || '', own: !!p.photo };
+  const name = p.name || user?.displayName || p.acct?.name || (email ? email.split('@')[0].replace(/[._\d]+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase()) : '');
+  return { name, email: email || p.acct?.email || '', photo: p.photo || user?.photoURL || p.acct?.photo || '', own: !!p.photo };
 }
 function avatarHTML(p) {
   if (p.photo) return `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`;
@@ -24,6 +26,8 @@ function avatarHTML(p) {
   return ini ? `<b>${esc(ini)}</b>` : '<svg class="i" viewBox="0 0 24 24"><use href="#i-user"/></svg>';
 }
 function paint() {
+  if (user) { const a = { name: user.displayName || '', email: user.email || '', photo: user.photoURL || '' }, o = readP();
+    if (JSON.stringify(o.acct || {}) !== JSON.stringify(a)) writeP({ ...o, acct: a }); }
   const p = profile();
   for (const el of document.querySelectorAll('[data-avatar]')) el.innerHTML = avatarHTML(p);
   $('pfName').textContent = p.name || 'Your profile';
@@ -155,6 +159,7 @@ const guest = on => window.__guest?.set?.(on);
 
 /* ---------- start ---------- */
 window.__auth = { enabled: false, firstName: '', paint, profile, ask, get signedIn() { return !!user; } };
+paint(); // at once, from this phone: sign-in loads from the internet and checks it afterwards
 // Shortcut details (Back Tap / Bank SMS): load or make the private key when a sheet opens, in case sign-in finished before the page was ready.
 window.__auth.getShortcut = async () => {
   if (shortcutInfo) return shortcutInfo;

@@ -51,7 +51,7 @@ async def main():
         # notifications page
         await pg.evaluate("location.hash='reminders'"); await pg.wait_for_timeout(500)
         nt = await pg.evaluate("document.getElementById('v-reminders').innerText")
-        check('notifications page lists the bank SMS', 'Bank SMS' in nt and 'AutoPay' in nt)
+        check('notifications page lists the bank SMS', 'bank sms' in nt.lower() and 'AutoPay' in nt)  # section headings are in the label style (capitals)
         # one channel-word rule for every bank (index.html stripChannel)
         cases = {'POS KFC': 'KFC', 'ECOM DU': 'du', 'AUTOPAY GOOGLE PLAY': 'Google', 'POSITIVE PHARMACY': 'Positive Pharmacy', 'AutoPay · Zed': 'AutoPay · Zed'}
         got = await pg.evaluate("c => Object.fromEntries(Object.keys(c).map(k => [k, window.__core.shortName(k)]))", cases)
