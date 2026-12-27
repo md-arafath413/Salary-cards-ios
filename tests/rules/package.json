@@ -1,0 +1,7 @@
+{
+  "name": "pocket-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "Checks firestore.rules against Firebase's emulator (GitHub test run only; made-up accounts).",
+  "devDependencies": { "@firebase/rules-unit-testing": "^4.0.1", "firebase": "^11.0.0" }
+}

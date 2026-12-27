@@ -5543,28 +5543,10 @@ $('smsAll').addEventListener('change', e => { smsAll = e.target.checked; paintSm
 const loadSc = async () => { if (!window.__auth || !window.__auth.getShortcut) return; $('smsBox').innerHTML = $('scBox').innerHTML = '<p class="sub" style="margin:0">Loading your details…</p>'; paintShortcut(await window.__auth.getShortcut()); };
 
 /* Check connection: send exactly what the shortcut sends, without signing in, and show what the inbox says */
-const POCKET_RULES = `rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Your own Pocket data: only you, signed in, can read or change it
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-    // Latest backup for your iCloud Drive shortcut: readable only with your secret key
-    match /users/{uid}/bk/{key} {
-      allow get: if exists(/databases/$(database)/documents/users/$(uid)/meta/shortcut)
-        && key == get(/databases/$(database)/documents/users/$(uid)/meta/shortcut).data.k;
-    }
-    // Shortcut inbox: Back Tap and Bank SMS shortcuts may add an entry only with your secret key
-    match /users/{uid}/inbox/{id} {
-      allow create: if request.resource.data.k is string
-        && exists(/databases/$(database)/documents/users/$(uid)/meta/shortcut)
-        && request.resource.data.k == get(/databases/$(database)/documents/users/$(uid)/meta/shortcut).data.k
-        && request.resource.data.keys().hasOnly(['k', 'amt', 'note', 'where', 'in', 'when'])
-        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 200000));
-    }
-  }
-}`;
+// the rules to paste in Firebase: the one copy is firestore.rules (tested in GitHub's test run before every deploy)
+let RULES = ''; // loaded ahead (iPhone copies only straight after the tap, not after a download)
+const pocketRules = async () => RULES || (RULES = await (await fetch('firestore.rules', { cache: 'no-cache' })).text());
+setTimeout(() => pocketRules().catch(() => {}), 3000);
 $('smsCheck').addEventListener('click', async () => {
   const out = $('smsCheckOut'), b = $('smsCheck');
   const info = window.__auth && window.__auth.getShortcut ? await window.__auth.getShortcut() : null;
@@ -5592,7 +5574,8 @@ $('smsCheck').addEventListener('click', async () => {
 });
 document.addEventListener('click', async e => {
   if (e.target.id !== 'smsRulesCopy' && !e.target.closest('[data-rulescopy]')) return;
-  try { await navigator.clipboard.writeText(POCKET_RULES); window.fxOk && window.fxOk(e.target, 'Copied'); } catch (er) { $('smsTry').value = POCKET_RULES; $('smsOut').textContent = 'Copy didn’t work – the rules are in the box below; select all and copy.'; }
+  let rules = ''; try { rules = await pocketRules(); } catch (er) { $('smsOut').textContent = 'Couldn’t load the rules – check the connection and try again.'; return; }
+  try { await navigator.clipboard.writeText(rules); window.fxOk && window.fxOk(e.target, 'Copied'); } catch (er) { $('smsTry').value = rules; $('smsOut').textContent = 'Copy didn’t work – the rules are in the box below; select all and copy.'; }
 });
 // Re-add an SMS from the log (e.g. after deleting its entry). If Pocket still has the purchase, it's matched, not doubled.
 document.addEventListener('click', e => {

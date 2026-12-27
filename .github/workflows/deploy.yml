@@ -18,8 +18,22 @@ jobs:
         run: pip install playwright==1.63.0 reportlab pypdf
       - name: Run every regression test
         run: python3 tests/run_all.py
+  rules:
+    # firestore.rules against Firebase's own emulator: your data stays yours, the shortcuts keep working,
+    # a family member can only do what you allowed (tests/rules/rules.test.mjs, made-up accounts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Install the rules test tools
+        run: cd tests/rules && npm install --no-audit --no-fund
+      - name: Check every Firestore rule
+        run: npx -y firebase-tools@13 emulators:exec --only firestore --project demo-pocket "node tests/rules/rules.test.mjs"
   deploy:
-    needs: test
+    needs: [test, rules]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
