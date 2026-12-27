@@ -10,9 +10,9 @@ const relabel = () => document.querySelectorAll('[data-go="reminders"]').forEach
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 .nf-i{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--line)}.nf-i:first-child{border-top:0}
-.nf-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font:700 15px var(--font)}
+.nf-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font:500 15px var(--font)}
 .nf-ic.ok{background:color-mix(in srgb,var(--pos,#16a34a) 16%,transparent);color:var(--pos,#16a34a)}.nf-ic.bad{background:color-mix(in srgb,var(--pink,#e5484d) 16%,transparent);color:var(--pink,#e5484d)}
-.nf-t{flex:1;min-width:0}.nf-t b{display:block;font:600 15px var(--font)}.nf-t span{display:block;font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.nf-t{flex:1;min-width:0}.nf-t b{display:block;font:500 15px var(--font)}.nf-t span{display:block;font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
 .nf-t p{margin:4px 0 0;font-size:13px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .nf-new{width:8px;height:8px;border-radius:50%;background:var(--pink,#e5484d);flex:none;margin-top:6px}
 .nf-more{width:100%;margin-top:6px}

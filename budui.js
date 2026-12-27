@@ -48,25 +48,53 @@ C.budPage = M => {
   return top + hero + tiles + acts + (M.extra || '') + parts + pay + (M.foot || '');
 };
 
+/* ---------- one account page: every bank account, card, pay-later and cash, drawn the same way (build 204) ----------
+   model: { page, seg (html: this provider's own accounts only), face (html),
+     hero: { label ('Balance' | 'Owed'), icon, updated ('Updated 23 Dec'), check (html), l1, l2, big (html), frac (cards only: used of the limit), neg,
+             tiles: [[label, html]] (cards: Due · Minimum · Charges) },
+     acts: four, always Add · Statement · Activity · Insights, each { attr },
+     tx: { see (attr), html, empty }, st: { see (attr), rows: [{ attr, title, sub, amt (html) }], empty, more (html) },
+     menuTitle, menu: [{ icon, label, sub, run }] }
+   The look is the Budget page's (hero, action row, section heads, rows); a page only fills in its figures. */
+// a menu item can name a button's data attribute instead of a function: the page's own click handler then does the work
+C.tapAttr = attr => { const t = document.createElement('div'); t.innerHTML = `<button ${attr}></button>`; const x = t.firstChild; x.hidden = true; document.body.append(x); x.click(); x.remove(); };
+const ACT_ICONS = ['plus', 'doc', 'list', 'pie'], ACT_NAMES = ['Add', 'Statement', 'Activity', 'Insights'];
+C.acctPage = M => {
+  M.acct = true; models[M.page] = M; setMore(M.page);
+  const H = M.hero;
+  const hero = `<div class="bu-hero ac-hero${H.tiles ? ' tall' : ''}"><div class="bu-hh"><span class="bu-lab">${tileIc(H.icon || 'wallet', 'var(--pc,#7cc0f2)', 'bu-ic sm')}${esc(H.label)}</span>${H.updated ? `<span class="bu-pill ac-upd">${esc(H.updated)}</span>` : ''}</div>
+    ${H.frac != null ? bar(H.frac, H.frac > 1) : ''}<div class="bu-hb"><span class="bu-hl"><span class="acno">${H.l1 || ''}</span><span>${H.l2 || ''}</span></span><span class="bu-big${H.neg ? ' neg' : ''}">${H.big}</span></div>
+    ${H.tiles ? `<div class="ac-tiles">${H.tiles.map(([l, v]) => `<div class="ac-tile"><span>${esc(l)}</span><b>${String(v).replace(/^(−?)([A-Z]{3}) /, '$1<small>$2</small> ')}</b></div>`).join('')}</div>` : ''}${H.check ? `<div class="ac-check">${H.check}</div>` : ''}</div>`;
+  const acts = `<div class="bu-acts ac-acts">${M.acts.map((a, i) => `<button type="button" class="bu-a" ${a.attr}>${tileIc(ACT_ICONS[i], 'var(--ink)', 'bu-ai')}<span>${ACT_NAMES[i]}</span></button>`).join('')}</div>`;
+  const T = M.tx, St = M.st;
+  const tx = `<div class="bu-h"><span>Transactions</span>${T.see ? `<button type="button" class="bu-act" ${T.see}>See all</button>` : ''}</div><div class="ac-tx">${T.html || `<p class="empty">${esc(T.empty || 'No transactions yet')}</p>`}</div>`;
+  const st = `<div class="bu-h"><span>Statements</span>${St.see ? `<button type="button" class="bu-act" ${St.see}>See all</button>` : ''}</div>
+    <div class="card bu-list">${St.rows.length ? St.rows.map(r => `<${r.attr ? 'button type="button"' : 'div'} class="bu-row bu-pay" ${r.attr || ''}>${tileIc('doc', 'var(--mute)')}<span class="bu-rt"><b>${esc(r.title)}</b><span>${r.sub}</span></span><span class="bu-rr"><b>${r.amt || ''}</b></span></${r.attr ? 'button' : 'div'}>`).join('') : `<p class="empty">${esc(St.empty || 'No statements yet')}</p>`}${St.more || ''}</div>`;
+  return (M.seg || '') + (M.face || '') + hero + acts + (M.extra || '') + tx + st;
+};
+// the Insights action opens the one Insight page for what this page shows
+document.addEventListener('click', e => { const b = e.target.closest('[data-insopen]'); if (b && C.openInsight) C.openInsight(b.dataset.insopen); });
+// the Activity action: data-actopen="<where>|<account>" opens Activity for that one account
+document.addEventListener('click', e => { const b = e.target.closest('[data-actopen]'); if (b && C.openActivity) { const [k, a] = b.dataset.actopen.split('|'); C.openActivity(k, a); } });
+
 /* ---------- ⋯ in the top bar: the budget's own settings ---------- */
 function setMore(page) {
   let b = document.getElementById('navMore');
-  if (!b) { const r = document.querySelector('#nav .nav-r'); if (!r) return; r.insertAdjacentHTML('afterbegin', '<button class="ib" id="navMore" aria-label="Budget settings" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>'); b = document.getElementById('navMore'); }
+  if (!b) { const r = document.querySelector('#nav .nav-r'); if (!r) return; r.insertAdjacentHTML('afterbegin', '<button class="ib" id="navMore" aria-label="More" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>'); b = document.getElementById('navMore'); }
   b.dataset.page = page; b.hidden = !(models[page] && (models[page].menu || []).length);
 }
-const BUD_PAGES = ['d-budget', 'family', 'budgets'];
-// the button shows only on a budget page: every other page hides it
-new MutationObserver(() => { const b = document.getElementById('navMore'); if (!b) return; const on = BUD_PAGES.find(p => { const s = document.getElementById('v-' + p); return s && !s.hidden; }); b.hidden = !(on && models[on] && (models[on].menu || []).length); if (on) b.dataset.page = on; })
+// the button shows only on a page that drew a model with a menu (a budget, an account): every other page hides it
+new MutationObserver(() => { const b = document.getElementById('navMore'); if (!b) return; const on = Object.keys(models).find(p => { const s = document.getElementById('v-' + p); return s && !s.hidden; }); b.hidden = !(on && models[on] && (models[on].menu || []).length); if (on) b.dataset.page = on; })
   .observe(document.querySelector('.wrap') || document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 let menuRun = [];
 document.addEventListener('click', e => {
   if (e.target.closest('#navMore')) {
     const M = models[e.target.closest('#navMore').dataset.page]; if (!M) return; menuRun = M.menu;
-    C.sheet({ title: M.menuTitle || 'Budget', cancel: 'Close', ok: 'Done', html: `<div class="bu-menu">${M.menu.map((x, i) => `<button type="button" class="bu-mi${x.danger ? ' danger' : ''}" data-bumenu="${i}">${tileIc(x.icon, x.danger ? '#f87171' : x.color || '#7cc0f2')}<span class="bu-rt"><b>${esc(x.label)}</b><span>${esc(x.sub || '')}</span></span><svg class="i bu-chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('')}</div>` });
+    C.sheet({ title: M.menuTitle || 'More', cancel: 'Close', ok: 'Done', html: `<div class="bu-menu">${M.menu.map((x, i) => `<button type="button" class="bu-mi${x.danger ? ' danger' : ''}" data-bumenu="${i}">${tileIc(x.icon, x.danger ? '#f87171' : x.color || '#7cc0f2')}<span class="bu-rt"><b>${esc(x.label)}</b><span>${esc(x.sub || '')}</span></span><svg class="i bu-chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>`).join('')}</div>` });
     return;
   }
   const m = e.target.closest('[data-bumenu]'); if (!m) return;
-  e.preventDefault(); const run = menuRun[+m.dataset.bumenu]; document.getElementById('pkSheet').close('cancel'); if (run) setTimeout(() => run.run(), 80);
+  e.preventDefault(); const run = menuRun[+m.dataset.bumenu]; document.getElementById('pkSheet').close('cancel'); if (run) setTimeout(() => run.run ? run.run() : C.tapAttr(run.attr), 80);
 });
 
 /* ---------- drag ⠿ to put a part higher or lower ---------- */
@@ -136,34 +164,34 @@ function paintIns() {
 }
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-.bu-mon{display:flex;align-items:center;gap:8px;margin:0 0 12px;height:40px}.bu-mon b{font:600 17px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.bu-reg{margin-left:auto;flex:none}
+.bu-mon{display:flex;align-items:center;gap:8px;margin:0 0 12px;height:40px}.bu-mon b{font:500 17px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.bu-reg{margin-left:auto;flex:none}
 .bu-arr{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:none!important;color:var(--mute)!important;box-shadow:none!important;font-size:20px;flex:none}.bu-arr[disabled]{opacity:.3}
 .bu-chipr{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:18px;background:var(--fill);font-size:13.5px}
 .bu-hero{height:196px;border-radius:26px;padding:18px;display:flex;flex-direction:column;color:#f3f5f7;background:radial-gradient(120% 90% at 100% 0%,#1d3a52 0%,#121a22 45%,#0d0f12 100%);border:1px solid rgba(255,255,255,.07);margin-bottom:10px}
-.bu-hh{display:flex;justify-content:space-between;align-items:center;gap:8px;height:34px}.bu-lab{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15.5px;white-space:nowrap;min-width:0}
+.bu-hh{display:flex;justify-content:space-between;align-items:center;gap:8px;height:34px}.bu-lab{display:flex;align-items:center;gap:10px;font-weight:500;font-size:15.5px;white-space:nowrap;min-width:0}
 .bu-pill{display:inline-flex;align-items:center;gap:2px;background:rgba(255,255,255,.09);border-radius:99px;padding:0 4px 0 10px;height:28px;font-size:12.5px;color:#cfd6dd;white-space:nowrap}.bu-pill .info-i{color:#cfd6dd;min-height:0;width:24px;height:24px}
 .bu-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 17%,transparent);color:var(--c)}.bu-ic svg{width:19px;height:19px}.bu-ic.sm{width:34px;height:34px;border-radius:11px}.bu-ic.sm svg{width:17px;height:17px}
 .bu-bar{display:block;height:6px;border-radius:6px;background:var(--fill);overflow:hidden;flex:none}.bu-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--pc2,#3f86c4),var(--pc,#8fc8f5))}.bu-bar.over i{background:var(--neg,#e5484d)!important}
 .bu-hero .bu-bar{height:9px;margin-top:18px;background:rgba(255,255,255,.08)}
-.bu-hb{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:auto}.bu-hl{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13.5px;color:#c9ced4}.bu-hl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-hl b{color:#f3f5f7;font-weight:600}
+.bu-hb{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:auto}.bu-hl{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13.5px;color:#c9ced4}.bu-hl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-hl b{color:#f3f5f7;font-weight:500}
 .bu-big{font:400 28px var(--font);letter-spacing:-.4px;text-align:right;white-space:nowrap}.bu-big small{display:block;font-size:12.5px;font-weight:400;color:#aab2ba;letter-spacing:0}.bu-big.neg{color:#ff8a8a}
 .bu-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
 .bu-tile{height:150px;border-radius:20px;padding:14px;background:var(--card);display:flex;flex-direction:column;min-width:0;text-align:left;color:var(--ink);border:0;box-shadow:none!important;min-height:0}
 .bu-th{display:flex;align-items:center;gap:10px;min-width:0}.bu-th b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-tile .bu-bar{margin:14px 0 10px}
-.bu-tp{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}.bu-tp b{color:var(--ink);font-weight:600}
+.bu-tp{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}.bu-tp b{color:var(--ink);font-weight:500}
 .bu-acts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}
 .bu-a{display:flex;flex-direction:column;align-items:center;gap:6px;background:none!important;box-shadow:none!important;border:0;padding:0;min-height:0;color:var(--ink);font-size:12px;white-space:nowrap}
 .bu-ai{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;background:var(--card);color:var(--c)}.bu-ai svg{width:20px;height:20px}
-.bu-h{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px;height:22px;font:600 15px var(--font)}
+.bu-h{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px;height:22px;font:500 15px var(--font)}
 .bu-act{min-height:0;padding:0 2px;background:none!important;box-shadow:none!important;color:#4f9fdc!important;font-size:13.5px;font-weight:500}
 html[data-theme=dark] .bu-act{color:#8fc8f5!important}
 .bu-list{padding:2px 14px!important}
 .bu-row{display:flex;align-items:center;gap:12px;height:72px;border-bottom:1px solid var(--line);width:100%;background:none;color:var(--ink);text-align:left;border-radius:0;padding:0;min-height:0;box-shadow:none!important}
 button.bu-row{border-top:0;border-left:0;border-right:0}.bu-list>.bu-row:last-of-type{border-bottom:0}
 .bu-rb{flex:1;display:flex;align-items:center;gap:12px;height:100%;background:none!important;box-shadow:none!important;border:0;padding:0;min-height:0;color:var(--ink);text-align:left;min-width:0}
-.bu-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.bu-rt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-rt>span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bu-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.bu-rt b{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bu-rt>span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bu-rt .bu-bar{height:4px;margin-top:4px}
-.bu-rr{flex:none;width:96px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.bu-rr b{font-size:14.5px;font-weight:600;white-space:nowrap}.bu-rr span{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.bu-rr{flex:none;width:96px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.bu-rr b{font-size:14.5px;font-weight:500;white-space:nowrap}.bu-rr span{font-size:12.5px;color:var(--mute);white-space:nowrap}
 .bu-rr .ok{color:var(--pos,#16a34a)}.bu-rr .neg{color:var(--neg,#e5484d)}.bu-pos{color:var(--pos,#16a34a)}
 .bu-grip{width:22px;flex:none;text-align:center;font-size:18px;color:var(--mute);opacity:.55;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .bu-part{transition:transform .15s}.bu-part.lift{transition:none;position:relative;z-index:3;background:var(--card);border-radius:16px;box-shadow:0 14px 30px rgba(0,0,0,.35),inset 0 0 0 1.5px #8fc8f5!important}.bu-part.lift .bu-grip{color:#8fc8f5;opacity:1}
@@ -179,6 +207,12 @@ button.bu-row{border-top:0;border-left:0;border-right:0}.bu-list>.bu-row:last-of
 .bu-ip{height:52px}.bu-dot{width:10px;height:10px;border-radius:50%;flex:none}
 .bu-find{margin:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.bu-find:last-child{border-bottom:0}
 #v-bud-insights .card{margin-bottom:10px}
-.pk-big{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0}.pk-big input{width:150px;text-align:center;font:700 34px var(--font);background:none!important;border:0!important;box-shadow:none!important;padding:0}
+.ac-hero{height:auto;min-height:176px}.ac-hero .bu-hb{margin-top:18px}
+.ac-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.ac-tile{background:rgba(255,255,255,.06);border-radius:14px;padding:9px 11px;min-width:0}
+.ac-tile>span{display:block;font:500 11px var(--font);letter-spacing:1px;text-transform:uppercase;color:#9aa3ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac-tile b{display:block;margin-top:3px;font:500 15px var(--font);white-space:nowrap}
+.ac-check{margin-top:10px;font-size:12px}.bu-big .cur{font:400 13px var(--font);color:#aab2ba;letter-spacing:0;margin-right:3px}.ac-hero .bu-hl{flex:1}
+.ac-acts .bu-a:first-child .bu-ai{background:var(--ink);color:var(--card)}.ac-tile b{overflow:hidden;text-overflow:ellipsis}.ac-tile b small{font-size:10px;color:#9aa3ad;margin-right:1px}
+@media (max-width:360px){.ac-hero .bu-hb{flex-direction:column-reverse;align-items:flex-start;gap:6px}.ac-hero .bu-big{text-align:left}.ac-hero .bu-hl{flex-direction:row;gap:10px;flex-wrap:wrap}.ac-tile{padding:8px 8px}.ac-tile b{font-size:12.5px}.ac-tile b small{font-size:9px}}.ac-acts{grid-template-columns:repeat(4,1fr);margin:4px 0 4px}.ac-tx .tbx-d{margin:10px 4px 6px}
+.pk-big{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0}.pk-big input{width:150px;text-align:center;font:500 34px var(--font);background:none!important;border:0!important;box-shadow:none!important;padding:0}
 .pk-big button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:22px}
 </style>`);

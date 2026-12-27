@@ -107,7 +107,7 @@ if (location.hash.startsWith('#tabby=')) {
 }
 
 /* ---------- page ---------- */
-let showAllTx = false, showAllSt = false;
+let showAllSt = false;
 let tbMode = (() => { try { return localStorage.getItem('sc.tbmode') === 'cash' ? 'cash' : 'card'; } catch (e) { return 'card'; } })();
 function setTbMode(to) {
   if (to === tbMode) return;
@@ -121,82 +121,39 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-tbmo
 function renderTabby() {
   pendingImport();
   const box = $('tbTop'); if (!box) return;
-  const W = C.dom.wallet || {}, N = tabbyNow(), L = N.L, T = S(), cm = curM();
-  const money = v => C.moneyH(v);
-  const used = N.limit ? Math.min(100, Math.max(0, (N.limit - (N.avail ?? N.limit)) / N.limit * 100)) : 0;
-  const cur = L.find(s => s.st === 'due' || s.st === 'late' || s.st === 'minpaid'), open = L.find(s => s.m === cm);
-  const lastPaid = L.find(s => s.paid && s.paid.date);
-  const f = (l, v, cls = '') => `<div><div class="l">${l}</div><div class="n ${cls}">${v}</div></div>`;
-  const dueOf = s => C.dueLabel(s.due, s.st === 'minpaid' && 'minimum paid'); // the one wording for due dates
-  // three figures in the grid; the minimum, its fee and the rest go behind one ⓘ (design rule)
-  const facts = [
-    cur ? f(`${mName(cur.m)} statement`, C.MH(cur.amt, 'AED')) : f('Nothing due', 'All statements paid', 'pos'),
-    cur ? f('Payment due', dueOf(cur).t, dueOf(cur).late ? 'neg' : '') : null,
-    cur ? f('Left to pay', C.MH(cur.left, 'AED'), cur.left > 0 ? '' : 'pos') : open ? f(`${mName(open.m)} so far`, C.MH(open.amt, 'AED')) : null,
-  ].filter(Boolean).join('');
-  const more = [cur && cur.r.min && ['Minimum amount', C.MH(cur.r.min, 'AED')], cur && cur.r.fee && ['Fee if only the minimum is paid', C.MH(cur.r.fee, 'AED')],
-    cur && cur.paid && ['Paid so far', C.MH(cur.paid.amt, 'AED')], open && cur && [`${mName(open.m)} so far`, C.MH(open.amt, 'AED')], lastPaid && ['Last repayment', `${C.MH(lastPaid.paid.amt, 'AED')}, ${nice(lastPaid.paid.date)}`]];
-  // a tip about a date that has passed is no tip
-  const payTip = cur && cur.r.fee && cur.r.min && cur.left > 0 && cur.due >= iso(new Date()) ? `<p class="tb-tip">Pay ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to skip the ${C.MH(cur.r.fee, 'AED')} fee</p>` : '';
-  // Transactions: purchases you typed in + repayments
+  const W = C.dom.wallet || {}, N = tabbyNow(), L = N.L, T = S();
+  const cur = L.find(s => s.st === 'due' || s.st === 'late' || s.st === 'minpaid');
+  // Transactions: purchases you typed in + repayments, the latest 5; See all opens Activity
   const rows = T.tx.map(t => ({ date: t.date, t }))
     .concat(L.filter(s => s.paid && s.paid.date).map(s => ({ date: s.paid.date, pay: s })))
     .sort((a, b) => b.date.localeCompare(a.date) || (a.pay ? 1 : -1));
-  const shown = showAllTx ? rows : rows.slice(0, 8);
   let lastD = '';
-  const txHTML = shown.map(x => {
+  const txHTML = rows.slice(0, 5).map(x => {
     const head = x.date !== lastD ? `<div class="tbx-d">${nice(x.date)}</div>` : ''; lastD = x.date;
     if (x.pay) return head + C.ui.tx({ tag: 'div', cat: 'ccpay', title: 'Card repayment', sub: `${esc(x.pay.paid.via || 'Tabby')} · ${mName(x.pay.m)} statement`, v: x.pay.paid.amt });
     const t = x.t, c = CAT[t.cat] || CAT.other;
     return head + C.ui.tx({ attr: `data-tbedit="${esc(t.id)}"`, cat: t.cat, color: c.color, title: t.mer, sub: `${esc(c.name)}${t.partner ? ' · split in 4' : ''}${t.refund ? ' · refund' : ''}`, v: t.refund ? t.amt : -t.amt }); // the one payment row
   }).join('');
-  // Statements, Tabby-style
-  const pill = s => ({ paid: '<span class="tps ok">Paid</span>', upcoming: '', minpaid: '<span class="tps warn">Minimum paid</span>', late: '<span class="tps bad">Overdue</span>', due: `<span class="tps warn">${s.d === 0 ? 'Due today' : `Due in ${s.d} day${s.d === 1 ? '' : 's'}`}</span>` })[s.st];
-  const stRow = s => `<button class="tst" data-tbst="${s.m}"><span class="tst-d"><b>${pd(s.due).getDate()}</b>${MNAME[pd(s.due).getMonth()]}</span><span class="tst-t"><b>${mName(s.m)}</b><span><span class="tst-a">${C.MH(s.amt, 'AED')}</span>${pill(s)}</span>${s.gap > 0.5 ? `<em>Entered ${C.MH(s.entered, 'AED')} – ${C.MH(s.gap, 'AED')} not entered yet</em>` : s.st === 'upcoming' && s.r.amt == null && s.has ? '<em>From the purchases you entered</em>' : ''}</span>${I_('chev')}</button>`;
-  const grp = (h, arr) => arr.length ? `<h3 class="tst-h">${h}</h3>${arr.map(stRow).join('')}` : '';
-  const curL = L.filter(s => ['due', 'late', 'minpaid'].includes(s.st)), upL = L.filter(s => s.st === 'upcoming'), paidL = L.filter(s => s.st === 'paid');
-  // This month by category
-  const mm = T.tx.filter(t => mOf(t.date) === cm), by = {};
-  for (const t of mm) by[t.cat] = (by[t.cat] || 0) + signed(t);
-  const cats = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), ctot = cats.reduce((a, [, v]) => a + v, 0);
+  // Statements: newest first, each with its status
+  const stat = s => ({ paid: 'Paid', upcoming: 'Upcoming', minpaid: '<span class="neg">Minimum paid</span>', late: '<span class="neg">Overdue</span>', due: s.d === 0 ? 'Due today' : `Due in ${s.d} day${s.d === 1 ? '' : 's'}` })[s.st] || '';
+  const stRows = (showAllSt ? L : L.slice(0, 4)).map(s => ({ attr: `data-tbst="${s.m}"`, title: C.monLabel(s.m), sub: `${stat(s)} · due ${nice(s.due)}`, amt: C.MH(s.amt, 'AED') }));
+  const stMore = L.length > 4 ? `<button type="button" class="bu-more" data-tbmorest>${showAllSt ? 'Show fewer' : `Show all ${L.length}`}</button>` : '';
   const seg = `<div class="seg ov-seg" data-on="${tbMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-tbmode="card" aria-selected="${tbMode === 'card'}">Tabby Card</button><button type="button" role="tab" data-tbmode="cash" aria-selected="${tbMode === 'cash'}">Tabby Cash</button></div>`;
-  const cashTile = `<div class="etile crd tbt">
-        <span class="et-h">${I_('wallet')} Tabby Cash</span>
-        ${C.cardFace({ id: 'tk' })}
-        ${W.tbCash != null ? `<span class="et-row"><span>Balance</span><span>${W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : ''}</span></span><span class="et-n">${money(W.tbCash)}</span>
-        <p class="sub" style="font-size:13px;margin:0">Not a debt.</p>`
-        : '<span class="et-row"><span>Add your balance from the Tabby app</span></span>'}
-        <div class="row"><button class="ghost small" data-wallet="cash">${I_('gear')}Update balance</button></div>
-      </div>`;
   // the Tabby Cash tab only when you use Tabby Cash
   const hasCash = W.tbCash != null; if (!hasCash) tbMode = 'card';
-  if (tbMode === 'cash') { box.innerHTML = `${seg}<div class="tiles2 one">${cashTile}</div>`; return; }
-  box.innerHTML = `${hasCash ? seg : ''}
-    <div class="tiles2 one">
-      <div class="etile crd tbt">
-        ${C.cardFace({ id: 'tc' })}
-        ${N.avail != null ? `<span class="et-row"><span>Owed</span><span>${W.tbAsOf ? 'Updated ' + nice(W.tbAsOf.slice(0, 10)) : ''}</span></span>
-        <span class="et-n">${money(-(N.owed || 0))}</span>
-        ${N.limit ? `<span class="et-bar" aria-hidden="true"><b style="width:${used.toFixed(1)}%"></b></span><span class="et-row"><span>Available ${C.MH(N.avail, 'AED')}</span><span>Limit ${C.MH(N.limit, 'AED', 0)}</span></span>` : ''}`
-        : `<span class="et-row"><span>Owes</span><span></span></span><span class="et-n">${money(N.owed)}</span><span class="et-row"><span>Add your limit to see what’s available</span></span>`}
-        <div class="facts ckf">${facts}</div>${more.some(Boolean) ? `<div class="et-row ckf-foot"><span></span>${C.infoI('This statement', more, 'More statement figures')}</div>` : ''}${payTip}
-      </div>
-    </div>
-    <div class="qa sq" style="margin:4px 0 0">
-      <button data-tbadd><span>${I_('plus')}</span>Add purchase</button>
-      <button data-tbnewst><span>${I_('doc')}</span>Add statement</button>
-      <button data-wallet="card"><span>${I_('pen')}</span>Update limit</button>
-    </div>
-    <div class="card"><div class="sec-h"><span>Transactions</span>${rows.length > 8 ? `<button data-tbmore>${showAllTx ? 'Show less' : 'See all'}</button>` : ''}</div>
-      ${rows.length ? txHTML : '<p class="empty">No purchases yet</p>'}</div>
-    ${cats.length ? `<div class="card"><div class="sec-h"><span>Bought in ${MFULL[+cm.slice(5) - 1]}</span><span class="sub" style="font-size:13px">${C.MH(ctot, 'AED')}</span></div>
-      ${cats.map(([id, v]) => { const c = CAT[id] || CAT.other; return `<div class="tcat"><span>${esc(c.name)}</span><span class="tcat-b"><b style="width:${(v / ctot * 100).toFixed(1)}%;background:${c.color}"></b></span><span>${C.fmtH(v)}</span></div>`; }).join('')}</div>` : ''}
-    <div class="card tsts"><div class="sec-h"><span>Statements</span><button data-tbnewst>Add</button></div>
-      ${grp('Current', curL)}${grp('Upcoming', upL)}${grp('Paid', showAllSt ? paidL : paidL.slice(0, 6))}
-      ${paidL.length > 6 ? `<button class="ghost small" data-tbmorest style="margin-top:8px">${showAllSt ? 'Show fewer' : `Show all ${paidL.length} paid statements`}</button>` : ''}
-      ${!L.length ? '<p class="empty">Copy from Tabby › Statements</p>' : ''}
-      </div>
-`; // Tabby data from Claude goes in Settings › Backup › More, with everything else from Claude
+  const cash = tbMode === 'cash', upd = [cash ? W.tbCashAsOf : W.tbAsOf && W.tbAsOf.slice(0, 10), cash ? '' : C.lastUpdDate('tabby-card')].filter(Boolean).sort().pop();
+  const acts = [{ attr: cash ? 'data-wallet="cash"' : 'data-tbadd' }, { attr: 'data-tbnewst' }, { attr: 'data-actopen="uae|tabby-card"' }, { attr: 'data-insopen="tabby"' }];
+  // a tip about a date that has passed is no tip
+  const payTip = cur && cur.r.fee && cur.r.min && cur.left > 0 && cur.due >= iso(new Date()) ? `Pay ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to skip the ${C.MH(cur.r.fee, 'AED')} fee` : '';
+  const hero = cash ? { label: 'Balance', icon: 'wallet', updated: upd ? 'Updated ' + nice(upd) : '', l1: 'Tabby Cash', l2: 'Not a debt', big: hasCash ? C.moneyH(W.tbCash) : '–' }
+    : { label: 'Owed', icon: 'card', updated: upd ? 'Updated ' + nice(upd) : '', frac: N.limit ? (N.limit - (N.avail ?? N.limit)) / N.limit : null,
+      l1: N.limit ? `Available ${C.MH(N.avail, 'AED')}` : 'Add your limit', l2: N.limit ? `Limit ${C.MH(N.limit, 'AED', 0)}` : 'Tabby', big: C.moneyH(-(N.owed || 0)), check: payTip,
+      // the same three figures on every card
+      tiles: [['Due', cur ? (cur.left > 0 ? nice(cur.due) : 'Paid') : '–'], ['Minimum', cur && cur.r.min ? C.MH(cur.r.min, 'AED') : '–'], ['Charges', cur && cur.st === 'minpaid' && cur.r.fee ? C.MH(cur.r.fee, 'AED') : '–']] };
+  box.innerHTML = C.acctPage({ page: 'tabby', seg: hasCash ? seg : '', face: C.cardFace({ id: cash ? 'tk' : 'tc' }), hero, acts,
+    tx: cash ? { empty: 'Tabby Cash has no transactions in Pocket' } : { see: rows.length ? 'data-actopen="uae|tabby-card"' : '', html: txHTML, empty: 'No purchases yet' },
+    st: cash ? { rows: [], empty: 'Tabby Cash has no statements' } : { rows: stRows, more: stMore, empty: 'Copy from Tabby › Statements' },
+    menuTitle: cash ? 'Tabby Cash' : 'Tabby Card', menu: [cash ? { icon: 'pen', label: 'Update balance', attr: 'data-wallet="cash"' } : { icon: 'pen', label: 'Update limit', sub: N.limit ? C.MH(N.limit, 'AED', 0) : 'Not set', attr: 'data-wallet="card"' }] });
 }
 C.renderTabby = renderTabby;
 
@@ -272,7 +229,6 @@ document.addEventListener('click', e => {
   const ed = t.closest('[data-tbedit]'); if (ed) { const x = S().tx.find(y => y.id === ed.dataset.tbedit); if (x) openTx(x); return; }
   const st = t.closest('[data-tbst]'); if (st) { openSt(st.dataset.tbst); return; }
   if (t.closest('[data-tbnewst]')) { openSt(null); return; }
-  if (t.closest('[data-tbmore]')) { showAllTx = !showAllTx; renderTabby(); return; }
   if (t.closest('[data-tbmorest]')) { showAllSt = !showAllSt; renderTabby(); return; }
   if (t.id === 'tbPasteGo') { $('tbPasteMsg').textContent = importTabby($('tbPaste').value); return; }
 });

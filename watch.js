@@ -158,6 +158,8 @@ C.lastUpd = acct => {
   if (live && (!st || iso(new Date(live.at)) >= st.date)) return `${live.sms || live.kind === 'sms' ? 'SMS' : 'Added'} · ${ago(live.at)}`;
   return st ? `Statement · ${C.nice(st.date)}` : '';
 };
+// the day an account's figures were last brought up to date: the newest SMS, typed row or statement row (build 204: the one "Updated" chip)
+C.lastUpdDate = acct => rowsOf(acct).reduce((d, t) => { const x = t.at ? iso(new Date(t.at)) : t.date || ''; return x > d && x <= iso(new Date()) ? x : d; }, '');
 C.balCheck = acct => {
   const I = (C.balanceIssues || []).filter(b => acct.startsWith('in:') ? b.india && b.where === acct.slice(3) : !b.india && acct === 'enbd-acct' && !/card/i.test(b.where));
   if (!rowsOf(acct).some(t => t.balance != null || t.bal != null)) return '';

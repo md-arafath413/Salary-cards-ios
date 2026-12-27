@@ -49,7 +49,7 @@ async def main():
             text[v] = await E(f"(document.getElementById('v-{v}') || document.body).innerText")
         dbl = {v: m.group(0) for v, t in text.items() for m in [re.search(r'\b(20\d\d) \1\b', t)] if m}
         check('no date shows its year twice, on any page', not dbl, dbl)
-        check('the account number shows only its last four', '12345678901' not in text['d-home'] and '•••• 8901' in text['d-home'], text['d-home'][:300])
+        check('the account number shows only its last four', '12345678901' not in text['d-home'] and '•••• 8901' in text['d-home'], text['d-home'][:900])
         fees = text['cards']
         check('a refunded fee and an EMI paid off early are not fees you paid', 'Late fee' not in fees and 'paid off early' not in fees and 'Interest' in fees, fees[:400])
         po = re.search(r'Interest is your most expensive bill[^\n]*\n[^\n]*', text['payoff'])

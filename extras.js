@@ -7,16 +7,16 @@ const money = (v, cur) => C.ui.money(Math.abs(v), cur);
 const DAY = 864e5;
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-.xb-big{font:800 38px var(--font);letter-spacing:-.02em}.xb-big.neg{color:var(--pink,#e5484d)}
+.xb-big{font:500 38px var(--font);letter-spacing:-.02em}.xb-big.neg{color:var(--pink,#e5484d)}
 .xb-cap{color:var(--mute);font-size:15px;margin-top:2px}
 .xb-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}.xb-chk input{width:20px;height:20px}
 .xs-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.xs-row:first-child{border-top:0}
-.xs-row .bi{flex:none}.xs-n{flex:1;min-width:0}.xs-n b{display:block;font:600 16px var(--font);overflow-wrap:anywhere}.xs-n span{font-size:14px;color:var(--mute)}
-.xs-a{font:600 16px var(--font);white-space:nowrap}.xs-x{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--fill);color:var(--mute);font-size:17px;flex:none}
-.xs-row.off{opacity:.55}.xs-st{font-style:normal;font-weight:600}.xs-st.on{color:var(--good)}.xs-st.off{color:var(--mute)}
+.xs-row .bi{flex:none}.xs-n{flex:1;min-width:0}.xs-n b{display:block;font:500 16px var(--font);overflow-wrap:anywhere}.xs-n span{font-size:14px;color:var(--mute)}
+.xs-a{font:500 16px var(--font);white-space:nowrap}.xs-x{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--fill);color:var(--mute);font-size:17px;flex:none}
+.xs-row.off{opacity:.55}.xs-st{font-style:normal;font-weight:500}.xs-st.on{color:var(--good)}.xs-st.off{color:var(--mute)}
 .xw{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border-radius:24px;padding:16px 18px;margin-bottom:12px;min-height:0;box-shadow:inset 0 0 0 2px var(--pink,#e5484d)}
-.xw b{display:block;font:700 16px var(--font)}.xw span{display:block;font-size:14px;color:var(--mute);margin-top:3px}
-.xc svg{width:22px;height:22px;flex:none}.xc{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;min-height:44px;border-radius:16px;background:var(--fill);color:var(--ink);font:600 15px var(--font);padding:10px 14px;text-align:left}
+.xw b{display:block;font:500 16px var(--font)}.xw span{display:block;font-size:14px;color:var(--mute);margin-top:3px}
+.xc svg{width:22px;height:22px;flex:none}.xc{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;min-height:44px;border-radius:16px;background:var(--fill);color:var(--ink);font:500 15px var(--font);padding:10px 14px;text-align:left}
 .xe-b{display:grid;grid-template-columns:1fr 110px 34px;gap:8px;align-items:center;margin-bottom:8px}.xe-b select{grid-column:1/3}
 .xe-b input,.xe-b select{min-width:0}
 .xs-sum{display:flex;gap:18px;flex-wrap:wrap}

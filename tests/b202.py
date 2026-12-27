@@ -28,8 +28,8 @@ async def main():
         # each alert on its own page
         await E("localStorage.setItem('sc.ovmode','acc')"); await E("window.__core.show('overview')"); await pg.wait_for_timeout(400)
         cards = await E("window.__core.settings.cards.map(c => c.name)")
-        acc = await E("document.getElementById('alerts').innerText")
-        check('the current account shows no card alerts', not any(n and n in acc for n in cards), acc)
+        acc = await E("document.getElementById('v-overview').innerText")
+        check('the current account shows no card alerts (alerts live on the bell)', not any(n and n in acc for n in cards), acc)
         # Notifications: red only for real problems
         await E("window.__core.show('reminders')"); await pg.wait_for_timeout(500)
         ic = await E("[...document.querySelectorAll('#v-reminders .nf-i')].map(i => [(i.querySelector('.nf-t b') || {}).textContent, (i.querySelector('.nf-ic') || {}).className])")

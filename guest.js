@@ -61,7 +61,7 @@ function blocked() {
 /* ---------- banner ---------- */
 document.head.insertAdjacentHTML('beforeend', `<style>
 .gbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px 10px 14px;border-radius:16px;background:var(--fill);font-size:14px}
-.gbar span{flex:1;min-width:0}.gbar b{display:block;font:600 14px var(--font)}.gbar small{color:var(--mute);font-size:12.5px}
+.gbar span{flex:1;min-width:0}.gbar b{display:block;font:500 14px var(--font)}.gbar small{color:var(--mute);font-size:12.5px}
 .gbar button{flex:none}
 </style>`);
 const bar = document.createElement('div'); bar.className = 'gbar'; bar.hidden = true;

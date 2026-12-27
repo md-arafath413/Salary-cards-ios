@@ -39,8 +39,8 @@ async def main():
         check(f'SMS with the card number lands on SBI: {acct}', acct == 'i2')
         # Emirates NBD account: Edit in its details sets the card
         await pg.evaluate("location.hash='overview'"); await pg.wait_for_timeout(500)
-        await pg.evaluate("document.querySelector('[data-bankchip=enbd]').click()"); await pg.wait_for_timeout(300)
-        await pg.evaluate("document.querySelector('[data-enbdinfo]').click()"); await pg.wait_for_timeout(200)
+        await pg.evaluate("window.__core.tapAttr('data-ovgo=acc')"); await pg.wait_for_timeout(300)
+        await pg.evaluate("window.__core.tapAttr('data-enbdinfo')"); await pg.wait_for_timeout(200)
         await pg.evaluate("document.getElementById('aiEdit').click()"); await pg.wait_for_timeout(200)
         india_open = await pg.evaluate("!document.getElementById('dAcctForm').hidden")
         await pg.fill('#pk_c4', '9876'); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)

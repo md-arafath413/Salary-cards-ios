@@ -12,6 +12,7 @@ function scopeOf(v) {
   const acct = (name, id) => ({ name, acct: id, f: x => x.acct === id });
   const land = c => ({ name: cName(c), kind: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, f: x => ctry(x) === c });
   if (v === 'accounts') return land(C.region());
+  if (v === 'overview' && C.curBank && C.curBank !== 'enbd') { const b = (C.settings.banks || []).find(x => x.id === C.curBank); if (b) return acct(b.bank, 'bank:' + b.id); }
   if (v === 'overview') return C.ovMode === 'crd' ? acct(C.placeName('Emirates NBD', 'card'), 'enbd-card') : acct(C.placeName('Emirates NBD', 'current'), 'enbd-acct');
   if (v === 'cards') return acct(C.placeName('Emirates NBD', 'card'), 'enbd-card');
   if (v === 'tabby') return acct(C.placeName('Tabby', 'card'), 'tabby-card');
@@ -97,7 +98,8 @@ function render() {
 }
 
 C.openInsight = (v, o = {}) => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; if (o.per) per = o.per; C.show('insight'); render(); };
-C.insightPaint = v => { const b = $('insBtn'); if (!b) return; const s = v === 'insight' ? null : scopeOf(v); b.hidden = !(s && C.actItems && C.actItems().some(s.f)); b.dataset.v = v; };
+// an account page has its own Insights button, so the top-bar one stays hidden there
+C.insightPaint = v => { const b = $('insBtn'); if (!b) return; const s = v === 'insight' ? null : scopeOf(v); b.hidden = !(s && C.actItems && C.actItems().some(s.f)) || !!(C.budModel && (C.budModel(v) || {}).acct); b.dataset.v = v; };
 C.renderInsight = render;
 document.addEventListener('click', e => {
   if (e.target.closest('#insBtn')) { C.openInsight(e.target.closest('#insBtn').dataset.v); return; }

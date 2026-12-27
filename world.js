@@ -79,7 +79,7 @@ function look(x) {
     : of.card || id === 'bnpl:AE:Tabby' ? 'card' : (of.ref && of.ref.type === 'savings') || id.startsWith('in:') ? 'savings' : 'current'; // a bank with no type is a current account, as its form says
   const product = !x.cat || x.cat === 'banks' ? (id.startsWith('in:') && of.ref ? C.acctProduct(of.ref.type) : '') : '';
   // short: the name beside its logo tile, which already shows the provider ("Current account")
-  return { title: id.startsWith('other:') ? x.name : C.placeName(prov, kind, product), short: id.startsWith('other:') ? x.name : C.placeShort(kind, product || (prov === 'Tabby' && kind === 'card' ? 'Card' : '')), tile: C.tile(prov, kind) };
+  return { prov: id.startsWith('other:') ? '' : prov, title: id.startsWith('other:') ? x.name : C.placeName(prov, kind, product), short: id.startsWith('other:') ? x.name : C.placeShort(kind, product || (prov === 'Tabby' && kind === 'card' ? 'Card' : '')), tile: C.tile(prov, kind) };
 }
 C.look = look; // also used by Plans (instal.js)
 // Everything you've added, with where it lives. Closed items are kept (history) but marked.
@@ -161,7 +161,7 @@ function lenderRows(c, cat) {
   return [...by.values()].map(({ L, ps }) => {
     const left = ps.reduce((a, p) => a + (p.remaining ?? C.planLeft(p) * p.amt), 0), nx = ps.map(p => C.planNext(p)).filter(Boolean).sort()[0];
     const sub = ps.length ? `${ps.length} plan${ps.length > 1 ? 's' : ''}${nx ? ' · next ' + nice(nx) : ''}${cat === 'emi' && L.id.startsWith('card:') ? ' · on the card bill' : ''}` : 'No plans running';
-    const lk = look({ ...L, cat }); return row(`data-go="plans" data-lender="${esc(L.id)}"`, lk.tile, lk.short, esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(left, L.cur)}<small>Part of the card's balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>');
+    const lk = look({ ...L, cat }); return row(`data-go="plans" data-lender="${esc(L.id)}"`, lk.tile, lk.short, esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(left, L.cur)}<small>Part of the card's balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>', lk.prov);
   }).join('');
 }
 C.worldAccounts = ({ ae, ind, parts = {} }) => {
@@ -178,7 +178,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
     let net = P.net;
     if (c !== 'AE' && c !== 'IN') {
       const banks = it.filter(x => x.country === c && x.id.startsWith('bank:')), cash = it.find(x => x.id === 'cash:' + c);
-      const r = x => { const v = bankBal(x.ref), lk = look(x); return row(`data-wbank="${esc(x.ref.id)}"`, lk.tile, lk.short, esc([x.sub, C.lastUpd && C.lastUpd(x.id)].filter(Boolean).join(' · ')), money(x.card ? -v : v, x.cur || cur)); };
+      const r = x => { const v = bankBal(x.ref), lk = look(x); return row(`data-wbank="${esc(x.ref.id)}"`, lk.tile, lk.short, esc([x.sub, C.lastUpd && C.lastUpd(x.id)].filter(Boolean).join(' · ')), money(x.card ? -v : v, x.cur || cur), x.name); };
       sec.banks = banks.filter(x => !x.card).map(r).join(''); sec.cards = banks.filter(x => x.card).map(r).join('');
       sec.cash = cash ? C.cashRow(c, cur) : '';
       net = banks.reduce((a, x) => a + (x.card ? -bankBal(x.ref) : bankBal(x.ref)), 0) + (cash ? cashBal(c) : 0);
@@ -523,7 +523,7 @@ C.worldHide = root => {
   // a heading left with nothing under it goes too
   root.querySelectorAll('h3.acc-sub').forEach(h => { const n = h.nextElementSibling; if (!n || n.tagName === 'H3' || n.classList.contains('acc-add')) h.remove(); });
 };
-C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, look(x).tile, look(x).short, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country))); }).join('');
+C.worldHubRows = () => active().filter(x => x.id.startsWith('bank:') && x.country !== 'AE').map(x => { const v = bankBal(x.ref); return row(`data-wbank="${esc(x.ref.id)}"`, look(x).tile, look(x).short, `${flag(x.country)} ${esc(x.sub)}`, money(x.card ? -v : v, x.cur || curOf(x.country)), x.name); }).join('');
 // Activity filter: All · each country · Cash (· Tabby), as a glass switch
 let actSig = '';
 C.worldActSeg = (el, cur) => {

@@ -289,23 +289,6 @@ const dMonths = () => [...new Set(C.dtx.map(t => t.date.slice(0, 7)))].sort().re
 const thisMonth = () => iso(today()).slice(0, 7);
 const prevMonth = (m, k = 1) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 - k, 1); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; };
 // a month of India money, counted by the app's one rule (count.js); saved = money put into deposits and investments
-function dBalAt(acctId, dateStr) {
-  let b = null;
-  for (const t of C.dtx) if (t.acct === acctId && t.balance != null && t.date <= dateStr && (b == null || dChron(t, b) > 0)) b = t;
-  return b ? b.balance : null;
-}
-function dAMB(acctId, m) {
-  const rows = C.dtx.filter(t => t.acct === acctId && t.balance != null).sort(dChron);
-  if (!rows.length) return null;
-  const inM = rows.filter(t => t.date.startsWith(m)), before = rows.filter(t => t.date < m + '-01');
-  if (!inM.length && !(before.length && rows.some(t => t.date > m + '-31'))) return null;
-  let bal = before.length ? before[before.length - 1].balance : inM[0].balance - inM[0].amount;
-  const [y, mo] = m.split('-').map(Number);
-  const days = m === thisMonth() ? today().getDate() : new Date(y, mo, 0).getDate();
-  let sum = 0, i = 0;
-  for (let d = 1; d <= days; d++) { const ds = `${m}-${p2(d)}`; while (i < inM.length && inM[i].date <= ds) { bal = inM[i].balance; i++; } sum += bal; }
-  return sum / days;
-}
 const depName = d => `${d.kind === 'RD' ? 'RD' : d.kind === 'Other' ? (d.name || 'Savings') : 'FD'}${d.bank ? ' · ' + d.bank : ''}${d.name && d.kind !== 'Other' ? ' · ' + d.name : ''}`;
 const loanName = L => `${L.kind}${L.lender ? ' · ' + L.lender : ''}`;
 // An Indian account's balance now: the bank's figure plus hand/SMS entries made after that figure was taken
@@ -457,9 +440,9 @@ function renderHub() {
   for (const x of C.acctLatest()) last[x.src] = { src: x.src, d: x.d, b: x.b };
   // the same up-to-date figure as the account page and Home: newest statement or SMS balance, plus entries since
   { const L = Object.values(last).sort((x, y) => y.d.localeCompare(x.d))[0]; if (L && C.acctPending) L.b = Math.round((L.b + C.acctPending()) * 100) / 100; }
-  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const pr = C.acctProduct((m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '')); return row('data-ovgo="acc"', C.tile('Emirates NBD', 'current'), C.placeShort('current', pr), (m ? '••' + m[2] : '') + (C.lastUpd && C.lastUpd('enbd-acct') ? ' · ' + esc(C.lastUpd('enbd-acct')) : ''), C.ui.amount(x.b, 'AED')); }).join('');
-  const inRows = C.dom.accounts.map(a => row(`data-dgo="${esc(a.id)}"`, C.tile(a.bank, 'savings'), C.placeShort('savings', C.acctProduct(a.type)), esc(a.nick ? a.nick + (a.last4 ? ' · ' : '') : '') + (a.last4 ? '••' + esc(a.last4) : '') + (C.lastUpd && C.lastUpd('in:' + a.id) ? ' · ' + esc(C.lastUpd('in:' + a.id)) : ''), C.ui.amount(acctBalNow(a) || 0, 'INR'))).join('');
-  const obRow = b => { const k = b.type === 'card' ? 'card' : b.type === 'savings' ? 'savings' : 'current'; return row(`data-ovgo="${k === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}"`, C.tile(b.bank, k), C.placeShort(k), b.last4 ? '••' + esc(b.last4) : '', C.ui.amount(k === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED')); };
+  const aeRows = Object.values(last).map(x => { const m = x.src.match(/^(.*?)\s*(?:••)(\d{4})$/); const pr = C.acctProduct((m ? m[1] : x.src).replace(/^Emirates NBD\s*/i, '')); return row('data-ovgo="acc"', C.tile('Emirates NBD', 'current'), C.placeShort('current', pr), (m ? '••' + m[2] : '') + (C.lastUpd && C.lastUpd('enbd-acct') ? ' · ' + esc(C.lastUpd('enbd-acct')) : ''), C.ui.amount(x.b, 'AED'), 'Emirates NBD'); }).join('');
+  const inRows = C.dom.accounts.map(a => row(`data-dgo="${esc(a.id)}"`, C.tile(a.bank, 'savings'), C.placeShort('savings', C.acctProduct(a.type)), esc(a.nick ? a.nick + (a.last4 ? ' · ' : '') : '') + (a.last4 ? '••' + esc(a.last4) : '') + (C.lastUpd && C.lastUpd('in:' + a.id) ? ' · ' + esc(C.lastUpd('in:' + a.id)) : ''), C.ui.amount(acctBalNow(a) || 0, 'INR'), a.bank || 'Bank')).join('');
+  const obRow = b => { const k = b.type === 'card' ? 'card' : b.type === 'savings' ? 'savings' : 'current'; return row(`data-ovgo="${k === 'card' ? 'crd' : 'acc'}" data-ovbank="${esc(b.id)}"`, C.tile(b.bank, k), C.placeShort(k), b.last4 ? '••' + esc(b.last4) : '', C.ui.amount(k === 'card' ? -(b.bal || 0) : (b.bal || 0), 'AED'), b.bank); };
   const obL = (C.settings.banks || []).filter(b => (b.country || 'AE') === 'AE');
   const obRows = obL.map(obRow).join(''), obBank = obL.filter(b => b.type !== 'card').map(obRow).join(''), obCard = obL.filter(b => b.type === 'card').map(obRow).join('');
   $('hubAccts').innerHTML = aeRows + obRows + inRows + (C.worldHubRows ? C.worldHubRows() : '') || '<p class="empty" style="text-align:left;padding:8px 0 2px">No accounts yet</p><button type="button" class="ghost small" data-wadd="">Add an account</button>';
@@ -844,43 +827,27 @@ function dListHTML(list, both) {
   }).join('');
 }
 function renderDHome() {
-  const D = domTotals(), latest = C.dom.accounts.map(a => a.asOf).filter(Boolean).sort().pop();
   const A = C.dom.accounts;
   if (!A.some(x => x.id === dSel)) dSel = (A[0] || {}).id || '';
   const a = acctById(dSel);
-  $('dChips').classList.toggle('hide', A.length < 2);
-  $('dChips').innerHTML = A.map(x => `<button type="button" role="tab" data-dchip="${esc(x.id)}" aria-selected="${x.id === dSel}"><i style="background:${C.bankColor(x.bank)}"></i>${esc(x.bank || 'Bank')}${x.last4 ? ' ••' + esc(x.last4) : ''}</button>`).join('') + '<button type="button" data-acct="new" aria-label="Add a bank">+</button>';
-  const m = thisMonth();
+  // the switch shows only this provider's own accounts: another bank is its own page, from Accounts
+  const mineB = a ? A.filter(x => (x.bank || '') === (a.bank || '')) : [];
+  $('dChips').classList.toggle('hide', mineB.length < 2);
+  $('dChips').innerHTML = mineB.map(x => `<button type="button" role="tab" data-dchip="${esc(x.id)}" aria-selected="${x.id === dSel}"><i style="background:${C.bankColor(x.bank)}"></i>${esc(acctType(x))}${x.last4 ? ' ••' + esc(x.last4) : ''}</button>`).join('');
+  if (C.setTitle) C.setTitle('d-home', a ? a.bank || 'Bank' : 'India');
   if (!a) { $('dTop').innerHTML = `<div class="card"><h2>Add your bank in India</h2><p class="sub">Add an account to start</p><button data-acct="new">Add account</button></div>`; }
   else {
-    const ms6 = Array.from({ length: 6 }, (_, i) => prevMonth(m, 5 - i));
-    const bal = ms6.map((mm, i) => { const end = i === 5 ? iso(today()) : `${mm}-31`; const v = dBalAt(a.id, end); return v == null && i === 5 && a.balance != null ? acctBalNow(a) : v; });
-    const mx = Math.max(1, ...bal.filter(v => v != null).map(Math.abs));
-    const amb = dAMB(a.id, m), low = amb != null && a.minAmb && amb < a.minAmb;
-    const fy = (() => { const d = today(); const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-04-01`; })();
-    const intRead = C.dtx.filter(t => t.acct === a.id && t.cat === 'interest' && t.date >= fy).reduce((s2, t) => s2 + t.amount, 0);
-    const intY = a.intYear != null && a.intYear !== '' ? +a.intYear : intRead || null;
+    const id = 'in:' + a.id, upd = [C.lastUpdDate(id), a.asOf || ''].sort().pop();
     const recent = C.dtx.filter(t => t.acct === a.id).sort((x, y) => -dChron(x, y)).slice(0, 5); // the latest 5; See all opens Activity
-    const cp = (v, l) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(l)}"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>` : '';
-    $('dTop').innerHTML = `<div class="etile acc">
-        ${cardFace({ id: 'in:' + a.id })}
-        <span class="et-row"><span>${esc(acctType(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
-        <span class="et-n">${C.moneyH(acctBalNow(a) || 0, 'INR')}</span>
-        <div class="iban">${a.acctNo ? `Account ${esc(C.maskNo(a.acctNo))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details">Account details</button></div>
-        <p class="sub" style="font-size:12px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px">${C.balCheck ? C.balCheck('in:' + a.id) : ''}<span>${C.lastUpd ? esc(C.lastUpd('in:' + a.id)) : ''}</span></p>
-        <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
-        <p class="sub" style="font-size:12px;margin:0">Month-end balance<span> · INR</span></p>
-        ${a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : ''}
-      </div>
-      <div class="qa sq" style="margin:4px 0 0">
-        <button data-wup="india" data-upacct="${esc(a.id)}"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-docplus"/></svg></span>Add statement</button>
-        <button data-dsee="${esc(a.id)}"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg></span>All activity</button>
-        <button data-go="d-deposits"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-bank"/></svg></span>Deposits</button>
-        <button data-go="d-loans"><span><svg class="i" viewBox="0 0 24 24"><use href="#i-loan"/></svg></span>Loans</button>
-      </div>
-      <div class="card"><div class="sec-h"><span>Transactions</span><button data-dsee="${esc(a.id)}">See all</button></div>
-        ${recent.length ? dListHTML(recent) : '<p class="empty">Add a statement from this bank to see its transactions.</p>'}</div>
-      `;
+    $('dTop').innerHTML = C.acctPage({ page: 'd-home', face: cardFace({ id }),
+      hero: { label: 'Balance', icon: 'wallet', updated: upd ? 'Updated ' + nice(upd) : '', check: C.balCheck(id),
+        l1: a.acctNo || a.last4 ? `Account ${esc(C.maskNo(a.acctNo || a.last4))}` : esc(acctType(a)), l2: esc(a.bank || 'Bank'), big: C.moneyH(acctBalNow(a) || 0, 'INR') },
+      acts: [{ attr: `data-quick="india" data-quickpay="${esc(a.id)}"` }, { attr: `data-wup="india" data-upacct="${esc(a.id)}"` }, { attr: `data-dsee="${esc(a.id)}"` }, { attr: 'data-insopen="d-home"' }],
+      extra: a.nominee === 'Not registered' ? '<p class="nom-warn">No nominee is registered on this account. Adding one takes a few minutes in the bank’s app or at the branch, and makes it simple for your family to claim the money if ever needed.</p>' : '',
+      tx: { see: `data-dsee="${esc(a.id)}"`, html: recent.length ? dListHTML(recent) : '', empty: 'Add a statement from this bank to see its transactions.' },
+      st: { see: 'data-go="statements"', rows: C.stmtRows(id), empty: 'No statements yet' },
+      menuTitle: acctType(a), menu: [{ icon: 'bank', label: 'Account details', sub: a.ifsc ? 'IFSC ' + a.ifsc : '', attr: `data-dinfo="${esc(a.id)}"` },
+        { icon: 'bank', label: 'Deposits', attr: 'data-go="d-deposits"' }, { icon: 'loan', label: 'Loans', attr: 'data-go="d-loans"' }] });
   }
   $('daBanks').innerHTML = ALLB().map(b => `<option value="${esc(b)}">`).join('');
 
@@ -1227,10 +1194,10 @@ const isCash = C.isCash; // one rule (index.html rowAcct)
 function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank = '', obCard = '', inRows }) {
   const box = $('accBody'); if (!box) return;
   const cards = C.settings.cards;
-  const ccRow = cards.length ? row('data-ovgo="crd"', C.tile('Emirates NBD', 'card'), C.placeShort('card'), `${cards[0].last4 ? '••' + esc(cards[0].last4) : ''}${ccAv != null ? (cards[0].last4 ? ' · ' : '') + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut)) : '';
-  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', C.tile('Tabby', 'card'), C.placeShort('card', 'Card'), TB.owed ? `Owes ${C.fmtH(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(-(TB.owed || 0)))
-    : row('data-go="tabby" data-tbmode="card"', C.tile('Tabby', 'card'), C.placeShort('card', 'Card'), 'Add your limit from the Tabby app', '<small>Set up</small>');
-  const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', C.tile('Tabby', 'wallet'), C.placeShort('wallet', 'Cash'), W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash)) : '';
+  const ccRow = cards.length ? row('data-ovgo="crd"', C.tile('Emirates NBD', 'card'), C.placeShort('card'), `${cards[0].last4 ? '••' + esc(cards[0].last4) : ''}${ccAv != null ? (cards[0].last4 ? ' · ' : '') + fmt0(ccAv) + ' available' : ''}`, aed(-ccOut), 'Emirates NBD') : '';
+  const tbRow = tbOk ? row('data-go="tabby" data-tbmode="card"', C.tile('Tabby', 'card'), C.placeShort('card', 'Card'), TB.owed ? `Owes ${C.fmtH(TB.owed)}${TB.next ? ' · due ' + nice(TB.next.date) : ''}` : 'Nothing owed', aed(-(TB.owed || 0)), 'Tabby')
+    : row('data-go="tabby" data-tbmode="card"', C.tile('Tabby', 'card'), C.placeShort('card', 'Card'), 'Add your limit from the Tabby app', '<small>Set up</small>', 'Tabby');
+  const tkRow = W.tbCash != null ? row('data-go="tabby" data-tbmode="cash"', C.tile('Tabby', 'wallet'), C.placeShort('wallet', 'Cash'), W.tbCashAsOf ? 'Updated ' + nice(W.tbCashAsOf) : 'Balance', aed(W.tbCash), 'Tabby') : '';
   const cm = thisM(), cash = C.tx.filter(t => isCash(t) && t.date.startsWith(cm));
   const cashOut = cash.reduce((a, t) => a + (t.amount < 0 ? -t.amount : 0), 0);
   const inHand = C.tx.filter(isCash).reduce((a, t) => a + t.amount, 0);

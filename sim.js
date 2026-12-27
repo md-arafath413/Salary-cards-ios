@@ -92,5 +92,5 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .sim-h{display:flex;align-items:center;gap:12px}.sim-t{flex:1;min-width:0;display:flex;flex-direction:column}.sim-t span{font-size:13px;color:var(--mute)}.sim-n{font-size:15px;white-space:nowrap}
 #v-sims .gd-l{display:flex;justify-content:space-between;padding:6px 0;font-size:14px}#v-sims .gd-l span{color:var(--sub)}
 #v-sims .gd-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}#v-sims .gd-in input:not([type=checkbox]){width:150px;text-align:right}#v-sims .gd-rd{justify-content:flex-start}
-#v-sims .gd-btns{display:flex;gap:8px;margin-top:12px}#v-sims .gd-btns button{flex:1}#v-sims .gd-h{font:600 16px var(--font);margin:0 0 6px}
+#v-sims .gd-btns{display:flex;gap:8px;margin-top:12px}#v-sims .gd-btns button{flex:1}#v-sims .gd-h{font:500 16px var(--font);margin:0 0 6px}
 </style>`);
