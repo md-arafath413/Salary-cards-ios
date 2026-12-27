@@ -143,11 +143,11 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 #splash{position:fixed;inset:0;z-index:9999;background:#050506;display:grid;place-items:center;transition:opacity .35s ease}
 #splash.out{opacity:0;pointer-events:none}
 .pin-box{-webkit-text-security:disc;text-security:disc} /* PIN boxes: hidden digits without being a password field (no saved-password or passkey offer) */
-.sp-in{display:grid;justify-items:center;gap:14px}
+.sp-in{display:grid;justify-items:center;gap:18.00px;transform:translateY(calc(5.00px + var(--sp-up, 0px)))}
 .sp-mark{width:76px;height:76px;position:relative}.sp-mark svg{width:100%;height:100%;position:relative;border-radius:20px;display:block}
-.sp-mark::before{content:"";position:absolute;inset:-46px;border-radius:50%;background:radial-gradient(circle,rgba(159,208,255,.42),rgba(159,208,255,0) 68%);opacity:.7}
-.sp-name{font:500 30px/1 var(--font);letter-spacing:-.02em;color:#f4f7fb}
-.sp-tag{font:500 14px/1 var(--font);color:rgba(207,232,255,.6);margin-top:-4px}
+.sp-mark::before{content:"";position:absolute;inset:-112px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(159,208,255,.42),rgba(159,208,255,.32) 27%,rgba(159,208,255,.26) 40%,rgba(159,208,255,.17) 53%,rgba(159,208,255,.085) 67%,rgba(159,208,255,.03) 80%,rgba(159,208,255,.008) 93%,rgba(159,208,255,0))}
+.sp-name{font:600 30px/1 var(--font);letter-spacing:0;color:#f4f7fb}
+.sp-tag{font:500 14px/1 var(--font);color:rgba(207,232,255,.6);margin-top:-9.34px}
 
 /* Instalments for any lender; one chip colour for every plan */
 .ip-page{display:block!important}
@@ -1168,7 +1168,8 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .info-i::after,.bu-arr::after,.bu-grip::after,.xs-x::after,.cp::after,.bu-rb::after,.bu-a::after,.bu-more::after,.ins-btn::after,.nf-act button::after,.fx-cur::after,.fx-swap::after,.sec-h button::after,.bchips button::after,button.small::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 /* every bar that stays while the page scrolls (top bar, country switch) is the same see-through glass: the page colour
    shows through, so no solid band sits on the glow; and nothing reads under the clock: a soft fade sits behind it */
-.nav.scrolled,.acc-top,.act-top{background:color-mix(in srgb,var(--bg) 62%,transparent)!important;-webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);border-bottom-color:transparent!important}
+.nav.scrolled,html.scrolled .acc-top,html.scrolled .act-top{background:color-mix(in srgb,var(--bg) 62%,transparent)!important;-webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);border-bottom-color:transparent!important}
+.acc-top,.act-top{background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .2s}
 .acc-top,.act-top{margin-left:calc(-1 * var(--s4));margin-right:calc(-1 * var(--s4));padding-left:var(--s4);padding-right:var(--s4)}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 8px);background:linear-gradient(var(--bg) 55%,transparent);z-index:29;pointer-events:none}
 /* ---------- Pocket look (build 199): one set of rules for every page; each page keeps its own layout ----------
@@ -1267,6 +1268,10 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
 // Tap to go straight in. Never longer than 4 s. It also covers the one reload that brings a new build.
 (() => {
   const el = document.getElementById('splash');
+  // From the Home Screen, iPhone starts the page below the status bar, but its launch picture fills the whole screen:
+  // centred in the shorter page, the logo would sit half a status bar lower than on the picture. Move it up by that.
+  const bar = navigator.standalone ? screen.height - innerHeight : 0;
+  if (bar > 0 && bar < 100) el.style.setProperty('--sp-up', -bar / 2 + 'px');
   let done = false;
   const go = () => { if (done) return; done = true; requestAnimationFrame(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }); };
   el.addEventListener('click', go);
@@ -1695,7 +1700,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 209</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 210</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -4697,7 +4702,8 @@ for (const nav of document.querySelectorAll('.tabbar')) {
   nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
 }
 $('back').addEventListener('click', () => { if (depth > 0) { history.back(); return; } let to = navStack.pop(); while (to === curView) to = navStack.pop(); to = to || 'hub'; show(to, true); });
-addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 24), { passive: true });
+// one 'scrolled' state for every bar that stays at the top: the top bar and the region switches under it
+addEventListener('scroll', () => { const on = scrollY > 24; $('nav').classList.toggle('scrolled', on); document.documentElement.classList.toggle('scrolled', on); }, { passive: true });
 let lastFold = null;
 $('toast').addEventListener('click', () => {
   $('toast').classList.remove('on');
@@ -5340,6 +5346,18 @@ function foldSmsTwins() {
     else continue;
     (drop === mv ? x : tw.x).r = 'twin';
   }
+  // once, for rows an older Pocket saved twice from one SMS read alone and again glued to another (same arrival
+  // second, account, shop and amount): the later copy goes. Glued texts are split since (smsCut), so this never reruns.
+  if (!settings.gluedFixed) for (const [list, keep, save] of [[tx, 'tx', persist], [dtx, 'dtx', dpersist]]) {
+    const seenRows = [];
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i]; if (!t.sms || !t.at) continue;
+      const first = seenRows.find(y => y.at === t.at && y.amount === t.amount && y.desc === t.desc && (y.card || '') === (t.card || '') && (y.acct || '') === (t.acct || ''));
+      if (!first) { seenRows.push(t); continue; }
+      archive(keep, t, first.id, 'Second SMS about one payment'); list.splice(i--, 1); save([t.date.slice(0, 7)], true); n++;
+    }
+  }
+  if (!settings.gluedFixed) { settings.gluedFixed = 1; persist([], true); }
   // a balance an older reader missed ("Avl Bal- Rs …"): the newest one per account becomes its figure
   for (const x of L) { if (!x.t || (x.r !== 'added' && x.r !== 'twin')) continue; const p = parseSms(x.t); if (!p || p.where !== 'india' || p.bal == null) continue;
     const a = dom.accounts.find(a => holds(a, p.last4)); const d = p.date || iso(new Date(x.at));
@@ -5365,13 +5383,25 @@ function drainSmsQueue() { let q = []; try { q = JSON.parse(localStorage.getItem
 const SMS_GLUE = /(?<=\S)(?=[A-Z][a-z]{2,})|(?<=[\x21-\x7E])(?=[^\x00-\x7F₹•…’‘“”–—\s])|(?<=[^\x00-\x7F₹•…’‘“”–—\s])(?=[\x21-\x7E])/u;
 function smsSplit(t) {
   const P = String(t).split(SMS_GLUE), out = [];
-  for (let i = 0; i < P.length; i++) { if (!parseSms(P[i])) continue; let s = P[i]; while (i + 1 < P.length && parseSms(s + P[i + 1])) s += P[++i]; out.push(s.trim()); }
+  for (let i = 0; i < P.length; i++) { if (!parseSms(P[i])) continue; let s = P[i]; while (i + 1 < P.length && !parseSms(P[i + 1]) && parseSms(s + P[i + 1])) s += P[++i]; out.push(...smsCut(s.trim())); }
   return out;
+}
+// two messages joined by a space or straight after a figure ("…AED 300.00A/c *8642 debited…") read as the first one
+// with the second one's balance and payee: cut before the shortest ending that reads as a message of its own
+function smsCut(t) {
+  if (!parseSms(t)) return [t];
+  const cuts = [...t.matchAll(/(?<=\s)(?=\S)|(?<=\d)(?=[A-Za-z])/g)].map(m => m.index).reverse();
+  for (const k of cuts) {
+    const head = t.slice(0, k).trim(), rest = t.slice(k).trim();
+    if (head.length >= 30 && rest.length >= 30 && parseSms(rest) && parseSms(head)) return [...smsCut(head), rest];
+  }
+  return [t];
 }
 function takeSms(t, at, again) {
   if (held) { try { const q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); q.push({ t, at, again }); localStorage.setItem(SMS_HOLD, JSON.stringify(q)); } catch (e) {} return null; }
   // two messages the phone ran together ("…T&CPurchase of AED 9.00 …"): each bank message in it is taken on its own
-  if (!parseSms(t)) { const P = smsSplit(t); if (P.length) { let r; for (const x of P) r = takeSms(x, at, again); return r; } }
+  // a glued text can also read as one message (the first) with the second one's balance: split it whenever it holds two
+  { const P = smsSplit(t); if (P.length > 1 || (P.length && !parseSms(t))) { let r; for (const x of P) r = takeSms(x, at, again); return r; } }
   const seen = (settings.smsSeen ||= []), S = (settings.smsSkipped ||= []), k = hashId(t.replace(/\s+/g, ' ')), id = 'rs' + k;
   const drop = () => { const i = S.findIndex(x => x.k === k); if (i >= 0) S.splice(i, 1); };
   const have = tx.some(x => x.id === id || (x.abs || []).some(a => a.id === id)) || dtx.some(x => x.id === id) || ((settings.tabby || {}).tx || []).some(x => x.id === id);

@@ -126,7 +126,7 @@ function renderBudget() {
   const fam = C.dom.family || {}, any = Object.keys(BS()).length || Object.keys(fam.budgets || {}).length || (fam.entries || []).length;
   const menuAll = any ? [{ icon: 'logout', label: 'Delete all', sub: 'Every budget, linked payments and typed expenses', run: () => C.budgetReset && C.budgetReset('personal', bC, 'all'), danger: 1 }] : [];
   if (!cfg || (!+cfg.total && !cfg.groups.length && cfg.mode !== 'salary')) {
-    vBudget.innerHTML = C.budPage({ ...base, month: { label: cName(bC), prev: 'disabled', next: 'disabled', nextOff: 1 }, menu: menuAll,
+    vBudget.innerHTML = C.budPage({ ...base, month: { label: mLabel(C.iso(new Date()).slice(0, 7)), prev: 'disabled', next: 'disabled', nextOff: 1 }, menu: menuAll,
       empty: { title: `No personal budget for ${cName(bC)} yet`, text: 'A salary plan takes your fixed bills off the salary first. A monthly amount is one limit for the month.', btn: '<div class="row"><button type="button" data-bnew="salary">Salary plan</button><button type="button" class="ghost" data-bnew="month">Monthly amount</button></div>' } });
     return;
   }
