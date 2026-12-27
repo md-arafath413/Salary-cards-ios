@@ -5,7 +5,8 @@ name the product only (the logo shows the bank); Pocket's own words are in sente
 Run: python3 tests/b199.py"""
 import json, asyncio, datetime, re
 from playwright.async_api import async_playwright
-T = datetime.datetime.now(__import__('zoneinfo').ZoneInfo('Asia/Dubai')).date(); Y  # the page runs on Dubai time, whatever the test machine's clock = T - datetime.timedelta(days=1)
+# the page runs on Dubai time, whatever the test machine's clock
+T = datetime.datetime.now(__import__('zoneinfo').ZoneInfo('Asia/Dubai')).date(); Y = T - datetime.timedelta(days=1)
 src = "Emirates NBD Current Account ••1111"
 def t(i, date, desc, amt, cat): return {"id": f"x{i}", "date": date.isoformat(), "desc": desc, "amount": amt, "balance": 9000.5, "cat": cat, "src": src, "key": desc}
 TX = [t(1, T, "TEST MARKET", -12.5, "groceries"), t(2, Y, "TEST TAXI", -30.25, "transport"), t(3, T.replace(day=1), "SALARY", 9000, "salary")]
