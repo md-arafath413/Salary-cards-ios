@@ -82,7 +82,7 @@ async def main():
         await E("window.__core.tx.push({id:'dr1', date:'2026-11-20', desc:'DIRECTREMIT RMA REF: TESTREF0001 MOBILE', amount:-500, src:'Emirates NBD Current Account ••9001', cat:'other', key:'DIRECTREMIT RMA REF'}); window.__core.renderAll()")
         await E("window.__core.importInbox({id:'dr2', where:'sms', note:'<<<SMS>>> @2026-11-26T12:00:00+04:00 AED 1,850.00 has been deducted from your account 101XXX00XXX01 for issuance of DirectRemit. The available balance is AED 2,400.00.'})"); await pg.wait_for_timeout(500)
         dr = await E("window.__core.tx.filter(t=>t.id==='dr1'||t.amount===-1850).map(t=>t.label+'|'+t.cat)")
-        check(f'every DirectRemit is Sent Home: {dr}', dr == ['Sent Home|remit', 'Sent Home|remit'])
+        check(f'every DirectRemit is Sent Home: {dr}', dr == ['Sent home|remit', 'Sent home|remit'])
         # card pictures are gone (build 170): the card sheet keeps only the last 4 digits and the network
         await E("document.getElementById('ssDlg').open&&document.getElementById('ssDlg').close(); window.__core.show('hub')"); await pg.wait_for_timeout(500)
         await E("(()=>{ const b = document.createElement('button'); b.dataset.cardart = 'cc'; document.body.append(b); b.click(); b.remove(); })()"); await pg.wait_for_timeout(400)

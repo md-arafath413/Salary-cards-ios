@@ -61,7 +61,7 @@ C.nameOf = t => t.label || t.desc;
 
 /* ---------- The name book: one short, clean name for every payment, from any bank, any source ----------
    Same shop = same name; the same kind of service = one name (every taxi company is "Taxi", the company stays as
-   the shop underneath); moves between your own money get fixed names (Card 9002 Repayment, Tabby, Tamara);
+   the shop underneath); moves between your own money get fixed names (Card 9002 repayment, Tabby, Tamara);
    people are first name + initial; a shop-type word the category already says comes off; at most 18 letters. */
 const TYPEW = /\s+(RESTAURANTS?|RESTURANTS?|RESTAURANT AND CAFETERIA|CAFETERIA|CAFTERIA|CAFETRIA|CAFTARIA|CAFETERIYA|CAFE|COFFEE SHOP|SUPERMARKET|HYPERMARKET|MINIMART|MINI MART|GROCERY|GROCERIES|PHARMACY|GENTS SALOON|LADIES SALOON|SALOON|SALON|BARBER SHOP|TRADING|SERVICES|L\.?L\.?C)$/i;
 const TITLES = /^(MR|MRS|MS|MISS|DR|SMT|SHRI|SRI|MOHD\.?)\s+/i;
@@ -74,31 +74,35 @@ function bookName(t, c) {
   let m;
   // moves between your own money
   const paidTo = (window.__same.cardPayOut.test(D) && window.__same.cardRef(D)) || ((L.match(/^Payment to credit card ••(\d{4})/) || [])[1]); // shared card reader (same.js)
-  if (paidTo) return { name: `Card ${paidTo} Repayment`, cat: 'ccpay', fixed: 1 };
+  if (paidTo) return { name: `Card ${paidTo} repayment`, cat: 'ccpay', fixed: 1 };
   if (t.amount > 0 && window.__same.cardToPlan.test(D)) return { name: 'Moved to Card EMI', cat: 'loan', fixed: 1 };
   if (out && t.onCard && window.__same.planPayoff.test(D)) return { name: 'Card EMI paid off early', cat: 'loan', fixed: 1 }; // what was left of a plan, back on the card: not a new spend // the plan's credit, not a refund (same.js)
-  if (t.onCard && t.amount > 0 && (window.__same.cardPayIn.test(D) || /^Card payment$/i.test(L))) return { name: `Card ${t.card || ''} Repayment`.replace('  ', ' '), cat: 'ccpay', fixed: 1 };
-  if (out && t.link === 'tabby') { const l4 = ((C.dom && C.dom.wallet) || {}).tbL4; return { name: l4 ? `Card ${l4} Repayment` : 'Tabby Card Repayment', cat: 'ccpay', fixed: 1 }; } // matched to a Tabby Card statement by amount and date
+  if (t.onCard && t.amount > 0 && (window.__same.cardPayIn.test(D) || /^Card payment$/i.test(L))) return { name: `Card ${t.card || ''} repayment`.replace('  ', ' '), cat: 'ccpay', fixed: 1 };
+  if (out && t.link === 'tabby') { const l4 = ((C.dom && C.dom.wallet) || {}).tbL4; return { name: l4 ? `Card ${l4} repayment` : 'Tabby Card repayment', cat: 'ccpay', fixed: 1 }; } // matched to a Tabby Card statement by amount and date
   if (out && /TABB(Y|\*)/.test(D)) return { name: 'Tabby', cat: 'bnpl', sub: 'Tabby', fixed: 1 };
   if (out && /TAMARA/.test(D)) return { name: 'Tamara', cat: 'bnpl', sub: 'Tamara', fixed: 1 };
   if (/SALARY|PAYROLL/.test(D) && !out) return { name: 'Salary', cat: 'salary', fixed: 1 };
-  if (/^Sent home/i.test(L) || /RMA REF:.*INR|\bDIRECT ?REMIT\b/.test(D)) return { name: 'Sent Home', cat: 'remit', fixed: 1 };
+  if (/^Sent home/i.test(L) || /RMA REF:.*INR|\bDIRECT ?REMIT\b/.test(D)) return { name: 'Sent home', cat: 'remit', fixed: 1 };
+  // India's own bank rows, worded once here (any Indian bank)
+  if (!out && /^(CREDIT INTEREST|INTEREST CREDIT|INT\.? ?PD|INTEREST PAID)\b/.test(D)) return { name: 'Interest credited', cat: 'interest', fixed: 1 };
+  if (/^(REV )?PMJJBY\b/.test(D)) return { name: /^REV/.test(D) ? 'PMJJBY insurance refund' : 'PMJJBY life insurance', cat: out ? 'insurance' : 'refund', fixed: 1 };
+  if (/^(REV )?PMSBY\b/.test(D)) return { name: /^REV/.test(D) ? 'PMSBY insurance refund' : 'PMSBY accident insurance', cat: out ? 'insurance' : 'refund', fixed: 1 };
   if (/FINANCE CHARGE/.test(D) || /^Interest( \(finance charges\))?$/i.test(L)) return { name: 'Interest', cat: 'charges', fixed: 1 };
   if ((m = src.match(/(?:EMI|INSTAL+MENT PLAN)[^(]*\((\d+\/\d+)\)/i)) || (m = L.match(/^Card EMI (\d+\/\d+)/))) return { name: `Card EMI ${m[1]}`, cat: 'loan', fixed: 1 };
-  if (/ANNUAL FEE/.test(D)) return { name: 'Annual Fee', cat: 'charges', fixed: 1 };
-  if (/LATE (PAYMENT )?(FEE|CHARGE)/.test(D)) return { name: 'Late Fee', cat: 'charges', fixed: 1 };
-  if (/CASH ADVANCE FEE|CASH WITHDRAWAL FEE/.test(D)) return { name: 'Cash Advance Fee', cat: 'charges', fixed: 1 };
+  if (/ANNUAL FEE/.test(D)) return { name: 'Annual fee', cat: 'charges', fixed: 1 };
+  if (/LATE (PAYMENT )?(FEE|CHARGE)/.test(D)) return { name: 'Late fee', cat: 'charges', fixed: 1 };
+  if (/CASH ADVANCE FEE|CASH WITHDRAWAL FEE/.test(D)) return { name: 'Cash advance fee', cat: 'charges', fixed: 1 };
   if (/^VAT\b|\bVAT ON\b/.test(D)) return { name: 'VAT', cat: 'charges', fixed: 1 };
-  if (out && (/\bATM\b.*\b(CHGS?|CHARGES?|FEES?|INSUF)/.test(D) || /\b(CHGS?|CHARGES?|FEES?)\b.*\bATM\b/.test(D))) return { name: 'ATM Charges', cat: 'charges', fixed: 1 };
-  if (out && /\bATM\b|CASH WITHDRAWAL|\b(SWITCH|ATM) WDL\b/.test(D)) return { name: 'ATM Withdrawal', cat: 'cash', fixed: 1 };
-  if (!out && /CASH DEP|CDM/.test(D)) return { name: 'Cash Deposit', cat: 'cash', fixed: 1 };
+  if (out && (/\bATM\b.*\b(CHGS?|CHARGES?|FEES?|INSUF)/.test(D) || /\b(CHGS?|CHARGES?|FEES?)\b.*\bATM\b/.test(D))) return { name: 'ATM charges', cat: 'charges', fixed: 1 };
+  if (out && /\bATM\b|CASH WITHDRAWAL|\b(SWITCH|ATM) WDL\b/.test(D)) return { name: 'ATM withdrawal', cat: 'cash', fixed: 1 };
+  if (!out && /CASH DEP|CDM/.test(D)) return { name: 'Cash deposit', cat: 'cash', fixed: 1 };
   // the same kind of service, one name; the company stays as the shop
   const raw = /^(card no|cc no|rma\b|ipp\b)/i.test(L) || !L ? src : L; // the bank's text, or the clean name already made from it
   const shop = C.shortName ? C.shortName(raw.replace(/^CARD NO\.?\s*\d{4,6}[*X]+\d{4}\s+/i, '')) : tidy(raw);
   if (/TAXI|CAREEM(?! ?FOOD)|\bUBER\b(?! ?EATS)|\bHALA\b|YANGO|\bBOLT\b/.test(D)) return { name: 'Taxi', cat: 'transport', shop, fixed: 1 };
   if (/BUS ON DEMAND|\bNOL\b|METRO|\bRTA\b/.test(D)) return { name: 'Bus & Metro', cat: 'transport', shop, fixed: 1 };
   if (/SALIK/.test(D)) return { name: 'Salik', cat: 'transport', fixed: 1 };
-  if (!out && /^SDM\b|\bCDM\b|CASH DEP/.test(D)) return { name: 'Cash Deposit', cat: 'cash', fixed: 1 };
+  if (!out && /^SDM\b|\bCDM\b|CASH DEP/.test(D)) return { name: 'Cash deposit', cat: 'cash', fixed: 1 };
   if (/^KFC\b|KUWAIT FOOD/.test(D)) return { name: 'KFC', cat: 'food', shop, fixed: 1 };
   // money between people, from any bank's wording: To / From first name + initial
   if ((m = D.match(/TRANSFER (FROM|TO)\s+([A-Z][A-Z .]+?)(?=\s+(?:AE\d|[A-Z]{2}\d{2}|MOBIL|BNK|ACC|IBAN|REF|\d)|$)/)) || (m = D.match(/^(?:UPI|IMPS|NEFT)\/(?:(DR|CR))\/\d+\/([A-Z][A-Z .]+?)(?:\/|$)/))) return { name: `${/FROM|CR/.test(m[1]) ? 'From' : 'To'} ${person(m[2])}`, cat: out ? 'transfer' : 'received', fixed: 1 };
@@ -109,8 +113,8 @@ function bookName(t, c) {
     if (out && ROOMW.test(D + ' ' + L.toUpperCase())) return { name: 'Rent', shop: `To ${person(noRoom(who.toUpperCase()))}`, cat: 'rent', fixed: 1 }; // paying a person for a room is rent
     return { name: `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${person(who)}` };
   }
-  if (/TELEGRAPHIC TR(F|ANSFER)/.test(D)) return { name: 'Bank Transfer', cat: out ? 'transfer' : 'received', fixed: 1 }; // a bank-to-bank transfer; your own category (Rent, Family) still wins
-  if (/^RMA \d/.test(D)) { const a = (C.readBank(src, t.amount, c).label.match(/…\d{4}$/) || [''])[0]; return { name: 'Bank Transfer', shop: a ? 'Account ' + a : '', cat: out ? 'transfer' : 'received', fixed: 1 }; } // the account number as the bank reader reads it
+  if (/TELEGRAPHIC TR(F|ANSFER)/.test(D)) return { name: 'Bank transfer', cat: out ? 'transfer' : 'received', fixed: 1 }; // a bank-to-bank transfer; your own category (Rent, Family) still wins
+  if (/^RMA \d/.test(D)) { const a = (C.readBank(src, t.amount, c).label.match(/…\d{4}$/) || [''])[0]; return { name: 'Bank transfer', shop: a ? 'Account ' + a : '', cat: out ? 'transfer' : 'received', fixed: 1 }; } // the account number as the bank reader reads it
   // a payment to or from a person with no "To / From" in the bank's text (many SMS): first name + initial too
   if (/^(transfer|received|family|rent)$/.test(t.cat || '') && /^[A-Z]{2,}( [A-Z]{2,}){1,3}$/.test(shop.toUpperCase().trim()) && !/^(TO|FROM) /.test(shop.toUpperCase()) && !TYPEW.test(' ' + shop.toUpperCase().trim())) {
     if (out && ROOMW.test(D + ' ' + L.toUpperCase())) return { name: 'Rent', shop: `To ${person(noRoom(shop.toUpperCase()))}`, cat: 'rent', fixed: 1 };
@@ -134,7 +138,10 @@ function book(t, c) {
   // an imported row filed as cash that the book says isn't cash got there by the old ATM reading of the branch text; your own entries keep theirs
   const stuck = t.cat === 'cash' && b.cat !== 'cash' && !t.manual && t.src !== 'Manual';
   if (stuck && !mine && !b.cat) t.cat = C.readBank(t.desc || '', t.amount, c).cat || t.cat;
-  if (b.cat && !mine && (b.fixed || stuck || WEAK.test(t.cat || ''))) t.cat = b.cat;
+  // money moving between your own accounts (a card repayment, an EMI moved or paid off) is never spending or a fee, so that fixed
+  // reading wins even over a saved category; every other category you chose stays yours
+  const move = b.fixed && /^(loan|ccpay)$/.test(b.cat || '');
+  if (b.cat && (move || (!mine && (b.fixed || stuck || WEAK.test(t.cat || ''))))) t.cat = b.cat;
   if (b.sub) t.sub = b.sub;
   if (!t.note && t.desc) { const fx = String(t.desc).match(/\s([\d,]+\.\d{2})\s+([A-Z]{3})(?:\s*\(|$)/); if (fx && !['AED', 'INR'].includes(fx[2])) t.note = `${fx[2]} ${fx[1]}`; } // a foreign spend keeps its own amount
 }
@@ -145,7 +152,7 @@ C.bookName = bookName;
     const a = T('To Sameer Room', 'transfer'), b = T('KARTHIK RAJAN', 'transfer'), c = T('TELEGRAPHIC TRF RMA 123', 'other');
     console.assert(a.name === 'Rent' && a.shop === 'To Sameer' && a.cat === 'rent', 'rent to a person', a);
     console.assert(b.name === 'To Karthik R.', 'plain person name', b);
-    console.assert(c.name === 'Bank Transfer' && c.cat === 'transfer', 'telegraphic transfer', c);
+    console.assert(c.name === 'Bank transfer' && c.cat === 'transfer', 'telegraphic transfer', c);
   } catch (e) { console.assert(false, 'name rules ' + e); } }, 0);
 }
 C.personName = s => person(String(s || '').toUpperCase()) || String(s || '');

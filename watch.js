@@ -162,6 +162,9 @@ C.balCheck = acct => {
   const I = (C.balanceIssues || []).filter(b => acct.startsWith('in:') ? b.india && b.where === acct.slice(3) : !b.india && acct === 'enbd-acct' && !/card/i.test(b.where));
   if (!rowsOf(acct).some(t => t.balance != null || t.bal != null)) return '';
   if (!I.length) return '<span class="bchk ok">Matches the bank ✓</span>';
+  // an old break is history, not news: the page shows only one in the last 90 days of this account; the rest stay on Statements
+  const last = rowsOf(acct).reduce((m, t) => t.date > m ? t.date : m, ''), since = iso(new Date(pd(last) - 90 * 864e5));
+  if (!I.some(b => b.row.date >= since)) return '';
   // the latest break: by how much the balance jumps against the row before it, and when
   const b = I.sort((x, y) => y.row.date.localeCompare(x.row.date))[0], bal = t => t.balance ?? t.bal;
   const prev = rowsOf(acct).filter(t => t !== b.row && bal(t) != null && t.date < b.row.date).sort((x, y) => y.date.localeCompare(x.date))[0];

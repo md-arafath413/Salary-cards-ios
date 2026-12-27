@@ -45,13 +45,15 @@ function dDescribe(desc, amount) {
   if ((m = D.match(/^([A-Z][A-Z .']{2,40}?)\s*\/\s*TRANSFER TO\b/))) { name = m[1]; to = 'To '; }
   else if ((m = D.match(/MERCHNT:\s*(?:\d+\s*)?(.+?)\s+IN\s+POS\b/))) name = /THANJAV$/.test(m[1]) ? m[1].replace(/\s*THANJAV$/, '') : m[1].replace(/\s+[A-Z]{4,9}$/, '');
   else if (/^(SMS_CHGS|ATM_AMC|ATM ENQ)|SERVICE CHARGES/.test(D)) name = /SMS/.test(D) ? 'SMS alert charges' : /AMC/.test(D) ? 'Debit card yearly fee' : /ENQ/.test(D) ? 'ATM balance enquiry fee' : 'Bank charges';
-  else if (/^CREDIT INTEREST/.test(D)) name = 'Interest credited';
+  else if (/^(CREDIT INTEREST|INTEREST CREDIT|INT\.? ?PD|INTEREST PAID)\b/.test(D)) name = 'Interest credited';
   else if ((m = D.match(/^[A-Z]{4}0[A-Z0-9]{6}(?:UPI)?\/([A-Z][A-Z0-9 .&']{1,40}?)\s*\//))) name = m[1];
   else if ((m = D.match(/UPI\/(?:DR|CR|P2A|P2M|REV)\/\d{6,}\/([^/]{2,40})\//))) name = m[1];
   else if ((m = D.match(/UPI[-\/](?:(?:DR|CR)[-\/])?(?:\d{9,}[-\/])?([A-Z][A-Z0-9 .&']{1,40}?)[-\/@]/))) name = m[1];
   else if ((m = D.match(/(?:NEFT|IMPS|RTGS)[-\/ ](?:(?:DR|CR)[-\/ ])?(?:[A-Z]{0,6}\d[A-Z0-9]{6,}[-\/ ])?([A-Z][A-Z .&']{2,40}?)(?:[-\/]|$)/))) name = m[1];
   const clean = D.replace(/\b[A-Z]{0,6}\d[\dA-Z]{5,}\b/g, ' ').replace(/[\/_|:@-]+/g, ' ').replace(/\b(UPI|NEFT|IMPS|RTGS|TO|BY|TRANSFER|TRF|DR|CR|POS|ECOM|PUR|PAYMENT)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  let label = (name ? to + titleCase(name.replace(/^(MR|MRS|MS|DR)\.?\s+/, '')) : titleCase(clean || D)).slice(0, 40);
+  // a name Pocket wrote in words ("Interest credited") keeps its case; a name taken from the bank's capitals is title-cased
+  const nm = n => /[a-z]/.test(n) ? n : titleCase(n.replace(/^(MR|MRS|MS|DR)\.?\s+/, ''));
+  let label = (name ? to + nm(name) : titleCase(clean || D)).slice(0, 40);
   if (/^TRAN DATE.*\/SELF|\/SELF-?$/.test(D)) label = 'ATM cash withdrawal';
   else if (/\/EBIL\//.test(D) && amount > 0) label = 'From Emirates NBD (UAE)';
   let cat;
@@ -104,6 +106,8 @@ function finishRows(rows, opening) {
     delete r.amt; delete r.sfx;
     r.desc = r.desc.replace(/\bDate\s+Transaction Details\s+Debits\s+Credits\s+Balance\b/i, ' ').replace(/\s+/g, ' ').trim();
   });
+  // the balance decides the sign when a statement's Debit and Credit columns came in swapped (the same rule as repairSigns)
+  if (C.signsFlipped(rows.filter(r => r.balance != null))) { rows.forEach(r => { r.amount = -r.amount; }); checked = withBal - checked; }
   return { rows, opening, checked, withBal };
 }
 function dParseTextRows(lines) {
@@ -285,13 +289,6 @@ const dMonths = () => [...new Set(C.dtx.map(t => t.date.slice(0, 7)))].sort().re
 const thisMonth = () => iso(today()).slice(0, 7);
 const prevMonth = (m, k = 1) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 - k, 1); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`; };
 // a month of India money, counted by the app's one rule (count.js); saved = money put into deposits and investments
-function dMonthStats(m) {
-  const mine = C.actItems().filter(x => x.cur === 'INR' && !String(x.k || '').startsWith('w:')), accts = new Set(mine.map(x => x.acct));
-  const T = C.tally(mine, m + '-01', m + '-31', a => accts.has(a)), by = {};
-  for (const x of T.L) if (x.kind === 'spend') by[x.cat] = (by[x.cat] || 0) + x.a;
-  const saved = -C.dtx.filter(t => t.date.startsWith(m) && /^(fd|invest)$/.test(t.cat)).reduce((a, t) => a + t.amount, 0);
-  return { by, income: T.I, spent: T.O, saved, left: T.I - T.O - saved };
-}
 function dBalAt(acctId, dateStr) {
   let b = null;
   for (const t of C.dtx) if (t.acct === acctId && t.balance != null && t.date <= dateStr && (b == null || dChron(t, b) > 0)) b = t;
@@ -448,10 +445,12 @@ function renderHub() {
   const due = toPay().filter(x => x.late || daysTo(x) <= 14).map(x => ({ ...x, cur: x.cur || 'AED' })).sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date.localeCompare(b.date));
   // payments waiting for a Yes/No come first; then overdue, then by date; then a quiet line for what was paid this week
   const asks = C.planAsks ? C.planAsks() : [], paidWk = C.planPaidRecent ? C.planPaidRecent(7).filter(x => x.full).length : 0;
-  const tot = ['AED', 'INR'].map(c => [c, due.filter(x => !x.income && x.cur === c).reduce((a, x) => a + (x.amt || 0), 0)]).filter(x => x[1] > 0);
+  // the total is the sum of exactly the rows shown, never of a longer list
+  const shown = due.filter(x => !asks.some(a => a.p.id === x.plan && a.i === x.i)).slice(0, Math.max(0, 4 - Math.min(2, asks.length)));
+  const tot = ['AED', 'INR'].map(c => [c, shown.filter(x => !x.income && x.cur === c).reduce((a, x) => a + (x.amt || 0), 0)]).filter(x => x[1] > 0);
   $('hubDueTot').textContent = tot.map(([c, v]) => C.ui.money(v, c, { dec: 0 })).join(' · ');
   $('hubDue').innerHTML = (asks.slice(0, 2).map(a => `<div class="mrow">${C.tile(a.p.prov, 'paylater')}${C.planAskRow(a)}</div>`).join('')
-    + due.filter(x => !asks.some(a => a.p.id === x.plan && a.i === x.i)).slice(0, Math.max(0, 4 - Math.min(2, asks.length))).map(x => dueRowAny(x, x.cur)).join('') || (asks.length ? '' : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>'))
+    + shown.map(x => dueRowAny(x, x.cur)).join('') || (asks.length ? '' : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>'))
     + (paidWk ? `<button type="button" class="cu-paid" data-go="reminders">${paidWk} paid this week<span>See all ›</span></button>` : '');
   // Accounts
   const last = {};
@@ -824,7 +823,7 @@ function acctInfo(a) {
   const intRead = C.dtx.filter(t => t.acct === a.id && t.cat === 'interest' && t.date >= fy).reduce((s2, t) => s2 + t.amount, 0);
   const intY = a.intYear != null && a.intYear !== '' ? +a.intYear : intRead || null;
   $('aiT').textContent = `${a.bank || 'Bank'}${a.last4 ? ' ••' + a.last4 : ''}`;
-  $('aiList').innerHTML = [['Account holder name', a.holder, a.holder], ['Account type', acctType(a)], ['Account number', a.acctNo || (a.last4 ? '•••• ' + a.last4 : ''), a.acctNo], ['Debit card', a.card4 && '•••• ' + a.card4], ['Bank IFSC', a.ifsc, a.ifsc], ['Branch', [a.branch, a.branchCode && 'code ' + a.branchCode].filter(Boolean).join(', ')], ['Account status', a.status || 'Open'], ['Opened on', a.opened && nice(a.opened) + ' ' + a.opened.slice(0, 4)], ['Nominee', a.nominee], ['Available balance', a.balance != null ? fR2(acctBalNow(a)) : ''], ['Interest this year', intY != null ? fR2(intY) : '']]
+  $('aiList').innerHTML = [['Account holder name', a.holder, a.holder], ['Account type', acctType(a)], ['Account number', a.acctNo || (a.last4 ? '•••• ' + a.last4 : ''), a.acctNo], ['Debit card', a.card4 && '•••• ' + a.card4], ['Bank IFSC', a.ifsc, a.ifsc], ['Branch', [a.branch, a.branchCode && 'code ' + a.branchCode].filter(Boolean).join(', ')], ['Account status', a.status || 'Open'], ['Opened on', a.opened && nice(a.opened)], ['Nominee', a.nominee], ['Available balance', a.balance != null ? fR2(acctBalNow(a)) : ''], ['Interest this year', intY != null ? fR2(intY) : '']]
     .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cp(c, l) : ''}</span></div>`).join('');
   const all = [['Name', a.holder], ['Account number', a.acctNo], ['IFSC', a.ifsc], ['Bank', a.bank], ['Branch', a.branch]].filter(r => r[1]).map(([l, v]) => `${l}: ${v}`).join('\n');
   $('aiCopyAll').dataset.copy = all; $('aiCopyAll').classList.toggle('hide', !a.acctNo);
@@ -867,7 +866,7 @@ function renderDHome() {
         ${cardFace({ id: 'in:' + a.id })}
         <span class="et-row"><span>${esc(acctType(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</span><span>${a.asOf ? 'as of ' + nice(a.asOf) : 'balance not set'}</span></span>
         <span class="et-n">${C.moneyH(acctBalNow(a) || 0, 'INR')}</span>
-        <div class="iban">${a.acctNo ? `${esc(a.acctNo.replace(/(\d{4})(?=\d)/g, '$1 '))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details">Account details</button></div>
+        <div class="iban">${a.acctNo ? `Account ${esc(C.maskNo(a.acctNo))}${cp(a.acctNo, 'account number')}` : a.ifsc ? `IFSC ${esc(a.ifsc)}${cp(a.ifsc, 'IFSC')}` : ''}<button class="cp" data-dinfo="${esc(a.id)}" aria-label="Account details">Account details</button></div>
         <p class="sub" style="font-size:12px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px">${C.balCheck ? C.balCheck('in:' + a.id) : ''}<span>${C.lastUpd ? esc(C.lastUpd('in:' + a.id)) : ''}</span></p>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((mm, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(mm)}: ${v == null ? 'no statement' : fR(v)}"><span class="vv">${v == null ? '' : fRk(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+mm.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Month-end balance<span> · INR</span></p>
@@ -884,14 +883,11 @@ function renderDHome() {
       `;
   }
   $('daBanks').innerHTML = ALLB().map(b => `<option value="${esc(b)}">`).join('');
-  const ms = dMonths(), cm = ms.includes(m) ? m : ms[0];
-  if (cm && C.tally) { // the counting rule loads last; the first paint before it skips this card
-    const s = dMonthStats(cm), cats = Object.entries(s.by).filter(([, v]) => v < 0).map(([c, v]) => [c, -v]).sort((a, b) => b[1] - a[1]).slice(0, 5), max = cats[0] ? cats[0][1] : 1;
-    $('dMonthSum').innerHTML = `<p class="sub">${monthLabel(cm)}</p><div class="facts">${[['Money in', s.income, 'pos'], ['Spent', s.spent, ''], ['Saved & invested', s.saved, ''], ['Left over', s.left, s.left < 0 ? 'neg' : '']].map(([l, v, c]) => `<div><div class="l">${l}</div><div class="n ${c}">${fR(v)}</div></div>`).join('')}</div>
-      <div class="bars">${cats.map(([c, v]) => `<div class="bar"><span>${esc(dcat(c).name)}</span><span class="t"><b style="width:${(v / max * 100).toFixed(1)}%;background:${dcat(c).color}"></b></span><span class="v">${fR(v)}</span></div>`).join('')}</div>
-      <button class="ghost small" data-go="d-insights" style="margin-top:12px">See all insights</button>`;
-  } else if (!cm) $('dMonthSum').innerHTML = '<p class="empty">Add a statement to see where your rupees go each month.</p><button class="small" data-go="d-import">Add statement</button>';
-  // money sent from UAE
+
+}
+// India's own card on the Insight page (all of India, not one bank): what left the UAE and what arrived
+C.insightMore = sc => sc && sc.kind === 'india' ? moneyHome() : '';
+function moneyHome() {
   const fx = fxRate(), rows = [];
   for (let k = 0; k < 4; k++) {
     const mm = prevMonth(thisMonth(), k);
@@ -900,7 +896,7 @@ function renderDHome() {
     const got = C.dtx.filter(t => t.cat === 'fromuae' && t.date.startsWith(mm)).reduce((a, t) => a + t.amount, 0);
     if (aed || got) rows.push(`<tr><td>${monthLabel(mm)}</td><td class="num">${aed ? C.MH(aed, 'AED', 0) : '–'}</td><td class="num">${inr ? fR(inr) : '–'}</td><td class="num">${got ? fR(got) : '–'}</td></tr>`);
   }
-  $('dUae').innerHTML = `<h2>Money home from the UAE</h2>${rows.length ? `<div class="scroll"><table><thead><tr><th>Month</th><th class="num">Sent (ENBD)</th><th class="num">In rupees</th><th class="num">Received in India</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">Nothing sent home yet</p>'}`;
+  return `<div class="hcard"><h2>Money home from the UAE</h2>${rows.length ? `<div class="scroll"><table><thead><tr><th>Month</th><th class="num">Sent (ENBD)</th><th class="num">In rupees</th><th class="num">Received in India</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">Nothing sent home yet</p>'}</div>`;
 }
 const daFields = ['bank', 'nick', 'type', 'last4', 'card4', 'ifsc', 'branch', 'balance', 'asOf', 'minAmb', 'acctNo', 'holder', 'status', 'branchCode', 'opened', 'nominee', 'intYear'];
 function openAcctForm(id) {
@@ -961,7 +957,7 @@ document.addEventListener('click', e => {
   const t = C.dtx.find(x => x.id === r.dataset.dtx); if (!t) return;
   dtxEdit = t.id; $('dtxDlg').dataset.tid = t.id; $('dtxDlg').dataset.c = 'IN';
   $('dtdT').textContent = t.label || t.desc;
-  $('dtdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}${fR2(Math.abs(t.amount))} · ${acctName(acctById(t.acct))}`;
+  $('dtdSub').textContent = `${nice(t.date)} · ${t.amount > 0 ? '+' : '−'}${fR2(Math.abs(t.amount))} · ${acctName(acctById(t.acct))}`;
   $('dtdRaw').textContent = t.desc !== t.label ? t.desc : '';
   $('dtdCat').innerHTML = dCatOpts(t.cat); $('dtdDel').classList.toggle('hide', !t.manual);
   $('dtxDlg').showModal();
@@ -996,14 +992,14 @@ let dEditDep = null;
 function renderDDeps() {
   const act = C.dom.deposits.filter(d => !d.closed), cs = act.map(d => depCalc(d));
   const nxt = cs.filter(c => !c.matured).sort((a, b) => a.end.localeCompare(b.end))[0];
-  $('ddKpis').innerHTML = [['Put in so far', fRs(cs.reduce((a, c) => a + c.paidIn, 0))], ['Worth now', fRs(cs.reduce((a, c) => a + c.valueNow, 0))], ['Interest to earn', fRs(cs.reduce((a, c) => a + c.totalInt, 0))], ['Next maturity', nxt ? nice(nxt.end) + ' ' + nxt.end.slice(0, 4) : '–']]
+  $('ddKpis').innerHTML = [['Put in so far', fRs(cs.reduce((a, c) => a + c.paidIn, 0))], ['Worth now', fRs(cs.reduce((a, c) => a + c.valueNow, 0))], ['Interest to earn', fRs(cs.reduce((a, c) => a + c.totalInt, 0))], ['Next maturity', nxt ? nice(nxt.end) : '–']]
     .map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="n" style="font-size:clamp(19px,5vw,24px)">${esc(v)}</div></div>`).join('');
   $('ddList').innerHTML = C.dom.deposits.length ? C.dom.deposits.map(d => {
     const c = depCalc(d);
     const tax = d.tax === 'NRE' ? 'NRE interest is tax-free in India.' : d.tax === 'NRO' ? 'NRO interest: TDS of about 30% plus surcharge and cess from the first rupee.' : c.yearly > 50000 ? `About ${fR(c.yearly)} interest a year. Banks deduct 10% TDS (with PAN) once your interest at one bank passes ₹50,000 a year (₹1 lakh for seniors).` : `About ${fR(c.yearly)} interest a year – under the ₹50,000 TDS limit if it's your only deposit at this bank.`;
     return `<div class="card${d.closed ? ' dim' : ''}"><div class="cardhead"><div><span class="pill p">${esc(d.kind === 'Other' ? 'Savings' : d.kind)}</span> <span class="pill">${esc(d.tax || 'Resident')}</span><h3 style="margin-top:6px">${esc(depName(d))}</h3></div><span class="big" style="font-size:20px;white-space:nowrap">${fR(c.maturity)}</span></div>
       <div class="prog"><b style="width:${(c.done * 100).toFixed(1)}%"></b></div>
-      <p class="sub">${d.closed ? 'Closed' : c.matured ? `<b class="neg">Matured on ${nice(c.end)} ${c.end.slice(0, 4)}</b> – renew it or mark closed` : `Matures ${nice(c.end)} ${c.end.slice(0, 4)} · ${c.daysLeft} days left`}</p>
+      <p class="sub">${d.closed ? 'Closed' : c.matured ? `<b class="neg">Matured on ${nice(c.end)}</b> – renew it or mark closed` : `Matures ${nice(c.end)} · ${c.daysLeft} days left`}</p>
       <div class="facts">${[[d.kind === 'RD' ? 'Monthly instalment' : 'Deposit', fR(d.amt)], ['Rate', (+d.rate).toFixed(2) + '% a year'], [d.kind === 'RD' ? 'Paid in so far' : 'Worth now', fR(d.kind === 'RD' ? c.paidIn : c.valueNow)], [c.payout ? `Interest paid ${d.payout === 'm' ? 'monthly' : 'quarterly'}` : 'Interest at maturity', fR(c.payout || c.totalInt)]].map(([l, v]) => `<div><div class="l">${l}</div><div class="n">${v}</div></div>`).join('')}</div>
       <p class="sub" style="font-size:13px">${esc(tax)}</p>
       <div class="row"><button class="ghost small" data-dep-edit="${esc(d.id)}">Edit</button><button class="ghost small" data-dep-close="${esc(d.id)}">${d.closed ? 'Reopen' : 'Mark closed'}</button><button class="ghost small" data-dep-del="${esc(d.id)}">Delete</button></div></div>`;
@@ -1043,7 +1039,7 @@ function renderDLoans() {
     const c = loanCalc(L), late = c.bullet && pd(c.due) < today();
     const pv = prepayVal[L.id] || '', pp = pv ? loanPrepay(L, c, +pv) : null;
     const facts = c.bullet
-      ? [['Principal', fR(L.amt)], ['Interest each month', fR2(c.perMonth)], ['Interest so far', fR(c.accrued)], ['Repay by ' + nice(c.due) + ' ' + c.due.slice(0, 4), fR(c.dueAmt)]]
+      ? [['Principal', fR(L.amt)], ['Interest each month', fR2(c.perMonth)], ['Interest so far', fR(c.accrued)], ['Repay by ' + nice(c.due), fR(c.dueAmt)]]
       : [['EMI', fR2(c.emi)], ['Rate', (+L.rate).toFixed(2) + '% a year'], ['Next EMI', c.next ? nice(c.next) : '–'], ['Last EMI', MNAME[+c.end.slice(5, 7) - 1] + ' ' + c.end.slice(0, 4)], ['Interest paid so far', fR(c.intPaid)], ['Interest still to pay', fR(c.intLeft)]];
     return `<div class="card${L.closed ? ' dim' : ''}"><div class="cardhead"><div><span class="pill p">${esc(L.kind)}</span><h3 style="margin-top:6px">${esc(loanName(L))}${L.name ? ' · ' + esc(L.name) : ''}</h3></div><span class="big" style="font-size:20px;white-space:nowrap">${fR(c.out)}</span></div>
       ${c.bullet ? `<p class="sub">${L.closed ? 'Closed' : late ? `<b class="neg">Due date ${nice(c.due)} has passed</b> – renew or repay, then mark closed` : 'Interest-only: principal and interest are repaid at the end.'}</p>` : `<div class="prog"><b style="width:${(c.k / c.n * 100).toFixed(1)}%"></b></div><p class="sub">${L.closed ? 'Closed' : `${c.k} of ${c.n} EMIs paid · ${fR(c.out)} principal left`}</p>`}
@@ -1171,7 +1167,7 @@ async function dImportFile(file, password) {
   dpersist([...ms], true);
   const ok = parsed.withBal > 0 && parsed.checked === parsed.withBal, bad = parsed.withBal - parsed.checked;
   box.className = 'alert ' + (ok ? 'ok' : 'warn');
-  box.innerHTML = `<b>${esc(file.name)}</b>${created ? 'New account added from the statement: ' : ''}${esc(acctName(acct))}, ${nice(from)} – ${nice(to)} ${to.slice(0, 4)}: ${parsed.rows.length} transactions read, ${added} new${added < parsed.rows.length ? ` (${parsed.rows.length - added} already saved)` : ''}.`
+  box.innerHTML = `<b>${esc(file.name)}</b>${created ? 'New account added from the statement: ' : ''}${esc(acctName(acct))}, ${nice(from)} – ${nice(to)}: ${parsed.rows.length} transactions read, ${added} new${added < parsed.rows.length ? ` (${parsed.rows.length - added} already saved)` : ''}.`
     + (parsed.withBal ? (ok ? '<br>Running balance checks out on every row.' : `<br><span class="neg">${bad} row${bad === 1 ? '' : 's'} didn't match the running balance – check them on the Activity tab (⇅ swaps in/out).</span>`) : '<br>No running balance in this file, so money in vs out was read from the wording – check the Activity tab.');
   if (ms.size) { const m = [...ms].sort().pop(); dtMonth = m; }
   C.renderAll();
@@ -1187,7 +1183,7 @@ function renderDImports() {
   const sel = $('dImpAcct').value;
   $('dImpAcct').innerHTML = C.dom.accounts.length ? acctOpts(sel || C.dom.accounts[0].id) : '<option value="">New account (read from the statement)</option>';
   { const none = !C.dom.imports.length && !C.settings.imports.length; $('stAdded').classList.toggle('hide', none); }
-  $('dImports').innerHTML = C.dom.imports.length ? C.dom.imports.map(i => `<div class="item"><span style="flex:1">${esc(acctName(acctById(i.acct)))}<span class="raw">${esc(i.name)} · ${nice(i.from)} – ${nice(i.to)} ${i.to.slice(0, 4)}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
+  $('dImports').innerHTML = C.dom.imports.length ? C.dom.imports.map(i => `<div class="item"><span style="flex:1">${esc(acctName(acctById(i.acct)))}<span class="raw">${esc(i.name)} · ${nice(i.from)} – ${nice(i.to)}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('dWipe').addEventListener('click', async () => {
   const ms = dMonths(); C.dom = dblank(); C.dtx = []; C.rebaseRows(); // erasing India data is meant
@@ -1453,7 +1449,7 @@ $('stDl').addEventListener('click', async () => {
     sum.push([x.name, x.cur, rows.length, out, inn, inn - out]);
     sheets.push({ name: x.name, cols: x.id.startsWith('in:') || x.id === 'enbd' ? TXC : TXC.filter(c => c.h !== 'Balance'), rows: x.id.startsWith('in:') || x.id === 'enbd' ? rows : rows.map(r => r.filter((_, i) => i !== 5)), total: true });
   }
-  sheets.unshift({ name: 'Summary', cols: [{ h: 'Account', w: 30 }, { h: 'Currency', w: 10 }, { h: 'Transactions', w: 13, t: 'int' }, { h: 'Money out', w: 15, t: 'money' }, { h: 'Money in', w: 15, t: 'money' }, { h: 'Net', w: 15, t: 'money' }], rows: sum.concat([[], [`Period: ${nice(from)} ${from.slice(0, 4)} – ${nice(to)} ${to.slice(0, 4)}`], ['Made with Pocket on ' + nice(iso(new Date())) + ' ' + iso(new Date()).slice(0, 4)]]) });
+  sheets.unshift({ name: 'Summary', cols: [{ h: 'Account', w: 30 }, { h: 'Currency', w: 10 }, { h: 'Transactions', w: 13, t: 'int' }, { h: 'Money out', w: 15, t: 'money' }, { h: 'Money in', w: 15, t: 'money' }, { h: 'Net', w: 15, t: 'money' }], rows: sum.concat([[], [`Period: ${nice(from)} – ${nice(to)}`], ['Made with Pocket on ' + nice(iso(new Date())) + ' ' + iso(new Date()).slice(0, 4)]]) });
   const bytes = buildXlsx(sheets), name = `Pocket statement ${from} to ${to}.xlsx`;
   const file = new File([bytes], name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   $('stMsg').textContent = '';

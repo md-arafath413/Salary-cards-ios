@@ -56,7 +56,7 @@ function paintPass() {
     ${p.number ? `<div class="pass-num"><span id="passNum">${esc(shown ? p.number : mask(p.number))}</span><button type="button" class="ib" id="passEye" aria-label="${shown ? 'Hide' : 'Show'} number"><svg class="i" viewBox="0 0 24 24"><use href="#i-eye"/></svg></button><button type="button" class="ib" id="passCopy" aria-label="Copy number"><svg class="i" viewBox="0 0 24 24"><use href="#i-copy"/></svg></button></div>` : ''}
     ${p.code === 'code128' && p.number && shown ? barcode(p.number) : p.code === 'code128' && p.number ? '<p class="sub">Tap the eye to show the barcode.</p>' : ''}
     ${p.balance != null ? `<div class="cc2-l">Balance</div><div class="cc2-n">${esc(p.cur || curOf(p.country))} ${C.fmtH(p.balance)}</div><div class="row2"><div><input id="passBalIn" type="text" inputmode="decimal" placeholder="New balance"></div><div><button type="button" id="passBalSet">Update</button></div></div>` : ''}
-    ${p.expiry ? `<p class="${exp != null && exp <= 30 ? 'neg' : 'sub'}" style="margin:10px 0 0">${exp < 0 ? 'Expired on' : 'Expires on'} ${nice(p.expiry)} ${p.expiry.slice(0, 4)}${exp >= 0 ? ` · in ${exp} day${exp === 1 ? '' : 's'}` : ''}</p>` : ''}
+    ${p.expiry ? `<p class="${exp != null && exp <= 30 ? 'neg' : 'sub'}" style="margin:10px 0 0">${exp < 0 ? 'Expired on' : 'Expires on'} ${nice(p.expiry)}${exp >= 0 ? ` · in ${exp} day${exp === 1 ? '' : 's'}` : ''}</p>` : ''}
     ${p.note ? `<p class="sub">${esc(p.note)}</p>` : ''}
     <div class="row" style="margin-top:14px"><button type="button" class="ghost small" data-passedit="${esc(p.id)}">Edit</button><button type="button" class="ghost small" id="passDel">Delete</button></div>`;
 }

@@ -116,8 +116,8 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 
 .acc-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 /* a page's tabs stay in reach while you scroll: they stick under the top bar, on every page */
-.acc-top,#actSeg{position:sticky!important;top:calc(env(safe-area-inset-top) + var(--navh, 52px));z-index:25}
-.acc-top{background:var(--bg);padding:4px 0 8px}.acc-all{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:15px;color:var(--mute)}.acc-all b{color:var(--ink);font-size:17px}.acc-top .gsw{flex:1}
+.acc-top,.act-top{position:sticky!important;top:calc(env(safe-area-inset-top) + var(--navh, 52px));z-index:25}
+.acc-top{padding:4px 0 8px}.acc-all{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:15px;color:var(--mute)}.acc-all b{color:var(--ink);font-size:17px}.acc-top .gsw{flex:1}
 .acc-one{flex:1;font:700 17px var(--font)}
 .acc-plus{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
 .acc-home{box-shadow:inset 0 0 0 1.5px rgba(159,208,255,.45)!important;margin-left:auto}.acc-home+.acc-plus{margin-left:8px}
@@ -232,7 +232,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 *,*::before,*::after{text-transform:none!important}
 </style>
 <script>try{var q=new URLSearchParams(location.search);if(q.has("add")||location.hash==="#add"){localStorage.setItem("sc.pending",JSON.stringify({amt:q.get("amt")||"",note:q.get("note")||"",where:(q.get("where")||"").toLowerCase(),inc:q.get("in")||"",at:Date.now()}));history.replaceState(null,"",location.pathname+"#hub")}}catch(e){}</script>
-<script>try{if(localStorage.getItem("sc.lock")){var la=parseInt(localStorage.getItem("sc.lockafter"),10);if(isNaN(la))la=3e5;if(Date.now()-(+localStorage.getItem("sc.lockseen")||0)>la)document.documentElement.classList.add("applock");}if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn"))document.documentElement.classList.add("authwait")}catch(e){}</script>
+<script>try{if(localStorage.getItem("sc.lock")){var la=parseInt(localStorage.getItem("sc.lockafter"),10);if(isNaN(la))la=3e5;if(Date.now()-(+localStorage.getItem("sc.lockseen")||0)>la)document.documentElement.classList.add("applock");}if(localStorage.getItem("sc.hide")!=="0")document.documentElement.classList.add("hideamt");if(localStorage.getItem("sc.authOn")&&!localStorage.getItem("sc.user"))document.documentElement.classList.add("authwait")}catch(e){}</script>
 <style>
 /* VOICE work: a calm iPhone money app, what to pay next, no scolding
    IDEA a UAE banking app: greeting hub, two bank worlds (India, UAE), navy money cards, round quick actions
@@ -301,6 +301,8 @@ input.inl{background:none;min-height:0;padding:0;text-align:right;font-size:15px
 .menu button svg{width:22px;height:22px;color:var(--tint)}
 .menu .danger,.menu .danger svg{color:var(--pink)}
 /* sign-in screen */
+/* hidden only until Pocket knows whether anyone is signed in on this phone: someone already signed in sees their saved data at once,
+   and sign-in finishes in the background (the App lock, not this, is what keeps the data private) */
 html.authwait body>*:not(#auth){visibility:hidden}
 body.locked{overflow:hidden}
 .auth{position:fixed;inset:0;z-index:100;overflow:auto;background:radial-gradient(120% 70% at 85% -10%,light-dark(#c9dbff,#13306b) 0%,transparent 60%),radial-gradient(90% 60% at -10% 110%,light-dark(#d8f1ea,#0b3b35) 0%,transparent 60%),var(--bg);display:grid;place-items:center;padding:calc(30px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom))}
@@ -1164,6 +1166,11 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .tbx-ic,.mic,.xs-row .bi,.ptile{border-radius:12px!important}
 .st-health .bn>span,.tbx-t span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .xs-ended{margin-top:12px}.xs-ended summary{font-weight:600}.xs-ended .xs-row{border-top:0}
+/* every bar that stays while the page scrolls (top bar, country switch) is the same see-through glass: the page colour
+   shows through, so no solid band sits on the glow; and nothing reads under the clock: a soft fade sits behind it */
+.nav.scrolled,.acc-top,.act-top{background:color-mix(in srgb,var(--bg) 62%,transparent)!important;-webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);border-bottom-color:transparent!important}
+.acc-top,.act-top{margin-left:calc(-1 * var(--s4));margin-right:calc(-1 * var(--s4));padding-left:var(--s4);padding-right:var(--s4)}
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 8px);background:linear-gradient(var(--bg) 55%,transparent);z-index:29;pointer-events:none}
 /* ---------- Pocket look (build 199): one set of rules for every page; each page keeps its own layout ----------
    page colour  ice blue by default; a page about one card or bank takes that card's or bank's colour (set by C.pageColor).
                 It shows only in the glow at the top and in bars and charts, never on buttons or figures.
@@ -1676,7 +1683,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 199</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 200</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1904,10 +1911,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <p class="note" style="margin:0 0 12px">Statements update the balance.</p>
       <div class="row"><button id="daSave">Save account</button><button class="ghost" id="daCancel">Cancel</button><button class="ghost hide" id="daDel">Remove account</button></div>
     </details>
-    <div class="grid g2" style="margin-top:16px">
-      <div class="card"><h2>This month</h2><div id="dMonthSum"></div></div>
-    </div>
-    <div class="card" style="margin-top:16px" id="dUae"></div>
   </section>
 
   <!-- DOMESTIC ACTIVITY -->
@@ -1998,6 +2001,7 @@ const MNAME = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 // a date in words; the year shows when it isn't this year, so an old date never reads as a coming one ("4 Jan 2026")
+// the one date rule for all of Pocket: "6 Jan", plus the year only when it isn't this year. Callers never add a year.
 const nice = s => { if (!s || typeof s !== 'string') return ''; const d = pd(s); return isNaN(d) ? '' : `${d.getDate()} ${MNAME[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`; };
 const monthLabel = m => { const [y, mo] = m.split('-'); return `${MNAME[+mo - 1]} ${y}`; };
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -2060,7 +2064,7 @@ function describe(desc, amount) {
   else if ((m = D.match(/^IPP\s+\S+.*?AED\s*[\d.,]+\s+([A-Z][A-Z ]+?)(?=\s+(?:FAMILY|SUPPORT|GIFT|LOAN|RENT|SALARY|PAYMENT|EDUCATION|OTHERS?|MEDICAL|BUSINESS|TRAVEL|PERSONAL|SAVINGS|INVESTMENT|BILLS?|FEES?|DONATION|CHARITY)\b|\s*$)/))) label = `${amount < 0 ? 'To' : 'From'} ${titleCase(m[1].trim())}`;
   else if ((m = D.match(/TRANSFER TO\s+(.+?)\s+(MOBIL|BNK|ACC|IBAN)/))) label = `To ${titleCase(m[1])}`;
   else if ((m = D.match(/TRANSFER FROM\s+(.+?)\s+(MOBIL|BNK|ACC|IBAN)/))) label = `From ${titleCase(m[1])}`;
-  else if (/\b(SWITCH WDL|ATM WDL|CASH WITHDRAWAL)\b/.test(D) && !/\b(FEES?|CHGS?|CHARGES?)\b/.test(D)) label = 'ATM Withdrawal';
+  else if (/\b(SWITCH WDL|ATM WDL|CASH WITHDRAWAL)\b/.test(D) && !/\b(FEES?|CHGS?|CHARGES?)\b/.test(D)) label = 'ATM withdrawal';
   // the merchant after the card number, written 400000XXXXXX9003 or 4000-0XXX-XXXX-9003 (2023–2025 statements)
   else if ((m = D.match(/CARD NO\.?\s*[\dX*-]{8,}?(\d{4})\s+(.+?)(?=\s+(?:ABU\s+)?\S*:AE\b|\s+(?:DUBAI|SHARJAH|ABU DHABI|AJMAN|AL AIN|FUJAIRAH)\b|\s+\d{6}\b|\s+\d{2}-\d{2}-|:AE\b|$)/)) && !/^\d+$/.test(m[2])) label = shortName(m[2].replace(/\s+HTTPS?:.*$/, ''));
   const nm = D.match(/BNK REF\.?-?[\d-]+\s+([A-Z][A-Z .]{1,30})$/);
@@ -2092,6 +2096,7 @@ const ui = (() => {
   const sg = (v, s) => s === 'always' ? (v > 0 ? '+' : v < 0 ? '−' : '') : (v < 0 ? '−' : '');
   const money = (v, cur = 'AED', o = {}) => hidden() && !o.show ? `${sym(cur)}••••` : `${sg(v, o.sign)}${sym(cur)}${num(v, cur, o.dec ?? 2)}`;
   const amount = (v, cur = 'AED', o = {}) => `<span class="amt${o.sign === 'always' && v > 0 ? ' pos' : ''}">${hidden() ? '' : sg(v, o.sign)}<small>${esc(cur)}</small> ${hidden() ? '••••' : num(v, cur, o.dec ?? 2)}</span>`;
+  // (hidden is shared too, so a chart label hides the same way)
   const hero = (v, cur = 'AED', o = {}) => `<span class="amt hero-a">${hidden() ? '' : sg(v, o.sign)}<small>${esc(cur)}</small> ${hidden() ? '••••' : num(v, cur, o.dec ?? 2)}</span>`;
   const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
   const row = (attr, ic, title, sub, val) => `<button class="brow" ${attr}><span class="bi">${ic}</span><span class="bn"><b>${esc(title)}</b><span>${sub}</span></span><span class="bv">${val}</span>${chev}</button>`;
@@ -2542,7 +2547,7 @@ function ssDraw() {
   else if (S.step === 'review') {
     const ok = S.files.filter(x => x.info), opt = x => `<option value="-1"${x.ai < 0 ? ' selected' : ''}>Choose the account</option>` + S.A.map((a, i) => `<option value="${i}"${i === x.ai ? ' selected' : ''}>${esc(ssLabel(a))}${a.last4 ? ' ••' + esc(a.last4) : ''}</option>`).join('');
     const row = (x, k) => { const I = x.info, w = ssFile(x);
-      return `<div class="ss-item${x.on ? '' : ' off'}"><label class="ss-tick"><input type="checkbox" data-sson="${k}"${x.on ? ' checked' : ''}><span><b>${esc(I.kind === 'card' ? 'Credit card' : I.type || 'Bank')} statement${I.from && I.to ? ` · ${nice(I.from)} – ${nice(I.to)} ${I.to.slice(0, 4)}` : ''}</b><small>${esc(x.file.name)}</small></span></label>
+      return `<div class="ss-item${x.on ? '' : ' off'}"><label class="ss-tick"><input type="checkbox" data-sson="${k}"${x.on ? ' checked' : ''}><span><b>${esc(I.kind === 'card' ? 'Credit card' : I.type || 'Bank')} statement${I.from && I.to ? ` · ${nice(I.from)} – ${nice(I.to)}` : ''}</b><small>${esc(x.file.name)}</small></span></label>
         <label class="ss-f">Account<select data-ssacc="${k}">${opt(x)}</select></label>
         <div class="ss-2"><label class="ss-f">Month<input type="month" data-ssmon="${k}" value="${esc(x.month)}"></label>${I.closing != null || I.minDue != null ? `<span class="ss-fig">${I.kind === 'card' ? `Statement ${ssMoney(I.closing)}${I.minDue != null ? ` · minimum ${ssMoney(I.minDue)}` : ''}` : `Closing ${ssMoney(I.closing)}`}</span>` : ''}</div>
         <label class="ss-f">File name<input type="text" data-ssname="${k}" value="${esc(x.name)}" autocomplete="off" spellcheck="false"></label>
@@ -2835,7 +2840,8 @@ function stripChannel(s) {
 }
 // The bank's own wording around a payment that isn't the payment (Indian Bank ends every row with "/BRANCH : ATM SERVICE BRANCH").
 // Every reader (names, categories, keys) reads the text through this first.
-function bankText(desc) { return String(desc || '').replace(/\s+/g, ' ').replace(/\s*\/\s*BRANCH\s*:[^/]*\/?\s*$/i, '').replace(/^BRANCH\s*:\s*[A-Z .]+\//i, '').trim(); }
+// a statement's page note ("*All dates are in DD-MM-YY format") that a reader caught on the last row of a page is not part of the row
+function bankText(desc) { return String(desc || '').replace(/\s+/g, ' ').replace(/\s*\*\s*All dates are in\b.*$/i, '').replace(/\s*\/\s*BRANCH\s*:[^/]*\/?\s*$/i, '').replace(/^BRANCH\s*:\s*[A-Z .]+\//i, '').trim(); }
 // One reader for every bank: clean text, then the country's own rules (India's banks write UPI/NEFT/IMPS, the rest
 // read like the UAE's). Anything that knows only "which country" asks this, never a reader directly.
 const readBank = (desc, amount, country) => country === 'IN' ? window.__core.dDescribe(desc, amount) : describe(desc, amount);
@@ -2952,7 +2958,7 @@ function planSeen(p) {
   for (const t of tx) {
     if (!t.onCard || t.card !== p.viaCard) continue; const m = String(t.desc || '').match(/^INSTAL+MENT PLAN EMI \((\d+)\/(\d+)\)/i);
     if (!m || +m[2] !== p.n || Math.abs(-t.amount - p.amt) >= (+m[1] === p.n ? 1 : 0.1) || Math.abs(mIdx(t.date) - +m[1] - mIdx(p.first)) > 2) continue;
-    o[+m[1] - 1] = `${nice(t.date)} ${t.date.slice(0, 4)} statement`;
+    o[+m[1] - 1] = `${nice(t.date)} statement`;
   }
   return o;
 }
@@ -3109,7 +3115,7 @@ async function importAccountExport(ex, file, box) {
   if (!settings.acctImpAt || to >= iso(new Date(Date.now() - 20 * 864e5))) settings.acctImpAt = Date.now();
   persist([...months], true);
   box.className = 'alert ok';
-  box.innerHTML = `<b>${esc(file.name)}</b>${esc(src)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added.`
+  box.innerHTML = `<b>${esc(file.name)}</b>${esc(src)}, ${from ? nice(from) + ' – ' + nice(to) : ''}: ${added} transactions added.`
     + (dup ? `<br>${dup} were already saved from a statement, so they were skipped.` : '')
     + (sentHome ? `<br>${sentHome} transfer${sentHome === 1 ? '' : 's'} home in rupees counted at the dirhams that left your account.` : '')
     + (nofx ? `<br>${nofx} in another currency couldn't be converted and were left out.` : '')
@@ -3146,7 +3152,7 @@ async function importCardExport(ex, file, box) {
   settings.imports.unshift({ src: src + ' (app export)', from, to, n: ex.rows.length, at: iso(new Date()), export: true });
   persist([...ms], true);
   box.className = 'alert ok';
-  box.innerHTML = `<b>${esc(file.name)}</b>Card ••${esc(last4)}, ${from ? nice(from) + ' – ' + nice(to) + ' ' + to.slice(0, 4) : ''}: ${added} transactions added${pend ? `, ${pend} still pending` : ''}.`
+  box.innerHTML = `<b>${esc(file.name)}</b>Card ••${esc(last4)}, ${from ? nice(from) + ' – ' + nice(to) : ''}: ${added} transactions added${pend ? `, ${pend} still pending` : ''}.`
     + (onStmt ? `<br>${onStmt} skipped because a card statement you added already has them.` : '')
     + (ex.skipped ? `<br>${ex.skipped} cancelled or reversed ignored.` : '')
     + (foreign ? `<br>${foreign} were in another currency and are shown at their original amount.` : '')
@@ -3370,7 +3376,7 @@ function putBackRow(id) {
 // two rows you said are different payments are never matched again
 const apart = (a, b) => (a.apart || []).includes(b.id) || (b.apart || []).includes(a.id);
 function reconcile() {
-  unifyAcctSrcs(); repairRawNames(); repairPlanNames(); syncCardPlans(); // shared repairs, every time data is checked
+  unifyAcctSrcs(); repairSigns(); repairRawNames(); repairPlanNames(); syncCardPlans(); // shared repairs, every time data is checked
   const R = { merged: [], manual: [], breaks: [] }, drop = new Set(), into = new Map(), months = new Set();
   const ids0 = new Set([...tx.map(t => t.id), ...dtx.map(t => t.id)]), snap0 = JSON.stringify({ tx, dtx, f: settings.folded || [] });
   const norm = d => String(d || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8);
@@ -3827,10 +3833,12 @@ const fmtIban = s => String(s || '').replace(/(.{4})/g, '$1 ').trim();
 // big balance on a bank page: the same shape as every other big figure (number, then the currency small)
 // a big balance: the code first, like every amount, with the decimals soft ("AED 120.68")
 // one day heading for every list: Today, Yesterday, else "24 Dec" (with the year when it isn't this year)
-function dayLabel(d) { const t0 = iso(new Date()), t1 = iso(new Date(Date.now() - 864e5)); return d === t0 ? 'Today' : d === t1 ? 'Yesterday' : nice(d) + (d.slice(0, 4) !== t0.slice(0, 4) ? ' ' + d.slice(0, 4) : ''); }
+// one way to show an account, card or IBAN number on a page: only its last four (the full number stays in Account details)
+const maskNo = n => { const d = String(n || '').replace(/\s/g, ''); return d ? '•••• ' + d.slice(-4) : ''; };
+function dayLabel(d) { const t0 = iso(new Date()), t1 = iso(new Date(Date.now() - 864e5)); return d === t0 ? 'Today' : d === t1 ? 'Yesterday' : nice(d); } // nice() adds the year only when it isn't this year
 const moneyH = (v, cur = 'AED') => { if (ui.hidden()) return `<span class="cur">${cur}</span> ••••`; const [i, d] = ui.num(v, cur).split('.'); return `${v < 0 ? '−' : ''}<span class="cur">${cur}</span> ${i}<span class="dec">.${d}</span>`; };
 // one short number for every chart: lakh and crore for rupees, K and M for other money
-const shortNum = (v, cur = 'AED') => { const a = Math.abs(v), s = v < 0 ? '−' : ''; if (cur === 'INR') return s + (a >= 1e7 ? (a / 1e7).toFixed(1) + 'Cr' : a >= 1e5 ? (a / 1e5).toFixed(1) + 'L' : a >= 1000 ? (a / 1000).toFixed(1) + 'K' : String(Math.round(a))); return s + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1000 ? (a / 1000).toFixed(1) + 'K' : String(Math.round(a))); };
+const shortNum = (v, cur = 'AED') => { if (ui.hidden()) return '••'; const a = Math.abs(v), s = v < 0 ? '−' : ''; if (cur === 'INR') return s + (a >= 1e7 ? (a / 1e7).toFixed(1) + 'Cr' : a >= 1e5 ? (a / 1e5).toFixed(1) + 'L' : a >= 1000 ? (a / 1000).toFixed(1) + 'K' : String(Math.round(a))); return s + (a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1000 ? (a / 1000).toFixed(1) + 'K' : String(Math.round(a))); };
 const fmtK = v => shortNum(v, 'AED');
 const cpBtn = (v, label) => v ? `<button class="cp" data-copy="${esc(v)}" aria-label="Copy ${esc(label)}">${ICO.copy}</button>` : '';
 /* Newest first. Inside one day, rows of the same account follow the running balance (each row's balance minus
@@ -3878,8 +3886,39 @@ function repairKeys() {
   for (const [o, k] of one) if (settings.rules[o] && !settings.rules[k]) settings.rules[k] = settings.rules[o];
   settingsDirty = true;
 }
+// money in and out read the wrong way round: a statement whose Debit and Credit columns came in swapped (any bank) shows
+// every row with the wrong sign while the running balance stays right. The balance decides: when the rows only add up
+// with their signs flipped, flip that account's statement rows. Rows typed by hand or read from SMS are never touched.
+function signsFlipped(rows) {
+  let ok = 0, flip = 0, prev = null;
+  for (const r of rows) { if (prev != null) { if (Math.abs(prev + r.amount - r.balance) < 0.015) ok++; else if (Math.abs(prev - r.amount - r.balance) < 0.015) flip++; } prev = r.balance; }
+  return flip >= 3 && flip > 3 * ok;
+}
+function repairSigns() {
+  for (const [list, key, dirty] of [[tx, 'src', dirtyMonths], [dtx, 'acct', dDirtyMonths]]) {
+    const by = new Map();
+    for (const t of list) if (t.balance != null && !t.manual && !t.sms && t[key]) (by.get(t[key]) || by.set(t[key], []).get(t[key])).push(t);
+    for (const rows of by.values()) {
+      rows.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.seq || 0) - (b.seq || 0));
+      if (!signsFlipped(rows)) continue;
+      for (const t of rows) { t.amount = -t.amount; t.reread = 1; dirty.add(t.date.slice(0, 7)); }
+    }
+  }
+}
 function repairRawNames() {
   repairKeys();
+  // India rows: drop a caught page note and read the row again by today's rules (also after its sign was put right);
+  // only the reader's own name is replaced (your renames live in the name book and still win), and a category you chose stays (dom.rules)
+  if (window.__core.dDescribe) for (const t of dtx) { // India's reader loads a moment after the first draw; the next draw repairs
+    if (t.manual || t.sms) continue;
+    const d0 = bankText(t.desc), redo = t.reread || d0 !== t.desc || /^(INTEREST CREDIT|CREDIT INTEREST|REV PM|PMJJBY|PMSBY|ACH ?DR)/i.test(d0);
+    if (!redo) continue;
+    const d = window.__core.dDescribe(d0, t.amount), was = [t.desc, t.label, t.label0, t.key, t.cat].join('|'); t.desc = d0; delete t.reread;
+    const base = t.label0 !== undefined ? 'label0' : 'label'; // label0 holds the reader's name when the name book shows another
+    if (t[base] !== d.label) { t[base] = d.label; t.key = d.key; }
+    if (!dom.rules[t.key]) t.cat = d.cat;
+    if ([t.desc, t.label, t.label0, t.key, t.cat].join('|') !== was) dDirtyMonths.add(t.date.slice(0, 7)); // only a real change is saved
+  }
   let n = 0;
   for (const t of tx) {
     // a card row's name (Card payment, Interest, Card EMI, the shop) comes from the one name book (names.js), not from here
@@ -3939,7 +3978,7 @@ function renderEnbdTop() {
         ${a ? `<span class="et-row"><span>${esc(typeName)}${accLast ? ' ••' + accLast : ''}</span><span>${esc(asOf)}</span></span>
         <span class="et-n">${moneyH(Math.round((a.b + acctPending()) * 100) / 100)}</span>${acctPending() ? `<span class="et-row" style="font-size:12px;opacity:.8"><span>Statement ${nice(a.d)} ${fmtH(a.b)}, plus entries since</span></span>` : ''}
         <span class="et-row" style="font-size:12px">${window.__core.balCheck ? window.__core.balCheck('enbd-acct') : ''}<span>${window.__core.lastUpd ? esc(window.__core.lastUpd('enbd-acct')) : ''}</span></span>
-        <div class="iban">${info.iban ? `IBAN ••${esc(String(info.iban).replace(/\s/g, '').slice(-4))}` + cpBtn(info.iban, 'IBAN') : ''}<button class="cp" data-enbdinfo aria-label="Account details">Account details</button></div>
+        <div class="iban">${info.iban ? `IBAN ${esc(maskNo(info.iban))}` + cpBtn(info.iban, 'IBAN') : ''}<button class="cp" data-enbdinfo aria-label="Account details">Account details</button></div>
         <div class="vbars" role="img" aria-label="Month-end balance, last 6 months">${ms6.map((m, i) => { const v = bal[i], h = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 92); return `<div class="vb" title="${monthLabel(m)}: ${v == null ? 'no statement' : MH(v, 'AED')}"><span class="vv">${v == null ? '' : fmtK(v)}</span><b class="${i === 5 ? 'now' : ''}" style="height:${h.toFixed(1)}%"></b><span class="vm">${MNAME[+m.slice(5) - 1]}</span></div>`; }).join('')}</div>
         <p class="sub" style="font-size:12px;margin:0">Month-end balance<span> · AED</span></p>` : '<span class="et-row"><span>Add your account statement to see your balance</span></span>'}
       </div>`;
@@ -4127,7 +4166,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('[data-enbdinfo]') || !enbdInfoData) return;
   const { a, info, typeName } = enbdInfoData, last = (a.src.match(/(\d{4})$/) || [])[1];
   $('aiT').textContent = `Emirates NBD${last ? ' ••' + last : ''}`;
-  $('aiList').innerHTML = [['Account holder name', info.name, info.name], ['Account type', typeName], ['IBAN', info.iban && fmtIban(info.iban), info.iban], ['Account number', info.acctNo, info.acctNo], ['Branch', info.branch], ['Debit card', info.card4 && '•••• ' + info.card4], ['Currency', info.currency || 'AED'], ['Balance', MH(a.b, 'AED') + ' (' + nice(a.d) + ')'], ['Last statement up to', info.to && nice(info.to) + ' ' + info.to.slice(0, 4)]]
+  $('aiList').innerHTML = [['Account holder name', info.name, info.name], ['Account type', typeName], ['IBAN', info.iban && fmtIban(info.iban), info.iban], ['Account number', info.acctNo, info.acctNo], ['Branch', info.branch], ['Debit card', info.card4 && '•••• ' + info.card4], ['Currency', info.currency || 'AED'], ['Balance', MH(a.b, 'AED') + ' (' + nice(a.d) + ')'], ['Last statement up to', info.to && nice(info.to)]]
     .filter(r => r[1]).map(([l, v, c]) => `<div><span>${esc(l)}</span><span>${esc(v)}${c ? cpBtn(c, l) : ''}</span></div>`).join('')
     + (info.name ? '' : '<p class="sub" style="font-size:13px;margin:8px 0 0">Add your latest account statement again to fill in the name, IBAN and branch.</p>');
   const all = [['Name', info.name], ['IBAN', info.iban], ['Account number', info.acctNo], ['Bank', 'Emirates NBD'], ['Branch', info.branch]].filter(r => r[1]).map(([l, v]) => `${l}: ${v}`).join('\n');
@@ -4169,7 +4208,8 @@ function renderAlerts() {
   const out = [], m = ovMonth, s = m ? monthStats(m) : null, t0 = today();
   if (s && s.fees > 0) out.push(['', `Fees this month: ${MH(s.fees, 'AED')}`, `You paid ${MH(s.fees, 'AED')} in fees or interest. See Cards & charges for what each one is.`]);
   if (s && s.income > 0 && s.remit / s.income > 0.35) out.push(['warn', `${Math.round(s.remit / s.income * 100)}% of your income was sent home`, 'That leaves little for card payments. Try sending after your card minimums are paid, or a fixed amount each month.']);
-  if (s && s.income > 0 && s.out > s.income) out.push(['warn', `Spent ${MH(s.out - s.income, 'AED')} more than you earned`, `${MH(s.out - s.income, 'AED')} more went out than came in this month${s.opening != null ? `, taken from your starting balance of ${fmtH(s.opening)}` : ''}. If this repeats, the balance runs out.`]);
+  // money out includes paying your own card and sending money home: those move your money, they are not spending, so the line says what it is
+  if (s && s.income > 0 && s.out > s.income) out.push(['warn', `${MH(s.out - s.income, 'AED')} more went out than came in`, `${MH(s.out - s.income, 'AED')} more left this account than came in this month (card payments and money sent home included)${s.opening != null ? `, taken from your starting balance of ${fmtH(s.opening)}` : ''}. If this repeats, the balance runs out.`]);
   for (const c of settings.cards) {
     if (!c.due || !(c.balance > 0)) continue;
     const days = Math.round((pd(c.due) - t0) / 864e5);
@@ -4269,7 +4309,7 @@ document.addEventListener('click', e => {
   $('txdT').textContent = t.label || t.desc;
   // one short line: when, how much, where (and pending while the statement hasn't come)
   const held = t.src === 'Manual' && t.paid !== 'cash' && t.paid !== 'tabby';
-  $('txdSub').textContent = `${nice(t.date)} ${t.date.slice(0, 4)} · ${t.amount > 0 ? '+' : '−'}${MH(Math.abs(t.amount), 'AED')} · ${t.onCard ? placeName('Emirates NBD', 'card') : t.src === 'Manual' ? ({ card: placeName('Emirates NBD', 'card'), acct: placeName('Emirates NBD', 'current'), tabby: placeName('Tabby', 'card') }[t.paid] || placeName('', 'cash')) : placeName('Emirates NBD', 'current')}${held ? ' · pending' : ''}`;
+  $('txdSub').textContent = `${nice(t.date)} · ${t.amount > 0 ? '+' : '−'}${MH(Math.abs(t.amount), 'AED')} · ${t.onCard ? placeName('Emirates NBD', 'card') : t.src === 'Manual' ? ({ card: placeName('Emirates NBD', 'card'), acct: placeName('Emirates NBD', 'current'), tabby: placeName('Tabby', 'card') }[t.paid] || placeName('', 'cash')) : placeName('Emirates NBD', 'current')}${held ? ' · pending' : ''}`;
   { const P = planOfPayment(t.id); $('txdRaw').textContent = [t.desc !== t.label ? t.desc : '', P ? `Pays ${P.p.prov} – ${P.p.name}, ${P.i + 1} of ${P.p.n}` : ''].filter(Boolean).join(' · '); }
   $('txdCat').innerHTML = catOptions(t.cat);
   $('txdDel').classList.toggle('hide', t.src !== 'Manual');
@@ -4401,7 +4441,11 @@ function renderCards() {
     </div>`;
   }).join('') : '<div class="card"><p class="empty">No cards yet</p></div>';
   refreshCards();
-  const charges = tx.filter(t => t.cat === 'charges');
+  // a fee the bank gave back is not a fee you paid: each refund cancels the same fee (same name and amount, within 62 days),
+  // and both leave the list; a zero row is nothing
+  const charges0 = tx.filter(t => t.cat === 'charges' && Math.abs(t.amount) >= 0.005).sort((x, y) => x.date.localeCompare(y.date)), back = new Set();
+  for (const r of charges0.filter(t => t.amount > 0)) { const f = charges0.find(t => t.amount < 0 && !back.has(t) && t.label === r.label && Math.abs(t.amount + r.amount) < 0.005 && Math.abs(pd(r.date) - pd(t.date)) <= 62 * 864e5); if (f) { back.add(f); back.add(r); } }
+  const charges = charges0.filter(t => !back.has(t)).reverse();
   // one block per kind of fee: what it is, once; its total; the latest 5, the rest behind "All n"
   const byFee = new Map(); for (const t of charges) { const k = t.label || 'Fee'; (byFee.get(k) || byFee.set(k, []).get(k)).push(t); }
   const feeRow = t => `<div class="item"><span class="when">${nice(t.date)}</span><span style="flex:1"></span><span class="a neg">${fmtH(-t.amount)}</span></div>`;
@@ -4516,11 +4560,12 @@ function renderTips(a, budget, mins) {
   const ms = acctMonths().slice(0, 3); const st = ms.map(monthStats);
   const cat = id => st.length ? st.reduce((s, x) => s - (x.by[id] || 0), 0) / st.length : 0;
   if (a && a.income && a.remit / a.income > 0.3) tips.push(['Send home after the card bill', `${MH(a.remit, 'AED', 0)} a month · ${Math.round(a.remit / a.income * 100)}% of pay`]);
-  const allCard = cardStats(null);
-  const cardFood = (allCard.by.food || 0), cardBn = allCard.by.bnpl || 0, cardInt = allCard.by.charges || 0;
-  if (cardInt > 0) tips.push(['Interest is your most expensive bill', `${MH(cardInt, 'AED')} last statement · ${MH(cardInt * 12, 'AED', 0)} a year`]);
-  if (cardBn > 0) tips.push(['Pay Tabby/Tamara from debit', `${MH(cardBn, 'AED')} on the card · use debit`]);
-  if (cardFood > 0) tips.push(['Daily food on the card', `${MH(cardFood, 'AED')} on the card · use debit or cash`]);
+  // every figure here says its period: the last statement's interest, and a month's average over the last 3 months on the card
+  const lastInt = tx.filter(t => t.onCard && t.amount < 0 && /^interest$/i.test(t.label || '')).sort((x, y) => y.date.localeCompare(x.date))[0];
+  const m3 = [1, 2, 3].map(k => iso(new Date(today().getFullYear(), today().getMonth() - k, 1)).slice(0, 7)).map(cardStats), avg = id => m3.reduce((s, x) => s + (x.by[id] || 0), 0) / 3;
+  if (lastInt) tips.push(['Interest is your most expensive bill', `${MH(-lastInt.amount, 'AED')} last statement (${nice(lastInt.date)}) · about ${MH(-lastInt.amount * 12, 'AED', 0)} a year at this rate`]);
+  if (avg('bnpl') > 0) tips.push(['Pay Tabby/Tamara from debit', `${MH(avg('bnpl'), 'AED', 0)} a month on the card · use debit`]);
+  if (avg('food') > 0) tips.push(['Daily food on the card', `${MH(avg('food'), 'AED', 0)} a month on the card · use debit or cash`]);
   if (cat('food') > 300) tips.push(['Food spending', `${MH(cat('food'), 'AED', 0)} a month · half frees ${MH(cat('food') / 2, 'AED', 0)}`]);
   if (cat('transfer') > 300) tips.push(['Transfers to friends', `${MH(cat('transfer'), 'AED', 0)} a month`]);
   if (settings.plans.filter(p => planLeft(p)).length >= 2) tips.push(['Pause new Tabby / Tamara', 'Until a card is cleared']);
@@ -4553,7 +4598,7 @@ document.addEventListener('click', async e => {
 });
 function renderImports() {
   safely('folded', renderFolded);
-  $('imports').innerHTML = settings.imports.length ? settings.imports.map(i => `<div class="item"><span style="flex:1">${esc(i.src)}<span class="raw">${i.from ? nice(i.from) + ' – ' + nice(i.to) + ' ' + i.to.slice(0, 4) : ''}</span></span><span class="a">${i.n != null ? i.n + (i.n === 1 ? " row" : " rows") : ""}</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
+  $('imports').innerHTML = settings.imports.length ? settings.imports.map(i => `<div class="item"><span style="flex:1">${esc(i.src)}<span class="raw">${i.from ? nice(i.from) + ' – ' + nice(i.to) : ''}</span></span><span class="a">${i.n != null ? i.n + (i.n === 1 ? " row" : " rows") : ""}</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('wipe').addEventListener('click', async () => {
   const ms = months(); tx = []; settings = blank(); rebaseRows();
@@ -4628,10 +4673,11 @@ function decorate(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = [];
   while (w.nextNode()) { const t = w.currentNode; if (/\d\.\d{2}(?!\d)/.test(t.nodeValue)) L.push(t); }
   for (const t of L) {
-    const p = t.parentElement; if (!p || p.closest('input,textarea,select,option,script,style,svg,.dec,.pf-no,[contenteditable]')) continue;
-    const f = document.createDocumentFragment(); let i = 0, m; MONEY_RE.lastIndex = 0;
-    while ((m = MONEY_RE.exec(t.nodeValue))) { f.append(t.nodeValue.slice(i, m.index + 1)); const d = document.createElement('span'); d.className = 'dec'; d.textContent = m[2]; f.append(d); i = m.index + m[0].length; }
-    f.append(t.nodeValue.slice(i)); t.replaceWith(f);
+    const p = t.parentElement; if (!p || p.closest('input,textarea,select,option,script,style,svg,.dec,.amtw,.pf-no,[contenteditable]')) continue;
+    // the text stays one piece (one span), so a flex or grid row never splits "14" from ".00"
+    const w = document.createElement('span'); w.className = 'amtw'; let i = 0, m; MONEY_RE.lastIndex = 0;
+    while ((m = MONEY_RE.exec(t.nodeValue))) { w.append(t.nodeValue.slice(i, m.index + 1)); const d = document.createElement('span'); d.className = 'dec'; d.textContent = m[2]; w.append(d); i = m.index + m[0].length; }
+    w.append(t.nodeValue.slice(i)); t.replaceWith(w);
   }
   root.querySelectorAll('.bu-list:has(.bu-more)').forEach(l => { const r = l.querySelectorAll(':scope > .bu-pay'); r.forEach((x, i) => x.classList.toggle('fade-row', i === r.length - 1)); });
 }
@@ -4932,7 +4978,7 @@ function paintAb(list) {
   const last = list[0];
   $('abInfo').textContent = last ? `On · last ${nice(last.d.slice(0, 10))}${last.d.length > 10 ? ' ' + last.d.slice(11, 16) : ''} · ${list.length} kept` : 'On · none yet';
   if ($('setBkV')) $('setBkV').textContent = last ? `Last ${nice(last.d.slice(0, 10))}` : 'Automatic, every day';
-  $('abDays').innerHTML = list.map(x => `<div class="mrow"><span class="mt"><b>${nice(x.d.slice(0, 10))} ${x.d.slice(0, 4)}${x.d.length > 10 ? ' · ' + esc(x.d.slice(11)) : ''}</b></span><button type="button" class="ghost small" data-abget="${esc(x.d)}">Restore</button></div>`).join('') || '<p class="sub">No backups yet.</p>';
+  $('abDays').innerHTML = list.map(x => `<div class="mrow"><span class="mt"><b>${nice(x.d.slice(0, 10))}${x.d.length > 10 ? ' · ' + esc(x.d.slice(11)) : ''}</b></span><button type="button" class="ghost small" data-abget="${esc(x.d)}">Restore</button></div>`).join('') || '<p class="sub">No backups yet.</p>';
 }
 $('abNow').addEventListener('click', async () => { $('abNow').disabled = true; await autoBackup('now'); $('abNow').disabled = false; window.fxOk && window.fxOk($('abNow'), 'Saved'); });
 $('abList').addEventListener('click', async () => { const B = window.__auth && window.__auth.backups; if (!B) return; paintAb(await B.list()); $('abDays').classList.toggle('hide'); });
@@ -4953,7 +4999,7 @@ setTimeout(async () => { const B = window.__auth && window.__auth.backups; if (B
 function renderBackupInfo() {
   const lb = settings.lastBackup;
   if ($('pvData')) $('pvData').textContent = mode === 'cloud' ? 'On · every device' : 'This iPhone only';
-  $('backupInfo').textContent = (mode === 'cloud' ? 'Your data syncs to your account. A backup file is an extra copy you control. ' : 'Your data is saved on this device. ') + (lb ? `Last backup: ${nice(lb)} ${lb.slice(0, 4)}.` : 'No backup file yet.');
+  $('backupInfo').textContent = (mode === 'cloud' ? 'Your data syncs to your account. A backup file is an extra copy you control. ' : 'Your data is saved on this device. ') + (lb ? `Last backup: ${nice(lb)}.` : 'No backup file yet.');
 }
 function paintHide() { const on = document.documentElement.classList.contains('hideamt'); if ($('pvHide')) $('pvHide').checked = on; for (const u of document.querySelectorAll('#hideAmt use, [data-eye] use')) u.setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
 function toggleHide() { const on = document.documentElement.classList.toggle('hideamt'); try { localStorage.setItem('sc.hide', on ? '1' : '0'); } catch (e) {} renderAll(); paintHide(); }
@@ -5228,7 +5274,7 @@ function smsRow(x) {
 }
 function smsStatus() {
   let L = []; try { L = smsLogGet(); } catch (e) {}
-  const p = window.__core.smsProblem && window.__core.smsProblem(), last = L.find(x => x.t && x.t !== 'Connection test');
+  const p = window.__core.smsProblem && window.__core.smsProblem(), last = L.filter(x => x.t && x.t !== 'Connection test').sort((a, b) => (b.at || 0) - (a.at || 0))[0]; // the newest SMS, whatever order the log is in
   if (p) return ['bad', p.t];
   if (!last) return ['', 'Waiting for the first bank SMS'];
   return ['ok', `Working · last SMS ${new Date(last.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`];
@@ -5672,7 +5718,7 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, dayLabel, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { get dataVer() { return dataVer; }, maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows

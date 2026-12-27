@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 PDF = os.path.join(tempfile.mkdtemp(), 'enbd_2023.pdf')
 subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'files', 'make_enbd_2023.py'), PDF], check=True)
 D = {"tx": [], "settings": {"rules": {}, "imports": [], "cards": [], "plans": []}, "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": []}, "dtx": []}
-WANT = [['2023-03-03', 2500, 2500, 'Salary', 'salary'], ['2023-03-03', -800, 1700, 'ATM Withdrawal', 'cash'], ['2023-03-03', -2, 1698, 'ATM Charges', 'charges'],
+WANT = [['2023-03-03', 2500, 2500, 'Salary', 'salary'], ['2023-03-03', -800, 1700, 'ATM withdrawal', 'cash'], ['2023-03-03', -2, 1698, 'ATM charges', 'charges'],
         ['2023-03-04', -20, 1678, 'Palm', 'food'], ['2023-03-03', -6.25, 1671.75, 'Green Leaf Fresh', 'groceries'], ['2023-03-04', -10, 1661.75, 'e&', 'mobile'], ['2023-03-06', -50, 1611.75, 'Carrefour Moe', 'groceries']]
 async def main():
     async with async_playwright() as p:

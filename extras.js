@@ -114,6 +114,8 @@ C.spentIn = (c, from, to, withFixed = true) => {
   for (const x of C.actItems()) if (x.a < 0 && ctryOf(x) === c && x.d >= from && x.d <= to) { const t = rowOf(x), g = whichGroup(t, fixed); if (!g) continue; taken.add(t.id); if (withFixed && !['remit', 'ccpay'].includes(t.cat) && ((C.linkOf && C.linkOf(t.id)) || {}).to !== 'home') fixedOut -= t.amount; }
   return spendsOf(c, from, to).filter(t => !taken.has(t.id)).reduce((a, t) => a - t.amount, 0) + fixedOut;
 };
+// money sent home leaves this country's spending only to be spent by the family; the savings plan counts the family's side once
+C.sentHomeIn = (c, from, to) => spendsOf(c, from, to).filter(t => t.cat === 'remit').reduce((a, t) => a - t.amount, 0);
 const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() : ['AE', 'IN']; return L.length ? L : ['AE']; };
 const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 // the Personal page, drawn by the one budget layout (budui.js): left this month, parts (fixed lines and groups),
@@ -302,9 +304,10 @@ function findSubs() {
       if (!cad && !(isSubCat && rows.includes(newest) && rows.length === 1)) continue;
       const [label, every] = cad || ['Monthly', 30.4];
       const last = rows[rows.length - 1];
-      const nd = pd(last.t.date); nd.setDate(nd.getDate() + Math.round(every)); const next = iso(nd);
+      // the next charge is never a date that has passed: a cycle not seen yet rolls on to the next one, and says so (late)
+      const nd = pd(last.t.date); nd.setDate(nd.getDate() + Math.round(every)); const late = iso(nd) < iso(now); while (iso(nd) < iso(now)) nd.setDate(nd.getDate() + Math.round(every)); const next = iso(nd);
       const stopped = (now - pd(last.t.date)) / DAY > every * 1.6;
-      out.push({ g, ids: rows.map(x => x.t.id), lastD: last.t.date, tid: last.t.id, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, stopped, monthly: -last.t.amount * 30.4 / every });
+      out.push({ g, ids: rows.map(x => x.t.id), lastD: last.t.date, tid: last.t.id, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, late, stopped, monthly: -last.t.amount * 30.4 / every });
     }
   }
   return out.sort((a, b) => (a.stopped - b.stopped) || b.monthly - a.monthly);
@@ -319,7 +322,7 @@ C.addReminders('subs', days => {
 });
 const ini = n => esc((String(n || '?').trim()[0] || '?').toUpperCase());
 // one subscription row: a letter tile, the name (tap to rename), how often and when, the price, and ×
-const subRow = x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span><em class="xs-st ${x.stopped ? 'off' : 'on'}">${x.stopped ? 'Ended' : 'Active'}</em> · ${x.stopped ? 'last ' + nice(x.lastD) : `${x.label} · next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`;
+const subRow = x => `<div class="xs-row ${x.stopped ? 'off' : ''}"><span class="bi">${ini(x.name)}</span><span class="xs-n" role="button" tabindex="0" data-subren="${esc(x.tid)}" data-subc="${x.cur === 'INR' ? 'IN' : 'AE'}" aria-label="Rename ${esc(x.name)}"><b>${esc(x.name)}</b><span><em class="xs-st ${x.stopped ? 'off' : 'on'}">${x.stopped ? 'Ended' : 'Active'}</em> · ${x.stopped ? 'last ' + nice(x.lastD) : `${x.label} · ${x.late ? 'not seen this cycle · ' : ''}next ${nice(x.next)}`}</span></span><span class="xs-a">${money(x.amt, x.cur)}</span><button class="xs-x" data-subhide="${esc(x.g)}" aria-label="Not a subscription">×</button></div>`;
 function renderSubs() {
   const L = findSubs(), on = L.filter(x => !x.stopped), off = L.filter(x => x.stopped); // ended ones fold away under Ended
   const tot = cur => on.filter(x => x.cur === cur).reduce((a, x) => a + x.monthly, 0);

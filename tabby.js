@@ -133,7 +133,8 @@ function renderTabby() {
   ].filter(Boolean).join('');
   const more = [cur && cur.r.min && ['Minimum amount', C.MH(cur.r.min, 'AED')], cur && cur.r.fee && ['Fee if only the minimum is paid', C.MH(cur.r.fee, 'AED')],
     cur && cur.paid && ['Paid so far', C.MH(cur.paid.amt, 'AED')], open && cur && [`${mName(open.m)} so far`, C.MH(open.amt, 'AED')], lastPaid && ['Last repayment', `${C.MH(lastPaid.paid.amt, 'AED')}, ${nice(lastPaid.paid.date)}`]];
-  const payTip = cur && cur.r.fee && cur.r.min && cur.left > 0 ? `<p class="tb-tip">Pay ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to skip the ${C.MH(cur.r.fee, 'AED')} fee</p>` : '';
+  // a tip about a date that has passed is no tip
+  const payTip = cur && cur.r.fee && cur.r.min && cur.left > 0 && cur.due >= iso(new Date()) ? `<p class="tb-tip">Pay ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to skip the ${C.MH(cur.r.fee, 'AED')} fee</p>` : '';
   // Transactions: purchases you typed in + repayments
   const rows = T.tx.map(t => ({ date: t.date, t }))
     .concat(L.filter(s => s.paid && s.paid.date).map(s => ({ date: s.paid.date, pay: s })))
@@ -141,7 +142,7 @@ function renderTabby() {
   const shown = showAllTx ? rows : rows.slice(0, 8);
   let lastD = '';
   const txHTML = shown.map(x => {
-    const head = x.date !== lastD ? `<div class="tbx-d">${nice(x.date)}${x.date.slice(0, 4) !== cm.slice(0, 4) ? ' ' + x.date.slice(0, 4) : ''}</div>` : ''; lastD = x.date;
+    const head = x.date !== lastD ? `<div class="tbx-d">${nice(x.date)}</div>` : ''; lastD = x.date;
     if (x.pay) return head + C.ui.tx({ tag: 'div', cat: 'ccpay', title: 'Card repayment', sub: `${esc(x.pay.paid.via || 'Tabby')} · ${mName(x.pay.m)} statement`, v: x.pay.paid.amt });
     const t = x.t, c = CAT[t.cat] || CAT.other;
     return head + C.ui.tx({ attr: `data-tbedit="${esc(t.id)}"`, cat: t.cat, color: c.color, title: t.mer, sub: `${esc(c.name)}${t.partner ? ' · split in 4' : ''}${t.refund ? ' · refund' : ''}`, v: t.refund ? t.amt : -t.amt }); // the one payment row

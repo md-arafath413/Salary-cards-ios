@@ -92,7 +92,8 @@ function render() {
     ${list('Every month', repeats)}
     ${fees ? list('Fees', [line('Bank charges and fees', C.ui.money(fees, cur))]) : ''}
     ${C.friendsHtml ? C.friendsHtml(cur) : ''}
-    ${off_ ? `<p class="sub" style="font-size:12px">${off_} payment${off_ === 1 ? '' : 's'} in another currency not included (no rate yet)</p>` : ''}`;
+    ${off_ ? `<p class="sub" style="font-size:12px">${off_} payment${off_ === 1 ? '' : 's'} in another currency not included (no rate yet)</p>` : ''}
+    ${C.insightMore ? C.insightMore(scope) : ''}`; // a country's own extra card (India: money home from the UAE)
 }
 
 C.openInsight = (v, o = {}) => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; if (o.per) per = o.per; C.show('insight'); render(); };

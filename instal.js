@@ -38,7 +38,7 @@ function planRow(p, L) {
 }
 // A finished plan: run to the end, or paid off early (a payoff line on the card)
 function doneRow(p, L) {
-  return `<button type="button" class="ip-row" data-iview="${esc(p.id)}"><span class="ip-rt"><span class="ip-tag">${esc(L.name)}</span><b>${esc(p.name)}</b></span><span class="ip-ra ip-done">${p.closed ? 'Paid off early' : 'Finished'}<small>${p.closed ? nice(p.closed) + ' ' + p.closed.slice(0, 4) : mon(endOf(p))} · ${p.paid} of ${p.n}</small></span></button>`;
+  return `<button type="button" class="ip-row" data-iview="${esc(p.id)}"><span class="ip-rt"><span class="ip-tag">${esc(L.name)}</span><b>${esc(p.name)}</b></span><span class="ip-ra ip-done">${p.closed ? 'Paid off early' : 'Finished'}<small>${p.closed ? nice(p.closed) : mon(endOf(p))} · ${p.paid} of ${p.n}</small></span></button>`;
 }
 // The instalments due in one month: paid ones ticked, the last of a plan marked
 function monthDue(ps, ym) {
@@ -93,22 +93,22 @@ function openView(id) {
   const owe = owed(p), seen = C.planSeen ? C.planSeen(p) : {}, pay = p.closedBy && C.tx.find(t => t.id === p.closedBy);
   $('ivT').textContent = p.name;
   // next first, then what's paid (newest first); the rest to come is one line
-  const r = (k, d, cls, note) => `<div class="iv-r${cls}"><i class="iv-d${cls === ' paid' ? ' ok' : ''}"></i><span>${k + 1} · ${nice(d)} ${d.slice(0, 4)}<small>${note}</small></span><b>${money(p.amt, cur)}</b></div>`;
-  const more = left > 1 ? `<div class="iv-r"><i class="iv-d"></i><span>${left - 1} more to come<small>last on ${nice(dates[p.n - 1])} ${dates[p.n - 1].slice(0, 4)}</small></span></div>` : '';
+  const r = (k, d, cls, note) => `<div class="iv-r${cls}"><i class="iv-d${cls === ' paid' ? ' ok' : ''}"></i><span>${k + 1} · ${nice(d)}<small>${note}</small></span><b>${money(p.amt, cur)}</b></div>`;
+  const more = left > 1 ? `<div class="iv-r"><i class="iv-d"></i><span>${left - 1} more to come<small>last on ${nice(dates[p.n - 1])}</small></span></div>` : '';
   const list = (left ? more + r(p.paid, nx, ' nx', late ? 'overdue' : 'next') : '') + dates.slice(0, p.paid).map((d, k) => r(k, d, ' paid', seen[k] ? 'on your ' + esc(seen[k]) : 'paid')).reverse().join('');
   $('ivBody').innerHTML = `<div class="iv-top">${ring(p, 1)}<div><div class="iv-big">${money(owe, cur)}</div><div class="sub">left · ${esc(L.name)}</div></div></div>
     <div class="iv-facts">
       ${p.of ? `<div><span>Borrowed</span><b>${money(p.of, cur)}</b></div>` : ''}
       <div><span>Each month</span><b>${money(p.amt, cur)}</b></div>
       <div><span>Paid so far</span><b>${money(p.paid * p.amt, cur)}</b></div>
-      <div><span>${p.closed ? 'Paid off early' : 'Next'}</span><b class="${late ? 'neg' : ''}">${p.closed ? nice(p.closed) + ' ' + p.closed.slice(0, 4) : left ? nice(nx) : 'Paid off'}</b></div>
+      <div><span>${p.closed ? 'Paid off early' : 'Next'}</span><b class="${late ? 'neg' : ''}">${p.closed ? nice(p.closed) : left ? nice(nx) : 'Paid off'}</b></div>
       <div><span>Started</span><b>${mon(p.first)}</b></div>
-      <div><span>Last payment</span><b>${nice(dates[p.n - 1])} ${dates[p.n - 1].slice(0, 4)}</b></div>
+      <div><span>Last payment</span><b>${nice(dates[p.n - 1])}</b></div>
       ${p.remaining != null && left ? `<div><span>Principal left</span><b>${money(p.remaining, cur)}</b></div>` : ''}
       ${p.fee ? `<div><span>Fee each</span><b>${money(p.fee, cur)}</b></div>` : ''}
       ${p.viaCard ? `<div><span>Paid by</span><b>Card bill</b></div>` : ''}
     </div>
-    <h3 class="ip-lh">Payments</h3><div class="iv-list">${pay ? `<div class="iv-r"><i class="iv-d ok"></i><span>Paid off early · ${nice(pay.date)} ${pay.date.slice(0, 4)}<small>the rest, on your card</small></span><b>${money(-pay.amount, cur)}</b></div>` : ''}${list}</div>
+    <h3 class="ip-lh">Payments</h3><div class="iv-list">${pay ? `<div class="iv-r"><i class="iv-d ok"></i><span>Paid off early · ${nice(pay.date)}<small>the rest, on your card</small></span><b>${money(-pay.amount, cur)}</b></div>` : ''}${list}</div>
     ${left && !p.viaCard ? `<div class="sl2p" data-sl2p role="slider" aria-label="Slide to mark the next instalment paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span class="sl2p-fill"></span><span class="sl2p-lab">Slide to mark paid · ${money(p.amt, cur)}</span><span class="sl2p-knob"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><button type="button" hidden data-ipay="${esc(p.id)}"></button></div>` : ''}
     <div class="row" style="margin-top:12px"><button type="button" class="ghost small" data-iedit="${esc(p.id)}">Edit</button><button type="button" class="ghost small" data-idel="${esc(p.id)}">Delete</button></div>`;
   if (!$('ivDlg').open) $('ivDlg').showModal();
