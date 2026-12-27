@@ -150,6 +150,33 @@ export function famMonth(fam, m, ctry, depth = 0) {
     cashSpent: method('cash'), bankSpent: method('bank'), prevSpent: prev ? prev.spent : null,
     cash: r2(rows.filter(e => e.method === 'cash').reduce((s, e) => s + (e.kind === 'rent' ? e.amt : -e.amt), 0)), rows: rows.slice().sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0)) };
 }
+/* A pasted list of expenses (from Excel, Notes or WhatsApp): one expense a line, a date first, the amount last, what it
+   was in between. Lines without both, and Total lines, are skipped. The year is the budget month's; a day-month order
+   ("10/12") is read as day first. → [{ date, note, amt }] */
+const MON3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export function readPaste(text, month) {
+  const y0 = +month.slice(0, 4), out = [];
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.replace(/[₹]|\bINR\b|\bRs\.?/gi, ' ').trim(); if (!line || /\btotal\b/i.test(line)) continue;
+    let m, d, mo, y = y0, rest;
+    if ((m = line.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\b(.*)$/))) [y, mo, d, rest] = [+m[1], +m[2], +m[3], m[4]];
+    else if ((m = line.match(/^(\d{1,2})[\s\-\/.]*([A-Za-z]{3})[a-z]*\.?(?:[\s\-\/,]+(\d{4}))?\b(.*)$/)) && MON3.includes(m[2].toLowerCase())) [d, mo, y, rest] = [+m[1], MON3.indexOf(m[2].toLowerCase()) + 1, m[3] ? +m[3] : y0, m[4]];
+    else if ((m = line.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\b(.*)$/)) && MON3.includes(m[1].toLowerCase())) [mo, d, y, rest] = [MON3.indexOf(m[1].toLowerCase()) + 1, +m[2], m[3] ? +m[3] : y0, m[4]];
+    else if ((m = line.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?\b(.*)$/))) [d, mo, y, rest] = [+m[1], +m[2], m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : y0, m[4]];
+    else continue;
+    const am = (rest || '').match(/^(.*?)[\s\t]*(-?\d[\d,]*(?:\.\d+)?)\s*$/); if (!am || !(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) continue;
+    const amt = Math.abs(+am[2].replace(/,/g, '')), note = am[1].replace(/\s+/g, ' ').replace(/^[\s\-–:|,]+|[\s\-–:|,]+$/g, '').replace(/\s+[-–]\s+/g, ' – ');
+    if (amt > 0 && note) out.push({ date: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, note, amt });
+  }
+  return out;
+}
+// what was typed as "Category – detail": the detail is the name, the category goes beside it (Other when there is none)
+export const noteName = note => { const [a, ...b] = String(note || '').split(/\s+[–-]\s+/); return b.length ? [b.join(' – '), a] : [a || 'Expense', 'Other']; };
+{ // made-up checks for the reader
+  const L = readPaste('Date\tItem\tAmount (₹)\n3 Mar\tFood – Bread\t1,234\n5 Mar\tTuition\t250\n2026-03-07 Food - Beans 610\n09/03 Shop – Shoes ₹475\nMar 11 Repairs 1,050.50\n\tTotal\t3,619\nno date 300', '2026-03');
+  console.assert(L.length === 5 && L[0].date === '2026-03-03' && L[0].note === 'Food – Bread' && L[0].amt === 1234 && L[2].note === 'Food – Beans' && L[3].date === '2026-03-09' && L[3].amt === 475 && L[4].amt === 1050.5, 'pasted list', L);
+  console.assert(noteName('Food – Fruit & Nuts').join() === 'Fruit & Nuts,Food' && noteName('Tuition').join() === 'Tuition,Other', 'note name');
+}
 { // made-up examples (the doc's section F)
   const f = { budgets: { 'IN|2026-12': { total: 25000, cats: [{ id: 'dad', alloc: 10000 }, { id: 'gen', alloc: 15000 }], rentMode: 'extra', carry: 'off' } }, people: [], allocs: [], entries: [
     { kind: 'rent', amt: 4000, date: '2026-12-05' }, { kind: 'expense', amt: 850, cat: 'dad', date: '2026-12-10' }, { kind: 'expense', amt: 26000, cat: 'gen', date: '2026-12-11' }] };
@@ -333,7 +360,8 @@ function paintPart() {
   let inHand = c.handed; const byDay = [];
   for (const e of R.cash.slice().sort((a, b) => a.date.localeCompare(b.date) || (a.at || 0) - (b.at || 0))) { inHand -= e.amt;
     if (!byDay.length || byDay[byDay.length - 1].d !== e.date) byDay.push({ d: e.date, rows: [] });
-    byDay[byDay.length - 1].rows.push(row(`data-fment="${e.id}"`, 'bag', 'var(--mute)', e.note || 'Expense', esc((fam.people.find(p => p.id === e.member) || {}).name || 'Cash'), '−' + num(e.amt, I), inHand < -0.005 ? `<span class="neg">over by ${num(-inHand, I)}</span>` : `${num(inHand, I)} left`)); }
+    const [nm, cat] = noteName(e.note), by = (fam.people.find(p => p.id === e.member) || {}).name;
+    byDay[byDay.length - 1].rows.push(row(`data-fment="${e.id}"`, 'bag', 'var(--mute)', nm, esc(by ? `${cat} · ${by}` : cat), '−' + num(e.amt, I), inHand < -0.005 ? `<span class="neg">over by ${num(-inHand, I)}</span>` : `${num(inHand, I)} left`)); }
   const spent = byDay.map(x => `<div class="tbx-d">${esc(C.nice(x.d))}</div><div class="card bu-list">${x.rows.join('')}</div>`).join('');
   const hero = c.track
     ? `<div class="bu-hero ac-hero tall"><div class="bu-hh"><span class="bu-lab">${c.logged > c.handed + 0.005 ? 'Spent past what was given' : 'In hand'}</span><span class="bu-pill ac-upd">${esc(pill)}</span></div>
@@ -346,10 +374,39 @@ function paintPart() {
     <div class="bu-h"><span>Money given</span><button type="button" class="bu-act" data-fm="link">Link</button></div>
     <div class="card bu-list">${gave || '<p class="empty">Link the transfer or cash you gave for this part.</p>'}</div>
     ${direct ? `<div class="bu-h"><span>Paid directly</span></div><div class="card bu-list">${direct}</div>` : ''}
-    ${c.track ? `<div class="bu-h"><span>Spent from it</span><button type="button" class="bu-act" data-fm="add">+ Add expense</button></div>
+    ${c.track ? `<div class="bu-h"><span>Spent from it</span><span><button type="button" class="bu-act" data-fm="paste">Paste</button><button type="button" class="bu-act" data-fm="add">+ Add expense</button></span></div>
       ${spent || `<div class="card bu-list"><p class="empty">Add what was spent from the money given.</p></div>`}`
       : `<p class="note">No expenses are asked for. Turn on Track spending any time to list what the money was spent on.</p>`}`;
 }
+/* Paste expenses: a list from Excel, Notes or WhatsApp → checked rows → cash (or bank) expenses of one part.
+   A row already in Pocket for that part (the same amount within 3 days) starts unticked, so nothing counts twice. */
+async function pasteSheet(part) {
+  const fam = F(), B = FB(); if (!B || !B.cats.length) return C.ask('Set the family budget first', 'OK', false, '');
+  const cur = B.cur || 'INR', v = await C.sheet({ title: 'Paste expenses', ok: 'Next', text: 'From Excel, Notes or WhatsApp: a date, what it was, and the amount on each line. A Total line is skipped.',
+    html: '<textarea id="pk_paste" rows="10" placeholder="3 Mar   Food – Bread   250" style="width:100%;font-size:14px"></textarea>',
+    fields: [{ id: 'cat', label: 'Part', value: part || B.cats[0].id, options: B.cats.map(c => [c.id, c.name]) }, { id: 'method', label: 'Paid with', value: 'cash', options: [['cash', 'Cash · from the money given'], ['bank', 'Bank']] }] });
+  if (!v) return;
+  const L = readPaste(($('pk_paste') || {}).value, month); if (!L.length) return C.ask('No expenses found', 'OK', false, 'Each line needs a date at the start and an amount at the end.');
+  const near = (a, b) => days(a, b) <= 3, items = C.actItems ? C.actItems() : [];
+  const dupOf = x => { const e = fam.entries.find(y => !y.deleted && y.kind === 'expense' && y.cat === v.cat && y.amt === x.amt && near(y.date, x.date)); if (e) return e.date;
+    const a = (fam.allocs || []).find(y => live(y) && y.part === v.cat && Math.abs(y.amt - x.amt) < 0.005 && near(y.date, x.date)); return a ? a.date : ''; };
+  const R = L.map(x => ({ ...x, dup: dupOf(x) }));
+  const sum = R.filter(x => !x.dup).reduce((t, x) => t + x.amt, 0), n = R.filter(x => !x.dup).length;
+  const rowsH = R.map((x, i) => { const [nm, cat] = noteName(x.note);
+    return `<label class="bu-row fp-row"><input type="checkbox" data-fpck="${i}" data-amt="${x.amt}" ${x.dup ? '' : 'checked'}><span class="bu-rt"><b>${esc(nm)}</b><span>${esc(C.nice(x.date))} · ${esc(cat)}${x.dup ? ` · <em class="fp-dup">Already in Pocket (${esc(C.nice(x.dup))})</em>` : ''}</span></span><span class="bu-rr"><b>−${esc(num(x.amt, a => MONEY(a, cur)))}</b></span></label>`; }).join('');
+  const ok = await C.sheet({ title: `${R.length} row${R.length === 1 ? '' : 's'} found`, ok: addLabel(n, sum, cur), cancel: 'Back',
+    html: `<div class="card bu-list fp-list">${rowsH}</div>` });
+  if (!ok) return;
+  const pick = [...document.querySelectorAll('#pkSheet [data-fpck]')].filter(b => b.checked).map(b => R[+b.dataset.fpck]); if (!pick.length) return;
+  const made = pick.map(x => ({ id: uid(), kind: 'expense', ctry: REG(), amt: x.amt, cat: v.cat, member: '', note: x.note, method: v.method, date: x.date, status: 'ok', at: Date.now(), by: 'you', src: 'paste' }));
+  fam.entries.push(...made); log('Pasted', null, made); save(); paint();
+  C.undoToast && C.undoToast(`${made.length} expense${made.length === 1 ? '' : 's'} added`, MONEY(made.reduce((t, x) => t + x.amt, 0), cur), () => { for (const x of made) x.deleted = Date.now(); log('Paste undone', null, null); save(); paint(); });
+}
+const addLabel = (n, sum, cur) => n ? `Add ${n} expense${n === 1 ? '' : 's'} · ${MONEY(sum, cur)}` : 'Nothing to add';
+// ticking a row changes what the button adds
+document.addEventListener('change', e => { if (!e.target.matches('#pkSheet [data-fpck]')) return; const L = [...document.querySelectorAll('#pkSheet [data-fpck]')].filter(b => b.checked);
+  const ok = document.querySelector('#pkSheet button[value=ok]'), cur = (FB() || {}).cur || 'INR';
+  if (ok) ok.textContent = addLabel(L.length, L.reduce((t, b) => t + +b.dataset.amt, 0), cur); });
 // the switch is saved on the part, from this month on
 async function setTrack(id, on) { const B = FB(); if (!B) return; putBudget({ ...B, cats: B.cats.map(x => x.id === id ? { ...x, track: !!on } : x) }); }
 vPart.addEventListener('change', e => { if (e.target.matches('[data-fptrack]')) setTrack(partId, e.target.checked); });
@@ -469,7 +526,7 @@ const famClick = async e => {
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
   const here = e.currentTarget === vPart ? partId : '';
   if (k === 'addpart') partSheet(null); else if (k === 'link') linkSheet(here);
-  else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
+  else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'paste') pasteSheet(here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
 };
 view.addEventListener('click', famClick); vPart.addEventListener('click', famClick);
 // Remove inside a sheet: kept in the record as removed (nothing is ever lost), and recounted
@@ -581,6 +638,8 @@ function paintBoth() {
 vBoth.addEventListener('click', e => { if (e.target.closest('[data-bothgoal]')) { C.savingsGoalSheet(); return; } const b = e.target.closest('[data-bothm]'); if (b) { month = +b.dataset.bothm < 0 ? prevM(month) : nextM(month); paintBoth(); } });
 
 document.head.insertAdjacentHTML('beforeend', `<style>
+.fp-list{padding:2px 12px!important;margin:0}.fp-row{height:auto;min-height:64px;padding:8px 0;cursor:pointer}.fp-row input{flex:none;width:22px;height:22px;margin:0;accent-color:#3a8ee0}.fp-dup{font-style:normal;color:#f0a53a}.fp-row .bu-rt>span{white-space:normal}
+#pkSheet #pk_paste{min-height:200px;font:400 14px/1.6 var(--font);border-radius:14px}
 #v-family .card,#v-budgets .card,#v-d-budget .card{margin-bottom:10px}.bud-seg{margin:0 0 12px}
 .fm-r{display:flex;justify-content:space-between;align-items:center;gap:10px}.fm-ln{padding:6px 0;font-size:14px}.fm-ln span{color:var(--sub)}
 .fm-offer span{display:block;font-size:14px}#v-family .gd-btns{display:flex;gap:8px;margin-top:10px}#v-family .gd-btns button{flex:1}
