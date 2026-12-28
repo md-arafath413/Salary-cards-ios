@@ -71,38 +71,32 @@ document.addEventListener('click', async e => {
 });
 $('passX').addEventListener('click', () => $('passDlg').close());
 
-/* ---------- add / edit ---------- */
-let editP = null;
-function openEdit(p, kind) {
-  editP = p ? p.id : null;
-  $('peT').textContent = p ? 'Edit card' : 'Add to wallet';
-  $('peKind').value = p ? p.kind : kind || 'transport';
-  $('peCountry').innerHTML = (C.worldCountriesForSheet ? C.worldCountriesForSheet() : ['AE', 'IN']).map(c => `<option value="${c}">${flag(c)} ${esc(C.worldName ? C.worldName(c) : c)}</option>`).join('');
-  $('peCountry').value = p ? (p.country || 'AE') : 'AE';
-  for (const f of ['name', 'number', 'holder', 'expiry', 'note']) $('pe_' + f).value = p ? (p[f] || '') : '';
-  $('pe_balance').value = p && p.balance != null ? p.balance : '';
-  $('peCode').value = p ? (p.code || 'none') : 'none';
-  $('peColor').value = p ? (p.color || '#2a2f3a') : '#2a2f3a';
-  paintKind(); $('peMsg').textContent = ''; $('peDlg').showModal();
+/* ---------- add / edit: a card form (its card face on top, following what you type) ---------- */
+const KIND = [['transport', 'Transport'], ['loyalty', 'Loyalty'], ['id', 'ID'], ['other', 'Other']];
+async function openEdit(p, kind) {
+  const old = p || null, cs = C.worldCountriesForSheet ? C.worldCountriesForSheet() : ['AE', 'IN'];
+  const last = n => String(n || '').replace(/\s/g, '').slice(-4);
+  const v = await C.sheet({ title: p ? 'Edit card' : 'Add to wallet', text: 'A card that isn’t money: transport, loyalty or ID', ok: p ? 'Save' : 'Add',
+    top: v => C.formTop.card({ bank: v.name || 'Card name', kind: (KIND.find(k => k[0] === v.kind) || KIND[3])[1], last4: last(v.number), line: v.expiry ? 'Expires ' + C.nice(v.expiry) : '' }),
+    fields: [{ id: 'kind', label: 'Kind', value: p ? p.kind : kind || 'transport', options: KIND },
+      { id: 'name', label: 'Name', value: p ? p.name || '' : '', placeholder: 'nol, SHARE, Emirates ID', suggest: Object.values(SUGGEST).flat() },
+      { id: 'number', label: 'Card or ID number', value: p ? p.number || '' : '', attrs: 'autocapitalize="characters"' },
+      { id: 'expiry', label: 'Expires', type: 'date', quick: false, value: p ? p.expiry || '' : '' },
+      { id: 'balance', label: 'Balance', mode: 'amount', value: p && p.balance != null ? p.balance : '', when: v => v.kind !== 'id', more: 1 },
+      { id: 'holder', label: 'Name on it', value: p ? p.holder || '' : '', more: 1 },
+      { id: 'country', label: 'Country', value: p ? p.country || 'AE' : 'AE', dflt: 'AE', options: cs.map(c => [c, `${flag(c)} ${C.countryName ? C.countryName(c) : c}`]), more: 1 },
+      { id: 'code', label: 'At the till', value: p ? p.code || 'none' : 'none', dflt: 'none', options: [['none', 'Number'], ['code128', 'Barcode']], when: v => v.kind !== 'id', more: 1 },
+      { id: 'color', label: 'Colour', type: 'color', value: p ? p.color || '#2a2f3a' : '#2a2f3a', dflt: '#2a2f3a', more: 1 },
+      { id: 'note', label: 'Note', value: p ? p.note || '' : '', more: 1 }],
+    say: v => v.expiry ? (v.kind === 'id' ? 'Pocket reminds you 30 days before it expires.' : 'Pocket reminds you before it expires.') : '',
+    check: v => !v.name.trim() ? 'Give the card a name.' : '' });
+  if (!v) return;
+  const k = v.kind, bal = parseFloat(String(v.balance).replace(/[^\d.-]/g, ''));
+  const n = { ...(old || {}), id: old ? old.id : 'pw' + Date.now().toString(36), kind: k, name: v.name.trim(), number: v.number.trim(), holder: v.holder.trim(), expiry: v.expiry, note: v.note.trim(), country: v.country, cur: curOf(v.country), code: k === 'id' ? 'none' : v.code, color: v.color };
+  if (k !== 'id' && isFinite(bal)) { if (!old || old.balance !== bal) n.balAsOf = iso(new Date()); n.balance = bal; } else delete n.balance;
+  if (old) C.settings.passes = P().map(x => x === old ? n : x); else P().push(n);
+  C.persist([], true); C.renderAll();
 }
-function paintKind() {
-  const k = $('peKind').value;
-  $('peNames').innerHTML = (SUGGEST[k] || []).map(n => `<option value="${esc(n)}">`).join('');
-  $('peBalBox').classList.toggle('hide', k === 'id');
-  $('peCodeBox').classList.toggle('hide', k === 'id');
-  $('peExpL').textContent = k === 'id' ? 'Expiry date (Pocket reminds you 30 days before)' : 'Expiry date (optional)';
-}
-$('peKind').addEventListener('change', paintKind);
-$('peX').addEventListener('click', () => $('peDlg').close());
-$('peSave').addEventListener('click', () => {
-  const name = $('pe_name').value.trim(); if (!name) { $('peMsg').textContent = 'Give the card a name.'; return; }
-  const k = $('peKind').value, bal = parseFloat(String($('pe_balance').value).replace(/[^\d.-]/g, ''));
-  const old = editP ? P().find(p => p.id === editP) : null;
-  const p = { ...(old || {}), id: editP || 'pw' + Date.now().toString(36), kind: k, name, number: $('pe_number').value.trim(), holder: $('pe_holder').value.trim(), expiry: $('pe_expiry').value, note: $('pe_note').value.trim(), country: $('peCountry').value, cur: curOf($('peCountry').value), code: k === 'id' ? 'none' : $('peCode').value, color: $('peColor').value };
-  if (k !== 'id' && isFinite(bal)) { if (!old || old.balance !== bal) p.balAsOf = iso(new Date()); p.balance = bal; } else delete p.balance;
-  if (old) C.settings.passes = P().map(x => x === old ? p : x); else P().push(p);
-  C.persist([], true); $('peDlg').close(); C.renderAll();
-});
 
 const prev = C.renderWorld; C.renderWorld = () => { if (prev) prev(); renderPasses(); };
 C.addReminders('passes', passDue); // card expiry dates, into the one reminder list

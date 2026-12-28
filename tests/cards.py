@@ -22,15 +22,15 @@ async def main():
         fails = 0
         def check(name, ok):
             nonlocal fails; fails += not ok; print('OK  ' if ok else 'FAIL', name)
-        n = await pg.evaluate("['bnCard4','da_card4'].filter(i=>document.getElementById(i)).length")
-        check(f'one card field in the UAE-bank and India forms: {n}/2', n == 2)
+        n = await pg.evaluate("['da_card4'].filter(i=>document.getElementById(i)).length")
+        check(f'the India form has its card field: {n}/1', n == 1)
         h = await pg.evaluate("[window.__core.holds({last4:'7788',card4:'4321'},'XX4321'), window.__core.holds({last4:'7788'},'7788'), window.__core.holds({last4:'7788'},'')]")
         check(f'matcher: card number, account number, empty: {h}', h == [True, True, False])
         # UAE bank form saves the debit card
-        await pg.evaluate("window.__core.openBank(null,'AE')")
+        await pg.evaluate("(window.__core.openBank(null,'AE'), 0)")
         await pg.wait_for_timeout(300)
-        await pg.evaluate("Object.entries({bnBank:'Mashreq',bnLast4:'1111',bnCard4:'2222',bnBal:'10'}).forEach(([i,v])=>document.getElementById(i).value=v)")
-        await pg.evaluate("document.getElementById('bankForm').requestSubmit(document.getElementById('bnSave'))"); await pg.wait_for_timeout(400)
+        await pg.evaluate("Object.entries({pk_bank:'Mashreq',pk_last4:'1111',pk_card4:'2222',pk_bal:'10'}).forEach(([i,v])=>document.getElementById(i).value=v)")
+        await pg.evaluate("document.querySelector('#pkSheet button[value=ok]').click()"); await pg.wait_for_timeout(400)
         bk = await pg.evaluate("JSON.stringify((window.__core.settings.banks||[]).map(x=>[x.last4,x.card4]))")
         check(f'UAE bank keeps its debit card: {bk}', bk == '[["1111","2222"]]')
         # an SMS naming only the SBI card goes to SBI, not the first account

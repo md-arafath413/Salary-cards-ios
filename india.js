@@ -682,15 +682,6 @@ function dragRows(box, rowSel, handleSel) {
     row.addEventListener('pointermove', move); row.addEventListener('pointerup', up); row.addEventListener('pointercancel', up);
   });
 }
-document.addEventListener('click', e => {
-  if (!e.target.closest('[data-cclimit]')) return;
-  $('ccLim').value = (C.dom.wallet || {}).ccLimit ?? ''; $('ccDlg').showModal(); setTimeout(() => $('ccLim').focus(), 50);
-});
-$('ccDlg').addEventListener('close', () => {
-  if ($('ccDlg').returnValue !== 'save') return;
-  const v = $('ccLim').value.trim();
-  C.dom.wallet = { ...(C.dom.wallet || {}), ccLimit: v === '' ? null : Math.max(0, parseFloat(v)) }; dpersist([], true); renderHub();
-});
 /* ----- One sheet for a card's details: its last 4 digits and its network ----- */
 {
   let forId = null;
@@ -1319,22 +1310,22 @@ document.addEventListener('click', e => {
 $('actQ').addEventListener('input', () => { actLimit = 30; renderActivity(); });
 $('actSearch').addEventListener('submit', e => { e.preventDefault(); $('actQ').blur(); });
 
-/* ----- Tabby card + cash (typed in) ----- */
-document.addEventListener('click', e => {
+/* ----- Tabby card + cash (typed in): one form of each kind (the card shows its card face, Tabby Cash its account row) ----- */
+document.addEventListener('click', async e => {
   const w = e.target.closest('[data-wallet]'); if (!w || e.target.closest('[data-eye]')) return;
-  const W = C.dom.wallet || {};
-  $('tbL4').value = W.tbL4 || ''; $('tbLimit').value = W.tbLimit ?? ''; $('tbAvail').value = W.tbAvail ?? ''; $('tbCash').value = W.tbCash ?? '';
-  // one thing at a time: the card's figures, or Tabby Cash's balance
-  const m = w.dataset.wallet === 'cash' ? 'cash' : 'card'; $('walletDlg').dataset.m = m; $('tbWT').textContent = m === 'cash' ? 'Tabby Cash' : 'Tabby Card';
-  $('walletDlg').showModal();
-  setTimeout(() => (m === 'cash' ? $('tbCash') : $('tbLimit')).focus(), 50);
-});
-$('walletDlg').addEventListener('close', () => {
-  if ($('walletDlg').returnValue !== 'save') return;
-  const num = id => { const v = $(id).value.trim(); return v === '' ? null : Math.max(0, parseFloat(v)); };
-  const old = C.dom.wallet || {}, W = { ...old, tbL4: ($('tbL4').value.match(/\d{4}/) || [''])[0], tbLimit: num('tbLimit'), tbAvail: num('tbAvail'), tbCash: num('tbCash') };
-  const now = new Date().toISOString();
-  if (W.tbAvail !== old.tbAvail || W.tbLimit !== old.tbLimit) { W.tbAsOf = now; W.tbOwedAt = C.tabbyNow ? C.tabbyNow().owed : null; } // from here, "available" moves with what you owe
+  const old = C.dom.wallet || {}, cash = w.dataset.wallet === 'cash';
+  const num = v => { const t = String(v ?? '').replace(/[^\d.]/g, ''); return t === '' ? null : Math.max(0, parseFloat(t)); };
+  const M = v => v == null ? '—' : C.ui.money(v, 'AED', { show: true });
+  const v = await C.sheet(cash
+    ? { title: 'Tabby Cash', text: 'From the Tabby app', ok: 'Save', top: C.formTop.account({ tile: C.tile('Tabby', 'cash'), name: 'Tabby Cash', sub: 'Wallet', value: M(old.tbCash) }),
+        fields: [{ id: 'cash', label: 'Balance · AED', mode: 'amount', value: old.tbCash ?? '' }] }
+    : { title: 'Tabby Card', text: 'From the Tabby app', ok: 'Save', top: C.formTop.card({ bank: 'tabby', kind: 'Card', last4: old.tbL4 || '', line: old.tbAvail != null ? 'Available ' + M(old.tbAvail) : '' }),
+        fields: [{ id: 'limit', label: 'Total limit · AED', mode: 'amount', value: old.tbLimit ?? '' }, { id: 'avail', label: 'Available now · AED', mode: 'amount', value: old.tbAvail ?? '' }, { id: 'l4', label: 'Card, last 4 digits', mode: 'digits', value: old.tbL4 || '' }],
+        say: v => { const l = num(v.limit), a = num(v.avail); return l != null && a != null ? `Using ${M(Math.max(0, l - Math.min(a, l)))} of ${M(l)}.` : ''; },
+        check: v => v.l4 && !/^\d{4}$/.test(v.l4.trim()) ? 'Enter all 4 digits of the card.' : '' });
+  if (!v) return;
+  const W = { ...old, ...(cash ? { tbCash: num(v.cash) } : { tbL4: (String(v.l4).match(/\d{4}/) || [''])[0], tbLimit: num(v.limit), tbAvail: num(v.avail) }) };
+  if (W.tbAvail !== old.tbAvail || W.tbLimit !== old.tbLimit) { W.tbAsOf = new Date().toISOString(); W.tbOwedAt = C.tabbyNow ? C.tabbyNow().owed : null; } // from here, "available" moves with what you owe
   if (W.tbCash !== old.tbCash) W.tbCashAsOf = iso(new Date());
   if (W.tbLimit != null && W.tbAvail != null && W.tbAvail > W.tbLimit) W.tbAvail = W.tbLimit;
   C.dom.wallet = W; dpersist([], true); renderHub(); if (C.renderTabby) C.renderTabby();

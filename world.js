@@ -159,8 +159,9 @@ function lenderRows(c, cat) {
   if (cat === 'bnpl') for (const b of w.bnpl) { const id = `bnpl:${b.country}:${b.prov}`; if (b.country === c && !by.has(id) && !w.closed[id]) by.set(id, { L: { id, name: b.prov, cur: curOf(c) }, ps: [] }); }
   return [...by.values()].map(({ L, ps }) => {
     const left = ps.reduce((a, p) => a + (p.remaining ?? C.planLeft(p) * p.amt), 0), nx = ps.map(p => C.planNext(p)).filter(Boolean).sort()[0];
-    const sub = ps.length ? `${ps.length} plan${ps.length > 1 ? 's' : ''}${nx ? ' · next ' + nice(nx) : ''}${cat === 'emi' && L.id.startsWith('card:') ? ' · on the card bill' : ''}` : 'No plans running';
-    const lk = look({ ...L, cat }); return row(`data-go="plans" data-lender="${esc(L.id)}"`, lk.tile, lk.short, esc(sub), ps.length ? (cat === 'emi' && L.id.startsWith('card:') ? `<span class="in-card">${money(left, L.cur)}<small>Part of the card's balance</small></span>` : money(-left, L.cur)) : '<small>Add plan</small>', lk.prov);
+    const sub = ps.length ? `${ps.length} plan${ps.length > 1 ? 's' : ''}${nx ? ' · next ' + nice(nx) : ''}${cat === 'emi' && L.id.startsWith('card:') ? ' · part of the card’s balance' : ''}` : 'No plans running';
+    const lk = look({ ...L, cat }); const inCard = ps.length && cat === 'emi' && L.id.startsWith('card:'); // already in the card's balance (said in the line under the name)
+    return row(`data-go="plans" data-lender="${esc(L.id)}"`, lk.tile, lk.short, esc(sub), ps.length ? (inCard ? `<span class="in-card">${money(left, L.cur)}</span>` : money(-left, L.cur)) : '<small>Add plan</small>', lk.prov);
   }).join('');
 }
 C.worldAccounts = ({ ae, ind, parts = {} }) => {

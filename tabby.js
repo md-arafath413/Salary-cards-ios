@@ -157,76 +157,74 @@ function renderTabby() {
 }
 C.renderTabby = renderTabby;
 
-/* ---------- purchase sheet ---------- */
-let editTx = null, tbKind = 'buy';
-const paintKind = () => document.querySelectorAll('#tbKind button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.k === tbKind)));
-$('tbKind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tbKind = b.dataset.k; paintKind(); } });
-$('tbCat').innerHTML = SPEND.map(id => `<option value="${id}">${esc(CAT[id].name)}</option>`).join('');
-let catTouched = false;
-$('tbCat').addEventListener('change', () => { catTouched = true; });
-$('tbMer').addEventListener('input', () => { if (!catTouched) $('tbCat').value = guessCat($('tbMer').value); });
-function openTx(t) {
-  editTx = t ? t.id : null; tbKind = t && t.refund ? 'refund' : 'buy'; paintKind(); catTouched = !!t;
-  const names = [...new Set(S().tx.map(x => x.mer).concat(['Keeta', 'Apple.com/bill', 'Amazon Prime', 'Talabat', 'Noon', 'Amazon.ae', 'Careem', 'Carrefour']))];
-  $('tbMers').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
-  $('tbAmt').value = t ? t.amt : ''; $('tbMer').value = t ? t.mer : ''; $('tbCat').value = t ? t.cat : 'food'; $('tbDate').value = t ? t.date : iso(new Date());
-  $('tbPartner').checked = !!(t && t.partner); $('tbMsg').textContent = '';
-  $('tbTxT').textContent = t ? 'Edit purchase' : 'Tabby Card purchase'; $('tbTxSave').textContent = t ? 'Save' : 'Add'; $('tbTxDel').classList.toggle('hide', !t);
-  $('tbTxDlg').showModal(); setTimeout(() => (t ? $('tbMer') : $('tbAmt')).focus(), 60);
-}
-$('tbTxForm').addEventListener('submit', e => {
-  const v = e.submitter && e.submitter.value;
-  if (v === 'cancel') return;
-  const T = S();
-  if (v === 'del') { e.preventDefault(); C.ask('Delete this purchase?', 'Delete', true).then(ok => { if (!ok) return; const g = T.tx.find(x => x.id === editTx); if (g) g.gone = 'You deleted it'; T.tx = T.tx.filter(x => x.id !== editTx); save(); $('tbTxDlg').close(); }); return; }
-  const amt = parseFloat($('tbAmt').value), mer = $('tbMer').value.trim(), date = $('tbDate').value;
-  const err = !(amt > 0) ? 'Type the amount.' : !mer ? 'Who did you pay?' : !date ? 'Pick the date.' : '';
-  if (err) { e.preventDefault(); $('tbMsg').textContent = err; return; }
-  const old = editTx && T.tx.find(x => x.id === editTx);
-  const t = { id: editTx || 'tb' + Date.now().toString(36), at: old ? old.at : Date.now(), date, mer, amt: +amt.toFixed(2), cat: $('tbCat').value, refund: tbKind === 'refund', partner: $('tbPartner').checked };
-  if (editTx) T.tx = T.tx.map(x => x.id === editTx ? t : x); else T.tx.push(t);
+/* ---------- purchase: a money in/out form (big amount, then who, category, when) ---------- */
+const num = v => { const t = String(v ?? '').replace(/[^\d.]/g, ''); return t === '' ? null : +parseFloat(t).toFixed(2); };
+async function openTx(t, preset = {}) {
+  const T = S(), names = [...new Set(T.tx.map(x => x.mer).concat(['Keeta', 'Apple.com/bill', 'Amazon Prime', 'Talabat', 'Noon', 'Amazon.ae', 'Careem', 'Carrefour']))];
+  const cats = SPEND.map(id => [id, CAT[id].name]);
+  const v = await C.sheet({ title: t ? 'Edit purchase' : 'Tabby Card purchase', text: 'Tabby Card · AED', ok: t ? 'Save' : 'Add',
+    fields: [{ id: 'amt', label: 'Amount · AED', big: 1, step: 10, value: preset.amt ?? (t ? t.amt : '') },
+      { id: 'kind', label: 'Type', value: t && t.refund ? 'refund' : 'buy', options: [['buy', 'Purchase'], ['refund', 'Refund']] },
+      { id: 'mer', label: 'Paid to', value: t ? t.mer : '', placeholder: 'Amazon.ae', suggest: names },
+      { id: 'cat', label: 'Category', value: t ? t.cat : 'food', options: cats },
+      { id: 'date', label: 'When', type: 'date', value: preset.date || (t ? t.date : iso(new Date())) },
+      { id: 'partner', label: 'Paid in 4', value: t && t.partner ? ['p'] : [], checks: [['p', 'Tabby partner store', 'Split into 4 payments']] }],
+    say: v => { const a = num(v.amt); if (!(a > 0)) return ''; const four = v.partner.length && v.kind !== 'refund';
+      return v.kind === 'refund' ? `${C.MH(a, 'AED')} back on your Tabby Card.` : four ? `4 payments of ${C.MH(Math.round(a / 4 * 100) / 100, 'AED')}, the first on that day.` : `${C.MH(a, 'AED')} on your Tabby Card bill.`; },
+    check: v => !(num(v.amt) > 0) ? 'Type the amount.' : !v.mer.trim() ? 'Who did you pay?' : !v.date ? 'Pick the date.' : '',
+    foot: t ? '<button type="button" class="pk-link" id="tbTxDel">Delete this purchase</button>' : '' });
+  if (!v) return;
+  const amt = num(v.amt), old = t && T.tx.find(x => x.id === t.id);
+  // the category follows the name until you pick one yourself
+  const cat = !t && v.cat === 'food' ? guessCat(v.mer) || v.cat : v.cat;
+  const n = { id: t ? t.id : 'tb' + Date.now().toString(36), at: old ? old.at : Date.now(), date: v.date, mer: v.mer.trim(), amt, cat, refund: v.kind === 'refund', partner: !!v.partner.length };
+  if (t) T.tx = T.tx.map(x => x.id === t.id ? n : x); else T.tx.push(n);
   save();
-  $('toastT').textContent = `${editTx ? 'Saved' : 'Added'} ${C.MH(amt, 'AED')}`; $('toastB').textContent = `${mer} · ${(CAT[t.cat] || CAT.other).name} · Tabby Card`; $('toast').dataset.go = 'tabby';
+  $('toastT').textContent = `${t ? 'Saved' : 'Added'} ${C.MH(amt, 'AED')}`; $('toastB').textContent = `${n.mer} · ${(CAT[n.cat] || CAT.other).name} · Tabby Card`; $('toast').dataset.go = 'tabby';
   $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); $('toast').dataset.go = 'reminders'; }, 3500);
+}
+let editTx = null;
+document.addEventListener('click', e => {
+  if (e.target.id !== 'tbTxDel' || !editTx) return; const id = editTx; $('pkSheet').close('cancel');
+  C.ask('Delete this purchase?', 'Delete', true).then(ok => { if (!ok) return; const T = S(), g = T.tx.find(x => x.id === id); if (g) g.gone = 'You deleted it'; T.tx = T.tx.filter(x => x.id !== id); save(); });
 });
 
-/* ---------- statement sheet ---------- */
+/* ---------- statement: a bill form (its figures on top, then the statement's amounts) ---------- */
 let editSt = null;
-function openSt(m) {
+async function openSt(m) {
   editSt = m || null; const r = (m && S().stmts[m]) || {}, s = m && statements().find(x => x.m === m);
   const pm = m || (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return mOf(iso(d)); })();
-  $('tbStT').textContent = m ? `${mName(m, true)} statement` : 'Add a statement';
-  $('tsMonth').value = pm; $('tsMonth').disabled = !!m; $('tsDue').value = r.due || nextM(pm) + '-07';
-  $('tsAmt').value = r.amt ?? (s && s.has ? s.entered.toFixed(2) : ''); $('tsMin').value = r.min ?? ''; $('tsFee').value = r.fee ?? '';
   const P = r.paid && typeof r.paid === 'object' ? r.paid : null;
-  $('tsPaidAmt').value = P ? P.amt : r.paid === true ? (r.amt ?? '') : ''; $('tsPaidOn').value = P ? P.date || '' : '';
-  $('tsAuto').textContent = s && s.paid && s.paid.auto ? `Found the payment: ${C.MH(s.paid.amt, 'AED')} on ${nice(s.paid.date)} from your ${s.paid.via}. Leave Paid empty to keep using it.` : s && s.has ? `You entered ${C.MH(s.entered, 'AED')} of purchases for this month.` : '';
-  $('tsDel').classList.toggle('hide', !m || !S().stmts[m]);
+  const auto = s && s.paid && s.paid.auto ? `Found the payment: ${C.MH(s.paid.amt, 'AED')} on ${nice(s.paid.date)} from your ${s.paid.via}. Leave Paid empty to keep using it.` : s && s.has ? `You entered ${C.MH(s.entered, 'AED')} of purchases for this month.` : '';
   // a statement bigger than its purchases in Pocket: show what is in, and add the rest in one tap
-  let g = $('tsGap'); if (!g) { g = document.createElement('div'); g.id = 'tsGap'; $('tsAuto').after(g); }
-  g.innerHTML = s && s.gap > 0.5 ? `<p class="sub" style="margin:8px 0 4px"><b>${C.MH(s.gap, 'AED')} is missing.</b> In Pocket for ${esc(mName(m))}:</p>
-    <div class="ts-gl">${s.list.slice().sort((a, b) => a.date.localeCompare(b.date)).map(t => `<div><span>${esc(nice(t.date))} · ${esc(t.mer)}</span><b>${t.refund ? '+' : ''}${C.MH(t.amt, 'AED')}</b></div>`).join('')}</div>
-    <button type="button" class="ghost small" data-tbgap="${s.gap}" data-tbgapm="${m}">Add the missing ${C.MH(s.gap, 'AED')}</button>` : '';
-  $('tbStDlg').showModal();
+  const gap = s && s.gap > 0.5 ? `<div class="pk-g ts-gap"><p class="pk-gh"><b>${C.MH(s.gap, 'AED')} is missing.</b> In Pocket for ${esc(mName(m))}:</p>${s.list.slice().sort((a, b) => a.date.localeCompare(b.date)).map(t => `<div class="pk-r"><span>${esc(nice(t.date))} · ${esc(t.mer)}</span><b>${t.refund ? '+' : ''}${C.MH(t.amt, 'AED')}</b></div>`).join('')}<button type="button" class="pk-link quiet" data-tbgap="${s.gap}" data-tbgapm="${m}">Add the missing ${C.MH(s.gap, 'AED')}</button></div>` : '';
+  const v = await C.sheet({ title: m ? `${mName(m, true)} statement` : 'Add a statement', text: 'Tabby Card', ok: 'Save',
+    top: C.formTop.plan([['To clear', r.amt != null ? C.MH(r.amt, 'AED') : '—'], ['Minimum', r.min != null ? C.MH(r.min, 'AED') : '—'], ['Due', r.due ? nice(r.due) : '—']]),
+    html: (auto ? `<p class="pk-say">${esc(auto)}</p>` : '') + gap,
+    fields: [...(m ? [] : [{ id: 'month', label: 'Month', type: 'month', value: pm }]),
+      { id: 'amt', label: 'Statement amount · AED', mode: 'amount', value: r.amt ?? (s && s.has ? s.entered.toFixed(2) : '') },
+      { id: 'min', label: 'Minimum · AED', mode: 'amount', value: r.min ?? '' },
+      { id: 'due', label: 'Due on', type: 'date', quick: false, value: r.due || nextM(pm) + '-07' },
+      { id: 'paid', label: 'Paid · AED', mode: 'amount', value: P ? P.amt : r.paid === true ? (r.amt ?? '') : '' },
+      { id: 'paidOn', label: 'Paid on', type: 'date', value: P ? P.date || '' : '' },
+      { id: 'fee', label: 'Fee if you pay only the minimum', mode: 'amount', value: r.fee ?? '' }],
+    foot: m && S().stmts[m] ? '<button type="button" class="pk-link" id="tsDel">Remove this statement</button>' : '' });
+  if (!v) return;
+  const T = S(), mm = editSt || v.month; if (!mm) return;
+  const o = { ...(T.stmts[mm] || {}), amt: num(v.amt), due: v.due || nextM(mm) + '-07', min: num(v.min), fee: num(v.fee) };
+  if (mm >= curM()) o.asOf = new Date().toISOString();
+  const pa = num(v.paid); o.paid = pa ? { amt: pa, date: v.paidOn || iso(new Date()), via: C.placeName('Emirates NBD', 'card') } : null;
+  for (const k of Object.keys(o)) if (o[k] == null) delete o[k];
+  T.stmts[mm] = o; save();
 }
-$('tbStForm').addEventListener('submit', e => {
-  const v = e.submitter && e.submitter.value; if (v === 'cancel') return;
-  const T = S(), m = editSt || $('tsMonth').value; if (!m) { e.preventDefault(); return; }
-  if (v === 'del') { delete T.stmts[m]; save(); return; }
-  const n = id => { const x = $(id).value.trim(); return x === '' ? null : +parseFloat(x).toFixed(2); };
-  const r = { ...(T.stmts[m] || {}), amt: n('tsAmt'), due: $('tsDue').value || nextM(m) + '-07', min: n('tsMin'), fee: n('tsFee') };
-  if (m >= curM()) r.asOf = new Date().toISOString();
-  const pa = n('tsPaidAmt'); r.paid = pa ? { amt: pa, date: $('tsPaidOn').value || iso(new Date()), via: C.placeName('Emirates NBD', 'card') } : null;
-  for (const k of Object.keys(r)) if (r[k] == null) delete r[k];
-  T.stmts[m] = r; save();
-});
+document.addEventListener('click', e => { if (e.target.id !== 'tsDel' || !editSt) return; const m = editSt; $('pkSheet').close('cancel'); delete S().stmts[m]; save(); });
 
 /* ---------- clicks ---------- */
 document.addEventListener('click', e => {
   const t = e.target;
-  if (t.closest('[data-tbadd]')) { openTx(null); return; }
-  const gp = t.closest('[data-tbgap]'); if (gp) { $('tbStDlg').close(); openTx(null); $('tbAmt').value = gp.dataset.tbgap; const e = new Date(+gp.dataset.tbgapm.slice(0, 4), +gp.dataset.tbgapm.slice(5, 7), 0); $('tbDate').value = iso(e); return; }
-  const ed = t.closest('[data-tbedit]'); if (ed) { const x = S().tx.find(y => y.id === ed.dataset.tbedit); if (x) openTx(x); return; }
+  if (t.closest('[data-tbadd]')) { editTx = null; openTx(null); return; }
+  const gp = t.closest('[data-tbgap]'); if (gp) { const e = new Date(+gp.dataset.tbgapm.slice(0, 4), +gp.dataset.tbgapm.slice(5, 7), 0); editTx = null; openTx(null, { amt: gp.dataset.tbgap, date: iso(e) }); return; } // takes the statement's place
+  const ed = t.closest('[data-tbedit]'); if (ed) { const x = S().tx.find(y => y.id === ed.dataset.tbedit); if (x) { editTx = x.id; openTx(x); } return; }
   const st = t.closest('[data-tbst]'); if (st) { openSt(st.dataset.tbst); return; }
   if (t.closest('[data-tbnewst]')) { openSt(null); return; }
   if (t.closest('[data-tbmorest]')) { showAllSt = !showAllSt; renderTabby(); return; }

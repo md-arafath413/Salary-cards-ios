@@ -46,10 +46,10 @@ async def main():
         check('"They are different" stops asking', 'Possible duplicates' not in await E("window.__core.watchAlerts().map(a=>a.t)"))
         await E("window.__core.show('tabby')"); await pg.wait_for_timeout(400)
         await E(f"document.querySelector('[data-tbst=\"{PM}\"]').click()"); await pg.wait_for_timeout(400)
-        g = await E("(document.getElementById('tsGap')||{}).innerText||''")
+        g = await E("(document.querySelector('#pkSheet .ts-gap')||{}).innerText||''")
         check(f'the statement says what is missing and what is in Pocket: {g[:120]!r}', 'is missing' in g and 'Cafe' in g)
         await E("document.querySelector('[data-tbgap]').click()"); await pg.wait_for_timeout(400)
-        check('one tap opens a purchase for the missing amount in that month', await E("[document.getElementById('tbAmt').value, document.getElementById('tbDate').value.slice(0,7)]") == ['40', PM])
+        check('one tap opens a purchase for the missing amount in that month', await E("[document.getElementById('pk_amt').value, document.getElementById('pk_date').value.slice(0,7)]") == ['40', PM])
         check(f'no page errors {errs[:2]}', not errs)
         await b.close()
     print('ALL PASSED' if not fails else f'{fails} FAILED'); return fails

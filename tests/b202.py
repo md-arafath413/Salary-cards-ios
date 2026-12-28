@@ -23,8 +23,8 @@ async def main():
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3500)
         await E("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait');window.__core.renderAll()")
         await E("window.__core.show('accounts')"); await pg.wait_for_timeout(400)
-        emi = await E("(e => e ? e.textContent : '')(document.querySelector('#v-accounts .in-card'))")
-        check(f"card EMIs read as part of the card's balance, no minus: {emi}", 'Part of the card' in emi and '\u2212' not in emi, emi)
+        emi = await E("(e => e ? e.parentElement.parentElement.textContent : '')(document.querySelector('#v-accounts .in-card'))")
+        check(f"card EMIs read as part of the card's balance, no minus: {emi}", 'part of the card' in emi.lower() and '\u2212' not in emi, emi)
         # each alert on its own page
         await E("localStorage.setItem('sc.ovmode','acc')"); await E("window.__core.show('overview')"); await pg.wait_for_timeout(400)
         cards = await E("window.__core.settings.cards.map(c => c.name)")

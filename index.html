@@ -135,8 +135,8 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .acc-add{display:inline-flex;align-items:center;gap:6px}.acc-add svg,.acc-acts svg{width:18px;height:18px}.acc-plus svg{width:22px;height:22px}
 .acc-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.acc-acts [data-savestmt]{grid-column:1 / -1}.acc-acts .ghost{margin:0;justify-content:center;padding:0 8px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .acc-closed{margin-top:10px;font-size:14px;color:var(--mute)}.acc-closed summary{cursor:pointer;padding:6px 2px}
-.qk-where{margin-bottom:12px}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
-.sms-stat{margin:2px 0 12px;font-weight:500;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.cc2-link{display:block;width:100%;text-align:left;font:inherit;color:inherit}#walletDlg[data-m=card] .tbw-cash,#walletDlg[data-m=cash] .tbw-card{display:none}.act-acct#actAcct,.act-acct#actMonth{display:inline-block;width:calc(50% - 4px);vertical-align:top}.act-acct#actAcct{margin-right:8px}.act-tot{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:14px;color:var(--mute)}.act-tot b{color:var(--ink);font-weight:500}.act-tot b.pos{color:var(--good)}.mrow .mt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}button.small,.ghost.small,.info-i{min-height:40px}.sub a,.note a{display:inline-block;padding:8px 0}section[role=tabpanel]{padding-bottom:calc(120px + env(safe-area-inset-bottom))}.iban .cp[data-enbdinfo],.iban .cp[data-dinfo]{width:auto;padding:0 12px;border-radius:999px;font:500 13px var(--font);min-height:34px}.bi:has(img){width:46px;height:30px;border-radius:6px;overflow:hidden;background:none;padding:0}.bi>img{width:100%;height:100%;object-fit:cover;display:block}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:500 14px var(--font)}.act-gsw .gsw button{font-size:13px}
+.qk-where{margin:0}.qk-where .acc-one{display:block;text-align:center;font-size:15px;padding:8px}
+.sms-stat{margin:2px 0 12px;font-weight:500;font-size:15px}.sms-stat.ok{color:var(--good)}.sms-stat.bad{color:var(--bad,#d7263d)}.sms-i .ghost.small{margin-left:auto;flex:none}.cc2-link{display:block;width:100%;text-align:left;font:inherit;color:inherit}.act-acct#actAcct,.act-acct#actMonth{display:inline-block;width:calc(50% - 4px);vertical-align:top}.act-acct#actAcct{margin-right:8px}.act-tot{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 4px 10px;font-size:14px;color:var(--mute)}.act-tot b{color:var(--ink);font-weight:500}.act-tot b.pos{color:var(--good)}.mrow .mt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}button.small,.ghost.small,.info-i{min-height:40px}.sub a,.note a{display:inline-block;padding:8px 0}section[role=tabpanel]{padding-bottom:calc(120px + env(safe-area-inset-bottom))}.iban .cp[data-enbdinfo],.iban .cp[data-dinfo]{width:auto;padding:0 12px;border-radius:999px;font:500 13px var(--font);min-height:34px}.bi:has(img){width:46px;height:30px;border-radius:6px;overflow:hidden;background:none;padding:0}.bi>img{width:100%;height:100%;object-fit:cover;display:block}.act-gsw{margin-bottom:10px}.act-acct{display:block;width:100%;margin:0 0 12px;min-height:42px;padding:0 40px 0 16px;border-radius:999px;border:0;-webkit-appearance:none;appearance:none;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;box-shadow:0 0 0 1px var(--line);color:var(--ink);font:500 14px var(--font)}.act-gsw .gsw button{font-size:13px}
 .sh-ok{margin:4px 0;color:var(--good);font-weight:500}.st-src .bn .st-span{font-size:12px;color:var(--mute);opacity:.85}
 .st-row2{cursor:default;grid-template-columns:44px minmax(0,1fr)}.st-acts{grid-column:2;display:flex;gap:8px;margin-top:-2px}.st-acts .st-btn{border:0;min-height:40px;font-size:14px;padding:0 16px}
 .wd-range{margin:12px 0}.wd-range .gsw button{font-size:12.5px}
@@ -616,12 +616,20 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .pk-day input{width:118px;min-height:30px;border:0;background:none;color:var(--mute);font:400 13px var(--font);text-align:right;padding:0 4px}
 .pk-c{display:flex;flex-wrap:wrap;gap:6px}
 .pk-c button{min-height:34px!important;padding:0 13px!important;border-radius:99px!important;background:var(--card)!important;box-shadow:none!important;color:var(--ink)!important;font:400 13.5px var(--font)!important}
-.pk-c button[aria-pressed=true]{background:var(--ink)!important;color:var(--card)!important}
+.pk-c button[aria-checked=true],.pk-c button[aria-pressed=true]{background:var(--ink)!important;color:var(--card)!important}
 .pk-hero{display:grid;justify-items:center;gap:6px;padding:4px 0}.pk-hero>label{color:var(--mute);font-size:12.5px;margin:0}
 .pk-hero .pk-big input{font:300 40px var(--font)!important;width:190px}
 .pk-pick>label{display:block;color:var(--mute);font-size:12.5px;margin:0 4px 6px}
 .pk-ft{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));display:grid;gap:10px;padding:10px 0 2px;background:var(--card);margin-top:2px}
-.pk-say{margin:0 2px;color:var(--mute);font-size:13px;line-height:1.45}
+.pk-top:empty{display:none}
+.pk-more>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px;color:var(--mute);font-size:14px;cursor:pointer}.pk-more>summary::-webkit-details-marker{display:none}.pk-more>summary::after{content:'⌄';font-size:16px}.pk-more[open]>summary::after{content:'⌃'}.pk-r[hidden]{display:none}
+.pk-say{margin:0 2px;color:var(--mute);font-size:13px;line-height:1.45}.pk-say.bad{color:var(--pink)}
+.ft-card{height:146px;box-sizing:border-box;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;background:#1a2638;border:.5px solid #2b3b55;color:#f4f7fb}
+.ft-ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.ft-ch b{display:block;font-size:16px;font-weight:500}.ft-ch small{font-size:10px;letter-spacing:1.4px;color:#9aa4b2;text-transform:uppercase}
+.ft-no{letter-spacing:2px;font-size:14px;color:#cfd6df}.ft-ch:last-child{align-items:flex-end;font-size:13px;color:#cfd6df}.ft-ch i{font-size:17px;font-weight:500}
+.ft-acc{display:flex;align-items:center;gap:12px;padding:12px 14px}.ft-acc>span:nth-child(2){flex:1;min-width:0}.ft-acc b{display:block;font-weight:500}.ft-acc small{color:var(--mute);font-size:12.5px}.ft-v{white-space:nowrap}
+.ft-plan{padding:12px 14px}.ft-plan>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ft-plan small{display:block;color:var(--mute);font-size:12px}.ft-plan b{font-weight:500}
+.ft-bar{display:block;height:4px;border-radius:9px;background:var(--line);margin-top:12px}.ft-bar i{display:block;height:4px;border-radius:9px;background:#9fd0ff}
 .pk-ok{width:100%;min-height:48px!important;border-radius:14px!important}
 .pk-ft .pk-link{background:none!important;box-shadow:none!important;min-height:36px!important;color:var(--pink)!important;font:400 14px var(--font)!important}
 .pk-ft .pk-link.quiet{color:var(--mute)!important}
@@ -641,7 +649,6 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .seg button{flex:1;min-height:40px;padding:0;border-radius:999px;background:none;color:var(--ink);font:500 15px var(--font)}
 .seg button[aria-checked=true]{background:var(--raise);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .qk-amt{font:500 40px var(--font)!important;letter-spacing:-.04em;min-height:72px!important;text-align:center;background:none!important}
-.qk-in{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;margin:4px 0}
 .sc-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:.5px solid var(--line)}
 .sc-row:first-child{border-top:0}.sc-row span{font-size:13px;color:var(--mute);font-weight:500}
 .sc-row code{font:12px ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--ink)}
@@ -769,7 +776,7 @@ button.tbx:active{transform:none;opacity:.6}
 .tcat{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:5px 0}
 .tcat-b{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}.tcat-b b{display:block;height:100%;border-radius:4px}
 .tcat>span:last-child{font-variant-numeric:tabular-nums;font-weight:500}
-.ts-gl{font-size:13px;margin:0 0 8px}.ts-gl div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--mute)}.ts-gl b{color:var(--ink);font-weight:500}
+
 .tst-h{margin:16px 0 4px;font-size:15px;color:var(--mute);font-weight:500}.tsts .sec-h+.tst-h{margin-top:4px}
 .tst{display:grid;grid-template-columns:56px minmax(0,1fr) 18px;gap:14px;align-items:center;width:100%;padding:8px 0;min-height:0;background:none;color:var(--ink);border-radius:0;text-align:left;font:inherit}
 button.tst:active{transform:none;opacity:.6}
@@ -880,10 +887,6 @@ html[data-theme=dark]{--lg-bg:rgba(30,30,34,.18);--lg-rim:rgba(255,255,255,.30);
 
 /* No long-press "Save image" menu on logos and icons */
 img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
-.qk-pay-l{font-size:13px;font-weight:500;color:var(--mute);margin:12px 2px 6px}
-.qk-pay{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
-.qk-pay button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--fill);color:var(--ink);font:500 14px var(--font)}
-.qk-pay button[aria-checked=true]{background:var(--ink);color:var(--on)}
 
 .tabbar::after,.tabbar .fab::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;padding:1px;background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.15) 35%,rgba(255,255,255,0) 55%,rgba(255,255,255,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 html[data-theme=dark] .tabbar::after,html[data-theme=dark] .tabbar .fab::after{opacity:.45}
@@ -1106,7 +1109,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
 
 
 /* Voice */
-.qk-noterow{position:relative}.qk-noterow input{padding-right:54px;width:100%}
+.qk-noterow{position:relative}.qk-noterow input{padding-right:48px!important}
 .qk-mic{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important}
 .qk-mic svg{width:20px;height:20px}.qk-wave{display:none}
 .qk-mic.on{background:#ff375f!important;color:#fff!important;animation:micPulse 1.2s ease-in-out infinite}
@@ -1199,7 +1202,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 /* every tap area is at least 44 points (Apple's minimum), whatever it looks like: switches are 44 tall, and a small icon or text
    button keeps its look but gets an invisible 44-point hit area around it */
 :root{--tap:44px}
-.seg button,.wseg button,.gsw button,.bchips button,.qk-pay button,.fx-rate,.fx-mid input,button.small,.bu-chipr,.bud-reg,.thsw2 button,.acc-top .ib,[data-dinfo],[data-enbdinfo]{min-height:var(--tap)!important}
+.seg button,.wseg button,.gsw button,.bchips button,.fx-rate,.fx-mid input,button.small,.bu-chipr,.bud-reg,.thsw2 button,.acc-top .ib,[data-dinfo],[data-enbdinfo]{min-height:var(--tap)!important}
 :where(.info-i,.bu-arr,.bu-grip,.xs-x,.cp,.bu-rb,.bu-a,.bu-more,.ins-btn,.nf-act button,.fx-cur,.fx-swap,.sec-h button,.bchips button,button.small){position:relative} /* :where: never overrides a position a control already has */
 .info-i::after,.bu-arr::after,.bu-grip::after,.xs-x::after,.cp::after,.bu-rb::after,.bu-a::after,.bu-more::after,.ins-btn::after,.nf-act button::after,.fx-cur::after,.fx-swap::after,.sec-h button::after,.bchips button::after,button.small::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 /* every bar that stays while the page scrolls (top bar, country switch) is the same see-through glass: the page colour
@@ -1361,30 +1364,20 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   </div>
 </div>
 <dialog id="quickDlg" class="sheet-dlg">
-  <form method="dialog" class="sheet-in" id="quickForm">
-    <h2>Add a transaction</h2>
-    <div class="qk-where" id="qkWhereBox" aria-label="Where"></div>
-    <div class="qk-pay-l" id="qkPayL">Paid with</div>
-    <div class="qk-pay" id="qkPay" role="radiogroup" aria-label="Paid with"></div>
-    <input id="qkAmt" class="qk-amt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" aria-label="Amount">
-    <div class="qk-noterow"><input id="qkNote" placeholder="What was it for? e.g. Talabat dinner" autocomplete="off" aria-label="What for"><button type="button" class="qk-mic" id="qkMic" aria-label="Say it instead"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="qk-wave"><i></i><i></i><i></i><i></i><i></i></span></button></div>
-    <p class="sub qk-heard" id="qkHeard"></p>
-    <label class="qk-in"><input type="checkbox" id="qkIn"> Money in (not spent)</label>
-    <p class="amsg" id="qkMsg"></p>
-    <div class="row"><button value="save" id="qkSave">Add</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
-    <button type="button" class="link qk-bt" id="qkBackTap"><svg class="i" viewBox="0 0 24 24"><use href="#i-phone"/></svg>Set up Back Tap</button>
-  </form>
-</dialog>
-<dialog id="ccLiveDlg" class="sheet-dlg">
-  <form method="dialog" class="sheet-in" id="ccLiveForm">
-    <h2>Match the ENBD app</h2>
-    <p class="sub">Type the two figures from the ENBD app › Cards.</p>
-    <div class="form">
-      <div><label for="ccOut">Outstanding (the big number)</label><input id="ccOut" type="text" inputmode="decimal" placeholder="e.g. 14,993.97" autocomplete="off"></div>
-      <div><label for="ccAv">Available</label><input id="ccAv" type="text" inputmode="decimal" placeholder="e.g. 6.03" autocomplete="off"></div>
+  <!-- a money in/out form on the one form's parts (sheet()): big amount with Out / In, then what for, paid with, where -->
+  <form method="dialog" class="sheet-in pk-form" id="quickForm">
+    <div class="pk-hd"><div><h2>Add a transaction</h2><p class="sub">Something the bank SMS didn’t catch</p></div><button value="cancel" class="pk-x" formnovalidate aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+    <div class="pk-hero"><span class="pk-p" role="group" aria-label="Money out or in"><button type="button" data-qkdir="out" aria-pressed="true">Out</button><button type="button" data-qkdir="in" aria-pressed="false">In</button></span>
+      <input id="qkAmt" class="qk-amt" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount" autocomplete="off"></div>
+    <input type="checkbox" id="qkIn" hidden>
+    <div class="pk-g">
+      <div class="pk-r qk-noterow"><label for="qkNote">What for</label><input id="qkNote" placeholder="Lunch" autocomplete="off"><button type="button" class="qk-mic" id="qkMic" aria-label="Say it instead"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="qk-wave"><i></i><i></i><i></i><i></i><i></i></span></button></div>
+      <div class="pk-r pk-rc"><span id="qkPayL">Paid with</span><div class="pk-c" id="qkPay" role="radiogroup" aria-label="Paid with"></div></div>
+      <div class="pk-r pk-rc"><span>Where</span><div class="qk-where" id="qkWhereBox" aria-label="Where"></div></div>
     </div>
-    <p class="sub" id="ccLiveMsg" style="margin:8px 0 0"></p>
-    <div class="row" style="margin-top:12px"><button value="save" id="ccLiveSave">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
+    <p class="pk-say qk-heard" id="qkHeard"></p>
+    <div class="pk-ft"><p class="pk-say bad" id="qkMsg" aria-live="polite"></p><button value="save" id="qkSave" class="pk-ok">Add</button>
+      <button type="button" class="pk-link quiet qk-bt" id="qkBackTap"><svg class="i" viewBox="0 0 24 24"><use href="#i-phone"/></svg>Set up Back Tap</button></div>
   </form>
 </dialog>
 <dialog id="smsDlg" class="sheet-dlg">
@@ -1437,31 +1430,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="row" style="margin-top:6px"><button type="button" class="ghost" id="scNewKey">Make a new key</button><button value="cancel" formnovalidate>Close</button></div>
   </form>
 </dialog>
-<dialog id="tbTxDlg" class="sheet-dlg">
-  <form method="dialog" class="sheet-in" id="tbTxForm">
-    <h2 id="tbTxT">Tabby Card purchase</h2>
-    <div class="seg" role="radiogroup" aria-label="Type" id="tbKind"><button type="button" role="radio" data-k="buy">Purchase</button><button type="button" role="radio" data-k="refund">Refund</button></div>
-    <input id="tbAmt" class="qk-amt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" aria-label="Amount in AED">
-    <label for="tbMer">Paid to</label><input id="tbMer" list="tbMers" placeholder="e.g. Keeta, Apple.com/bill, Noon" autocomplete="off"><datalist id="tbMers"></datalist>
-    <div class="row2"><div><label for="tbCat">Category</label><select id="tbCat"></select></div><div><label for="tbDate">Date</label><input id="tbDate" type="date"></div></div>
-    <label class="qk-in"><input type="checkbox" id="tbPartner"> Tabby partner store (split into 4)</label>
-    <p class="amsg" id="tbMsg"></p>
-    <div class="row"><button value="save" id="tbTxSave">Add</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="tbTxDel" formnovalidate>Delete</button></div>
-  </form>
-</dialog>
-<dialog id="tbStDlg" class="sheet-dlg">
-  <form method="dialog" class="sheet-in" id="tbStForm">
-    <h2 id="tbStT">Statement</h2>
-    <p class="sub" id="tbStSub">Copy the figures from Tabby › Tabby Card › Statements.</p>
-    <div class="row2"><div><label for="tsMonth">Month</label><input id="tsMonth" type="month"></div><div><label for="tsDue">Due on</label><input id="tsDue" type="date"></div></div>
-    <div class="row2"><div><label for="tsAmt">Statement amount</label><input id="tsAmt" type="number" step="0.01" min="0" inputmode="decimal"></div><div><label for="tsMin">Minimum amount</label><input id="tsMin" type="number" step="0.01" min="0" inputmode="decimal" placeholder="optional"></div></div>
-    <label for="tsFee">Fee added if you pay only the minimum</label><input id="tsFee" type="number" step="0.01" min="0" inputmode="decimal" placeholder="optional">
-    <h3 class="gh" style="margin:10px 0 0">Payment</h3>
-    <div class="row2"><div><label for="tsPaidAmt">Paid (AED)</label><input id="tsPaidAmt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="not paid yet"></div><div><label for="tsPaidOn">Paid on</label><input id="tsPaidOn" type="date"></div></div>
-    <p class="sub" id="tsAuto" style="font-size:13px"></p>
-    <div class="row"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="tsDel" formnovalidate>Delete</button></div>
-  </form>
-</dialog>
 <dialog id="txDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <div class="nm-head"><h2 id="txdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button><button type="button" class="ghost small" data-budlink>Budget</button><button type="button" class="ghost small" data-famsplit>Family</button></span></div>
@@ -1469,19 +1437,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <p class="sub" id="txdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
     <label for="txdCat">Category · every payment with this name</label><select id="txdCat"></select>
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="txdDel" formnovalidate>Delete</button></div>
-  </form>
-</dialog>
-<dialog id="bankDlg" class="sheet-dlg">
-  <form method="dialog" class="sheet-in" id="bankForm">
-    <h2 id="bkT">Add a UAE bank</h2>
-    <p class="sub">Type the figures from the bank’s app.</p>
-    <label for="bnBank">Bank</label><input id="bnBank" data-bankpick="uae" readonly list="bnBanks" placeholder="e.g. Mashreq, HSBC" autocomplete="off"><datalist id="bnBanks"></datalist>
-    <div class="row2"><div><label for="bnType">Type</label><select id="bnType"><option value="current">Current account</option><option value="savings">Savings account</option><option value="card">Credit card</option></select></div><div><label for="bnLast4">Last 4 digits</label><input id="bnLast4" inputmode="numeric" maxlength="4" placeholder="1234"></div></div>
-    <div class="row2"><div><label for="bnBal" id="bnBalL">Balance (AED)</label><input id="bnBal" type="number" step="0.01" inputmode="decimal"></div><div class="bn-card"><label for="bnLimit">Credit limit (AED)</label><input id="bnLimit" type="number" step="1" min="0" inputmode="decimal"></div></div>
-    <div class="bn-acct" data-cardfield="bnCard4"></div>
-    <div class="row2 bn-card"><div><label for="bnDue">Payment due</label><input id="bnDue" type="date"></div><div><label for="bnMin">Minimum to pay</label><input id="bnMin" type="number" step="0.01" min="0" inputmode="decimal" placeholder="optional"></div></div>
-    <p class="amsg" id="bnMsg"></p>
-    <div class="row"><button value="save" id="bnSave">Add bank</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="bnDel" formnovalidate>Remove</button></div>
   </form>
 </dialog>
 <dialog id="wAddDlg" class="sheet-dlg bp-dlg">
@@ -1541,19 +1496,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div id="passBody"></div>
   </div>
 </dialog>
-<dialog id="peDlg" class="sheet-dlg">
-  <div class="sheet-in">
-    <div class="bp-top"><h2 id="peT">Add to wallet</h2><button type="button" class="ghost small" id="peX">Close</button></div>
-    <div class="row2"><div><label for="peKind">Kind</label><select id="peKind"><option value="transport">Transport card</option><option value="loyalty">Shopping &amp; loyalty</option><option value="id">Government ID</option><option value="other">Other card</option></select></div><div><label for="peCountry">Country</label><select id="peCountry"></select></div></div>
-    <label for="pe_name">Name</label><input id="pe_name" list="peNames" placeholder="e.g. nol, SHARE, Emirates ID" autocomplete="off"><datalist id="peNames"></datalist>
-    <div class="row2"><div><label for="pe_number">Card or ID number</label><input id="pe_number" autocomplete="off" autocapitalize="characters"></div><div><label for="pe_holder">Name on it</label><input id="pe_holder" autocomplete="off"></div></div>
-    <div class="row2"><div><label for="pe_expiry" id="peExpL">Expiry date</label><input id="pe_expiry" type="date"></div><div id="peBalBox"><label for="pe_balance">Balance (optional)</label><input id="pe_balance" type="text" inputmode="decimal"></div></div>
-    <div class="row2"><div id="peCodeBox"><label for="peCode">Barcode at the till</label><select id="peCode"><option value="none">Number only</option><option value="code128">Show a barcode</option></select></div><div><label for="peColor">Colour</label><input id="peColor" type="color" value="#2a2f3a"></div></div>
-    <label for="pe_note">Note</label><input id="pe_note" placeholder="Optional">
-    <p class="amsg" id="peMsg"></p>
-    <div class="row"><button type="button" id="peSave">Save</button></div>
-  </div>
-</dialog>
 <dialog id="dtxDlg" class="sheet-dlg">
   <form method="dialog" class="sheet-in">
     <div class="nm-head"><h2 id="dtdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button><button type="button" class="ghost small" data-budlink>Budget</button><button type="button" class="ghost small" data-famsplit>Family</button></span></div>
@@ -1568,25 +1510,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <h2 id="aiT">Account details</h2>
     <div class="dl" id="aiList"></div>
     <div class="row" style="margin-top:8px"><button type="button" id="aiCopyAll" data-copy="">Copy for sharing</button><button type="button" class="ghost" id="aiEdit" data-acct="">Edit</button><button value="close" class="ghost" formnovalidate>Done</button></div>
-  </form>
-</dialog>
-<dialog id="ccDlg" class="sheet-dlg">
-  <form method="dialog" class="sheet-in">
-    <h2>Credit card limit</h2>
-    <p class="sub">It’s on your card statement PDF.</p>
-    <label for="ccLim">Total credit limit (AED)</label><input id="ccLim" type="number" step="1" min="0" inputmode="decimal" placeholder="e.g. 20000">
-    <div class="row" style="margin-top:6px"><button value="save">Save limit</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
-  </form>
-</dialog>
-<dialog id="walletDlg" class="sheet-dlg">
-  <form method="dialog" class="sheet-in">
-    <h2 id="tbWT">Tabby Card</h2>
-    <p class="sub">From the Tabby app</p>
-    <div class="tbw-card"><label for="tbLimit">Total limit (AED)</label><input id="tbLimit" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 5000">
-    <label for="tbL4">Card number, last 4</label><input id="tbL4" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="e.g. 2468">
-    <label for="tbAvail">Available now (AED)</label><input id="tbAvail" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 4850"></div>
-    <div class="tbw-cash"><label for="tbCash">Balance (AED)</label><input id="tbCash" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 120"></div>
-    <div class="row" style="margin-top:6px"><button value="save" id="tbSave">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button></div>
   </form>
 </dialog>
 <dialog id="fxPickDlg" class="sheet-dlg bp-dlg">
@@ -1736,7 +1659,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 217</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 218</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -4144,30 +4067,38 @@ const four = v => String(v || '').replace(/\D/g, '').slice(-4);
 const holds = (x, l4) => !!(l4 = four(l4)) && !!x && (four(x.last4) === l4 || four(x.card4) === l4);
 const cardField = (id, v = '') => `<label for="${id}">Debit card, last 4</label><input id="${id}" inputmode="numeric" maxlength="4" pattern="\\d{4}" placeholder="e.g. 1234" value="${esc(four(v))}">`;
 document.querySelectorAll('[data-cardfield]').forEach(el => { el.innerHTML = cardField(el.dataset.cardfield); });
-function openBank(b, c) {
+/* A bank in a country you added: an account (its row on Accounts on top) or a credit card (its card face on top) */
+async function openBank(b, c) {
   editBank = b ? b.id : null; bankC = (b && b.country) || c || 'AE';
-  $('bnBanks').innerHTML = [...new Set([...Object.keys(BANKS), ...((window.POCKET_BANKS || {}).uae || [])])].map(n => `<option value="${esc(n)}">`).join('');
-  const cn = window.__core.worldName ? window.__core.worldName(bankC) : bankC;
-  $('bkT').textContent = b ? `Update ${b.bank}` : `Add a bank in ${cn}`; $('bnSave').textContent = b ? 'Save' : 'Add bank'; $('bnDel').classList.toggle('hide', !b);
-  $('bnBank').value = b ? b.bank : ''; $('bnType').value = b ? b.type : 'current'; $('bnLast4').value = b ? b.last4 || '' : ''; $('bnCard4').value = b ? four(b.card4) : '';
-  $('bnBal').value = b ? b.bal ?? '' : ''; $('bnLimit').value = b ? b.limit ?? '' : ''; $('bnDue').value = b ? b.due || '' : ''; $('bnMin').value = b ? b.min ?? '' : ''; $('bnMsg').textContent = '';
-  paintBankType(); $('bankDlg').showModal();
-}
-function paintBankType() { const card = $('bnType').value === 'card'; document.querySelectorAll('#bankDlg .bn-card').forEach(e => e.classList.toggle('hide', !card)); document.querySelectorAll('#bankDlg .bn-acct').forEach(e => e.classList.toggle('hide', card)); const cur = window.__core.worldCurOf ? window.__core.worldCurOf(bankC) : 'AED'; $('bnBalL').textContent = card ? `Owed now (${cur})` : `Balance (${cur})`; }
-$('bnType').addEventListener('change', paintBankType);
-$('bankForm').addEventListener('submit', e => {
-  const v = e.submitter && e.submitter.value; if (v === 'cancel') return;
-  if (v === 'del') { e.preventDefault(); ask('Remove this bank from Pocket?', 'Remove', true).then(ok => { if (!ok) return; settings.banks = bankList().filter(x => x.id !== editBank); curBank = 'enbd'; persist([], true); $('bankDlg').close(); renderAll(); }); return; }
-  const n = id => { const x = $(id).value.trim(); return x === '' ? null : +parseFloat(x).toFixed(2); };
-  const bank = $('bnBank').value.trim(), type = $('bnType').value;
-  if (!bank) { e.preventDefault(); $('bnMsg').textContent = 'Which bank?'; return; }
-  if (/emirates nbd|^enbd$/i.test(bank)) { e.preventDefault(); $('bnMsg').textContent = 'Emirates NBD is already in Pocket – add its statements instead.'; return; }
-  const b = { id: editBank || 'bk' + Date.now().toString(36), bank: (Object.keys(BANKS).find(k => k.toLowerCase() === bank.toLowerCase()) || bank), type, last4: $('bnLast4').value.replace(/\D/g, '').slice(-4), bal: n('bnBal'), asOf: iso(new Date()), balAt: Date.now(), country: bankC, cur: window.__core.worldCurOf ? window.__core.worldCurOf(bankC) : 'AED' };
-  if (type === 'card') Object.assign(b, { limit: n('bnLimit'), due: $('bnDue').value || '', min: n('bnMin') }); else if (four($('bnCard4').value)) b.card4 = four($('bnCard4').value);
-  settings.banks = editBank ? bankList().map(x => x.id === editBank ? b : x) : bankList().concat(b);
-  curBank = b.id; try { localStorage.setItem('sc.bank', curBank); } catch (er) {}
+  const cn = countryName(bankC), cur = window.__core.worldCurOf ? window.__core.worldCurOf(bankC) : 'AED';
+  const n = x => { const t = String(x ?? '').replace(/[^\d.-]/g, ''); return t === '' ? null : +parseFloat(t).toFixed(2); };
+  const nm = v => Object.keys(BANKS).find(k => k.toLowerCase() === String(v.bank || '').trim().toLowerCase()) || String(v.bank || '').trim();
+  const card = v => v.type === 'card';
+  const v = await sheet({ title: b ? `Update ${b.bank}` : `Add a bank in ${cn}`, text: 'Type the figures from the bank’s app', ok: b ? 'Save' : 'Add bank',
+    top: v => card(v)
+      ? formTop.card({ bank: nm(v) || 'Your bank', kind: 'Credit card', last4: four(v.last4), line: n(v.limit) != null ? `Limit ${MH(n(v.limit), cur)}` : '' })
+      : formTop.account({ tile: tile(nm(v) || 'Bank', v.type || 'current'), name: nm(v) || 'Your bank', sub: `${v.type === 'savings' ? 'Savings' : 'Current'} account${four(v.last4) ? ' ••' + four(v.last4) : ''}`, value: n(v.bal) != null ? MH(n(v.bal), cur) : '' }),
+    fields: [{ id: 'bank', label: 'Bank', value: b ? b.bank : '', placeholder: 'Choose', attrs: 'data-bankpick="uae" readonly' },
+      { id: 'type', label: 'Type', value: b ? b.type : 'current', options: [['current', 'Current'], ['savings', 'Savings'], ['card', 'Credit card']] },
+      { id: 'last4', label: 'Last 4 digits', mode: 'digits', value: b ? b.last4 || '' : '' },
+      { id: 'bal', label: `Balance · ${cur}`, mode: 'amount', value: b ? b.bal ?? '' : '', when: v => !card(v) },
+      { id: 'card4', label: 'Debit card, last 4', mode: 'digits', value: b ? four(b.card4) : '', when: v => !card(v) },
+      { id: 'owed', label: `Owed now · ${cur}`, mode: 'amount', value: b && b.type === 'card' ? b.bal ?? '' : '', when: card },
+      { id: 'limit', label: `Credit limit · ${cur}`, mode: 'amount', value: b ? b.limit ?? '' : '', when: card },
+      { id: 'due', label: 'Payment due', type: 'date', quick: false, value: b ? b.due || '' : '', when: card },
+      { id: 'min', label: 'Minimum to pay', mode: 'amount', value: b ? b.min ?? '' : '', when: card }],
+    say: v => card(v) ? 'Pocket reads this card’s SMS and statements.' : 'Pocket reads this account’s SMS and statements.',
+    check: v => !String(v.bank).trim() ? 'Which bank?' : /emirates nbd|^enbd$/i.test(String(v.bank).trim()) ? 'Emirates NBD is already in Pocket – add its statements instead.' : '',
+    foot: b ? '<button type="button" class="pk-link" id="bnDel">Remove this bank</button>' : '' });
+  if (!v) return;
+  const k = { id: editBank || 'bk' + Date.now().toString(36), bank: nm(v), type: v.type, last4: four(v.last4), bal: n(card(v) ? v.owed : v.bal), asOf: iso(new Date()), balAt: Date.now(), country: bankC, cur };
+  if (card(v)) Object.assign(k, { limit: n(v.limit), due: v.due || '', min: n(v.min) }); else if (four(v.card4)) k.card4 = four(v.card4);
+  settings.banks = editBank ? bankList().map(x => x.id === editBank ? k : x) : bankList().concat(k);
+  curBank = k.id; try { localStorage.setItem('sc.bank', curBank); } catch (er) {}
   persist([], true); show(bankC === 'AE' ? 'overview' : 'accounts'); renderAll();
-});
+}
+document.addEventListener('click', e => { if (e.target.id !== 'bnDel' || !editBank) return; const id = editBank; $('pkSheet').close('cancel');
+  ask('Remove this bank from Pocket?', 'Remove', true).then(ok => { if (!ok) return; settings.banks = bankList().filter(x => x.id !== id); curBank = 'enbd'; persist([], true); renderAll(); }); });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-addbank]')) { openBank(null); return; }
   const eb = e.target.closest('[data-editbank]'); if (eb) { openBank(bankList().find(x => x.id === eb.dataset.editbank)); return; }
@@ -5043,6 +4974,7 @@ function paintPay() {
   if (!o.some(x => x[0] === qkPay)) { let r = ''; try { r = localStorage.getItem(payKey(qkWhere)) || ''; } catch (e) {} qkPay = o.some(x => x[0] === r) ? r : 'cash'; }
   $('qkPay').innerHTML = o.map(([id, n]) => `<button type="button" role="radio" data-pay="${esc(id)}" aria-checked="${id === qkPay}">${esc(n)}</button>`).join('');
   $('qkPayL').textContent = $('qkIn').checked ? 'Money went into' : 'Paid with';
+  document.querySelectorAll('[data-qkdir]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.qkdir === 'in') === $('qkIn').checked)));
 }
 function paintWhere() {
   const L = whereList(); if (!L.includes(qkWhere)) qkWhere = L[0];
@@ -5055,6 +4987,7 @@ function paintWhere() {
 $('qkWhereBox').addEventListener('click', e => { const b = e.target.closest('[data-where]'); if (b) { qkWhere = b.dataset.where; paintWhere(); } });
 $('qkPay').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) { qkPay = b.dataset.pay; paintPay(); } });
 $('qkIn').addEventListener('change', paintPay);
+document.addEventListener('click', e => { const b = e.target.closest('[data-qkdir]'); if (!b) return; $('qkIn').checked = b.dataset.qkdir === 'in'; paintPay(); });
 // type a name you've used before and the + sheet picks where it was paid from, any country
 $('qkNote').addEventListener('change', () => {
   const C2 = window.__core, q = $('qkNote').value.trim().toLowerCase(); if (q.length < 3 || !C2.actItems) return;
@@ -5664,22 +5597,20 @@ $('smsAdd').addEventListener('click', () => {
   paintSmsLog(); window.fxOk && window.fxOk($('smsAdd'), 'Added'); $('smsTry').value = ''; setTimeout(() => { $('smsAdd').classList.add('hide'); $('smsOut').textContent = 'Added. Check Activity and your card.'; }, 1200);
 });
 /* Match the ENBD app: the figures typed here become the card's live figures (statements newer than today replace them) */
-let ccLiveCard = null;
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const b = e.target.closest('[data-cclive]'); if (!b) return;
-  ccLiveCard = settings.cards.find(c => c.last4 === b.dataset.cclive) || settings.cards[0]; if (!ccLiveCard) return;
-  $('ccOut').value = ''; $('ccAv').value = ''; $('ccLiveMsg').textContent = `Pocket now shows ${MH(cardTotal(ccLiveCard).out, 'AED')}. Type what the ENBD app shows – don’t copy Pocket’s number.`;
-  $('ccLiveDlg').showModal();
-});
-$('ccLiveForm').addEventListener('submit', e => {
-  if (e.submitter && e.submitter.value !== 'save') return;
-  const num = v => { const n = parseFloat(String(v).replace(/[^\d.-]/g, '')); return isFinite(n) ? n : null; };
-  const out = num($('ccOut').value), av = num($('ccAv').value), c = ccLiveCard;
-  if (out == null && av == null) { e.preventDefault(); $('ccLiveMsg').textContent = 'Type at least the outstanding amount.'; return; }
+  const c = settings.cards.find(c => c.last4 === b.dataset.cclive) || settings.cards[0]; if (!c) return;
+  const num = v => { const n = parseFloat(String(v).replace(/[^\d.-]/g, '')); return isFinite(n) && String(v).trim() !== '' ? n : null; };
   const lim = (c.info && c.info.limit) || c.limit || null;
-  if (out != null && av != null && lim && Math.abs(out + av - lim) > 0.5) {
-    e.preventDefault(); $('ccLiveMsg').innerHTML = `<b class="neg">These don’t add up.</b> Outstanding ${fmtH(out)} + available ${fmtH(av)} = ${fmtH(out + av)}, but your limit is ${fmtH0(lim)}. Check both numbers in the ENBD app (a swapped digit is easy to miss).`; return;
-  }
+  const v = await sheet({ title: 'Match the ENBD app', text: 'Type the two figures from the ENBD app › Cards', ok: 'Save',
+    top: formTop.card({ bank: 'Emirates NBD', kind: 'Credit card', last4: c.last4, line: `Pocket shows ${MH(cardTotal(c).out, 'AED')} owed`, net: c.net || '' }),
+    fields: [{ id: 'out', label: 'Outstanding · the big number', mode: 'amount', placeholder: '14,993.97' }, { id: 'av', label: 'Available', mode: 'amount', placeholder: '6.03' }],
+    say: v => { const o = num(v.out), a = num(v.av); return o != null && a != null ? `Limit ${fmtH0(lim || o + a)}: ${fmtH(o)} owed + ${fmtH(a)} available.` : 'Type what the ENBD app shows, not Pocket’s number.'; },
+    check: v => { const o = num(v.out), a = num(v.av);
+      if (o == null && a == null) return 'Type at least the outstanding amount.';
+      if (o != null && a != null && lim && Math.abs(o + a - lim) > 0.5) return `These don’t add up: ${fmtH(o)} + ${fmtH(a)} = ${fmtH(o + a)}, but your limit is ${fmtH0(lim)}. Check both numbers in the ENBD app.`; } });
+  if (!v) return;
+  const out = num(v.out), av = num(v.av);
   if (out != null && av != null && !lim) c.limit = Math.round((out + av) * 100) / 100; // learn the limit
   const O = out != null ? out : lim ? Math.round((lim - av) * 100) / 100 : null;
   c.live = { outstanding: O, available: lim && O != null ? Math.round((lim - O) * 100) / 100 : av, asOf: iso(new Date()), at: Date.now(), manual: true };
@@ -5740,10 +5671,16 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
+/* The top of a form, by kind (forms redesign): a card shows its card face, an account its row as on Accounts,
+   a plan or bill its figures. Forms of one kind share one top. */
+const formTop = {
+  card: c => `<div class="ft-card"><div class="ft-ch"><span><b>${esc(c.bank || '')}</b><small>${esc(c.kind || '')}</small></span><span class="ft-no">${c.last4 ? '•••• ' + esc(c.last4) : ''}</span></div><div class="ft-ch"><span>${c.line || ''}</span><i>${esc(c.net || '')}</i></div></div>`,
+  account: a => `<div class="pk-g ft-acc">${a.tile || ''}<span><b>${esc(a.name)}</b><small>${esc(a.sub || '')}</small></span><span class="ft-v">${a.value || ''}</span></div>`,
+  plan: (cells, frac) => `<div class="pk-g ft-plan"><div>${cells.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</div>${frac != null ? `<span class="ft-bar"><i style="width:${Math.max(0, Math.min(100, Math.round(frac * 100)))}%"></i></span>` : ''}</div>` };
 // a country's name, in capitals everywhere it shows (UAE, INDIA, OMAN…): the one name every page uses
 const countryName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
   return c => String(c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : (() => { try { return d ? d.of(c) : c; } catch (e) { return c; } })()).toUpperCase(); })();
-window.__core = { countryName, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { countryName, formTop, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
@@ -5789,7 +5726,8 @@ function paintSettingValues() {
    o: { title, text, top (html above the rows), html, lines, fields, say (text, or v => text, kept up to date), ok, danger, cancel: null, foot (html) }
    a field: { id, label, value } plus one of: big (amount with − / +), rows (payment picker), checks (switch list),
    options ([value, label] pairs: up to 3 short ones are one-tap pills, up to 6 are chips, more a list), type 'date'
-   (Today · Yesterday · a date), type 'number' | 'password' | 'text', mode 'digits' (card or PIN digits: number pad, no AutoFill) */
+   (Today · Yesterday · a date; quick: false for a due date), more (folded under More details; dflt = its untouched value), type 'number' | 'password' | 'text' | 'month', mode 'digits' (card or PIN digits: number
+   pad, no AutoFill) or 'amount' (a decimal pad that takes 1,234.50), suggest (names offered while typing); o.check(v) → a mistake in words, form stays open */
 let pkPending = null; // the open form's "closed without an answer", for when another form takes its place
 function sheet(o) {
   let d = $('pkSheet');
@@ -5809,29 +5747,42 @@ function sheet(o) {
     if (k === 'pills') return `<div class="pk-r">${lab}${opt(x, x.options, 'pk-p')}</div>`;
     if (k === 'chips') return `<div class="pk-r pk-rc">${lab}${opt(x, x.options, 'pk-c')}</div>`;
     if (k === 'list') return `<div class="pk-r">${lab}<select id="pk_${x.id}">${x.options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(x.value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+    if (k === 'date' && x.quick === false) return `<div class="pk-r">${lab}<input id="pk_${x.id}" type="date" value="${esc(x.value ?? '')}"></div>`; // a due date: no Today / Yesterday
     if (k === 'date') { const q = [[iso0(0), 'Today'], [iso0(1), 'Yesterday']];
       return `<div class="pk-r">${lab}<span class="pk-p pk-day">${q.map(([v, t]) => `<button type="button" data-pkday="${v}" data-pkf="${x.id}" aria-pressed="${v === x.value}">${t}</button>`).join('')}<input id="pk_${x.id}" type="date" value="${esc(x.value ?? '')}" aria-label="${esc(x.label)}"></span></div>`; }
-    const digits = x.mode === 'digits', num = x.type === 'number';
-    return `<div class="pk-r">${lab}<input id="pk_${x.id}" type="${digits ? 'text' : x.type || 'text'}" ${num ? 'inputmode="decimal" step="any"' : digits ? 'inputmode="numeric" pattern="[0-9]*"' : ''} ${x.type === 'password' ? 'autocomplete="new-password"' : 'autocomplete="off"'} ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} enterkeyhint="next" value="${esc(x.value ?? '')}"></div>`;
+    const digits = x.mode === 'digits', num = x.type === 'number' || x.mode === 'amount';
+    return `<div class="pk-r">${lab}<input id="pk_${x.id}" type="${digits || x.mode === 'amount' ? 'text' : x.type || 'text'}" ${num ? 'inputmode="decimal" step="any"' : digits ? 'inputmode="numeric" pattern="[0-9]*"' : ''} ${x.type === 'password' ? 'autocomplete="new-password"' : 'autocomplete="off"'} ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} ${x.suggest ? `list="pk_${x.id}_l"` : ''} ${x.attrs || ''} enterkeyhint="next" value="${esc(x.value ?? '')}">${x.suggest ? `<datalist id="pk_${x.id}_l">${x.suggest.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}</div>`;
   };
   let f = '', grp = '';
   const flush = () => { if (grp) f += `<div class="pk-g">${grp}</div>`; grp = ''; };
-  for (const x of o.fields || []) { const k = kind(x); if (k === 'big') { flush(); f += big(x); } else if (k === 'pick') { flush(); f += `<div class="pk-pick"><label for="pk_${x.id}">${esc(x.label)}</label>${pick(x)}</div>`; } else if (k === 'checks') { flush(); f += checks(x); } else grp += row(x); }
+  // x.when(v): a row shown only while it applies (a credit limit for a card, not an account)
+  const tag = (x, h) => x.when ? h.replace(/^<div class="/, `<div data-pkwhen="${x.id}" class="`) : h;
+  // x.more: an optional row, folded under "More details" so a form shows what it needs first
+  let more = '';
+  for (const x of o.fields || []) { const k = kind(x); if (x.more && !['big', 'pick', 'checks'].includes(k)) { more += tag(x, row(x)); continue; }
+    if (k === 'big') { flush(); f += big(x); } else if (k === 'pick') { flush(); f += `<div class="pk-pick"><label for="pk_${x.id}">${esc(x.label)}</label>${pick(x)}</div>`; } else if (k === 'checks') { flush(); f += checks(x); } else grp += tag(x, row(x)); }
   flush();
+  if (more) f += `<details class="pk-more"${(o.fields || []).some(x => x.more && x.value != null && x.value !== '' && String(x.value) !== String(x.dflt ?? '')) ? ' open' : ''}><summary>More details</summary><div class="pk-g">${more}</div></details>`;
   const X = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   const lines = o.lines && o.lines.length ? `<div class="pk-g">${o.lines.map(([a, b]) => `<div class="pk-r"><span>${esc(a)}</span><b>${esc(b || '')}</b></div>`).join('')}</div>` : '';
-  d.innerHTML = `<form method="dialog" class="sheet-in pk-form"><div class="pk-hd"><div><h2>${esc(o.title)}</h2>${o.text ? `<p class="sub">${esc(o.text)}</p>` : ''}</div><button value="cancel" class="pk-x" formnovalidate aria-label="${esc(o.cancel || 'Close')}">${X}</button></div>${o.top || ''}${o.html || ''}${lines}${f}
+  d.innerHTML = `<form method="dialog" class="sheet-in pk-form"><div class="pk-hd"><div><h2>${esc(o.title)}</h2>${o.text ? `<p class="sub">${esc(o.text)}</p>` : ''}</div><button value="cancel" class="pk-x" formnovalidate aria-label="${esc(o.cancel || 'Close')}">${X}</button></div><div class="pk-top">${typeof o.top === 'function' ? '' : o.top || ''}</div>${o.html || ''}${lines}${f}
     <div class="pk-ft"><p class="pk-say" aria-live="polite"${o.say ? '' : ' hidden'}></p><button value="ok" class="pk-ok${o.danger ? ' danger' : ''}">${esc(o.ok || 'OK')}</button>${o.foot || ''}</div></form>`;
   const values = () => { const v = {}; for (const x of o.fields || []) v[x.id] = x.checks ? [...d.querySelectorAll(`[data-pkc="${x.id}"]:checked`)].map(i => i.value) : $('pk_' + x.id).value; return v; };
-  const say = () => { const p = d.querySelector('.pk-say'); if (!p || !o.say) return; const t = typeof o.say === 'function' ? o.say(values()) : o.say; p.textContent = t || ''; p.hidden = !t; };
-  say(); if (typeof o.say === 'function') { d.oninput = say; d.onchange = say; }
+  // what follows the form as it changes: the summary line, a top drawn from the values (o.top(v)), rows that apply (x.when)
+  const say = () => { const p = d.querySelector('.pk-say'); if (!p) return; const v = values(); p.classList.remove('bad'); const t = !o.say ? '' : typeof o.say === 'function' ? o.say(v) : o.say; p.textContent = t || ''; p.hidden = !t;
+    if (typeof o.top === 'function') d.querySelector('.pk-top').innerHTML = o.top(v);
+    for (const x of o.fields || []) if (x.when) { const r = d.querySelector(`[data-pkwhen="${x.id}"]`); if (r) r.hidden = !x.when(v); } };
+  say(); if (typeof o.say === 'function' || o.check || typeof o.top === 'function' || (o.fields || []).some(x => x.when)) { d.oninput = say; d.onchange = say; d.onclick = say; }
+  // o.check(v) → a mistake in words: it shows where the summary is and the form stays open
+  d.querySelector('form').addEventListener('submit', ev => { if (!o.check || (ev.submitter && ev.submitter.value !== 'ok')) return;
+    const err = o.check(values()); if (!err) return; ev.preventDefault(); const p = d.querySelector('.pk-say'); p.textContent = err; p.hidden = false; p.classList.add('bad'); });
   // one form at a time: a form opened while another is showing takes its place, and the one it replaces answers "closed"
   if (pkPending) pkPending();
   return new Promise(res => {
-    const end = () => { pkPending = null; d.oninput = d.onchange = null; if (d.returnValue !== 'ok') return res(null); res(values()); };
+    const end = () => { pkPending = null; d.oninput = d.onchange = d.onclick = null; if (d.returnValue !== 'ok') return res(null); res(values()); };
     pkPending = () => { d.removeEventListener('close', end); pkPending = null; res(null); };
     d.addEventListener('close', end, { once: true });
-    if (!d.open) d.showModal(); const first = d.querySelector('.pk-hero input, .pk-r input:not([type=hidden]):not([type=date])'), h = d.querySelector('h2'); h.tabIndex = -1;
+    if (!d.open) d.showModal(); const first = d.querySelector('.pk-hero input, .pk-r input:not([type=hidden]):not([type=date]):not([readonly])'), h = d.querySelector('h2'); h.tabIndex = -1;
     setTimeout(() => (first || h).focus({ preventScroll: true }), 60); // a picker's search box waits for a tap, so the keyboard doesn't cover the list
   });
 }
