@@ -834,7 +834,7 @@ function renderDHome() {
   const mineB = a ? A.filter(x => (x.bank || '') === (a.bank || '')) : [];
   $('dChips').classList.toggle('hide', mineB.length < 2);
   $('dChips').innerHTML = mineB.map(x => `<button type="button" role="tab" data-dchip="${esc(x.id)}" aria-selected="${x.id === dSel}"><i style="background:${C.bankColor(x.bank)}"></i>${esc(acctType(x))}${x.last4 ? ' ••' + esc(x.last4) : ''}</button>`).join('');
-  if (C.setTitle) C.setTitle('d-home', a ? a.bank || 'Bank' : 'India');
+  if (C.setTitle) C.setTitle('d-home', a ? a.bank || 'Bank' : C.countryName('IN'));
   if (!a) { $('dTop').innerHTML = `<div class="card"><h2>Add your bank in India</h2><p class="sub">Add an account to start</p><button data-acct="new">Add account</button></div>`; }
   else {
     const id = 'in:' + a.id, upd = [C.lastUpdDate(id), a.asOf || ''].sort().pop();
@@ -1245,7 +1245,7 @@ function actItems0() {
   for (const t of (C.settings.tabby && C.settings.tabby.tx) || [])
     add({ id: t.id, attr: `data-tbedit="${esc(t.id)}"`, d: t.date, t: t.mer, w: C.placeName('Tabby', 'card'), acct: 'tabby-card', a: t.refund ? t.amt : -t.amt, cur: 'AED', k: 'tabby' }, t.cat, ae);
   const bank = Object.fromEntries(C.dom.accounts.map(a => [a.id, C.placeName(a.bank, 'savings', C.acctProduct(a.type))]));
-  for (const t of C.dtx) add({ id: t.id, shop: t.shop, label0: t.label0, desc: t.desc, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? C.placeName('', 'cash') : bank[t.acct] || 'India', acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
+  for (const t of C.dtx) add({ id: t.id, shop: t.shop, label0: t.label0, desc: t.desc, attr: `data-dtx="${esc(t.id)}"`, d: t.date, t: t.label || t.desc, w: t.acct === 'cash' ? C.placeName('', 'cash') : bank[t.acct] || C.countryName('IN'), acct: t.acct === 'cash' ? 'cash:IN' : 'in:' + t.acct, a: t.amount, cur: 'INR', k: t.acct === 'cash' ? 'cash' : 'india' }, t.cat, DCAT);
   if (C.worldActItems) for (const x of C.worldActItems()) out.push({ ...x, attr: x.attr || `data-go="${esc(x.go || 'accounts')}"`, col: (C.CATM[x.cat] || [])[2] });
   return out;
 }
@@ -1257,14 +1257,14 @@ function pairHome(list) {
   return out.filter(x => !used.has(x));
 }
 // accounts the Activity can be narrowed to, in the order they were filtered by country
-function actAccounts(list) { const m = new Map(); for (const x of list) if (x.acct && !m.has(x.acct)) m.set(x.acct, x.w.split(' → ')[0] + (/^cash:/.test(x.acct) ? ` · ${x.acct === 'cash:AE' ? 'UAE' : x.acct === 'cash:IN' ? 'India' : x.acct.slice(5)}` : '')); return [...m]; }
+function actAccounts(list) { const m = new Map(); for (const x of list) if (x.acct && !m.has(x.acct)) m.set(x.acct, x.w.split(' → ')[0] + (/^cash:/.test(x.acct) ? ` · ${C.countryName(x.acct.slice(5))}` : '')); return [...m]; }
 C.actItems = () => actItems();
 // every bank account's balance now, for any country: what Watch uses to look ahead
 C.bankNow = () => { const out = []; try { const I = intlTotals(); if (I.has) out.push({ name: C.placeName('Emirates NBD', 'current'), acct: 'enbd-acct', country: 'AE', cur: 'AED', v: I.bal }); } catch (e) {}
   for (const a of C.dom.accounts || []) out.push({ name: a.bank || 'Bank', acct: 'in:' + a.id, country: 'IN', cur: 'INR', v: acctBalNow(a) || 0 });
   return out.concat(C.worldBanksNow ? C.worldBanksNow() : []); };
 // what Activity is showing now, for Insight
-C.actScope = () => { const k = actKind, a = actAcct; const name = a ? (actAccounts(actItems()).find(([x]) => x === a) || [, 'Account'])[1] : k === 'all' ? 'Everything' : k === 'uae' ? 'UAE' : k === 'india' ? 'India' : k.startsWith('w:') ? k.slice(2) : k;
+C.actScope = () => { const k = actKind, a = actAcct; const name = a ? (actAccounts(actItems()).find(([x]) => x === a) || [, 'Account'])[1] : k === 'all' ? 'Everything' : k === 'uae' ? C.countryName('AE') : k === 'india' ? C.countryName('IN') : k.startsWith('w:') ? k.slice(2) : k;
   return { name, kind: k, acct: a, f: x => (k === 'all' || x.k === k || (k === 'uae' && x.cur === 'AED' && !String(x.k).startsWith('w:')) || (k === 'india' && x.cur === 'INR' && !String(x.k).startsWith('w:'))) && (!a || x.acct === a) }; };
 C.dSelAcct = () => dSel || (C.dom.accounts[0] || {}).id || '';
 C.openActivity = (kind, acct, o = {}) => { actKind = kind || 'all'; actAcct = acct || ''; actLimit = 30; actMonth = o.month || ''; $('actQ').value = o.q || ''; show('activity'); renderActivity(); };

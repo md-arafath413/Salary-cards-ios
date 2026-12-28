@@ -35,7 +35,7 @@ if (location.hash === '#subs' || location.hash === '#d-budget') C.show(location.
 // A budget per country: a monthly total and groups. A group holds categories and named payments,
 // e.g. "Family monthly" = ATM cash + Bills & telecom + "Bharat Connect Broadband". Nothing is preset for a new user.
 const curOfC = c => c === 'AE' ? 'AED' : c === 'IN' ? 'INR' : (C.worldCurOf ? C.worldCurOf(c) : 'AED');
-const cName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : (C.worldName ? C.worldName(c) : c);
+const cName = c => C.countryName ? C.countryName(c) : c; // the one country name (world.js)
 const BS = () => {
   const s = C.settings; s.budgets ||= {};
   // an India budget from before this version becomes the India budget here, groups kept — once: marked moved, so a

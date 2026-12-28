@@ -23,7 +23,7 @@ async def main():
             await pg.evaluate("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait'); location.hash='accounts'"); await pg.wait_for_timeout(700)
             gap = "(() => { const p = document.querySelector('.acc-pane:not([inert])'), f = document.querySelector('#v-accounts .fx-box'); return [p.dataset.c, Math.round(f.getBoundingClientRect().top - p.getBoundingClientRect().bottom), Math.round(p.getBoundingClientRect().height)]; })()"
             out = []
-            for c in ['UAE', 'India', 'UAE']:
+            for c in ['UAE', 'INDIA', 'UAE']:
                 await pg.evaluate(f"[...document.querySelectorAll('#v-accounts .gsw button')].find(b => b.textContent.includes('{c}')).click()"); await pg.wait_for_timeout(600)
                 out.append(await pg.evaluate(gap))
             check(f'{w}×{h}: the converter follows each country\'s own length {out}', all(0 <= g < 80 for _, g, _ in out) and out[0][2] != out[1][2])

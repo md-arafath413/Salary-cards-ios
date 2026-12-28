@@ -26,8 +26,13 @@
 <meta name="theme-color" content="#f3f1ed">
 <script>(function(){try{var t=localStorage.getItem('sc.appearance')||'light',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.querySelector('meta[name=theme-color]').content=d?'#0f0f11':'#f3f1ed';}catch(e){}})();</script>
 <title>Pocket</title>
+<link rel="preload" href="fonts/Inter.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/Gelasio.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="fonts/Outfit.ttf" as="font" type="font/ttf" crossorigin>
 <style>@font-face{font-family:"Outfit";src:url("fonts/Outfit.ttf") format("truetype");font-weight:300 900;font-display:swap}
+/* Pocket's fonts (28 Dec): Gelasio for titles and big amounts, Inter for everything else; Outfit stays for the logo's name */
+@font-face{font-family:"Inter";src:url("fonts/Inter.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Gelasio";src:url("fonts/Gelasio.ttf") format("truetype");font-weight:400 700;font-display:swap}
 
 
 .form:has(#txSearch) > div:has(#txSearch),.form:has(#dtQ) > div:has(#dtQ){grid-column:1/-1}
@@ -146,7 +151,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .sp-in{display:grid;justify-items:center;gap:18.00px;transform:translateY(calc(5.00px + var(--sp-up, 0px)))}
 .sp-mark{width:76px;height:76px;position:relative}.sp-mark svg{width:100%;height:100%;position:relative;border-radius:20px;display:block}
 .sp-mark::before{content:"";position:absolute;inset:-112px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(159,208,255,.42),rgba(159,208,255,.32) 27%,rgba(159,208,255,.26) 40%,rgba(159,208,255,.17) 53%,rgba(159,208,255,.085) 67%,rgba(159,208,255,.03) 80%,rgba(159,208,255,.008) 93%,rgba(159,208,255,0))}
-.sp-name{font:600 30px/1 var(--font);letter-spacing:0;color:#f4f7fb}
+.sp-name{font:600 30px/1 "Outfit",var(--font);letter-spacing:0;color:#f4f7fb}
 .sp-tag{font:500 14px/1 var(--font);color:rgba(207,232,255,.6);margin-top:-9.34px}
 
 /* Instalments for any lender; one chip colour for every plan */
@@ -642,7 +647,7 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .sc-row code{font:12px ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--ink)}
 
 /* ===== Pocket v2: Tabby-style light theme, refined (type scale, sentence case, 44px targets, focus, one motion moment) ===== */
-:root,:root[data-theme]{--font:"Outfit",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+:root,:root[data-theme]{--font:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;--font-head:"Gelasio",Georgia,"Times New Roman",serif;
   --bg:#F2F0EB;--card:#FFFFFF;--card2:#F2F0EB;--fill:#EEEBE5;--ink:#16161A;--mute:#6B675F;--line:rgba(22,22,26,.08);
   --mint:#A3F59E;--lilac:#CBBBFF;--butter:#FFE07A;--pink:#D93644;--good:#16803F;--warn:#B25E00;--tint:var(--ink);
   --r-hero:30px;--r-group:24px;--r-field:14px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px}
@@ -1255,7 +1260,7 @@ h1{font-weight:300;letter-spacing:-.6px}
    · body 14/400 · second 13/400 · label 11/500 caps. These rules come last and win over every page's own sizes
    (`html body :is(...)` + !important), so a page can't drift. Card faces (.pface) and an amount's own small currency
    code and decimals keep their artwork sizes. */
-:root{--t-title:300 30px/1.15 var(--font);--t-section:300 20px/1.2 var(--font);--t-big:400 34px/1.1 var(--font);--t-name:500 15px/1.3 var(--font);--t-amount:500 15px/1.3 var(--font);--t-action:500 14px/1.2 var(--font);--t-body:400 14px/1.4 var(--font);--t-second:400 13px/1.35 var(--font);--t-label:500 11px/1.2 var(--font)}
+:root{--t-title:400 30px/1.15 var(--font-head,var(--font));--t-section:400 20px/1.2 var(--font-head,var(--font));--t-big:400 34px/1.1 var(--font-head,var(--font));--t-name:500 15px/1.3 var(--font);--t-amount:500 15px/1.3 var(--font);--t-action:500 14px/1.2 var(--font);--t-body:400 14px/1.4 var(--font);--t-second:400 13px/1.35 var(--font);--t-label:500 11px/1.2 var(--font)}
 html body{font:var(--t-body)}
 html body :is(b,strong){font-weight:500}
 html body :is(h1,.lt h1,.pf-head h1,#hubName,#hubHi){font:var(--t-title)!important;letter-spacing:-.4px}
@@ -1731,7 +1736,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 214</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 215</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1784,7 +1789,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <!-- ACTIVITY (hub tab): every transaction from every account -->
   <section id="v-activity" role="tabpanel" hidden>
     <form class="hsearch" id="actSearch" role="search"><svg class="i" viewBox="0 0 24 24"><use href="#i-search"/></svg><input id="actQ" type="search" placeholder="Search transactions" enterkeyhint="search" autocomplete="off"></form>
-    <div class="act-top"><div class="seg act-seg" id="actSeg" role="radiogroup" aria-label="Show"><button type="button" role="radio" data-act="all">All</button><button type="button" role="radio" data-act="uae">UAE</button><button type="button" role="radio" data-act="india">India</button><button type="button" role="radio" data-act="tabby">Tabby</button><button type="button" role="radio" data-act="cash">Cash</button></div><button type="button" class="act-filt" id="actFilt" aria-label="Filter" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+    <div class="act-top"><div class="seg act-seg" id="actSeg" role="radiogroup" aria-label="Show"><button type="button" role="radio" data-act="all">All</button><button type="button" role="radio" data-act="uae">UAE</button><button type="button" role="radio" data-act="india">INDIA</button><button type="button" role="radio" data-act="tabby">Tabby</button><button type="button" role="radio" data-act="cash">Cash</button></div><button type="button" class="act-filt" id="actFilt" aria-label="Filter" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div id="actBody"></div>
   </section>
 
@@ -1817,7 +1822,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     </div>
     <details class="card opt-group st-added" id="stAdded"><summary id="stAddedH">Statements added</summary><!-- folded: the list of every file you added is long -->
       <h3 class="acc-sub" style="margin-top:0">UAE</h3><div class="list" id="imports"></div>
-      <h3 class="acc-sub">India</h3><div class="list" id="dImports"></div></details>
+      <h3 class="acc-sub">INDIA</h3><div class="list" id="dImports"></div></details>
 
   </section>
 
@@ -4605,7 +4610,7 @@ const DVIEWS = ['d-home', 'd-activity', 'd-deposits', 'd-loans']; // 'd-insights
 const SETV = ['set-history', 'set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
 const ROOTS = ['hub', 'accounts', 'emis', 'activity']; // the bottom bar's pages
 const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'insight', 'profile', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
-const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-history': 'History', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'India', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-history': 'History', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'INDIA', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
 const HUBX = []; // pages added by other modules that belong with Home
@@ -5031,7 +5036,7 @@ const payOpts = w => w === 'india' ? dom.accounts.filter(a => wOpen('in:' + a.id
   : w !== 'uae' && window.__core.worldPayOpts ? window.__core.worldPayOpts(w)
   : [['cash', placeName('', 'cash')]].filter(() => wOpen('cash:AE')).concat(settings.cards.length && wOpen('card:' + (settings.cards[0].last4 || '')) ? [['card', placeName('Emirates NBD', 'card')]] : [], wOpen('bnpl:AE:Tabby') && ((settings.tabby && (settings.tabby.tx || []).length) || (dom.wallet || {}).tbLimit != null || (dom.wallet || {}).tbAvail != null) ? [['tabby', placeName('Tabby', 'card')]] : [], tx.some(t => !t.onCard && t.src !== 'Manual') && wOpen('enbd-acct') ? [['acct', placeName('Emirates NBD', 'current')]] : []);
 const whereList = () => { const C2 = window.__core, L = C2.worldCountries ? C2.worldCountries() : ['AE', 'IN']; return (L.length ? L : ['AE']).map(c => c === 'AE' ? 'uae' : c === 'IN' ? 'india' : c); };
-const whereLabel = w => { const C2 = window.__core, c = w === 'uae' ? 'AE' : w === 'india' ? 'IN' : w; return `${C2.worldFlag ? C2.worldFlag(c) : ''} ${c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : c}`; };
+const whereLabel = w => { const C2 = window.__core, c = w === 'uae' ? 'AE' : w === 'india' ? 'IN' : w; return `${C2.worldFlag ? C2.worldFlag(c) : ''} ${countryName(c)}`; };
 const payKey = w => 'sc.qkpay.' + w;
 function paintPay() {
   const o = payOpts(qkWhere);
@@ -5269,7 +5274,7 @@ function smsItems(withSkipped) {
     if (st === 'done' || (st === 'skip' && !withSkipped)) return;
     // the same name Activity shows: "Indian Bank · Corner Bakery"
     const ent = tx.find(t => t.id === rid || (t.abs || []).some(a => a.id === rid)) || dtx.find(t => t.id === rid || Object.values(t.mm || {}).includes(rid));
-    const where = !p ? '' : p.tabby ? placeName('Tabby', 'card') : p.where === 'india' ? ((a => a ? placeName(a.bank, 'savings', acctProduct(a.type)) : 'India')(dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0])) : (p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) ? placeName('Emirates NBD', 'card') : placeName('Emirates NBD', 'current');
+    const where = !p ? '' : p.tabby ? placeName('Tabby', 'card') : p.where === 'india' ? ((a => a ? placeName(a.bank, 'savings', acctProduct(a.type)) : countryName('IN'))(dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0])) : (p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) ? placeName('Emirates NBD', 'card') : placeName('Emirates NBD', 'current');
     const name = ent ? ent.label || ent.desc : /card \/ bank payment|money in/i.test(p ? p.who : '') ? '' : p ? p.who : '';
     const head = p ? `${where}${name ? ' · ' + name : ''} · ${p.inc ? '+' : '−'}${MH(p.amt, p.cur)}` : pl ? `${pl.lname} plan · ${MH(pl.amt, pl.cur)}` : (x.t.length > 44 ? x.t.slice(0, 45).replace(/\s+\S*$/, '') : x.t); // its first whole words; the message itself is shown below
     out.push({ i, at: x.at, st, head, t: x.t });
@@ -5594,7 +5599,7 @@ $('smsTry').addEventListener('input', () => {
   const v = $('smsTry').value.trim(); if (!v) { $('smsOut').textContent = ''; $('smsAdd').classList.add('hide'); return; }
   const p = parseSms(v); $('smsAdd').classList.toggle('hide', !p);
   $('smsOut').innerHTML = !p ? 'Pocket would <b>skip</b> this one (not a spend or money in, or a one-time password).'
-    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmtH(p.amt)}</b> · ${esc(p.who)} · ${p.where === 'india' ? 'India' : 'UAE'}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}${p.bal != null ? `<br>Balance after: <b>${p.cur} ${fmtH(p.bal)}</b>${p.where === 'india' ? ' – your account balance will be updated' : ' – shown for checking; the ENBD balance still comes from your statement'}` : ''}${p.avail != null ? `<br>Card available after: <b>${p.cur} ${fmtH(p.avail)}</b> – your card’s available amount will be updated` : ''}`;
+    : `Pocket reads: <b>${p.inc ? 'Money in' : 'Spent'} ${p.cur} ${fmtH(p.amt)}</b> · ${esc(p.who)} · ${countryName(p.where === 'india' ? 'IN' : 'AE')}${p.card ? ' · ' + p.card + ' card' : ''}${p.last4 ? ' ••' + esc(p.last4) : ''}${p.date ? ' · ' + nice(p.date) : ' · today'}${p.bal != null ? `<br>Balance after: <b>${p.cur} ${fmtH(p.bal)}</b>${p.where === 'india' ? ' – your account balance will be updated' : ' – shown for checking; the ENBD balance still comes from your statement'}` : ''}${p.avail != null ? `<br>Card available after: <b>${p.cur} ${fmtH(p.avail)}</b> – your card’s available amount will be updated` : ''}`;
 });
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
@@ -5735,7 +5740,10 @@ $('themeAuto').addEventListener('change', () => { const dark = document.document
 $('appearSeg').addEventListener('click', e => { const b = e.target.closest('[data-appear]'); if (!b) return; try { localStorage.setItem('sc.appearance', b.dataset.appear); } catch (er) {} applyAppearance(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAppearance);
 applyAppearance();
-window.__core = { get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+// a country's name, in capitals everywhere it shows (UAE, INDIA, OMAN…): the one name every page uses
+const countryName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+  return c => String(c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : (() => { try { return d ? d.of(c) : c; } catch (e) { return c; } })()).toUpperCase(); })();
+window.__core = { countryName, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows

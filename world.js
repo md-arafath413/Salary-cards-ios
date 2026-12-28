@@ -23,9 +23,8 @@ const BNPL = {
   TR: ['Papara', 'Hepsipay'], ZA: ['PayJustNow', 'Payflex', 'HappyPay']
 };
 const bnplOf = c => BNPL[c] || ['Klarna', 'PayPal Pay Later', 'Afterpay'];
-const regName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {} return c => { try { return d ? d.of(c) : c; } catch (e) { return c; } }; })();
 const flag = c => String.fromCodePoint(...[...c].map(ch => 0x1f1a5 + ch.charCodeAt(0)));
-const CN = c => c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : regName(c);
+const CN = c => C.countryName(c); // the one country name (index.html)
 const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg>';
 
@@ -333,7 +332,7 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   C.persist([], true); C.renderAll(); return '';
 };
 C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
-C.worldCountries = () => countries(); C.worldBanksNow = () => active().filter(x => x.id.startsWith('bank:') && !x.card).map(x => ({ name: x.name, acct: x.id, country: x.country, cur: x.ref.cur || curOf(x.country), v: bankBal(x.ref) })); C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => C.holds(b.ref, l4)) || B[0]; return x ? x.id : null; }; C.worldName = c => c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c); C.worldFlag = flag;
+C.worldCountries = () => countries(); C.worldBanksNow = () => active().filter(x => x.id.startsWith('bank:') && !x.card).map(x => ({ name: x.name, acct: x.id, country: x.country, cur: x.ref.cur || curOf(x.country), v: bankBal(x.ref) })); C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => C.holds(b.ref, l4)) || B[0]; return x ? x.id : null; }; C.worldName = CN; C.worldFlag = flag;
 
 // months with no rows at all between an account's first and last row: one rule for every account, card and country
 C.monLabel = m => `${C.MNAME[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
@@ -360,7 +359,7 @@ C.renderWorldStatements = () => {
   box.innerHTML = L.map(c => {
     const xs = it.filter(x => x.country === c); if (!xs.length) return '';
     const grp = (k, t) => { const g = xs.filter(x => x.cat === k); return g.length ? `<h3 class="acc-sub">${t}</h3>${g.map(rowOf).join('')}` : ''; };
-    return `<h3 class="gh">${flag(c)} ${esc(c === 'AE' ? 'UAE' : c === 'IN' ? 'India' : CN(c))}</h3><div class="card">${SECTS.map(([k, t]) => grp(k, t)).join('')}</div>`;
+    return `<h3 class="gh">${flag(c)} ${esc(CN(c))}</h3><div class="card">${SECTS.map(([k, t]) => grp(k, t)).join('')}</div>`;
   }).join('') + `<button type="button" class="st-go" data-wdl="*">${ico('doc')}Download everything</button>
     <button type="button" class="ghost small acc-add" data-wadd="" style="margin-top:10px">${ico('plus')}Add a country</button>`;
 };
