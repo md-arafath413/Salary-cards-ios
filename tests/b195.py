@@ -4,6 +4,7 @@ tapping it counts the payment once; Undo brings the typed copy back; rent goes t
 and deleted (with Undo); Insights opens on its own page; Personal and Both use the same layout. Run: python3 tests/b195.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
+from _pk import put
 M = datetime.date.today().isoformat()[:7]
 def d(n): return f"{M}-{n:02d}"
 DATA = {"tx": [{"id": "a1", "date": d(1), "desc": "SALARY", "amount": 8000, "balance": 8000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"}],
@@ -31,9 +32,7 @@ async def main():
         async def sheet(vals, ok=True):
             await pg.wait_for_selector('#pkSheet[open]')
             for k, v in vals.items():
-                el = await pg.query_selector(f'#pk_{k}')
-                if await el.evaluate("e=>e.tagName") == 'SELECT': await pg.select_option(f'#pk_{k}', label=v)
-                else: await pg.fill(f'#pk_{k}', v)
+                await put(pg, k, v)
             await pg.click('#pkSheet button[value=ok]' if ok else '#pkSheet button[value=cancel]'); await pg.wait_for_timeout(300)
         async def tap(sel): await E(f"document.querySelectorAll({json.dumps(sel.split(' >> nth=')[0])})[{int(sel.split(' >> nth=')[1]) if ' >> nth=' in sel else 0}].click()"); await pg.wait_for_timeout(200)
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3500)

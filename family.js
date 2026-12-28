@@ -440,15 +440,20 @@ async function rentTo(part) {
 }
 async function entrySheet(e, kind, part = '') {
   const fam = F(), B = FB() || STARTER(), isRent = (e ? e.kind : kind) === 'rent', cur = B.cur || 'INR', act = fam.people.filter(p => !p.archived || (e && p.id === e.member));
-  const v = await C.sheet({ title: e ? (isRent ? 'Rent' : 'Family expense') : isRent ? 'Rent received' : 'Add family expense', ok: 'Save', danger: false,
-    fields: [{ id: 'amt', label: `Amount (${cur})`, type: 'number', value: e ? e.amt : '' },
-      ...(isRent ? [] : [{ id: 'cat', label: 'Part of the budget', value: e ? e.cat : part || (B.cats[0] && B.cats[0].id), options: B.cats.map(c => [c.id, c.name]) },
-        { id: 'member', label: 'Spent by', value: e ? e.member || '' : '', options: [['', 'Not a member'], ...act.map(p => [p.id, p.name])] },
-        { id: 'note', label: 'Note', value: e ? e.note : '' }]),
-      ...(isRent ? [{ id: 'cat', label: 'Goes to', value: e ? e.cat || '' : part, options: [['', 'Family pool'], ...B.cats.map(c => [c.id, c.name])] },
-        { id: 'member', label: 'Held by', value: e ? e.member || '' : '', options: [['', 'No one · kept aside'], ...act.map(p => [p.id, p.name])] }] : []),
+  const partOf = id => (B.cats.find(c => c.id === id) || {}).name || '';
+  // what Save will do, in words, kept up to date as the form changes
+  const say = v => { const a = amt(v.amt); if (!(a > 0)) return '';
+    if (isRent) return `${MONEY(a, cur)} ${v.method === 'cash' ? 'cash' : 'into the bank'} ${partOf(v.cat) ? 'counts as money given to ' + partOf(v.cat) : 'stays in the family pool'}.`;
+    return `${MONEY(a, cur)} spent ${v.method === 'cash' ? 'from the cash given to' : 'by bank for'} ${partOf(v.cat) || 'the family'}.`; };
+  const v = await C.sheet({ title: e ? (isRent ? 'Rent' : 'Family expense') : isRent ? 'Rent received' : 'Add family expense', text: `${mL(month)} · ${C.countryLabel ? C.countryLabel(REG()) : REG()}`, ok: 'Save', say,
+    fields: [{ id: 'amt', label: `Amount · ${cur}`, big: 1, step: 100, value: e ? e.amt : '' },
+      ...(isRent ? [] : [{ id: 'note', label: 'What was it?', value: e ? e.note : '', placeholder: 'Vegetables' },
+        { id: 'cat', label: 'Part', value: e ? e.cat : part || (B.cats[0] && B.cats[0].id), options: B.cats.map(c => [c.id, c.name]) }]),
       { id: 'method', label: isRent ? 'Received as' : 'Paid with', value: e ? (e.method === 'cash' ? 'cash' : 'bank') : 'cash', options: methods() },
-      { id: 'date', label: 'Date', type: 'date', value: e ? e.date : (mKey(iso(today())) === month ? iso(today()) : month + '-01') }] });
+      ...(isRent ? [{ id: 'cat', label: 'Goes to', value: e ? e.cat || '' : part, options: [['', 'Family pool'], ...B.cats.map(c => [c.id, c.name])] }] : []),
+      { id: 'date', label: 'When', type: 'date', value: e ? e.date : (mKey(iso(today())) === month ? iso(today()) : month + '-01') },
+      isRent ? { id: 'member', label: 'Held by', value: e ? e.member || '' : '', options: [['', 'No one · kept aside'], ...act.map(p => [p.id, p.name])] }
+        : { id: 'member', label: 'Spent by', value: e ? e.member || '' : '', options: [['', 'Not a member'], ...act.map(p => [p.id, p.name])] }] });
   if (!v) return;
   const a = amt(v.amt); if (!(a > 0)) return;
   const rec = { kind: isRent ? 'rent' : 'expense', ctry: e ? e.ctry || REG() : REG(), amt: a, cat: v.cat || '', member: v.member || '', note: isRent ? '' : (v.note || '').trim(), method: v.method, date: v.date || iso(today()) };
@@ -464,9 +469,9 @@ async function entrySheet(e, kind, part = '') {
 async function setupSheet() {
   const fam = F(), B = FB() || STARTER();
   const v = await C.sheet({ title: 'Family budget · ' + (mL(month)), ok: 'Save', text: `${C.countryLabel ? C.countryLabel(REG()) : REG()}, from this month on. Past months keep their own budget.`,
-    fields: [{ id: 'total', label: `Monthly budget (${B.cur || 'INR'})`, type: 'number', value: B.total },
+    fields: [{ id: 'total', label: `Monthly budget · ${B.cur || 'INR'}`, big: 1, step: 500, value: B.total },
       { id: 'newName', label: 'Add a part (name, optional)', value: '' }, { id: 'newAmt', label: 'Its amount', type: 'number', value: '' },
-      { id: 'rentMode', label: 'Rent from the house, this month on', value: B.rentMode, options: [['extra', 'Extra money on top of the budget'], ['included', 'Part of the budget (you send less)']] },
+      { id: 'rentMode', label: 'Rent from the house', value: B.rentMode, options: [['extra', 'Extra money'], ['included', 'Part of budget']] },
     ] });
   if (!v) return;
   const cats = B.cats.map(c => ({ ...c }));
@@ -488,7 +493,7 @@ async function partSheet(id) {
       { id: 'person', label: 'For a person (optional)', value: c.person || '', options: [['', 'No one · shared'], ...fam.people.filter(p => !p.archived || p.id === c.person).map(p => [p.id, p.name])] },
       { id: 'scope', label: 'Change', value: 'on', options: [['on', 'From this month on'], ['only', 'This month only']] }],
     lines: linked.length ? [['Linked this month', ''], ...linked] : null,
-    html: id ? `<button type="button" class="ghost danger small" id="fmPartDel">Delete part</button>` : '' });
+    foot: id ? `<button type="button" class="pk-link" id="fmPartDel">Delete part</button>` : '' });
   if (!v || !(v.name || '').trim()) return;
   const n = { id: c.id || uid(), name: v.name.trim(), alloc: amt(v.alloc), person: v.person || '', icon: v.icon, color: v.color };
   if (v.scope === 'only' && !fam.budgets[BK(nextM(month))]) fam.budgets[BK(nextM(month))] = { ...B, cats: B.cats.map(x => ({ ...x })) }; // next month keeps the plan as it was
@@ -507,12 +512,12 @@ async function memberSheet(id) {
     const P = (S && S.people.find(x => x.id === id)) || { spent: 0, given: 0, cash: 0, rows: [] };
     const last = fam.entries.filter(e => !e.deleted && e.member === id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
     const act = await C.sheet({ title: p.name, ok: 'Edit', cancel: 'Close', lines: [p.login ? ['Pocket login', p.login + (p.blocked ? ' · paused' : '')] : null, P.cashIn ? ['Cash they hold', I(P.cash)] : null, ['Given this month', I(P.given)], ['Spent this month', I(P.spent)], ...last.map(e => [`${C.nice(e.date)} · ${e.note || 'Expense'}`, I(e.amt)])].filter(Boolean),
-      html: `<button type="button" class="ghost small" id="fmArch" data-id="${esc(id)}">${p.archived ? 'Bring back' : 'Archive'}</button>` });
+      foot: `<button type="button" class="pk-link quiet" id="fmArch" data-id="${esc(id)}">${p.archived ? 'Bring back' : 'Archive'}</button>` });
     if (!act) return;
   }
   // a Pocket login lets the member add expenses from their own phone, to the parts you switch on for them
   const B = FB(), online = !!(window.__auth && window.__auth.store && window.__auth.store.uid()), link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'member.html';
-  const login = online ? [{ id: 'parts', label: 'Can add expenses to', value: p ? p.parts || [] : [], checks: (B ? B.cats : []).map(c => [c.id, c.name]) },
+  const login = online ? [{ id: 'parts', label: 'Can add expenses to', value: p ? p.parts || [] : [], checks: (B ? B.cats : []).map(c => { const k = S && S.cats.find(x => x.id === c.id); return [c.id, c.name, !k ? '' : !(k.handed > 0) ? 'Waiting for the money to be given' : k.track ? 'Money given · tracking on' : 'Money given · Track spending is off']; }) },
     { id: 'lang', label: 'Their language', value: p && p.lang === 'ta' ? 'ta' : 'en', options: [['en', 'English'], ['ta', 'தமிழ் · Tamil']] },
     ...(p && p.uid ? [{ id: 'blocked', label: 'Access', value: p.blocked ? '1' : '', options: [['', 'Can sign in'], ['1', 'Paused · can’t sign in']] }] : []),
     { id: 'login', label: p && p.uid ? 'New login · username (blank keeps the current one)' : 'Login · username (optional)', value: '', type: 'text' },
@@ -547,8 +552,11 @@ const famClick = async e => {
   if (d.fment) {
     const x = fam.entries.find(y => y.id === d.fment); if (!x) return;
     const p = fam.people.find(y => y.id === x.member);
-    const act = await C.sheet({ title: x.kind === 'rent' ? 'Rent' : x.note || 'Family expense', lines: [['Amount', MONEY(x.amt, (FB() || {}).cur)], ['Date', C.nice(x.date)], ['Paid with', x.method === 'cash' ? 'Cash' : 'Bank'], p && ['Spent by', p.name]].filter(Boolean), ok: 'Change', cancel: 'Close',
-      html: '<button type="button" class="ghost danger small" id="fmDel">Remove</button>' });
+    const act = await C.sheet({ title: x.kind === 'rent' ? 'Rent' : x.note || 'Family expense', text: C.nice(x.date) + (x.remote ? ' · added on their phone' : ''),
+      lines: [['Amount', MONEY(x.amt, (FB() || {}).cur)], [x.kind === 'rent' ? 'Received as' : 'Paid with', x.method === 'cash' ? 'Cash' : 'Bank'],
+        [x.kind === 'rent' ? 'Goes to' : 'Part', ((FB() || { cats: [] }).cats.find(c => c.id === x.cat) || {}).name || (x.kind === 'rent' ? 'Family pool' : '—')],
+        p && [x.kind === 'rent' ? 'Held by' : 'Spent by', p.name]].filter(Boolean), ok: 'Change',
+      foot: `<button type="button" class="pk-link" id="fmDel">Remove this ${x.kind === 'rent' ? 'rent' : 'expense'}</button>` });
     if (act) return entrySheet(x);
     return;
   }
@@ -594,7 +602,7 @@ async function splitSheet(row, forMonth = '', part = '') {
     fields: [...[1, 2, 3].flatMap(i => [{ id: 'to' + i, label: i === 1 ? 'To' : 'And to', value: i === 1 ? (part && opts.some(o => o[0] === 'p:' + part) ? 'p:' + part : opts[0][0]) : '', options: i === 1 ? opts : [['', '—'], ...opts] }, { id: 'amt' + i, label: `Amount (${row.cur})`, type: 'number', value: i === 1 ? left : '' }]),
       // what happens after: saved on each budget part this goes to (a member has no such choice)
       ...(B && B.cats.length ? [{ id: 'track', label: 'For a budget part', value: (() => { const c = B.cats.find(x => x.id === part) || B.cats.find(x => 'p:' + x.id === opts[0][0]); return c && c.track === false ? 'off' : 'on'; })(), options: [['on', 'Track what it’s spent on'], ['off', 'Just mark it given']] }] : [])],
-    html: had.length ? '<button type="button" class="ghost danger small" id="fmUnalloc">Take back what was given</button>' : '' });
+    foot: had.length ? '<button type="button" class="pk-link" id="fmUnalloc">Take back what was given</button>' : '' });
   if (!v) return;
   const parts = [1, 2, 3].filter(i => v['to' + i] && amt(v['amt' + i]) > 0).map(i => { const [k, id] = v['to' + i].split(':'); return { member: k === 'm' ? id : '', part: k === 'p' ? id : '', amt: v['amt' + i] }; });
   const r = allocate(fam, row, parts, '', REG(), forMonth);

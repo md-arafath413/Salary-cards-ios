@@ -4,6 +4,7 @@ recounts, a changed budget only affects its month onward, and the family money n
 Run: python3 tests/b174.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
+from _pk import put
 td = datetime.date.today(); M = td.isoformat()[:7]
 DATA = {"tx": [{"id": "a1", "date": f"{M}-01", "desc": "SALARY", "amount": 3000, "balance": 3000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"}],
         "settings": {"rules": {}, "imports": [], "cards": []}, "dom": {"accounts": [{"id": "i1", "bank": "Indian Bank", "type": "Savings", "last4": "4321", "balance": 50000, "asOf": f"{M}-01"}], "deposits": [], "loans": [], "rules": {}, "imports": []}, "dtx": []}
@@ -25,9 +26,7 @@ async def main():
         async def sheet(vals):
             await pg.wait_for_selector('#pkSheet[open]')
             for k, v in vals.items():
-                el = await pg.query_selector(f'#pk_{k}')
-                if await el.evaluate("e=>e.tagName") == 'SELECT': await pg.select_option(f'#pk_{k}', label=v) if await el.evaluate(f"e=>![...e.options].some(o=>o.value==={json.dumps(v)})") else await pg.select_option(f'#pk_{k}', v)
-                else: await pg.fill(f'#pk_{k}', v)
+                await put(pg, k, v)
             await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
         await pg.click('[data-fm=setup]'); await sheet({})  # the starter: 25,000 = Dad 10,000 + General 15,000, rent extra
         for who in ('Dad', 'Mom'): await pg.click('[data-fm=member]'); await sheet({'name': who})

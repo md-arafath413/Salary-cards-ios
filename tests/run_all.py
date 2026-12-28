@@ -14,7 +14,7 @@ if not up():
         if up(): break
         time.sleep(0.2)
 pick = sys.argv[1] if len(sys.argv) > 1 else ''
-tests = [t for t in sorted(glob.glob(os.path.join(ROOT, 'tests', '*.py'))) if not t.endswith('run_all.py') and pick in os.path.basename(t)]
+tests = [t for t in sorted(glob.glob(os.path.join(ROOT, 'tests', '*.py'))) if not t.endswith('run_all.py') and not os.path.basename(t).startswith('_') and pick in os.path.basename(t)]
 failed = []
 for t in tests:
     name, start = os.path.basename(t), time.time()

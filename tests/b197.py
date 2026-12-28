@@ -5,6 +5,7 @@ expense that matches a recorded payment counts once (Personal leaves it out); on
 picker only switches between them; old records move to version 3 with the same sums. Run: python3 tests/b197.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
+from _pk import put
 T = datetime.date.today(); M = T.isoformat()[:7]
 P = (T.replace(day=1) - datetime.timedelta(days=1)).isoformat()[:7]
 def d(n): return f"{M}-{n:02d}"
@@ -41,7 +42,7 @@ async def main():
             await E("document.querySelector('[data-fm=link]').click()"); await pg.wait_for_selector('#pkSheet[open]')
             await pg.fill('#pkSheet .pk-q', name); await E("[...document.querySelectorAll('#pkSheet [data-pkv]')].find(b => !b.hidden).click()")
             await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300); await pg.wait_for_selector('#pkSheet[open]')
-            await pg.select_option('#pk_to1', label=part); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(400)
+            await put(pg, 'to1', part); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(400)
         await link('broadband', 'Home')
         g = await E("(c => [c.direct, c.used])(window.__core.famMonthNow().cats.find(c => c.id === 'g'))")
         check(f'a linked bill counts in its part at once (707 + the typed 500): {g}', g == [1207, 1207], g)

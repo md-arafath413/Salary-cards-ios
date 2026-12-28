@@ -589,6 +589,37 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 
 .sheet-dlg{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;border-radius:30px 30px 0 0;background:var(--card);color:var(--ink)}
 .sheet-dlg::backdrop{background:rgba(17,17,17,.35)}
+/* the one form (sheet()): rows in groups, label left and value right, one main button at the bottom */
+.pk-form{gap:12px;max-height:90vh;overflow-y:auto}
+.pk-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.pk-hd .sub{margin:2px 0 0}
+.pk-x{flex:none;width:32px;height:32px;min-height:0!important;padding:0!important;border-radius:50%!important;background:var(--fill)!important;box-shadow:none!important;color:var(--ink)!important;display:grid;place-items:center}.pk-x .i{width:15px;height:15px}
+.pk-g{background:var(--fill);border-radius:16px;padding:0 14px}
+.pk-gh{padding:12px 0 2px;color:var(--mute);font-size:12.5px}
+.pk-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin:0}
+.pk-r+.pk-r,.pk-gh+.pk-r{border-top:.5px solid var(--line)}.pk-gh+.pk-r{border-top:0}
+.pk-r>label,.pk-r>span:first-child{flex:1 1 auto;min-width:0;margin:0;color:var(--ink);text-transform:none;letter-spacing:0}
+.pk-r small{display:block;color:var(--mute);font-size:12.5px}
+.pk-r>b{font-weight:400;color:var(--mute);text-align:right}
+.pk-r>input:not([type=checkbox]),.pk-r>select{flex:0 1 58%;min-width:0;width:auto;min-height:40px;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;text-align:right;text-align-last:right;color:var(--mute);font:400 15px var(--font)}
+.pk-r>input:focus{color:var(--ink);outline:0}.pk-r>select{appearance:none;-webkit-appearance:none;padding-right:18px!important;background:no-repeat right center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l6 6-6 6' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E")!important}
+.pk-rc{flex-direction:column;align-items:stretch;gap:8px;padding:12px 0}
+.pk-p{display:inline-flex;gap:3px;padding:3px;border-radius:11px;background:var(--fill);flex:none}
+.pk-p button{min-height:30px!important;padding:0 11px!important;border-radius:8px!important;background:none!important;box-shadow:none!important;color:var(--mute)!important;font:400 13px var(--font)!important;white-space:nowrap}
+.pk-p button[aria-pressed=true]{background:var(--card)!important;color:var(--ink)!important}
+.pk-day:has([aria-pressed=true]) input{width:30px;color:transparent}
+.pk-r input[type=number]{-moz-appearance:textfield}.pk-r input::-webkit-inner-spin-button,.pk-r input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.pk-day input{width:118px;min-height:30px;border:0;background:none;color:var(--mute);font:400 13px var(--font);text-align:right;padding:0 4px}
+.pk-c{display:flex;flex-wrap:wrap;gap:6px}
+.pk-c button{min-height:34px!important;padding:0 13px!important;border-radius:99px!important;background:var(--card)!important;box-shadow:none!important;color:var(--ink)!important;font:400 13.5px var(--font)!important}
+.pk-c button[aria-pressed=true]{background:var(--ink)!important;color:var(--card)!important}
+.pk-hero{display:grid;justify-items:center;gap:6px;padding:4px 0}.pk-hero>label{color:var(--mute);font-size:12.5px;margin:0}
+.pk-hero .pk-big input{font:300 40px var(--font)!important;width:190px}
+.pk-pick>label{display:block;color:var(--mute);font-size:12.5px;margin:0 4px 6px}
+.pk-ft{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));display:grid;gap:10px;padding:10px 0 2px;background:var(--card);margin-top:2px}
+.pk-say{margin:0 2px;color:var(--mute);font-size:13px;line-height:1.45}
+.pk-ok{width:100%;min-height:48px!important;border-radius:14px!important}
+.pk-ft .pk-link{background:none!important;box-shadow:none!important;min-height:36px!important;color:var(--pink)!important;font:400 14px var(--font)!important}
+.pk-ft .pk-link.quiet{color:var(--mute)!important}
 .sheet-in{display:grid;gap:8px;padding:22px 20px calc(22px + env(safe-area-inset-bottom))}
 .sheet-in h2{margin:0}.sheet-in h2:focus{outline:0}.sheet-in .sub{margin:0 0 8px}.pf-no[data-more]::after{content:attr(data-more);margin-left:.7em;font:500 2.9cqw var(--font);letter-spacing:0;padding:.3em .65em;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;vertical-align:.1em}.wcard.back .wtag{opacity:0}.wcard.back{filter:brightness(.82)}
 .ins-friend{width:100%;background:none;border:0;border-top:1px solid var(--line,rgba(127,127,127,.15));color:inherit;font:inherit;text-align:left}
@@ -1700,7 +1731,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 213</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 214</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -5744,27 +5775,63 @@ function paintSettingValues() {
 }
 // ONE Pocket sheet for every question and small form (instead of iPhone's own pop-ups):
 // sheet({ title, text, fields: [{ id, label, type, value, options }], ok, danger }) → values, or null when cancelled
+/* The one form (forms redesign, 28 Dec): a title with × to close, then short rows (the label on the left, the value on
+   the right) in groups, one big amount where there is one, a line that says what Save will do, one main button, and
+   quiet extra actions (Remove…) at the end. Every sheet in Pocket is drawn here, so a change lands on all of them.
+   o: { title, text, top (html above the rows), html, lines, fields, say (text, or v => text, kept up to date), ok, danger, cancel: null, foot (html) }
+   a field: { id, label, value } plus one of: big (amount with − / +), rows (payment picker), checks (switch list),
+   options ([value, label] pairs: up to 3 short ones are one-tap pills, up to 6 are chips, more a list), type 'date'
+   (Today · Yesterday · a date), type 'number' | 'password' | 'text', mode 'digits' (card or PIN digits: number pad, no AutoFill) */
 function sheet(o) {
   let d = $('pkSheet');
   if (!d) { d = document.createElement('dialog'); d.id = 'pkSheet'; d.className = 'sheet-dlg'; document.body.append(d); }
   // a field with `rows` is a payment picker: a search box over real payment rows (icon, name, date · account, amount), one tap picks
   const pick = x => `<input type="hidden" id="pk_${x.id}" value="${esc(x.value ?? '')}"><input type="search" class="pk-q" data-pkq="${x.id}" placeholder="Search name or amount" autocomplete="off" enterkeyhint="search"><div class="pk-rows" data-pkrows="${x.id}">${x.rows.map(r => ui.tx({ attr: `type="button" data-pkv="${esc(r.v)}" data-pkf="${x.id}" data-pks="${esc((r.title + ' ' + Math.abs(r.a)).toLowerCase())}" aria-pressed="${String(r.v) === String(x.value)}"`, cat: r.cat, color: catColor(r.cat), title: r.title, sub: r.sub, v: r.a, cur: r.cur })).join('')}</div>`;
   // a field with `big` is an amount with − and + (steps of `step`): the main number of a sheet
-  const big = x => `<div class="pk-big"><button type="button" class="ghost" data-pkstep="-${x.step || 100}" data-pkf="${x.id}" aria-label="Less">−</button><input id="pk_${x.id}" inputmode="decimal" autocomplete="off" value="${esc(x.value ?? '')}" placeholder="0"><button type="button" data-pkstep="${x.step || 100}" data-pkf="${x.id}" aria-label="More">+</button></div>`;
-  // a field with `checks` is a list of switches ([value, label] pairs; `value` is the list switched on): it gives back that list
-  const checks = x => `<div class="pk-checks" id="pk_${x.id}">${x.checks.map(([v, t]) => `<label class="pk-check"><span>${esc(t)}</span><input type="checkbox" role="switch" class="sw" data-pkc="${x.id}" value="${esc(v)}" ${(x.value || []).includes(v) ? 'checked' : ''}></label>`).join('')}</div>`;
-  const f = (o.fields || []).map(x => `<div><label for="pk_${x.id}">${esc(x.label)}</label>${x.big ? big(x) : x.rows ? pick(x) : x.checks ? checks(x) : x.options ? `<select id="pk_${x.id}">${x.options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(x.value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : `<input id="pk_${x.id}" type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(x.value ?? '')}" autocomplete="off">`}</div>`).join('');
-  d.innerHTML = `<form method="dialog" class="sheet-in"><h2>${esc(o.title)}</h2>${o.text ? `<p class="sub">${esc(o.text)}</p>` : ''}${o.html || ''}${o.lines ? `<div class="sh-lines">${o.lines.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b || '')}</b></div>`).join('')}</div>` : ''}${f ? `<div class="form">${f}</div>` : ''}
-    <div class="row" style="margin-top:14px"><button value="ok" class="${o.danger ? 'danger' : ''}">${esc(o.ok || 'OK')}</button>${o.cancel === null ? '' : `<button value="cancel" class="ghost" formnovalidate>${esc(o.cancel || 'Cancel')}</button>`}</div></form>`;
+  const big = x => `<div class="pk-hero"><label for="pk_${x.id}">${esc(x.label)}</label><div class="pk-big"><button type="button" class="ghost" data-pkstep="-${x.step || 100}" data-pkf="${x.id}" aria-label="Less">−</button><input id="pk_${x.id}" inputmode="decimal" autocomplete="off" value="${esc(x.value ?? '')}" placeholder="0"><button type="button" class="ghost" data-pkstep="${x.step || 100}" data-pkf="${x.id}" aria-label="More">+</button></div></div>`;
+  // a field with `checks` is a list of switches ([value, label] pairs, or [value, label, line under it]; `value` is the list switched on)
+  const checks = x => `<div class="pk-g" id="pk_${x.id}" role="group" aria-label="${esc(x.label)}"><div class="pk-gh">${esc(x.label)}</div>${x.checks.map(([v, t, sub]) => `<label class="pk-r"><span>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><input type="checkbox" role="switch" class="sw" data-pkc="${x.id}" value="${esc(v)}" ${(x.value || []).includes(v) ? 'checked' : ''}></label>`).join('')}</div>`;
+  const opt = (x, L, cls) => `<input type="hidden" id="pk_${x.id}" value="${esc(x.value ?? '')}"><span class="${cls}" role="group" aria-label="${esc(x.label)}">${L.map(([v, t]) => `<button type="button" data-pkv="${esc(v)}" data-pkf="${x.id}" aria-pressed="${String(v) === String(x.value ?? '')}">${esc(t)}</button>`).join('')}</span>`;
+  const short = x => x.options.length <= 3 && x.options.reduce((n, [, t]) => n + String(t).length, 0) <= 26;
+  const kind = x => x.big ? 'big' : x.rows ? 'pick' : x.checks ? 'checks' : x.options ? (short(x) ? 'pills' : x.options.length <= 6 && x.options.every(([, t]) => String(t).length <= 22) ? 'chips' : 'list') : x.type === 'date' ? 'date' : 'input';
+  const iso0 = n => { const t = new Date(); t.setDate(t.getDate() - n); return iso(t); };
+  const row = x => {
+    const k = kind(x), lab = `<label for="pk_${x.id}">${esc(x.label)}</label>`;
+    if (k === 'pills') return `<div class="pk-r">${lab}${opt(x, x.options, 'pk-p')}</div>`;
+    if (k === 'chips') return `<div class="pk-r pk-rc">${lab}${opt(x, x.options, 'pk-c')}</div>`;
+    if (k === 'list') return `<div class="pk-r">${lab}<select id="pk_${x.id}">${x.options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(x.value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+    if (k === 'date') { const q = [[iso0(0), 'Today'], [iso0(1), 'Yesterday']];
+      return `<div class="pk-r">${lab}<span class="pk-p pk-day">${q.map(([v, t]) => `<button type="button" data-pkday="${v}" data-pkf="${x.id}" aria-pressed="${v === x.value}">${t}</button>`).join('')}<input id="pk_${x.id}" type="date" value="${esc(x.value ?? '')}" aria-label="${esc(x.label)}"></span></div>`; }
+    const digits = x.mode === 'digits', num = x.type === 'number';
+    return `<div class="pk-r">${lab}<input id="pk_${x.id}" type="${digits ? 'text' : x.type || 'text'}" ${num ? 'inputmode="decimal" step="any"' : digits ? 'inputmode="numeric" pattern="[0-9]*"' : ''} ${x.type === 'password' ? 'autocomplete="new-password"' : 'autocomplete="off"'} ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} enterkeyhint="next" value="${esc(x.value ?? '')}"></div>`;
+  };
+  let f = '', grp = '';
+  const flush = () => { if (grp) f += `<div class="pk-g">${grp}</div>`; grp = ''; };
+  for (const x of o.fields || []) { const k = kind(x); if (k === 'big') { flush(); f += big(x); } else if (k === 'pick') { flush(); f += `<div class="pk-pick"><label for="pk_${x.id}">${esc(x.label)}</label>${pick(x)}</div>`; } else if (k === 'checks') { flush(); f += checks(x); } else grp += row(x); }
+  flush();
+  const X = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const lines = o.lines && o.lines.length ? `<div class="pk-g">${o.lines.map(([a, b]) => `<div class="pk-r"><span>${esc(a)}</span><b>${esc(b || '')}</b></div>`).join('')}</div>` : '';
+  d.innerHTML = `<form method="dialog" class="sheet-in pk-form"><div class="pk-hd"><div><h2>${esc(o.title)}</h2>${o.text ? `<p class="sub">${esc(o.text)}</p>` : ''}</div><button value="cancel" class="pk-x" formnovalidate aria-label="${esc(o.cancel || 'Close')}">${X}</button></div>${o.top || ''}${o.html || ''}${lines}${f}
+    <div class="pk-ft"><p class="pk-say" aria-live="polite"${o.say ? '' : ' hidden'}></p><button value="ok" class="pk-ok${o.danger ? ' danger' : ''}">${esc(o.ok || 'OK')}</button>${o.foot || ''}</div></form>`;
+  const values = () => { const v = {}; for (const x of o.fields || []) v[x.id] = x.checks ? [...d.querySelectorAll(`[data-pkc="${x.id}"]:checked`)].map(i => i.value) : $('pk_' + x.id).value; return v; };
+  const say = () => { const p = d.querySelector('.pk-say'); if (!p || !o.say) return; const t = typeof o.say === 'function' ? o.say(values()) : o.say; p.textContent = t || ''; p.hidden = !t; };
+  say(); if (typeof o.say === 'function') { d.oninput = say; d.onchange = say; }
   return new Promise(res => {
-    d.addEventListener('close', () => { if (d.returnValue !== 'ok') return res(null); const v = {}; for (const x of o.fields || []) v[x.id] = x.checks ? [...d.querySelectorAll(`[data-pkc="${x.id}"]:checked`)].map(i => i.value) : $('pk_' + x.id).value; res(v); }, { once: true });
-    d.showModal(); const first = d.querySelector('input:not([type=hidden]):not(.pk-q)'), h = d.querySelector('h2'); h.tabIndex = -1;
+    d.addEventListener('close', () => { d.oninput = d.onchange = null; if (d.returnValue !== 'ok') return res(null); res(values()); }, { once: true });
+    d.showModal(); const first = d.querySelector('.pk-hero input, .pk-r input:not([type=hidden]):not([type=date])'), h = d.querySelector('h2'); h.tabIndex = -1;
     setTimeout(() => (first || h).focus({ preventScroll: true }), 60); // a picker's search box waits for a tap, so the keyboard doesn't cover the list
   });
 }
+// Today / Yesterday beside a date: one tap sets it; a date picked by hand clears them
+document.addEventListener('click', e => {
+  const b = e.target.closest('#pkSheet [data-pkday]'); if (!b) return; e.preventDefault();
+  const i = $('pk_' + b.dataset.pkf); i.value = b.dataset.pkday; i.dispatchEvent(new Event('input', { bubbles: true }));
+  b.parentElement.querySelectorAll('[data-pkday]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+document.addEventListener('input', e => { const i = e.target.closest('#pkSheet .pk-day input'); if (i) i.parentElement.querySelectorAll('[data-pkday]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.pkday === i.value))); });
 document.addEventListener('click', e => {
   const r = e.target.closest('#pkSheet [data-pkv]'); if (!r) return; e.preventDefault();
-  $('pk_' + r.dataset.pkf).value = r.dataset.pkv;
+  const i = $('pk_' + r.dataset.pkf); i.value = r.dataset.pkv; i.dispatchEvent(new Event('input', { bubbles: true }));
   r.parentElement.querySelectorAll('[data-pkv]').forEach(b => b.setAttribute('aria-pressed', String(b === r)));
 });
 document.addEventListener('click', e => {

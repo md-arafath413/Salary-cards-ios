@@ -5,6 +5,7 @@ leaves your cash and becomes theirs; their cash spends come off it; switching Pe
 Home shows no budget. Run: python3 tests/b189.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
+from _pk import put
 td = datetime.date.today(); M = td.isoformat()[:7]; D = f"{M}-02"
 DATA = {"tx": [{"id": "a1", "date": f"{M}-01", "desc": "SALARY", "amount": 8000, "balance": 8000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"},
                {"id": "t1", "date": D, "desc": "TRANSFER TO TEST PERSON", "label": "To Test P.", "amount": -1000, "balance": 7000, "cat": "transfer", "src": "Emirates NBD Current Account ••9001", "key": "T1"},
@@ -38,9 +39,7 @@ async def main():
         async def give(rowid, vals):
             await E(f"(window.__core.famSplit(window.__core.actItems().find(x => x.id === '{rowid}')), 0)"); await pg.wait_for_selector('#pkSheet[open]')
             for k, v in vals.items():
-                el = await pg.query_selector(f'#pk_{k}')
-                if await el.evaluate("e=>e.tagName") == 'SELECT': await pg.select_option(f'#pk_{k}', label=v)
-                else: await pg.fill(f'#pk_{k}', v)
+                await put(pg, k, v)
             await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
         await give('t1', {'to1': 'Dad · medical', 'amt1': '600', 'to2': 'Home', 'amt2': '400'})
         R = await E("(R => [R.spent, R.toFamily])(window.__core.budgetOf('AE', 0))"); S = await E("(S => [S.given, S.cats.map(c => c.given)])(window.__core.famMonthNow())")

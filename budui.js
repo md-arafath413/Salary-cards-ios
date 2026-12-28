@@ -218,5 +218,4 @@ button.bu-row{border-top:0;border-left:0;border-right:0}.bu-list>.bu-row:last-of
 @media (max-width:360px){.ac-hero .bu-hb{flex-direction:column-reverse;align-items:flex-start;gap:6px}.ac-hero .bu-big{text-align:left}.ac-hero .bu-hl{flex-direction:row;gap:10px;flex-wrap:wrap}.ac-tile{padding:8px 8px}.ac-tile b{font-size:12.5px}.ac-tile b small{font-size:9px}}.ac-acts{grid-template-columns:repeat(4,1fr);margin:4px 0 4px}.ac-tx .tbx-d{margin:10px 4px 6px}
 .pk-big{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0}.pk-big input{width:150px;text-align:center;font:500 34px var(--font);background:none!important;border:0!important;box-shadow:none!important;padding:0}
 .pk-big button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:22px}
-.form>div:has(.pk-checks){grid-column:1/-1}.pk-checks{display:grid;gap:2px}.pk-check{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:12px;font:var(--t-body, 400 14px var(--font));text-transform:none;letter-spacing:0}
 </style>`);
