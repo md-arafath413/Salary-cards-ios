@@ -9,7 +9,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const r2 = v => Math.round(v * 100) / 100;
 const pad = n => String(n).padStart(2, '0');
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-const LOGIN_DOMAIN = 'members.pocket.invalid';
+// a member's sign-in address: never mailed, only a name Firebase accepts (a real domain, so its email check passes)
+const LOGIN_DOMAIN = 'members.' + ((firebaseConfig && firebaseConfig.authDomain) || 'pocket.app');
 
 /* ---------- words: English and Tamil ---------- */
 const T = {

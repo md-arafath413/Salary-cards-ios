@@ -6,6 +6,7 @@
      memberOf/{m}                    { fid: you }: tells a member's phone which family it belongs to
    firestore.rules decides who may do what. Nothing is shared until you give someone a login. */
 import { famMonth, famBudget } from './family.js';
+import { firebaseConfig } from './firebase-config.js';
 const C = window.__core;
 const store = () => window.__auth && window.__auth.store;
 const iso = d => C.iso(d);
@@ -56,7 +57,22 @@ C.famPush = e => {
 };
 
 /* ---------- logins ---------- */
-const LOGIN_DOMAIN = 'members.pocket.invalid';
+// a member's sign-in address: never mailed, only a name Firebase accepts (a real domain, so its email check passes)
+const LOGIN_DOMAIN = 'members.' + ((firebaseConfig && firebaseConfig.authDomain) || 'pocket.app');
+// Firebase's reason, in words you can act on (the code stays at the end, for checking)
+export function loginError(er) {
+  const c = String((er && er.code) || ''), why = {
+    'auth/email-already-in-use': 'That username is taken. Try another.',
+    'auth/operation-not-allowed': 'Email and password sign-in is off in Firebase. Turn it on: Firebase › Authentication › Sign-in method › Email/Password.',
+    'auth/admin-restricted-operation': 'Firebase doesn’t allow new accounts. Turn it on: Firebase › Authentication › Settings › User actions › Enable create (sign-up).',
+    'auth/weak-password': 'Firebase wants a stronger password. Try a longer one.',
+    'auth/password-does-not-meet-requirements': 'The password doesn’t meet your Firebase password rules. Try a longer one with letters and numbers.',
+    'auth/invalid-email': 'Firebase didn’t accept that username. Use letters and numbers only.',
+    'auth/network-request-failed': 'No connection. Try again online.',
+    'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
+    'permission-denied': 'Firebase refused the member record: paste the latest Pocket rules in Firebase (Firestore › Rules › Publish), then try again.' }[c];
+  return (why || 'The login could not be made.') + (c ? ` (${c})` : er && er.message ? ` (${er.message})` : '');
+}
 export const loginOk = u => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(u);
 const memberDoc = (fam, p) => ({ name: p.name, parts: (p.parts || []).filter(id => (famBudget(fam, thisMonth(), famRegion(fam, thisMonth())) || { cats: [] }).cats.some(c => c.id === id)), lang: p.lang === 'ta' ? 'ta' : 'en', blocked: !!p.blocked });
 
@@ -66,11 +82,13 @@ C.famLogin = async (p, username, password) => {
   const u = String(username || '').trim().toLowerCase();
   if (!loginOk(u)) throw new Error('A username is 3 to 30 letters or numbers (. _ - allowed), starting with a letter or number.');
   if (String(password || '').length < 8) throw new Error('A password needs at least 8 characters.');
-  let m; try { m = await S.newUser(`${u}@${LOGIN_DOMAIN}`, password); }
-  catch (er) { throw new Error(/already-in-use/.test(er.code || er.message) ? 'That username is taken. Try another.' : /network/.test(er.code || '') ? 'No connection. Try again online.' : 'The login could not be made.'); }
-  const fam = C.dom.family, old = p.uid;
-  await S.set(`families/${me}/members/${m}`, memberDoc(fam, p));
-  await S.set(`memberOf/${m}`, { fid: me });
+  let made; try { made = await S.newUser(`${u}@${LOGIN_DOMAIN}`, password); } catch (er) { throw new Error(loginError(er)); }
+  const fam = C.dom.family, old = p.uid, m = made.uid;
+  try {
+    await S.set(`families/${me}/members/${m}`, memberDoc(fam, p));
+    await S.set(`memberOf/${m}`, { fid: me });
+  } catch (er) { await S.del(`families/${me}/members/${m}`).catch(() => {}); await made.done(false).catch(() => {}); throw new Error(loginError(er)); }
+  await made.done(true).catch(() => {});
   if (old) { await S.set(`families/${me}/members/${old}`, { blocked: true }, true).catch(() => {}); await S.del(`memberOf/${old}`).catch(() => {}); }
   Object.assign(p, { uid: m, login: u, oldUids: old ? [...(p.oldUids || []), old] : p.oldUids });
   lastView = ''; publish();

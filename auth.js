@@ -237,11 +237,12 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
       del: p => F.deleteDoc(ref(p)),
       listen: (p, cb) => F.onSnapshot(F.collection(fdb, ...p.split('/')), q => cb(q.docs.map(x => ({ id: x.id, ...ms(x.data()) }))), er => console.warn('family share', er)),
       time: v => F.Timestamp.fromMillis(v),
-      // a member's login, made from a second Firebase app so your own sign-in stays as it is
+      // a member's login, made from a second Firebase app so your own sign-in stays as it is.
+      // done(true) keeps it; done(false) removes it again (a later step failed), so the username stays free
       async newUser(email, password) {
-        const two = app.initializeApp(firebaseConfig, 'member' + Date.now()), a2 = A.getAuth(two);
-        try { const c = await A.createUserWithEmailAndPassword(a2, email, password); await A.signOut(a2); return c.user.uid; }
-        finally { app.deleteApp(two).catch(() => {}); }
+        const two = app.initializeApp(firebaseConfig, 'member' + Date.now()), a2 = A.getAuth(two), end = () => app.deleteApp(two).catch(() => {});
+        let c; try { c = await A.createUserWithEmailAndPassword(a2, email, password); } catch (er) { end(); throw er; }
+        return { uid: c.user.uid, done: async keep => { try { if (!keep) await A.deleteUser(c.user); await A.signOut(a2); } finally { end(); } } };
       } };
     // Each account's data lives at users/{uid}/data/{part}; Firestore rules only let that account read or write it.
     const adapter = uid => { const col = F.collection(fdb, 'users', uid, 'data'); return { collection: () => ({

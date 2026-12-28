@@ -26,7 +26,7 @@ window.__fakeStore = { uid: () => 'own1', time: v => v,
   set: async (p, d, merge) => { window.__fakeDocs[p] = merge ? { ...(window.__fakeDocs[p] || {}), ...d } : { ...d }; for (const [c, cb] of window.__fakeL) if (p.startsWith(c + '/')) cb(Object.entries(window.__fakeDocs).filter(([k]) => k.startsWith(c + '/') && !k.slice(c.length + 1).includes('/')).map(([k, v]) => ({ id: k.split('/').pop(), ...v }))); },
   del: async p => { delete window.__fakeDocs[p]; },
   listen: (c, cb) => { window.__fakeL.push([c, cb]); cb([]); return () => {}; },
-  newUser: async (email, pw) => { window.__fakeNew = [email, pw.length]; return 'mem1'; } };
+  newUser: async (email, pw) => { if (window.__fakeFail) throw { code: window.__fakeFail }; window.__fakeNew = [email, pw.length]; return { uid: 'mem1', done: async keep => { window.__fakeKept = keep; } }; } };
 """
 
 MEMBER_API = """
@@ -63,6 +63,21 @@ async def main():
         await E("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait')")
         await E("window.__auth.store = window.__fakeStore; dispatchEvent(new Event('pocket:store')); window.__core.renderAll(); window.__core.show('family')"); await W(600)
         # your side: give Asha a login
+        async def try_login(fail):
+            await E(f"window.__fakeFail = {json.dumps(fail)}; document.querySelector('#v-family [data-fmmem=p1]').click()"); await W(400)
+            await E(OK); await W(400)
+            await E("document.getElementById('pk_login').value = 'asha'; document.getElementById('pk_pw').value = 'secret123'"); await E(OK); await W(600)
+            msg = await E("document.getElementById('pkSheet').open ? document.getElementById('pkSheet').innerText : ''")
+            await E(OK); await W(300); return msg
+        msg = await try_login('auth/operation-not-allowed')
+        check(f'Firebase’s reason is shown, with what to do: {msg[:120]!r}', 'Email/Password' in msg and 'auth/operation-not-allowed' in msg)
+        # Firebase refuses the member record (rules not pasted): the half-made login is removed again
+        await E("window.__fakeFail = null; window.__fakeStore._set = window.__fakeStore.set; window.__fakeStore.set = async (p, d, m) => { if (p.startsWith('memberOf/')) throw { code: 'permission-denied' }; return window.__fakeStore._set(p, d, m); }; 0")
+        await E("document.querySelector('#v-family [data-fmmem=p1]').click()"); await W(400); await E(OK); await W(400)
+        await E("document.getElementById('pk_login').value = 'asha'; document.getElementById('pk_pw').value = 'secret123'"); await E(OK); await W(600)
+        msg = await E("document.getElementById('pkSheet').innerText"); await E(OK); await W(300)
+        check(f'rules not pasted: says so, and the login is undone: {msg[:100]!r}', 'paste the latest Pocket rules' in msg and await E("window.__fakeKept === false && !window.__fakeDocs['families/own1/members/mem1'] && !window.__core.dom.family.people[0].uid"))
+        await E("window.__fakeStore.set = window.__fakeStore._set; window.__fakeKept = null")
         await E("document.querySelector('#v-family [data-fmmem=p1]').click()"); await W(400)
         await E(OK); await W(400)
         form = await E("document.getElementById('pkSheet').innerText")
@@ -76,7 +91,8 @@ async def main():
         D = await E("window.__fakeDocs")
         check('the member record: name, parts, language', D.get('families/own1/members/mem1') == {'name': 'Asha', 'parts': ['g', 'a'], 'lang': 'ta', 'blocked': False}, D.get('families/own1/members/mem1'))
         check('memberOf points the member at your family', D.get('memberOf/mem1') == {'fid': 'own1'})
-        check('the sign-in address is private to Pocket', await E("window.__fakeNew[0]") == 'asha@members.pocket.invalid')
+        check('the sign-in address is made from the username', await E("window.__fakeNew[0]") == 'asha@members.finance-tracker-c993d.firebaseapp.com')
+        check('the new login is kept', await E("window.__fakeKept") is True)
         pp = await E("window.__core.dom.family.people[0]")
         check('the person keeps the login', pp.get('uid') == 'mem1' and pp.get('login') == 'asha' and pp.get('lang') == 'ta')
         await E("window.__core.renderAll()"); await W(2000)
