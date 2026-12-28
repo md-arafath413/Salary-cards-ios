@@ -1736,7 +1736,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 216</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 217</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -5790,6 +5790,7 @@ function paintSettingValues() {
    a field: { id, label, value } plus one of: big (amount with − / +), rows (payment picker), checks (switch list),
    options ([value, label] pairs: up to 3 short ones are one-tap pills, up to 6 are chips, more a list), type 'date'
    (Today · Yesterday · a date), type 'number' | 'password' | 'text', mode 'digits' (card or PIN digits: number pad, no AutoFill) */
+let pkPending = null; // the open form's "closed without an answer", for when another form takes its place
 function sheet(o) {
   let d = $('pkSheet');
   if (!d) { d = document.createElement('dialog'); d.id = 'pkSheet'; d.className = 'sheet-dlg'; document.body.append(d); }
@@ -5824,9 +5825,13 @@ function sheet(o) {
   const values = () => { const v = {}; for (const x of o.fields || []) v[x.id] = x.checks ? [...d.querySelectorAll(`[data-pkc="${x.id}"]:checked`)].map(i => i.value) : $('pk_' + x.id).value; return v; };
   const say = () => { const p = d.querySelector('.pk-say'); if (!p || !o.say) return; const t = typeof o.say === 'function' ? o.say(values()) : o.say; p.textContent = t || ''; p.hidden = !t; };
   say(); if (typeof o.say === 'function') { d.oninput = say; d.onchange = say; }
+  // one form at a time: a form opened while another is showing takes its place, and the one it replaces answers "closed"
+  if (pkPending) pkPending();
   return new Promise(res => {
-    d.addEventListener('close', () => { d.oninput = d.onchange = null; if (d.returnValue !== 'ok') return res(null); res(values()); }, { once: true });
-    d.showModal(); const first = d.querySelector('.pk-hero input, .pk-r input:not([type=hidden]):not([type=date])'), h = d.querySelector('h2'); h.tabIndex = -1;
+    const end = () => { pkPending = null; d.oninput = d.onchange = null; if (d.returnValue !== 'ok') return res(null); res(values()); };
+    pkPending = () => { d.removeEventListener('close', end); pkPending = null; res(null); };
+    d.addEventListener('close', end, { once: true });
+    if (!d.open) d.showModal(); const first = d.querySelector('.pk-hero input, .pk-r input:not([type=hidden]):not([type=date])'), h = d.querySelector('h2'); h.tabIndex = -1;
     setTimeout(() => (first || h).focus({ preventScroll: true }), 60); // a picker's search box waits for a tap, so the keyboard doesn't cover the list
   });
 }
