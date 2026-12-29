@@ -355,10 +355,9 @@ async function getLiveFx(force) {
     if (j && j.result === 'success' && j.rates && j.rates.INR > 0) { fxLive = { rates: j.rates, at: Date.now(), upd: (j.time_last_update_unix || 0) * 1000 }; try { localStorage.setItem('sc.fxlive', JSON.stringify(fxLive)); } catch (e) {} if ($('fxRateT')) paintFx(); }
   } catch (e) {}
 }
-// the planning rate for budgets (build 198): units of a currency for 1 AED. Rupees use the rate you set for the savings plan,
-// else your latest money sent home, else today's market rate; other currencies today's market rate
-C.planRate = cur => cur === 'AED' ? 1 : cur === 'INR' ? (+((C.settings.savings || {}).rates || {}).INR || (autoFx() || {}).rate || (fxLive && fxLive.rates.INR) || 24) : (+((C.settings.savings || {}).rates || {})[cur] || (fxLive && fxLive.rates[cur]) || null);
-const fxRate = () => +C.dom.fx || (fxLive && fxLive.rates.INR) || (autoFx() || {}).rate || 24;
+// the planning rate for budgets: units of a currency for 1 AED – the rate you set for the savings plan, else the one rate
+// every total uses (rateOf). null when no rate is known: the savings page says what it left out
+C.planRate = cur => cur === 'AED' ? 1 : (+((C.settings.savings || {}).rates || {})[cur] || rateOf('AED', cur) || null);
 C.dUpcoming = d => dUpcoming(d); // feeds the one due list (Home, Notifications)
 function dUpcoming(days) {
   const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days); const out = [];
@@ -387,7 +386,7 @@ function renderHub() {
   // with a name: "Good evening / Sam"; without one the greeting is the title, never "Your profile"
   $('hubHi').textContent = hi;
   $('hubName').textContent = first || 'Welcome';
-  const D = domTotals(), I = intlTotals(), fx = fxRate(), fa = autoFx();
+  const D = domTotals(), I = intlTotals();
   const n2 = v => { const [i, d] = fmt(Math.abs(v)).split('.'); return `${v < 0 ? '−' : ''}${i}.${d}`; };
   // Wallet cards: amounts hidden by default; the eye shows them
   const hid = document.documentElement.classList.contains('hideamt');
@@ -430,7 +429,7 @@ function renderHub() {
   const asks = C.planAsks ? C.planAsks() : [], paidWk = C.planPaidRecent ? C.planPaidRecent(7).filter(x => x.full).length : 0;
   // the total is the sum of exactly the rows shown, never of a longer list
   const shown = due.filter(x => !asks.some(a => a.p.id === x.plan && a.i === x.i)).slice(0, Math.max(0, 4 - Math.min(2, asks.length)));
-  const tot = ['AED', 'INR'].map(c => [c, shown.filter(x => !x.income && x.cur === c).reduce((a, x) => a + (x.amt || 0), 0)]).filter(x => x[1] > 0);
+  const tot = [...new Set(shown.map(x => x.cur))].map(c => [c, shown.filter(x => !x.income && x.cur === c).reduce((a, x) => a + (x.amt || 0), 0)]).filter(x => x[1] > 0); // every currency it shows
   $('hubDueTot').textContent = tot.map(([c, v]) => C.ui.money(v, c, { dec: 0 })).join(' · ');
   $('hubDue').innerHTML = (asks.slice(0, 2).map(a => `<div class="mrow">${C.tile(a.p.prov, 'paylater')}${C.planAskRow(a)}</div>`).join('')
     + shown.map(x => dueRowAny(x, x.cur)).join('') || (asks.length ? '' : '<p class="empty" style="text-align:left;padding:8px 0 2px">Nothing due in the next two weeks.</p>'))
@@ -714,16 +713,21 @@ function ownRate(a, b) {
   if (a === 'INR' && b === 'AED' && +C.dom.fx) return 1 / +C.dom.fx;
   const o = C.dom.fxOwn || {}; return +o[ownKey(a, b)] || (+o[ownKey(b, a)] ? 1 / +o[ownKey(b, a)] : 0);
 }
-// one converter for every total in Pocket: your own rate when set, else today's market rate
-C.fxTo = (v, a, b) => a === b ? v : v * (ownRate(a, b) || marketRate(a, b) || 0);
+// The one rate for every conversion in Pocket (units of b for 1 a): your own rate, else today's market rate, else the rate
+// of your latest money sent home (AED and INR). None known → 0, and a converted amount is null: every total then says what
+// it left out. No number is ever assumed in place of a rate.
 function marketRate(a, b) {
   if (a === b) return 1;
   const R = fxLive && fxLive.rates; if (R && R[a] > 0 && R[b] > 0) return R[b] / R[a];
-  if (a === 'AED' && b === 'INR') return (autoFx() || {}).rate || 24;
-  if (a === 'INR' && b === 'AED') return 1 / ((autoFx() || {}).rate || 24);
+  const s = (autoFx() || {}).rate;
+  if (s && a === 'AED' && b === 'INR') return s;
+  if (s && a === 'INR' && b === 'AED') return 1 / s;
   return 0;
 }
-const pairRate = () => ownRate(fxA, fxB) || marketRate(fxA, fxB);
+function rateOf(a, b) { return a === b ? 1 : ownRate(a, b) || marketRate(a, b); }
+C.rateOf = rateOf;
+C.fxTo = (v, a, b) => { const k = rateOf(a, b); return k ? v * k : null; };
+const pairRate = () => rateOf(fxA, fxB);
 const rateTxt = r => r >= 100 ? r.toFixed(2) : r >= 1 ? r.toFixed(4).replace(/0{1,2}$/, '') : r.toPrecision(4);
 function paintFx() {
   const r = pairRate(), fa = autoFx(), own = ownRate(fxA, fxB);
@@ -846,13 +850,13 @@ function renderDHome() {
 // India's own card on the Insight page (all of India, not one bank): what left the UAE and what arrived
 C.insightMore = sc => sc && sc.kind === 'india' ? moneyHome() : '';
 function moneyHome() {
-  const fx = fxRate(), rows = [];
+  const fx = rateOf('AED', 'INR'), rows = [];
   for (let k = 0; k < 4; k++) {
     const mm = prevMonth(thisMonth(), k);
     const aed = -C.tx.filter(t => !t.onCard && t.cat === 'remit' && t.date.startsWith(mm)).reduce((a, t) => a + t.amount, 0);
-    const inr = C.tx.filter(t => !t.onCard && t.cat === 'remit' && t.date.startsWith(mm)).reduce((a, t) => { const x = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); return a + (x ? +x[1].replace(/,/g, '') : -t.amount * fx); }, 0);
+    const inr = C.tx.filter(t => !t.onCard && t.cat === 'remit' && t.date.startsWith(mm)).reduce((a, t) => { const x = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); return a + (x ? +x[1].replace(/,/g, '') : fx ? -t.amount * fx : NaN); }, 0); // a transfer with no rupee figure and no rate: not guessed
     const got = C.dtx.filter(t => t.cat === 'fromuae' && t.date.startsWith(mm)).reduce((a, t) => a + t.amount, 0);
-    if (aed || got) rows.push(`<tr><td>${monthLabel(mm)}</td><td class="num">${aed ? C.MH(aed, 'AED', 0) : '–'}</td><td class="num">${inr ? fR(inr) : '–'}</td><td class="num">${got ? fR(got) : '–'}</td></tr>`);
+    if (aed || got) rows.push(`<tr><td>${monthLabel(mm)}</td><td class="num">${aed ? C.MH(aed, 'AED', 0) : '–'}</td><td class="num">${Number.isNaN(inr) ? '<span title="No AED to INR rate yet">no rate</span>' : inr ? fR(inr) : '–'}</td><td class="num">${got ? fR(got) : '–'}</td></tr>`);
   }
   return `<div class="hcard"><h2>Money home from the UAE</h2>${rows.length ? `<div class="scroll"><table><thead><tr><th>Month</th><th class="num">Sent (ENBD)</th><th class="num">In rupees</th><th class="num">Received in India</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="empty">Nothing sent home yet</p>'}</div>`;
 }
@@ -1145,7 +1149,7 @@ function renderDImports() {
 }
 $('dWipe').addEventListener('click', async () => {
   const ms = dMonths(); C.dom = dblank(); C.dtx = []; C.rebaseRows(); // erasing India data is meant
-  if (C.mode === 'cloud') { const col = C.db.collection('data/users/' + C.uid); try { await Promise.all(ms.map(m => col.doc('dtx-' + m).delete()).concat(col.doc('domestic').delete())); } catch (e) {} setSave('Indian bank data deleted'); }
+  if (C.mode === 'cloud') { const col = C.db.collection('data/users/' + C.uid); try { await Promise.all(ms.map(m => col.doc('dtx-' + m).delete()).concat(col.doc('domestic').delete())); } catch (e) { C.fault('delete India from account', e, 'removing the deleted India months from your account'); } setSave('Indian bank data deleted'); }
   else lsSave();
   C.renderAll();
 });

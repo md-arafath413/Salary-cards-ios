@@ -194,8 +194,10 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   netBy = {}; const panes = L.map(c => [c, pane(c)]), nets = Object.values(netBy);
   paintHubSum(L);
   // everything together, in your first country's money
-  const home = curOf(L[0]), all = nets.reduce((a, [v, cur]) => a + (C.fxTo ? C.fxTo(v, cur, home) : (cur === home ? v : 0)), 0);
-  const allLine = L.length > 1 ? `<div class="acc-all"><span>All countries</span><b class="${all < 0 ? 'neg' : ''}">${C.ui.money(all, home, { dec: 0 })}</b></div>` : '';
+  // a country's money with no rate known is left out of the total, and the line says so
+  const home = curOf(L[0]), conv = ([v, cur]) => cur === home ? v : C.fxTo ? C.fxTo(v, cur, home) : null;
+  const miss = nets.filter(n => conv(n) == null), all = nets.reduce((a, n) => a + (conv(n) ?? 0), 0);
+  const allLine = L.length > 1 ? `<div class="acc-all"><span>All countries${miss.length ? `<small class="sub" style="display:block">Leaves out ${miss.map(([v, cur]) => C.ui.money(v, cur, { dec: 0 })).join(', ')}: no rate yet</small>` : ''}</span><b class="${all < 0 ? 'neg' : ''}">${C.ui.money(all, home, { dec: 0 })}</b></div>` : '';
   const opts = L.map(c => ({ v: c, label: C.countryLabel(c) }));
   box.innerHTML = `<div class="acc-top">${L.length > 1 ? gsw(opts, accC, 'data-accc') : `<span class="acc-one">${flag(L[0])} ${esc(CN(L[0]))}</span>`}<button type="button" class="ib acc-plus acc-home" data-homecards aria-label="Cards on Home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="16" height="11" rx="2.2"/><path d="M6.5 5h12a2.5 2.5 0 0 1 2.5 2.5V15"/></svg></button><button type="button" class="ib acc-plus" data-wadd="" aria-label="Add a country">${ico('plus')}</button></div>
     <div class="acc-track" style="--n:${L.length};--i:${L.indexOf(accC)}">${L.map(c => `<div class="acc-pane" data-c="${c}"${c === accC ? '' : ' inert'}>${panes.find(p => p[0] === c)[1]}${reopen(c)}</div>`).join('')}</div>${allLine}`;

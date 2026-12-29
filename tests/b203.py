@@ -40,8 +40,9 @@ async def main():
         after = await E("document.getElementById('chargeList').innerText")
         check('a page not on screen waits, and is drawn with the newest figures when opened', 'Annual fee' not in before and 'Annual fee' in after, [before[:80], after[:120]])
         # card payments: the same set of payments is paired once
-        same = await E("(() => { const C = window.__core, c = C.settings.cards[0]; return C.cardBill ? C.cardBill(c).paid : null; })()")
-        check(f"the card's payments since the statement are counted: {same}", same is None or same >= 0, same)
+        # one 500 payment since the statement, seen on both sides (account and card): counted once, and the rest is still to pay
+        same = await E("(() => { const C = window.__core, c = C.settings.cards[0], B = C.cardBill(c); return [B.paid, B.pays.length, B.total, B.toAvoid]; })()")
+        check(f"the card's payments since the statement are counted once: {same}", same == [500, 1, 1800, 1300], same)
         check('no page errors', not errs, errs)
         await b.close()
     print('ALL PASS' if not fails else f'{fails} FAILED'); return fails

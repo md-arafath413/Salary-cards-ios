@@ -738,7 +738,8 @@ document.addEventListener('click', e => {
    Saved in a month = salary that came in − what you spent (every Personal budget) − what the family used (every Family budget),
    in your salary's currency at the planning rate. Money sent home is neither: it only moves your money. */
 const homeC = () => (C.settings.savings || {}).home || (['AE', 'IN', ...budCountries()].find(c => (C.actItems ? C.actItems() : []).some(x => x.cat === 'salary' && x.a > 0 && (x.cur === curOfC(c)))) || 'AE');
-const toHome = (v, cur, hc) => { if (cur === hc) return v; const a = C.planRate ? C.planRate(cur) : null, b = C.planRate ? C.planRate(hc) : 1; return a ? v / a * (b || 1) : 0; };
+// in the salary's money; null when no rate is known (never 0: the page lists what it left out)
+const toHome = (v, cur, hc) => { if (cur === hc) return v; const a = C.planRate ? C.planRate(cur) : null, b = C.planRate ? C.planRate(hc) : 1; return a && b ? v / a * b : null; };
 C.savingsOf = (m = month, withFixed = true) => {
   const hc = curOfC(homeC()), last = lastDay(m), from = m + '-01', fam = F(), items = C.actItems ? C.actItems() : [];
   const salary = items.filter(x => x.cat === 'salary' && x.a > 0 && x.cur === hc && x.d >= from && x.d <= last).reduce((t, x) => t + x.a, 0);
@@ -746,11 +747,11 @@ C.savingsOf = (m = month, withFixed = true) => {
   // money sent home is not spent here (the family's use of it is counted on its side)
   const own = [...new Set([homeC(), ...Object.keys((C.settings.budgets) || {})])].map(c => { const cur = curOfC(c), v = C.spentIn ? C.spentIn(c, from, last, withFixed, true) : 0; return { kind: 'you', c, cur, v, home: toHome(v, cur, hc) }; });
   const fams = [...new Set(Object.keys(fam.budgets || {}).map(k => k.split('|')[0]))].map(c => { const S = famMonth(fam, m, c); return S ? { kind: 'family', c, cur: S.cur, v: S.used, plan: S.avail, home: toHome(S.used, S.cur, hc) } : null; }).filter(Boolean);
-  const rows = [...own, ...fams].filter(r => r.v > 0 || r.plan), spent = rows.reduce((t, r) => t + r.home, 0), goal = +(C.settings.savings || {}).goal || 0;
-  return { hc, salary: r2(salary), spent: r2(spent), saved: r2(salary - spent), goal, rows };
+  const rows = [...own, ...fams].filter(r => r.v > 0 || r.plan), spent = rows.reduce((t, r) => t + (r.home ?? 0), 0), goal = +(C.settings.savings || {}).goal || 0;
+  return { hc, salary: r2(salary), spent: r2(spent), saved: r2(salary - spent), goal, rows, missing: rows.filter(r => r.home == null && r.v > 0) };
 };
 C.savingsTile = () => { const v = C.savingsOf(C.iso(new Date()).slice(0, 7)), M = x => MONEY(Math.abs(x), v.hc);
-  return { title: 'Savings', icon: 'trend', color: '#4ade80', frac: v.goal ? v.saved / v.goal : 0, p1: `<b>${v.saved < 0 ? '−' : ''}${M(v.saved)}</b> saved so far`, p2: v.goal ? `Goal <b>${M(v.goal)}</b> a month` : 'Set a savings goal', attr: 'data-budmode="budgets"' }; };
+  return { title: 'Savings', icon: 'trend', color: '#4ade80', frac: v.goal ? v.saved / v.goal : 0, p1: `<b>${v.saved < 0 ? '−' : ''}${M(v.saved)}</b> saved so far`, p2: v.missing.length ? `Leaves out ${v.missing.map(r => MONEY(r.v, r.cur)).join(', ')}: no rate` : v.goal ? `Goal <b>${M(v.goal)}</b> a month` : 'Set a savings goal', attr: 'data-budmode="budgets"' }; };
 C.savingsGoalSheet = async () => {
   const s = (C.settings.savings ||= {}), hc = curOfC(homeC()), others = [...new Set([...Object.keys(C.settings.budgets || {}), ...Object.keys(F().budgets || {}).map(k => k.split('|')[0])].map(curOfC))].filter(c => c !== hc);
   const v = await C.sheet({ title: 'Savings goal', ok: 'Save', text: 'Saved = salary − your spending − what the family used. Money sent home only moves your money.',
@@ -765,17 +766,17 @@ function paintBoth() {
   const base = { page: 'budgets', seg: 'budgets', month: { label: mL(month), prev: 'data-bothm="-1"', next: 'data-bothm="1"', nextOff: month >= C.iso(new Date()).slice(0, 7) }, region: `<span class="bu-chipr">${esc(hc)}</span>`, menuTitle: 'Both budgets',
     menu: [{ icon: 'trend', label: 'Savings goal', sub: v.goal ? `${M(v.goal)} a month` : 'Not set yet', color: '#4ade80', run: () => C.savingsGoalSheet() }, { icon: 'globe', label: 'Exchange rate', sub: 'For the savings plan only', run: () => C.savingsGoalSheet() }] };
   if (!v.rows.length) { vBoth.innerHTML = C.budPage({ ...base, empty: { title: 'No budgets yet', text: 'Set a Personal or a Family budget first; this page adds them up into your savings.', btn: '<button type="button" data-budmode="d-budget">Personal budget</button>' } }); return; }
-  const total = v.rows.reduce((t, r) => t + r.home, 0) || 1, rateTxt = r => r.cur === hc ? '' : ` at ${(C.planRate(r.cur) / (C.planRate(hc) || 1)).toFixed(2)}`;
+  const total = v.rows.reduce((t, r) => t + (r.home ?? 0), 0) || 1, rateTxt = r => r.cur === hc ? '' : r.home == null ? ' · no rate yet, not counted' : ` at ${(C.planRate(r.cur) / (C.planRate(hc) || 1)).toFixed(2)}`;
   const you = v.rows.find(r => r.kind === 'you' && r.cur === hc) || v.rows.find(r => r.kind === 'you'), fm = v.rows.find(r => r.kind === 'family');
   const R = you && C.budgetOf ? C.budgetOf(you.c, 0) : null, lim = R ? R.money + R.fixedPaid - R.sentHome : 0, I = (x, c) => MONEY(Math.abs(x), c);
   const tile = (r, title) => r ? (r.kind === 'you'
     ? { title, icon: 'wallet', color: '#7cc0f2', frac: lim ? r.v / lim : 0, p1: `<b>${I(r.v, r.cur)}</b> spent`, p2: lim ? `<b>${Math.round(r.v / lim * 100)}%</b> of the limit` : 'No limit set', attr: 'data-budmode="d-budget"' }
     : { title, icon: 'home', color: '#fb923c', frac: r.plan ? r.v / r.plan : 0, p1: `<b>${I(r.v, r.cur)}</b> of ${I(r.plan, r.cur).replace(/^[A-Z]{3}\s*/, '')}`, p2: `<b>${r.plan ? Math.round(r.v / r.plan * 100) : 0}%</b> used${rateTxt(r) ? ' ·' + rateTxt(r) : ''}`, attr: 'data-budmode="family"' }) : null;
   const rowsOf = list => list.map((r, i) => ({ attr: `data-budmode="${r.kind === 'you' ? 'd-budget' : 'family'}"`, name: `${r.kind === 'you' ? 'You' : 'Family'} · ${lbl(r.c)}`, icon: r.kind === 'you' ? 'wallet' : 'home', color: ['#7cc0f2', '#f472b6', '#fb923c', '#a78bfa'][i % 4],
-    sub: r.cur === hc ? (r.kind === 'you' ? 'Parts and fixed bills' : 'Family budget') : `${I(r.v, r.cur)}${rateTxt(r)}`, frac: r.home / total, plan: M(r.home), used: `${Math.round(r.home / total * 100)}% of all` }));
+    sub: r.cur === hc ? (r.kind === 'you' ? 'Parts and fixed bills' : 'Family budget') : `${I(r.v, r.cur)}${rateTxt(r)}`, frac: (r.home ?? 0) / total, plan: r.home == null ? '—' : M(r.home), used: r.home == null ? 'Not counted' : `${Math.round(r.home / total * 100)}% of all` }));
   vBoth.innerHTML = C.budPage({ ...base,
-    hero: { label: 'Saved this month', icon: 'trend', color: '#4ade80', barColor: '#4ade80', pill: v.goal ? `Goal ${M(v.goal)}` : 'Set a goal', info: ['Saved this month', [['Salary in', M(v.salary)], ...v.rows.map(r => [`${r.kind === 'you' ? 'You' : 'Family'} · ${lbl(r.c)}`, `${M(r.home)}${r.cur !== hc ? ' (' + I(r.v, r.cur) + ')' : ''}`]), ['Saved', S(v.saved)], v.goal ? ['Goal', M(v.goal)] : null].filter(Boolean)],
-      frac: v.goal ? v.saved / v.goal : (v.salary ? v.saved / v.salary : 0), over: v.saved < 0, l1: v.salary ? `<b>${M(v.salary)}</b> salary` : 'No salary this month yet', l2: `<b>${M(v.spent)}</b> spent`, big: S(v.saved), small: v.goal ? `saved · ${Math.max(0, Math.round(v.saved / v.goal * 100))}% of goal` : 'saved this month', neg: v.saved < 0 },
+    hero: { label: 'Saved this month', icon: 'trend', color: '#4ade80', barColor: '#4ade80', pill: v.goal ? `Goal ${M(v.goal)}` : 'Set a goal', info: ['Saved this month', [['Salary in', M(v.salary)], ...v.rows.map(r => [`${r.kind === 'you' ? 'You' : 'Family'} · ${lbl(r.c)}`, r.home == null ? `${I(r.v, r.cur)} · no rate, not counted` : `${M(r.home)}${r.cur !== hc ? ' (' + I(r.v, r.cur) + ')' : ''}`]), ['Saved', S(v.saved)], v.goal ? ['Goal', M(v.goal)] : null].filter(Boolean)],
+      frac: v.goal ? v.saved / v.goal : (v.salary ? v.saved / v.salary : 0), over: v.saved < 0, l1: v.salary ? `<b>${M(v.salary)}</b> salary` : 'No salary this month yet', l2: `<b>${M(v.spent)}</b> spent${v.missing.length ? ` · leaves out ${v.missing.map(r => I(r.v, r.cur)).join(', ')} (no rate)` : ''}`, big: S(v.saved), small: v.goal ? `saved · ${Math.max(0, Math.round(v.saved / v.goal * 100))}% of goal` : 'saved this month', neg: v.saved < 0 },
     tiles: [tile(you, `You · ${you ? lbl(you.c) : ''}`), tile(fm, `Family · ${fm ? lbl(fm.c) : ''}`)].filter(Boolean),
     acts: [{ icon: 'bars', label: 'Insights', attr: 'data-budins="budgets"' }, { icon: 'trend', label: 'Goal', attr: 'data-bothgoal' }, { icon: 'globe', label: 'Rate', attr: 'data-bothgoal' }, { icon: 'wallet', label: 'Personal', attr: 'data-budmode="d-budget"' }, { icon: 'home', label: 'Family', attr: 'data-budmode="family"' }],
     parts: { title: 'Where the money went', rows: rowsOf(v.rows) },

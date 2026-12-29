@@ -34,8 +34,8 @@ function attention() {
   for (const d of C.settings.planDrafts || []) out.push({ k: 'pd:' + d.id, t: `New ${d.lname} plan: ${d.mer}`, s: `${C.ui.money(d.amt, d.cur)} · add the payments`, pd: d.id });
   const p = C.smsProblem && C.smsProblem(); if (p) out.push({ k: 'sms', t: p.t, s: p.s, go: 'set-app', sms: true });
   for (const x of (C.toPay ? C.toPay() : []).filter(x => x.late)) out.push({ k: 'late:' + x.what, t: `Overdue: ${x.what}`, s: `Was due ${nice(x.date)}`, go: '' });
-  try { for (const c of Object.keys(C.settings.budgets || {})) { const R = C.budgetOf(c, 0); if (R && R.money > 0 && R.left < 0) out.push({ k: 'budget:' + c, t: `${C.worldName ? C.worldName(c) : c} budget is over`, s: `${C.ui.money(-R.left, R.cur)} over`, go: 'd-budget' }); } } catch (e) {}
-  try { const L = C.ledger && C.ledger(); const card = C.settings.cards[0]; if (card) { const T = C.cardTotal(card); if (T.limit && T.avail < 0) out.push({ k: 'limit', t: 'Credit card is over its limit', s: `${C.ui.money(-T.avail)} over · an over-limit fee may be added`, go: 'cards' }); } } catch (e) {}
+  try { for (const c of Object.keys(C.settings.budgets || {})) { const R = C.budgetOf(c, 0); if (R && R.money > 0 && R.left < 0) out.push({ k: 'budget:' + c, t: `${C.worldName ? C.worldName(c) : c} budget is over`, s: `${C.ui.money(-R.left, R.cur)} over`, go: 'd-budget' }); } C.fault.ok('budget alerts'); } catch (e) { C.fault('budget alerts', e, 'checking whether a budget is over'); }
+  try { const L = C.ledger && C.ledger(); const card = C.settings.cards[0]; if (card) { const T = C.cardTotal(card); if (T.limit && T.avail < 0) out.push({ k: 'limit', t: 'Credit card is over its limit', s: `${C.ui.money(-T.avail)} over · an over-limit fee may be added`, go: 'cards' }); } C.fault.ok('card limit alert'); } catch (e) { C.fault('card limit alert', e, 'checking the card limit'); }
   // Balance check: each bank row's balance must follow from the one before. A gap means a row is missing or counted twice.
   try {
     const since = C.iso(new Date(Date.now() - 60 * 864e5)), seenW = new Set();
@@ -44,7 +44,7 @@ function attention() {
       if (seenW.has(name)) continue; seenW.add(name);
       out.push({ k: 'bal:' + name, t: `${name}: balance doesn’t add up`, s: `Around ${nice(b.row.date)} · add that period’s statement`, go: 'statements' });
     }
-  } catch (e) {}
+  C.fault.ok('balance check alerts'); } catch (e) { C.fault('balance check alerts', e, 'checking that bank balances add up'); }
   if (C.watchAlerts) out.push(...C.watchAlerts());
   return out;
 }

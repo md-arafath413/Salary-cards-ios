@@ -53,7 +53,7 @@ async def main():
         fees = text['cards']
         check('a refunded fee and an EMI paid off early are not fees you paid', 'Late fee' not in fees and 'paid off early' not in fees and 'Interest' in fees, fees[:400])
         po = re.search(r'Interest is your most expensive bill[^\n]*\n[^\n]*', text['payoff'])
-        check(f'Pay-off names the last statement\'s interest: {po and po.group(0)}', (not po) or ('100.00' in po.group(0) and 'last statement' in po.group(0)), po and po.group(0))
+        check(f'Pay-off names the last statement\'s interest: {po and po.group(0)}', bool(po) and '100.00' in po.group(0) and 'last statement' in po.group(0), po and po.group(0))
         split = await E("[...document.querySelectorAll('.dec')].filter(d => !d.parentElement.closest('.amtw, .cur') && !d.closest('[class*=amt]') && getComputedStyle(d.parentElement).display.includes('flex')).length")
         check('an amount never splits from its cents', split == 0, split)
         nxt = [m.group(1) for m in re.finditer(r'next (\d{1,2} [A-Z][a-z]{2}(?: \d{4})?)', text['subs'])]
@@ -61,8 +61,12 @@ async def main():
             d = datetime.datetime.strptime(s if re.search(r'\d{4}$', s) else f'{s} {T.year}', '%d %b %Y').date()
             return d < T
         check(f'no subscription shows a next date in the past: {nxt}', nxt and not any(past(x) for x in nxt), nxt)
-        hub = await E("(() => { const t = document.getElementById('hubDueTot').textContent; const rows = [...document.querySelectorAll('#hubDue .amt, #hubDue [class*=amt]')].map(e => e.textContent); return [t, rows]; })()")
-        check(f'Coming up total equals its rows: {hub}', True if not hub[1] else hub[0] != '', hub)
+        # the total, currency by currency, must be the sum of the money-out rows it shows (rounded as shown)
+        hub = await E("""(() => { const t = document.getElementById('hubDueTot').textContent, sums = {};
+          for (const r of document.querySelectorAll('#hubDue .mrow')) { const m = r.innerText.replace(/\\s+/g, ' ').match(/([−-])([A-Z]{3}) ([\\d,]+(?:\\.\\d+)?)\\s*$/); if (m) sums[m[2]] = (sums[m[2]] || 0) + +m[3].replace(/,/g, ''); }
+          return [t, sums]; })()""")
+        want = ' · '.join(f"{c} {round(v):,}" for c, v in hub[1].items())
+        check(f'Coming up total equals its rows: {hub}', bool(hub[1]) and hub[0] == want, [hub, want])
         check('no page errors', not errs, errs)
         await b.close()
     print('ALL PASS' if not fails else f'{fails} FAILED'); return fails

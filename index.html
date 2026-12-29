@@ -1663,7 +1663,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 221</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 222</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2121,7 +2121,13 @@ async function lsLoad() {
   syncLoad(); let raw = null, old = null;
   try { raw = await devGet('salaryCards'); } catch (e) {}
   if (raw == null) try { raw = old = localStorage.getItem('salaryCards'); } catch (e) {}
-  try { const s = JSON.parse(raw || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } } catch (e) {}
+  try { const s = JSON.parse(raw || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } }
+  catch (e) {
+    // unreadable: kept as it is under its own name before anything can be saved over it, and never put back over the account
+    fault('device copy unreadable', e, 'reading the copy saved on this phone (it is kept aside, unchanged)');
+    old = null; localStale = true; syncSave();
+    try { await devPut('salaryCards.unreadable.' + Date.now(), raw); } catch (er) { fault('keeping the unreadable copy', er, 'keeping the unreadable copy aside'); }
+  }
   if (old) devPut('salaryCards', old).then(() => devGet('salaryCards')).then(v => { if (v === old) lsDrop(); }).catch(() => {}); // moved and checked; else kept
   histBase();
 }
@@ -4534,7 +4540,7 @@ function renderImports() {
 }
 $('wipe').addEventListener('click', async () => {
   const ms = months(); tx = []; settings = blank(); rebaseRows();
-  if (mode === 'cloud') { const col = db.collection('data/users/' + uid); try { await Promise.all(ms.map(m => col.doc('tx-' + m).delete()).concat(col.doc('settings').delete())); } catch (e) {} setSave('Everything deleted'); }
+  if (mode === 'cloud') { const col = db.collection('data/users/' + uid); try { await Promise.all(ms.map(m => col.doc('tx-' + m).delete()).concat(col.doc('settings').delete())); } catch (e) { fault('delete from account', e, 'removing the deleted months from your account'); } setSave('Everything deleted'); }
   else { lsSave(); }
   renderAll();
 });
@@ -5374,7 +5380,7 @@ function smsCut(t) {
   return [t];
 }
 function takeSms(t, at, again) {
-  if (held) { try { const q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); q.push({ t, at, again }); localStorage.setItem(SMS_HOLD, JSON.stringify(q)); } catch (e) {} return null; }
+  if (held) { try { const q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); q.push({ t, at, again }); localStorage.setItem(SMS_HOLD, JSON.stringify(q)); fault.ok('sms hold'); } catch (e) { fault('sms hold', e, 'keeping a bank SMS until the statement is added'); } return null; }
   // two messages the phone ran together ("…T&CPurchase of AED 9.00 …"): each bank message in it is taken on its own
   // a glued text can also read as one message (the first) with the second one's balance: split it whenever it holds two
   { const P = smsSplit(t); if (P.length > 1 || (P.length && !parseSms(t))) { let r; for (const x of P) r = takeSms(x, at, again); return r; } }
@@ -5687,7 +5693,7 @@ const formTop = {
 // a country's name, in capitals everywhere it shows (UAE, INDIA, OMAN…): the one name every page uses
 const countryName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
   return c => String(c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : (() => { try { return d ? d.of(c) : c; } catch (e) { return c; } })()).toUpperCase(); })();
-window.__core = { countryName, formTop, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { countryName, formTop, fault, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
@@ -5701,19 +5707,29 @@ function fixAcctLive() {
       if (!p || p.where !== 'uae' || p.bal == null || p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) continue;
       settings.acctLive = { bal: p.bal, date: p.date || iso(new Date(x.at)), at: x.at, l4: p.last4 || '' }; persist([], true); return;
     }
-  } catch (e) {}
+  } catch (e) { fault('account balance from SMS', e); }
 }
 function fixSmsLive() { fixAcctLive(); try { if (localStorage.getItem('sc.fix75')) return; let ch = false; for (const c of settings.cards) if (c.live && c.live.fromSms) { delete c.live; ch = true; } if (ch) persist([], true); localStorage.setItem('sc.fix75', '1'); } catch (e) {} }
 // One page failing to draw must never blank the others: each part draws on its own.
 // a part of a page that fails to draw keeps its old figures, so it says so (never a silent stale balance); the note clears on the next good draw
-const drawErr = new Set();
+const drawErr = new Set(), failed = new Map(); // failed: work on your money that couldn't finish (what → words for you)
 function drawNote() {
-  let n = $('drawErr'); if (!drawErr.size) { if (n) n.remove(); return; }
+  let n = $('drawErr'); if (!drawErr.size && !failed.size) { if (n) n.remove(); return; }
   if (!n) { n = document.createElement('p'); n.id = 'drawErr'; n.className = 'draw-err'; n.setAttribute('role', 'status'); }
-  n.textContent = 'Part of this page couldn’t update, so some figures may be out of date. Close and reopen Pocket; if it stays, tell us from Profile › Contact us.';
+  n.textContent = [drawErr.size ? 'Part of this page couldn’t update, so some figures may be out of date.' : '', failed.size ? `Pocket couldn’t finish: ${[...failed.values()].join('; ')}.` : '', 'Close and reopen Pocket; if it stays, tell us from Profile › Contact us.'].filter(Boolean).join(' ');
   const v = $('v-' + curView); if (v && n.parentElement !== v) v.prepend(n);
 }
-const safely = (name, f) => { try { f(); drawErr.delete(name); } catch (e) { console.error('draw ' + name, e); drawErr.add(name); } drawNote(); };
+/* The one record of errors Pocket caught: the last 30, kept on this phone (sc.faults), never sent anywhere. `said` = words
+   for you when the error stopped work on your money; it shows in the page note until that work next succeeds (fault.ok). */
+function fault(where, e, said) {
+  console.error(where, e);
+  try { const L = JSON.parse(localStorage.getItem('sc.faults') || '[]'); L.unshift({ at: Date.now(), where, msg: String((e && (e.message || e)) || '').slice(0, 300) }); localStorage.setItem('sc.faults', JSON.stringify(L.slice(0, 30))); } catch (er) { /* storage full or blocked: the console still has it */ }
+  if (said) { failed.set(where, said); drawNote(); }
+}
+fault.ok = where => { if (failed.delete(where)) drawNote(); };
+addEventListener('error', ev => fault('page', ev.error || ev.message));
+addEventListener('unhandledrejection', ev => fault('page (async)', ev.reason));
+const safely = (name, f) => { try { f(); drawErr.delete(name); } catch (e) { fault('draw ' + name, e); drawErr.add(name); } drawNote(); };
 // Settings shows where each thing stands, not what it is
 function paintSettingValues() {
   const set = (id, t) => { const el = $(id); if (el && t) el.textContent = t; };
@@ -5910,7 +5926,7 @@ function renderAll() {
   keepEveryRow();
   safely('settings', paintSettingValues);
   safely('sms', fixSmsLive);
-  if (!recBusy) { recBusy = true; try { reconcile(); } catch (e) { console.warn('reconcile', e); } recBusy = false; }
+  if (!recBusy) { recBusy = true; try { safely('reconcile', reconcile); } finally { recBusy = false; } }
   dataVer++; // the repairs may have changed rows: counts worked out before them are stale
   safely('plans', () => { if (settlePlans()) persist([], true); }); // instalments paid by real payments (before History's starting point on load)
   if (PAGES[curView] && !$('v-' + curView).hidden) safely(curView, PAGES[curView]);
