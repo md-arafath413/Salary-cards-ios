@@ -9,21 +9,18 @@ const C = window.__core;
 
 const PAYLATER = /\b(TABBY|TAMARA|POSTPAY|CASHEW|SPOTII)\b/i;
 const text = x => `${x.t || ''} ${x.desc || ''}`;
-// Where an account is and whether it's a card, from the one registry of accounts (world.js)
-let regVer = -1, reg = null;
-const ROWID = { 'bnpl:AE:Tabby': 'tabby-card' }; // the registry's id → the id its rows carry (every ENBD card's rows are 'enbd-card')
+// Where an account is and whether it's a card: the account list (C.account), which every row's account id comes from.
+// A card number no card has yet ('card:?…') is a card of the UAE, waiting to be set up.
+const TABBY = 'bnpl:AE:Tabby';
 function place(acct) {
-  if (regVer !== C.dataVer || !reg) {
-    regVer = C.dataVer; reg = new Map();
-    for (const x of (C.worldItems ? C.worldItems() : [])) reg.set(ROWID[x.id] || (x.id.startsWith('card:') ? 'enbd-card' : x.id), { country: x.country, card: !!x.card || x.id === 'bnpl:AE:Tabby' });
-  }
+  const A = C.account ? C.account(acct) : null; if (A) return { country: A.country, card: !!A.card || A.id === TABBY };
   const m = String(acct || '').match(/^cash:(\w+)/);
-  return reg.get(acct) || (m ? { country: m[1], card: false } : { country: /^in:/.test(acct) ? 'IN' : 'AE', card: /card/.test(acct) });
+  return m ? { country: m[1], card: false } : { country: /^in:/.test(acct) ? 'IN' : 'AE', card: /^card:/.test(acct) };
 }
-// the cards a bill payment could be paying: Tabby's when it says Tabby, else the cards in Pocket in the same country
+// the cards a bill payment could be paying: Tabby's when it says Tabby, else every card in Pocket in the same country
 const billFor = x => {
-  if (/tabby/i.test(text(x))) return ['tabby-card'];
-  const ctry = place(x.acct).country; return [...reg.keys()].filter(a => a !== 'tabby-card' && reg.get(a).card && reg.get(a).country === ctry);
+  if (/tabby/i.test(text(x))) return [TABBY];
+  const ctry = place(x.acct).country; return (C.worldItems ? C.worldItems() : []).filter(a => a.card && a.id !== TABBY && a.country === ctry).map(a => a.id);
 };
 const prevMonth = m => { const [y, mo] = m.split('-').map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; };
 

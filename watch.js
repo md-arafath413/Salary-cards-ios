@@ -146,9 +146,8 @@ C.watchAlerts = () => {
 /* ---------- Last updated, and does the balance add up: one line for any account ---------- */
 const ago = at => { const m = Math.round((Date.now() - at) / 6e4); return m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : C.nice(iso(new Date(at))); };
 function rowsOf(acct) {
-  if (acct === 'enbd-acct') return C.tx.filter(t => !t.onCard && t.paid !== 'card' && t.paid !== 'cash');
-  if (acct === 'enbd-card') return C.tx.filter(t => t.onCard || t.paid === 'card');
-  if (acct === 'tabby-card') return ((C.settings.tabby || {}).tx || []);
+  if (acct === 'enbd-acct' || acct === 'cash:AE' || acct.startsWith('card:')) return C.tx.filter(t => C.accountOf(t) === acct); // the one rule for UAE rows
+  if (acct === 'bnpl:AE:Tabby') return ((C.settings.tabby || {}).tx || []);
   if (acct.startsWith('in:')) return C.dtx.filter(t => t.acct === acct.slice(3));
   return (C.settings.wtx || []).filter(t => t.item === acct);
 }

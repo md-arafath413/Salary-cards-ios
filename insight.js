@@ -13,9 +13,9 @@ function scopeOf(v) {
   const land = c => ({ name: cName(c), kind: c === 'AE' ? 'uae' : c === 'IN' ? 'india' : 'w:' + c, f: x => ctry(x) === c });
   if (v === 'accounts') return land(C.region());
   if (v === 'overview' && C.curBank && C.curBank !== 'enbd') { const b = (C.settings.banks || []).find(x => x.id === C.curBank); if (b) return acct(b.bank, 'bank:' + b.id); }
-  if (v === 'overview') return C.ovMode === 'crd' ? acct(C.placeName('Emirates NBD', 'card'), 'enbd-card') : acct(C.placeName('Emirates NBD', 'current'), 'enbd-acct');
-  if (v === 'cards') return acct(C.placeName('Emirates NBD', 'card'), 'enbd-card');
-  if (v === 'tabby') return acct(C.placeName('Tabby', 'card'), 'tabby-card');
+  if (v === 'overview') return C.ovMode === 'crd' ? acct(C.placeName('Emirates NBD', 'card'), C.ovCardId()) : acct(C.placeName('Emirates NBD', 'current'), 'enbd-acct');
+  if (v === 'cards') return acct(C.placeName('Emirates NBD', 'card'), C.ovCardId());
+  if (v === 'tabby') return acct(C.placeName('Tabby', 'card'), 'bnpl:AE:Tabby');
   if (v === 'd-home') { const id = C.dSelAcct ? C.dSelAcct() : ''; const a = (C.dom.accounts || []).find(x => x.id === id); return a ? acct(a.bank || 'Bank in India', 'in:' + id) : land('IN'); }
   if (v === 'activity' && C.actScope) return C.actScope();
   return null;

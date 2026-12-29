@@ -1663,7 +1663,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 222</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 223</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2553,9 +2553,9 @@ function stmtMissing(country) {
   }).filter(Boolean);
 }
 // The Statements section of every account page: newest month first, what was read, or that it is missing.
-// id: a Statements account id (an ENBD account's source, 'enbd-card', 'in:<id>'…)
+// id: a Statements account id (an ENBD account's source, 'card:<last4>', 'in:<id>'…)
 const stmtRows = (id, n = 4) => {
-  const a = ['uae', 'india'].flatMap(stmtAccounts).find(x => x.id === id || (id === 'enbd-card' && /card/i.test(x.type) && x.bank === 'Emirates NBD'));
+  const a = ['uae', 'india'].flatMap(stmtAccounts).find(x => x.id === id);
   if (!a) return [];
   const K = stmtCover(a);
   return K.months.slice().reverse().slice(0, n).map(m => {
@@ -2897,7 +2897,7 @@ function shortName(raw) {
 const cardLabel = desc => shortName(desc);
 async function importCard(st, file, box) {
   const I = st.info; I.last4 = cardNo(I.last4); const src = `Emirates NBD card ••${I.last4}`; // an old ending is the same card
-  let c = settings.cards.find(x => x.last4 === I.last4);
+  let c = cardOf(I.last4);
   if (!c) { c = { id: 'c' + I.last4, last4: I.last4, name: '', limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.25, shield: false }; settings.cards.push(c); }
   const newer = !c.info || (I.stmtDate || '') >= (c.info.stmtDate || '');
   if (newer) {
@@ -3162,7 +3162,7 @@ async function importCardExport(ex, file, box) {
   const last4 = cardNo(ex.last4) || (settings.cards.length === 1 ? settings.cards[0].last4 : '');
   if (!last4) { box.className = 'alert'; box.innerHTML = `<b>${esc(file.name)}</b>Couldn't tell which card this is. Add a card statement PDF first.`; return; }
   const src = `Emirates NBD card ••${last4}`;
-  if (!settings.cards.some(x => x.last4 === last4)) settings.cards.push({ id: 'c' + last4, last4, name: `Credit card ••${last4}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.25, shield: false });
+  newCard(last4);
   const covered = settings.imports.filter(i => i.src === src && !i.export && i.from && i.to);
   const inStmt = d => covered.some(i => d >= i.from && d <= i.to);
   const xd = ex.rows.map(r => r.date).sort(), xFrom = xd[0] || '', xTo = xd[xd.length - 1] || '', inX = t => t.date >= xFrom && t.date <= xTo;
@@ -3237,7 +3237,7 @@ async function importFile(file, password) {
     for (const t of tx) if (t.fromExport && !t.onCard && t.src === src && sameMove(t, r)) archive('tx', t, id, 'Same payment in the export and the statement');
     tx = tx.filter(t => !(t.fromExport && !t.onCard && t.src === src && sameMove(t, r) && (months.add(t.date.slice(0, 7)), true)));
     if (d.card) d.card = cardNo(d.card);
-    if (d.card && !settings.cards.some(c => c.last4 === d.card)) settings.cards.push({ id: 'c' + d.card, last4: d.card, name: `Emirates NBD card ••${d.card}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate: 3.49, shield: false });
+    if (d.card) newCard(d.card, `Emirates NBD card ••${d.card}`, 3.49);
   }
   sortTx();
   settings.imports = settings.imports.filter(i => !(i.src === src && i.from === st.from && i.to === st.to));
@@ -3701,7 +3701,7 @@ const liveOk = c => {
   if (!c.live || c.live.outstanding == null) return false;
   if (c.info && c.live.asOf && c.live.asOf <= (c.info.stmtDate || '')) return false;
   // a figure read from an SMS is only used until a statement or app export brings newer card rows
-  if (c.live.fromSms) { const last = tx.filter(t => t.onCard && t.card === c.last4 && t.src !== 'Manual').reduce((a, t) => (t.date > a ? t.date : a), ''); if (last && last > c.live.asOf) return false; }
+  if (c.live.fromSms) { const last = tx.filter(t => t.onCard && ownsCard(c, t.card) && t.src !== 'Manual').reduce((a, t) => (t.date > a ? t.date : a), ''); if (last && last > c.live.asOf) return false; }
   return true;
 };
 const nextStmt = c => { if (!c.info || !c.info.stmtDate) return ''; const d = pd(c.info.stmtDate); d.setMonth(d.getMonth() + 1); return iso(d); };
@@ -3712,9 +3712,9 @@ function cardNow(c) {
   const I = c.info || {}, L = liveOk(c) ? c.live : null, lim = I.limit || c.limit || null;
   // A refund still marked pending isn't given back by the bank yet, so it doesn't count until it settles
   // payments come from the one payment count; spending is every other card row (a payment reaching the card isn't spending)
-  const since = d => ({ paid: paidAfter(c, d), spent: tx.filter(t => t.onCard && t.card === c.last4 && t.date > d && !(t.amount > 0 && t.pending) && !payLeg(t, c)).reduce((a, t) => a - t.amount, 0) });
+  const since = d => ({ paid: paidAfter(c, d), spent: tx.filter(t => t.onCard && ownsCard(c, t.card) && t.date > d && !(t.amount > 0 && t.pending) && !payLeg(t, c)).reduce((a, t) => a - t.amount, 0) });
   // Card spends you added by hand or from an SMS that the bank figure doesn't include yet (they disappear once merged with a statement row)
-  const pend = (afterDate, afterAt) => tx.filter(t => t.src === 'Manual' && t.paid === 'card' && (!t.card || !c.last4 || t.card === c.last4) && !payLeg(t, c)
+  const pend = (afterDate, afterAt) => tx.filter(t => t.src === 'Manual' && t.paid === 'card' && rowCard(t) === c && !payLeg(t, c)
     && (afterAt && t.at ? t.at > afterAt : t.date > afterDate)).reduce((a, t) => a - t.amount, 0);
   if (L) {
     const k = L.asOf ? since(L.asOf) : { paid: 0, spent: 0 }; k.spent += pend(L.asOf || '', L.at || 0);
@@ -3782,12 +3782,25 @@ function refreshCards() {
     if (liveOk(c) || c.info) c.balance = Math.max(0, Math.round((cardTotal(c).out - emiLeft(c)) * 100) / 100); // card spending; plans are added separately
   }
 }
-/* Which place a UAE row belongs to, one rule for every page: cash you typed in, the credit card, or the bank account. */
+/* Which account a UAE row belongs to, one rule for every page and figure: cash you typed in, a credit card, or the bank account.
+   A card is found by its last 4 – its own, or an add-on card's (a second card number on the same card account: c.addOns).
+   A card row with no card number belongs to the card when you have only one; with a number no card has, it belongs to no
+   card yet ('card:?' + number) and Notifications asks whether it is a new card or an add-on. */
 const isCash = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
-const rowAcct = t => isCash(t) ? 'cash:AE' : t.paid === 'card' || t.onCard ? 'enbd-card' : 'enbd-acct';
+let ovCard = (() => { try { return localStorage.getItem('sc.ovcard') || ''; } catch (e) { return ''; } })(); // the card the Emirates NBD page shows
+const ovCardRec = () => settings.cards.find(c => c.last4 === ovCard) || settings.cards[0] || null, ovCardId = () => (c => c ? 'card:' + c.last4 : 'card:?')(ovCardRec());
+const cardOf = l4 => { if (!l4) return null; const n = cardNo(l4); return settings.cards.find(c => c.last4 === n || (c.addOns || []).includes(n)) || null; }; // a replaced card's old number finds it too
+const ownsCard = (c, l4) => !!c && !!l4 && cardOf(l4) === c;
+const isCardRow = t => !isCash(t) && (t.paid === 'card' || !!t.onCard);
+const rowCard = t => !isCardRow(t) ? null : t.card ? cardOf(t.card) : settings.cards.length === 1 ? settings.cards[0] : null;
+const accountOf = t => isCash(t) ? 'cash:AE' : !isCardRow(t) ? 'enbd-acct' : (c => c ? 'card:' + c.last4 : 'card:?' + (t.card || ''))(rowCard(t));
+// card numbers seen on UAE card rows that belong to no card (newest first): a new card, or an add-on card, waiting for you
+const unknownCards = () => { const m = new Map(); for (const t of tx) if (isCardRow(t) && t.card && !cardOf(t.card)) { const x = m.get(t.card) || { last4: t.card, n: 0, last: '' }; x.n++; if (t.date > x.last) x.last = t.date; m.set(t.card, x); } return [...m.values()].sort((a, b) => b.last.localeCompare(a.last)); };
+// the one way a card record is made (statements, app exports, SMS, Notifications), so every card has the same fields
+const newCard = (last4, name, rate = 3.25) => { if (!last4 || cardOf(last4)) return cardOf(last4); const c = { id: 'c' + last4, last4, name: name || `Credit card ••${last4}`, limit: null, balance: null, stmt: null, minDue: null, due: '', rate, shield: false }; settings.cards.push(c); return c; };
 // the bank account's own month: only its rows (cash and card rows are other places), so it matches its statement
 function monthStats(m) {
-  const list = tx.filter(t => t.date.slice(0, 7) === m && rowAcct(t) === 'enbd-acct');
+  const list = tx.filter(t => t.date.slice(0, 7) === m && accountOf(t) === 'enbd-acct');
   const by = sumBy(list);
   const g = grp => Object.entries(by).filter(([c]) => (CAT[c] || CAT.other).group === grp).reduce((a, [, v]) => a + v, 0);
   // opening/closing balance per account, from the statement's running balance (rows are kept newest first)
@@ -3935,8 +3948,8 @@ function renderEnbdTop() {
   const accLast = a ? (a.src.match(/(\d{4})$/) || [])[1] : '';
   const typeName = (t => /account/i.test(t) ? t : t + ' account')(titleCase(info.type || (a ? a.src.replace(/^Emirates NBD\s*/, '').replace(/\s*••\d+$/, '') : 'Account')));
   enbdInfoData = a ? { a, info, typeName } : null;
-  const card = settings.cards[0], C2 = window.__core;
-  const acc = ovMode === 'acc', id = acc ? 'enbd-acct' : 'enbd-card';
+  const card = ovCardRec(), C2 = window.__core;
+  const acc = ovMode === 'acc', id = acc ? 'enbd-acct' : ovCardId();
   document.getElementById('v-overview').dataset.ov = ovMode;
   const seg = `<div class="seg ov-seg" data-on="${ovMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-ovmode="acc" aria-selected="${acc}">Current Account</button><button type="button" role="tab" data-ovmode="crd" aria-selected="${!acc}">Credit Card</button></div>`;
   const upd = C2.lastUpdDate(id);
@@ -3960,9 +3973,9 @@ function renderEnbdTop() {
     : [{ icon: 'trend', label: 'Pay-off', attr: 'data-go="payoff"' },
       card ? { icon: 'pen', label: 'Update from ENBD app', sub: cardSource(card).replace(/<[^>]+>/g, ''), attr: `data-cclive="${esc(card.last4 || '')}"` } : null].filter(Boolean);
   box.innerHTML = C2.acctPage({ page: 'overview', seg, face: C2.cardFace ? C2.cardFace({ id: acc ? 'ae' : 'cc' }) : '', hero,
-    acts: [{ attr: `data-quick="uae" data-quickpay="${acc ? 'acct' : 'card'}"` }, { attr: 'data-wup="enbd"' }, { attr: `data-ovsee="${ovMode}"` }, { attr: 'data-insopen="overview"' }],
+    acts: [{ attr: `data-quick="uae" data-quickpay="${acc ? 'acct' : id}"` }, { attr: 'data-wup="enbd"' }, { attr: `data-ovsee="${ovMode}"` }, { attr: 'data-insopen="overview"' }],
     tx: { see: `data-ovsee="${ovMode}"`, html: recent.length ? txListHTML(recent) : '', empty: acc ? 'Add a statement to see transactions' : 'Add a card statement to see transactions' },
-    st: { see: 'data-go="statements"', rows: C2.stmtRows(acc ? (a ? a.src : '') : 'enbd-card'), empty: 'No statements yet' },
+    st: { see: 'data-go="statements"', rows: C2.stmtRows(acc ? (a ? a.src : '') : id), empty: 'No statements yet' },
     menuTitle: acc ? 'Current account' : 'Credit card', menu });
 }
 /* Transactions, Tabby-style: grouped by day, a round category icon, who it was paid to, and the amount. */
@@ -4113,7 +4126,17 @@ document.addEventListener('click', e => {
   const eb = e.target.closest('[data-editbank]'); if (eb) { openBank(bankList().find(x => x.id === eb.dataset.editbank)); return; }
   // From Home: open a bank page on the right side
   const og = e.target.closest('[data-ovgo]');
-  if (og) { curBank = og.dataset.ovbank || 'enbd'; ovMode = og.dataset.ovgo === 'crd' ? 'crd' : 'acc'; try { localStorage.setItem('sc.ovmode', ovMode); localStorage.setItem('sc.bank', curBank); } catch (er) {} show('overview'); renderBanks(); renderEnbdTop(); }
+  if (og) { curBank = og.dataset.ovbank || 'enbd'; ovMode = og.dataset.ovgo === 'crd' ? 'crd' : 'acc'; if (og.dataset.ovcard != null) ovCard = og.dataset.ovcard; try { localStorage.setItem('sc.ovmode', ovMode); localStorage.setItem('sc.bank', curBank); localStorage.setItem('sc.ovcard', ovCard); } catch (er) {} show('overview'); renderBanks(); renderEnbdTop(); }
+});
+// Notifications › "Card ••1234 isn't set up": you say what it is; its payments then count on that card (nothing on them changes)
+document.addEventListener('click', async e => {
+  const a = e.target.closest('[data-nfact^="cardask|"]'); if (!a) return;
+  const l4 = a.dataset.nfact.split('|')[1], u = unknownCards().find(x => x.last4 === l4); if (!u) return;
+  const v = await sheet({ title: `Card ending ${l4}`, text: `${u.n} payment${u.n === 1 ? '' : 's'} carry this card number. An add-on card shares its main card's limit and bill; a new card has its own.`, ok: 'Save',
+    fields: [{ id: 'is', label: 'This card is', value: settings.cards[0] ? 'add:' + settings.cards[0].last4 : 'new', options: [...settings.cards.map(c => ['add:' + c.last4, `An add-on to the card ending ${c.last4}`]), ['new', 'A card of its own']] }] });
+  if (!v) return;
+  if (v.is === 'new') newCard(l4); else { const c = settings.cards.find(x => 'add:' + x.last4 === v.is); if (!c) return; (c.addOns ||= []).includes(l4) || c.addOns.push(l4); }
+  persist([], true); renderAll();
 });
 let enbdInfoData = null;
 $('aiEdit').addEventListener('click', async () => { // Emirates NBD's own account has no form: its one typed detail is the card number
@@ -4158,7 +4181,7 @@ document.addEventListener('click', e => {
   const m = e.target.closest('[data-ovmode]');
   if (m) { setOvMode(m.dataset.ovmode); return; }
   const see = e.target.closest('[data-ovsee]');
-  if (see) { const v = see.dataset.ovsee; window.__core.openActivity('uae', v === 'crd' ? 'enbd-card' : v === 'acc' ? 'enbd-acct' : ''); }
+  if (see) { const v = see.dataset.ovsee; window.__core.openActivity('uae', v === 'crd' ? ovCardId() : v === 'acc' ? 'enbd-acct' : ''); }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-copy]'); if (!b) return; e.preventDefault(); e.stopPropagation();
@@ -4974,13 +4997,15 @@ let qkPay = 'cash';
 const wOpen = id => { const w = settings.world; return !(w && w.closed && w.closed[id]); };
 const payOpts = w => w === 'india' ? dom.accounts.filter(a => wOpen('in:' + a.id)).map(a => [a.id, a.nick || placeName(a.bank, 'savings', acctProduct(a.type))]).concat(wOpen('cash:IN') ? [['cash', placeName('', 'cash')]] : [])
   : w !== 'uae' && window.__core.worldPayOpts ? window.__core.worldPayOpts(w)
-  : [['cash', placeName('', 'cash')]].filter(() => wOpen('cash:AE')).concat(settings.cards.length && wOpen('card:' + (settings.cards[0].last4 || '')) ? [['card', placeName('Emirates NBD', 'card')]] : [], wOpen('bnpl:AE:Tabby') && ((settings.tabby && (settings.tabby.tx || []).length) || (dom.wallet || {}).tbLimit != null || (dom.wallet || {}).tbAvail != null) ? [['tabby', placeName('Tabby', 'card')]] : [], tx.some(t => !t.onCard && t.src !== 'Manual') && wOpen('enbd-acct') ? [['acct', placeName('Emirates NBD', 'current')]] : []);
+  : [['cash', placeName('', 'cash')]].filter(() => wOpen('cash:AE')).concat(settings.cards.filter(c => wOpen('card:' + (c.last4 || ''))).map(c => ['card:' + c.last4, placeName('Emirates NBD', 'card') + (settings.cards.length > 1 ? ' · ending ' + c.last4 : '')]), wOpen('bnpl:AE:Tabby') && ((settings.tabby && (settings.tabby.tx || []).length) || (dom.wallet || {}).tbLimit != null || (dom.wallet || {}).tbAvail != null) ? [['tabby', placeName('Tabby', 'card')]] : [], tx.some(t => !t.onCard && t.src !== 'Manual') && wOpen('enbd-acct') ? [['acct', placeName('Emirates NBD', 'current')]] : [], window.__core.worldPayOpts ? window.__core.worldPayOpts('AE').filter(o => o[0].startsWith('bank:')) : []);
+// a payment place saved before each card had its own value ('card') is the first card
+const payVal = v => v === 'card' && settings.cards[0] ? 'card:' + settings.cards[0].last4 : v;
 const whereList = () => { const C2 = window.__core, L = C2.worldCountries ? C2.worldCountries() : ['AE', 'IN']; return (L.length ? L : ['AE']).map(c => c === 'AE' ? 'uae' : c === 'IN' ? 'india' : c); };
 const whereLabel = w => { const C2 = window.__core, c = w === 'uae' ? 'AE' : w === 'india' ? 'IN' : w; return `${C2.worldFlag ? C2.worldFlag(c) : ''} ${countryName(c)}`; };
 const payKey = w => 'sc.qkpay.' + w;
 function paintPay() {
-  const rank = id => /^cash/.test(id) ? 0 : id === 'card' ? 2 : /tabby|tamara/i.test(id) ? 3 : 1, o = payOpts(qkWhere).map((x, i) => [x, i]).sort((a, b) => rank(a[0][0]) - rank(b[0][0]) || a[1] - b[1]).map(x => x[0]);
-  if (!o.some(x => x[0] === qkPay)) { let r = ''; try { r = localStorage.getItem(payKey(qkWhere)) || ''; } catch (e) {} qkPay = o.some(x => x[0] === r) ? r : 'cash'; }
+  const rank = id => /^cash/.test(id) ? 0 : /^card/.test(id) ? 2 : /tabby|tamara/i.test(id) ? 3 : 1, o = payOpts(qkWhere).map((x, i) => [x, i]).sort((a, b) => rank(a[0][0]) - rank(b[0][0]) || a[1] - b[1]).map(x => x[0]);
+  if (!o.some(x => x[0] === qkPay)) { let r = ''; try { r = payVal(localStorage.getItem(payKey(qkWhere)) || ''); } catch (e) {} qkPay = o.some(x => x[0] === r) ? r : 'cash'; }
   $('qkPay').innerHTML = o.map(([id, n]) => `<button type="button" role="radio" data-pay="${esc(id)}" aria-checked="${id === qkPay}">${esc(n)}</button>`).join('');
   $('qkPayL').textContent = $('qkIn').checked ? 'Money went into' : 'Paid with';
   document.querySelectorAll('[data-qkdir]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.qkdir === 'in') === $('qkIn').checked)));
@@ -5001,8 +5026,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-qkdi
 $('qkNote').addEventListener('change', () => {
   const C2 = window.__core, q = $('qkNote').value.trim().toLowerCase(); if (q.length < 3 || !C2.actItems) return;
   const x = C2.actItems().filter(y => String(y.t || '').toLowerCase().startsWith(q) && y.acct).sort((a, b) => b.d.localeCompare(a.d))[0]; if (!x) return;
-  const w = x.acct === 'cash:AE' || /^enbd|^tabby/.test(x.acct) ? 'uae' : x.acct === 'cash:IN' || x.acct.startsWith('in:') ? 'india' : x.acct.startsWith('cash:') ? x.acct.slice(5) : String(x.k || '').replace(/^w:/, '');
-  const pay = { 'enbd-acct': 'acct', 'enbd-card': 'card', 'tabby-card': 'tabby', 'cash:AE': 'cash', 'cash:IN': 'cash' }[x.acct] || (x.acct.startsWith('in:') ? x.acct.slice(3) : x.acct);
+  const A = C2.account ? C2.account(x.acct) : null, c = A ? A.country : x.acct.startsWith('cash:') ? x.acct.slice(5) : '', w = c === 'AE' ? 'uae' : c === 'IN' ? 'india' : c;
+  const pay = { 'enbd-acct': 'acct', 'bnpl:AE:Tabby': 'tabby', 'cash:AE': 'cash', 'cash:IN': 'cash' }[x.acct] || (x.acct.startsWith('in:') ? x.acct.slice(3) : x.acct);
   if (whereList().includes(w) && w !== qkWhere) { qkWhere = w; paintWhere(); }
   if (payOpts(qkWhere).some(o => o[0] === pay)) { qkPay = pay; paintPay(); }
   $('qkIn').checked = x.a > 0; paintPay();
@@ -5012,7 +5037,10 @@ function quickSave(amt, note, where, inc, opt = {}) {
   if (!(amt > 0)) return 'Type an amount.';
   if (!note) return 'Say what it was for.';
   const date = opt.date || iso(new Date()), id = opt.id;
-  const pay = opt.pay || 'cash';
+  let pay = opt.pay || 'cash'; if (pay === 'card' && !opt.card) pay = payVal(pay); // an SMS says its own card number
+  const chosen = pay; // remembered as the place you last used
+  if (pay.startsWith('card:')) { opt = { ...opt, card: pay.slice(5) }; pay = 'card'; } // the card it was paid with
+  if (where === 'uae' && pay.startsWith('bank:')) where = 'AE'; // a UAE bank you added: its own ledger, like any country's
   if (where !== 'india' && where !== 'uae') { const r = window.__core.worldAdd ? window.__core.worldAdd(amt, note, where, inc, pay === 'cash' ? 'cash:' + where : pay, { id, date }) : 'Not ready yet.'; if (r) return r; }
   else if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay, sms: opt.sms, via: opt.via, force: opt.force }); if (r) return r; }
   else if (pay === 'tabby') {
@@ -5034,13 +5062,13 @@ function quickSave(amt, note, where, inc, opt = {}) {
       $('toastT').textContent = `Already in Pocket: ${MH(amt, 'AED')}`;
       $('toastB').textContent = `Matched with ${same.src === 'Manual' ? (kindsOf(same).has('sms') && kind !== 'sms' ? 'the bank SMS' : kindsOf(same).has('hand') ? 'what you typed' : 'your shortcut') : same.fromExport ? 'the ENBD app export' : 'the statement'} (${same.label || same.desc}, ${nice(same.date)}), counted once. Tap if it was a separate purchase.`;
       $('toast').dataset.go = 'fold'; $('toast').classList.add('on'); setTimeout(() => { $('toast').classList.remove('on'); if ($('toast').dataset.go === 'fold') $('toast').dataset.go = 'reminders'; }, 7000);
-      if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (er) {} }
+      if (!opt.via) { try { localStorage.setItem(payKey(where), chosen); } catch (er) {} }
       return '';
     }
     tx.push({ kind, ...(opt.force ? { sep: true } : {}), id: eid, at: opt.at || Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
-  if (!opt.via) { try { localStorage.setItem(payKey(where), pay); } catch (e) {} }
+  if (!opt.via) { try { localStorage.setItem(payKey(where), chosen); } catch (e) {} }
   $('toastT').textContent = `${opt.via ? 'From your shortcut: ' : 'Added '}${where === 'india' ? '₹' : where === 'uae' ? 'AED ' : ((window.__core.worldCurOf && window.__core.worldCurOf(where)) || '') + ' '}${fmtH(amt)}`;
   $('toastB').textContent = `${note} · ${inc ? 'money in' : 'spent'} ${date === iso(new Date()) ? 'today' : nice(date)}`;
   $('toast').dataset.go = 'activity';
@@ -5048,7 +5076,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
   return '';
 }
 function openQuick(p) {
-  qkWhere = p && p.where === 'india' ? 'india' : p && p.where && /^[A-Z]{2}$/.test(p.where) ? p.where : 'uae'; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); paintWhere(); if (p && p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) { qkPay = p.pay; paintPay(); }
+  qkWhere = p && p.where === 'india' ? 'india' : p && p.where && /^[A-Z]{2}$/.test(p.where) ? p.where : 'uae'; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); paintWhere(); if (p && p.pay) p = { ...p, pay: payVal(p.pay) }; if (p && p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) { qkPay = p.pay; paintPay(); }
   $('qkAmt').value = p && p.amt || ''; $('qkNote').value = p && p.note || ''; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); $('qkMsg').textContent = '';
   // opened from an account's own page: that account is fixed, so only the amount and what for are asked
   const lock = !!(p && p.lock && p.pay && qkPay === p.pay), acc = lock && payOpts(qkWhere).find(x => x[0] === qkPay);
@@ -5109,7 +5137,7 @@ $('qkMic').addEventListener('click', () => {
     if (p.note) $('qkNote').value = p.note;
     if (p.india !== (qkWhere === 'india')) { qkWhere = p.india ? 'india' : 'uae'; paintWhere(); }
     $('qkIn').checked = p.inc;
-    if (p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) qkPay = p.pay;
+    if (p.pay && payOpts(qkWhere).some(x => x[0] === payVal(p.pay))) qkPay = payVal(p.pay);
     paintPay();
     $('qkHeard').innerHTML = `Heard “${esc(last)}”. Check and tap <b>Add</b>.`;
   };
@@ -5220,7 +5248,7 @@ function smsItems(withSkipped) {
     if (st === 'done' || (st === 'skip' && !withSkipped)) return;
     // the same name Activity shows: "Indian Bank · Corner Bakery"
     const ent = tx.find(t => t.id === rid || (t.abs || []).some(a => a.id === rid)) || dtx.find(t => t.id === rid || Object.values(t.mm || {}).includes(rid));
-    const where = !p ? '' : p.tabby ? placeName('Tabby', 'card') : p.where === 'india' ? ((a => a ? placeName(a.bank, 'savings', acctProduct(a.type)) : countryName('IN'))(dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0])) : (p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) ? placeName('Emirates NBD', 'card') : placeName('Emirates NBD', 'current');
+    const where = !p ? '' : p.tabby ? placeName('Tabby', 'card') : p.where === 'india' ? ((a => a ? placeName(a.bank, 'savings', acctProduct(a.type)) : countryName('IN'))(dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0])) : (p.card === 'credit' || cardOf(p.last4)) ? placeName('Emirates NBD', 'card') : placeName('Emirates NBD', 'current');
     const name = ent ? ent.label || ent.desc : /card \/ bank payment|money in/i.test(p ? p.who : '') ? '' : p ? p.who : '';
     const head = p ? `${where}${name ? ' · ' + name : ''} · ${p.inc ? '+' : '−'}${MH(p.amt, p.cur)}` : pl ? `${pl.lname} plan · ${MH(pl.amt, pl.cur)}` : (x.t.length > 44 ? x.t.slice(0, 45).replace(/\s+\S*$/, '') : x.t); // its first whole words; the message itself is shown below
     out.push({ i, at: x.at, st, head, t: x.t });
@@ -5282,7 +5310,7 @@ function smsToEntry(sms, opt) {
     pay = window.__core.worldBankFor(p.where, p.last4) || 'cash'; // a bank you added in that country
   }
   else {
-    pay = p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
+    pay = p.card === 'credit' || cardOf(p.last4) ? 'card' : 'acct';
   }
   // one movement, one entry: a second SMS about the same payment (see __same.smsTwin) adds nothing
   const mv = smsMove(p, pay, sms, p.date || opt.date || iso(new Date()), opt.id), M = (settings.smsMoves ||= []);
@@ -5299,7 +5327,7 @@ function smsToEntry(sms, opt) {
   }
   // The card's available limit in the SMS already includes this purchase: it becomes the card's figure, taken after the entry was saved
   if (p.where === 'uae' && pay === 'card' && p.avail != null && !opt.paste) {
-    const c = settings.cards.find(c => p.last4 && c.last4 === p.last4) || (settings.cards.length === 1 ? settings.cards[0] : null);
+    const c = p.last4 ? cardOf(p.last4) : settings.cards.length === 1 ? settings.cards[0] : null; // a number no card has: no card's limit is changed
     const d = p.date || opt.date || iso(new Date()), lim = c && ((c.info && c.info.limit) || c.limit);
     if (c && lim && !(c.live && c.live.asOf && d < c.live.asOf)) { c.live = { available: p.avail, outstanding: Math.round((lim - p.avail) * 100) / 100, asOf: d, at: Date.now(), fromSms: true }; persist([], true); renderAll(); }
   }
@@ -5313,7 +5341,7 @@ function smsMove(p, pay, text, date, id) {
 function foldSmsTwins() {
   let L = []; try { L = smsLogGet(); } catch (e) { return 0; }
   const seen = [], acctOf = p => p.where === 'india' ? ((dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0] || {}).id || 'cash')
-    : p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4)) ? 'card' : 'acct';
+    : p.card === 'credit' || cardOf(p.last4) ? 'card' : 'acct';
   let n = 0; const M = (settings.smsMoves ||= []);
   for (const x of L.slice().reverse()) {
     if (x.r !== 'added' || !x.t) continue; const p = parseSms(x.t); if (!p || p.tabby) continue;
@@ -5693,7 +5721,7 @@ const formTop = {
 // a country's name, in capitals everywhere it shows (UAE, INDIA, OMAN…): the one name every page uses
 const countryName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
   return c => String(c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : (() => { try { return d ? d.of(c) : c; } catch (e) { return c; } })()).toUpperCase(); })();
-window.__core = { countryName, formTop, fault, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, rowAcct, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { countryName, formTop, fault, ovCardId, accountOf, cardOf, ownsCard, unknownCards, newCard, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
@@ -5704,7 +5732,7 @@ function fixAcctLive() {
     const L = smsLogGet();
     for (const x of L) { // newest first
       if (x.r !== 'added' || !x.t) continue; const p = parseSms(x.t);
-      if (!p || p.where !== 'uae' || p.bal == null || p.card === 'credit' || (p.last4 && settings.cards.some(c => c.last4 === p.last4))) continue;
+      if (!p || p.where !== 'uae' || p.bal == null || p.card === 'credit' || cardOf(p.last4)) continue;
       settings.acctLive = { bal: p.bal, date: p.date || iso(new Date(x.at)), at: x.at, l4: p.last4 || '' }; persist([], true); return;
     }
   } catch (e) { fault('account balance from SMS', e); }

@@ -141,8 +141,8 @@ function renderTabby() {
   const seg = `<div class="seg ov-seg" data-on="${tbMode}" role="tablist" aria-label="Show"><span class="tg-knob" aria-hidden="true"></span><button type="button" role="tab" data-tbmode="card" aria-selected="${tbMode === 'card'}">Tabby Card</button><button type="button" role="tab" data-tbmode="cash" aria-selected="${tbMode === 'cash'}">Tabby Cash</button></div>`;
   // the Tabby Cash tab only when you use Tabby Cash
   const hasCash = W.tbCash != null; if (!hasCash) tbMode = 'card';
-  const cash = tbMode === 'cash', upd = [cash ? W.tbCashAsOf : W.tbAsOf && W.tbAsOf.slice(0, 10), cash ? '' : C.lastUpdDate('tabby-card')].filter(Boolean).sort().pop();
-  const acts = [{ attr: cash ? 'data-wallet="cash"' : 'data-tbadd' }, { attr: 'data-tbnewst' }, { attr: 'data-actopen="uae|tabby-card"' }, { attr: 'data-insopen="tabby"' }];
+  const cash = tbMode === 'cash', upd = [cash ? W.tbCashAsOf : W.tbAsOf && W.tbAsOf.slice(0, 10), cash ? '' : C.lastUpdDate('bnpl:AE:Tabby')].filter(Boolean).sort().pop();
+  const acts = [{ attr: cash ? 'data-wallet="cash"' : 'data-tbadd' }, { attr: 'data-tbnewst' }, { attr: 'data-actopen="uae|bnpl:AE:Tabby"' }, { attr: 'data-insopen="tabby"' }];
   // a tip about a date that has passed is no tip
   const payTip = cur && cur.r.fee && cur.r.min && cur.left > 0 && cur.due >= iso(new Date()) ? `Pay ${C.MH(cur.left, 'AED')} by ${nice(cur.due)} to skip the ${C.MH(cur.r.fee, 'AED')} fee` : '';
   const hero = cash ? { label: 'Balance', icon: 'wallet', updated: upd ? 'Updated ' + nice(upd) : '', l1: 'Tabby Cash', l2: 'Not a debt', big: hasCash ? C.moneyH(W.tbCash) : '–' }
@@ -151,7 +151,7 @@ function renderTabby() {
       // the same three figures on every card
       tiles: [['Due', cur ? (cur.left > 0 ? nice(cur.due) : 'Paid') : '–'], ['Minimum', cur && cur.r.min ? C.MH(cur.r.min, 'AED') : '–'], ['Charges', cur && cur.st === 'minpaid' && cur.r.fee ? C.MH(cur.r.fee, 'AED') : '–']] };
   box.innerHTML = C.acctPage({ page: 'tabby', seg: hasCash ? seg : '', face: C.cardFace({ id: cash ? 'tk' : 'tc' }), hero, acts,
-    tx: cash ? { empty: 'Tabby Cash has no transactions in Pocket' } : { see: rows.length ? 'data-actopen="uae|tabby-card"' : '', html: txHTML, empty: 'No purchases yet' },
+    tx: cash ? { empty: 'Tabby Cash has no transactions in Pocket' } : { see: rows.length ? 'data-actopen="uae|bnpl:AE:Tabby"' : '', html: txHTML, empty: 'No purchases yet' },
     st: cash ? { rows: [], empty: 'Tabby Cash has no statements' } : { rows: stRows, more: stMore, empty: 'Copy from Tabby › Statements' },
     menuTitle: cash ? 'Tabby Cash' : 'Tabby Card', menu: [cash ? { icon: 'pen', label: 'Update balance', attr: 'data-wallet="cash"' } : { icon: 'pen', label: 'Update limit', sub: N.limit ? C.MH(N.limit, 'AED', 0) : 'Not set', attr: 'data-wallet="card"' }] });
 }

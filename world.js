@@ -30,7 +30,7 @@ const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href
 
 /* ---------------- the registry ---------------- */
 const W = () => { const s = C.settings; s.world ||= { closed: {}, bnpl: [], cash: [] }; s.world.closed ||= {}; s.world.bnpl ||= []; s.world.cash ||= []; s.wtx ||= []; return s.world; };
-const isCashAE = t => t.src === 'Manual' && (!t.paid || t.paid === 'cash');
+const isCashAE = t => C.isCash(t); // the one rule (index.html)
 const curOfItem = it => it.cur || curOf(it.country);
 // Everything you've added, with where it lives. Closed items are kept (history) but marked.
 /* Instalment plans belong to a lender: a bank or card you added (Bank EMI), a pay-later app (Pay later), or a lender typed in */
@@ -39,7 +39,7 @@ function baseItems() {
   const s = C.settings, w = W(), out = [], dom = C.dom || { accounts: [] };
   // UAE: Emirates NBD current account and cards
   if (C.tx.some(t => !t.onCard && t.src !== 'Manual')) out.push({ id: 'enbd-acct', country: 'AE', kind: 'bank', cat: 'banks', name: 'Emirates NBD', sub: '', up: 'enbd', open: 'acc' });
-  for (const c of s.cards || []) out.push({ id: 'card:' + c.last4, country: 'AE', kind: 'bank', cat: 'cards', card: true, name: 'Emirates NBD', sub: c.last4 ? '••' + c.last4 : '', up: 'enbd', open: 'crd', ref: c });
+  for (const c of s.cards || []) out.push({ id: 'card:' + c.last4, country: 'AE', kind: 'bank', cat: 'cards', card: true, name: 'Emirates NBD', sub: c.last4 ? '••' + c.last4 : '', up: 'enbd', open: 'crd', ref: c, aliases: (c.addOns || []).map(n => 'card:' + n) });
   // other banks (any country)
   for (const b of s.banks || []) out.push({ id: 'bank:' + b.id, country: b.country || 'AE', kind: 'bank', cat: b.type === 'card' ? 'cards' : 'banks', card: b.type === 'card', name: b.bank, sub: (b.last4 ? '••' + b.last4 : ''), up: 'csv', cur: b.cur, ref: b });
   // India
@@ -94,7 +94,11 @@ function items() {
 function planCount(id) { const n = (C.settings.plans || []).filter(p => planLender(p).id === id && C.planLeft(p)).length; return n ? `${n} plan${n > 1 ? 's' : ''} running` : 'No plans running'; }
 const active = () => items().filter(i => i.active);
 const countries = () => { const set = new Set(active().map(i => i.country)); const L = [...set]; return L.sort((a, b) => (a === 'AE' ? -2 : a === 'IN' ? -1 : 0) - (b === 'AE' ? -2 : b === 'IN' ? -1 : 0) || CN(a).localeCompare(CN(b))); };
-C.worldBnplNames = () => [...new Set(Object.values(BNPL).flat())].filter(n => !/instalment|EMI$/i.test(n)); C.worldItems = items; C.worldCountries = countries; C.worldCurOf = curOf;
+C.worldBnplNames = () => [...new Set(Object.values(BNPL).flat())].filter(n => !/instalment|EMI$/i.test(n)); C.worldItems = items;
+/* The account list: every account, card, pay-later app and cash, with its id, country and money. C.account(id) finds one by
+   its id or an alias (an add-on card's number). Worked out once per change of data. */
+let accVer = -1, accMap = null;
+C.account = id => { if (accVer !== C.dataVer || !accMap) { accVer = C.dataVer; accMap = new Map(); for (const x of items()) { const a = { ...x, cur: x.cur || (x.ref && x.ref.cur) || curOf(x.country) }; accMap.set(x.id, a); for (const k of x.aliases || []) accMap.set(k, a); } } return accMap.get(id) || null; }; C.worldCountries = countries; C.worldCurOf = curOf;
 
 /* ---------------- balances for items outside the two built-in countries ---------------- */
 // A bank you added by hand: its typed (or statement) balance plus entries made after that figure
@@ -356,7 +360,7 @@ C.renderWorldStatements = () => {
   const span = x => { const r = rowsFor(x, () => true); if (!r || !r.length) return x.kind === 'bnpl' ? 'No statements, added by hand' : 'Nothing yet'; const d = r.map(y => y[0]).sort(); const m = v => `${C.MNAME ? C.MNAME[+v.slice(5, 7) - 1] : v.slice(5, 7)} ${v.slice(0, 4)}`; return `${r.length} transaction${r.length === 1 ? '' : 's'} · ${m(d[0])}${m(d[0]) === m(d[d.length - 1]) ? '' : ' – ' + m(d[d.length - 1])}`; };
   // every statement of this account checked against the bank's own totals when it was read
   // one balance check for each account, the same one its own page shows (watch.js C.balCheck); a card has no running balance, so its statements' own totals decide
-  const chk = x => { const own = x.id !== 'enbd-card' && C.balCheck ? C.balCheck(x.id) : null; if (own != null && own !== '') return own.replace('class="bchk', 'style="display:block;font-size:12px" class="bchk'); const mine = (C.settings.imports || []).filter(i => i.ok != null && (x.id === 'enbd-card' ? /card/i.test(i.src) : x.id === 'enbd-acct' ? !/card/i.test(i.src) && /emirates nbd/i.test(i.src) : false)); if (!mine.length) return ''; const bad = mine.filter(i => !i.ok); return bad.length ? `<span class="st-miss">${bad.length} statement${bad.length === 1 ? '' : 's'} off · ${C.monLabel(bad[0].to.slice(0, 7))}</span>` : `<span class="bchk ok" style="display:block;font-size:12px">Matches the bank ✓ (${mine.length})</span>`; };
+  const chk = x => { const own = !x.card && C.balCheck ? C.balCheck(x.id) : null; /* a card's balance isn't a running bank balance */ if (own != null && own !== '') return own.replace('class="bchk', 'style="display:block;font-size:12px" class="bchk'); const mine = (C.settings.imports || []).filter(i => i.ok != null && (x.card && x.up === 'enbd' ? /card/i.test(i.src) && i.src.includes(x.ref.last4 || '') : x.id === 'enbd-acct' ? !/card/i.test(i.src) && /emirates nbd/i.test(i.src) : false)); if (!mine.length) return ''; const bad = mine.filter(i => !i.ok); return bad.length ? `<span class="st-miss">${bad.length} statement${bad.length === 1 ? '' : 's'} off · ${C.monLabel(bad[0].to.slice(0, 7))}</span>` : `<span class="bchk ok" style="display:block;font-size:12px">Matches the bank ✓ (${mine.length})</span>`; };
   const miss = x => { const g = gapsOf(x); return g.length ? `<span class="st-miss" data-gap>${g.length === 1 ? 'Missing ' + C.monLabel(g[0]) : `Missing ${g.length} months`}</span>` : ''; };
   const rowOf = x => `<div class="st-src st-row2"><span class="bi">${look(x).tile}</span><span class="bn"><b>${esc(look(x).short)}</b><span>${esc(x.sub)}</span><span class="st-span">${esc(span(x))}</span>${miss(x)}${chk(x)}</span><span class="st-acts">${upBtn(x)}${dlBtn(x)}</span></div>`;
   box.innerHTML = L.map(c => {
@@ -450,7 +454,7 @@ function period() {
 function rowsFor(x, inR) {
   const asc = (a, b) => a.date.localeCompare(b.date);
   if (x.id === 'enbd-acct') return C.tx.filter(t => !t.onCard && t.src !== 'Manual' && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, catN(t.cat), t.amount, t.balance, t.note));
-  if (x.id.startsWith('card:')) { const l4 = x.id.slice(5); return C.tx.filter(t => (t.onCard && (!l4 || !t.card || t.card === l4)) && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, catN(t.cat), t.amount, null, t.note)); }
+  if (x.id.startsWith('card:')) { const l4 = x.id.slice(5); return C.tx.filter(t => t.onCard && (!l4 || C.accountOf(t) === x.id) && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, catN(t.cat), t.amount, null, t.note)); }
   if (x.id === 'bnpl:AE:Tabby') return ((C.settings.tabby || {}).tx || []).filter(t => inR(t.date)).sort(asc).map(t => r7(t.date, t.mer, catN(t.cat), t.refund ? t.amt : -t.amt, null, t.refund ? 'Refund' : ''));
   if (x.id === 'cash:AE') return C.tx.filter(t => isCashAE(t) && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, catN(t.cat), t.amount, null, t.note));
   if (x.id.startsWith('in:') || x.id === 'cash:IN') { const id = x.id === 'cash:IN' ? 'cash' : x.id.slice(3); return C.dtx.filter(t => t.acct === id && inR(t.date)).sort(asc).map(t => r7(t.date, t.label || t.desc, C.dcatName ? C.dcatName(t.cat) : t.cat, t.amount, t.balance, t.note)); }

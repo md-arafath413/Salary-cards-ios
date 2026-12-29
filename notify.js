@@ -45,6 +45,8 @@ function attention() {
       out.push({ k: 'bal:' + name, t: `${name}: balance doesn’t add up`, s: `Around ${nice(b.row.date)} · add that period’s statement`, go: 'statements' });
     }
   C.fault.ok('balance check alerts'); } catch (e) { C.fault('balance check alerts', e, 'checking that bank balances add up'); }
+  // a card number on your payments that no card has: a new card, or an add-on card on one you have (asked once, never guessed)
+  for (const u of C.unknownCards ? C.unknownCards() : []) out.push({ k: 'sortcard:' + u.last4, t: `Card ending ${u.last4} isn’t set up`, s: `${u.n} payment${u.n === 1 ? '' : 's'}, last ${nice(u.last)} · a new card or an add-on?`, act: 'cardask|' + u.last4 });
   if (C.watchAlerts) out.push(...C.watchAlerts());
   return out;
 }
