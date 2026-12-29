@@ -99,6 +99,20 @@ document.addEventListener('click', e => {
   e.preventDefault(); const run = menuRun[+m.dataset.bumenu]; document.getElementById('pkSheet').close('cancel'); if (run) setTimeout(() => run.run ? run.run() : C.tapAttr(run.attr), 80);
 });
 
+/* ---------- press and hold a part to edit it (every budget page: the page's parts.hold) ---------- */
+let hold = null;
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.bu-part .bu-rb'), list = b && b.closest('[data-budlist]'); if (!list || e.target.closest('[data-budgrip]')) return;
+  const P = models[list.dataset.budlist] && models[list.dataset.budlist].parts, i = +b.closest('.bu-row').dataset.budi; if (!P || !P.hold) return;
+  hold = { x: e.clientX, y: e.clientY, t: setTimeout(() => { hold = { fired: 1 }; navigator.vibrate && navigator.vibrate(12); P.hold(i); }, 520) };
+});
+const holdOff = () => { if (hold && hold.t) { clearTimeout(hold.t); hold = null; } };
+document.addEventListener('pointermove', e => { if (hold && hold.t && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) holdOff(); });
+document.addEventListener('pointerup', holdOff); document.addEventListener('pointercancel', holdOff);
+// the tap that ends a hold doesn't also open the part
+document.addEventListener('click', e => { if (hold && hold.fired && e.target.closest('.bu-part')) { e.preventDefault(); e.stopImmediatePropagation(); hold = null; } }, true);
+document.addEventListener('contextmenu', e => { if (e.target.closest('.bu-part .bu-rb')) e.preventDefault(); });
+
 /* ---------- drag ⠿ to put a part higher or lower ---------- */
 let drag = null;
 document.addEventListener('pointerdown', e => {
@@ -196,6 +210,7 @@ button.bu-row{border-top:0;border-left:0;border-right:0}.bu-list>.bu-row:last-of
 .bu-rt .bu-bar{height:4px;margin-top:4px}
 .bu-rr{flex:0 0 auto;min-width:96px;max-width:55%;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.bu-rr b{font-size:14.5px;font-weight:500;white-space:nowrap}.bu-rr span{font-size:12.5px;color:var(--mute);white-space:nowrap}
 .bu-rr .ok{color:var(--pos,#16a34a)}.bu-rr .neg{color:var(--neg,#e5484d)}.bu-pos{color:var(--pos,#16a34a)}
+.bu-part .bu-rb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .bu-grip{width:22px;flex:none;text-align:center;font-size:18px;color:var(--mute);opacity:.55;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .bu-part{transition:transform .15s}.bu-part.lift{transition:none;position:relative;z-index:3;background:var(--card);border-radius:16px;box-shadow:0 14px 30px rgba(0,0,0,.35),inset 0 0 0 1.5px #8fc8f5!important}.bu-part.lift .bu-grip{color:#8fc8f5;opacity:1}
 .bu-chip{font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);color:var(--ink)}
@@ -205,7 +220,6 @@ button.bu-row{border-top:0;border-left:0;border-right:0}.bu-list>.bu-row:last-of
 .bu-chev{width:14px;height:14px;opacity:.45;flex:none}
 .bu-tabs{margin:0 0 10px}.bu-tog{display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 14px!important;font-size:14.5px}
 .bu-give{padding:14px 16px;margin-bottom:10px;display:flex;flex-direction:column;gap:4px;border:1px solid rgba(124,192,242,.35)}.bu-give b{font-weight:500;font-size:15px}
-.bu-edit{width:100%;text-align:left;color:var(--ink);font:inherit;font-size:14.5px;height:auto;min-height:56px;margin-bottom:10px}.bu-edit .i{width:18px;height:18px;color:var(--mute);flex:none}
 .bu-ringw{display:grid;place-items:center;height:226px}.bu-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px}
 .bu-st{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mute)}.bu-st b{font-size:15px;color:var(--ink);white-space:nowrap}
 .bu-ch{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.bu-ch span{color:var(--mute)}

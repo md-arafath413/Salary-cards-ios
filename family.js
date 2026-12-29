@@ -355,7 +355,7 @@ function paint() {
     tiles: [{ title: 'Rent', icon: 'home', color: '#a78bfa', frac: S.rentIn ? 1 : 0, p1: S.rentIn ? `<b>${I(S.rentIn)}</b> received` : 'No rent this month', p2: S.rentIn ? (rentPart ? `Added to <b>${esc(rentPart.name)}</b>` : 'In the family pool · tap to give it to a part') : 'Tap Rent when it comes', attr: 'data-fm="rentopen"' }, C.savingsTile ? C.savingsTile() : null].filter(Boolean),
     acts: [{ icon: 'plus', label: 'Expense', attr: 'data-fm="add"' }, { icon: 'home', label: 'Rent', attr: 'data-fm="rent"' }, { icon: 'send', label: 'Link', attr: 'data-fm="link"' }, { icon: 'bars', label: 'Insights', attr: 'data-budins="family"' }, { icon: 'pen', label: 'Edit', attr: 'data-fm="setup"' }],
     extra: S.rows.filter(e => e.kind === 'rent' && e.ask).map(e => `<div class="card bu-me"><b>Rent ${I(e.amt)} ${e.method === 'cash' ? `came in cash${who(e.member) ? ' · with ' + esc(who(e.member)) : ''}` : 'came into your bank'}</b><p class="sub">Say where it goes and how it counts.</p><div class="row"><button type="button" data-fmrentask="${esc(e.id)}">Decide</button></div></div>`).join('') + ask,
-    parts: { add: 'data-fm="addpart"', empty: 'Add the parts of the budget: Dad, the household, …', reorder: (a, b) => { const L = B.cats.slice(), [c] = L.splice(a, 1); L.splice(b, 0, c); putBudget({ ...B, cats: L }); },
+    parts: { add: 'data-fm="addpart"', empty: 'Add the parts of the budget: Dad, the household, …', hold: i => { const c = S.cats[i]; if (c && !c.pool) partSheet(c.id); }, reorder: (a, b) => { const L = B.cats.slice(), [c] = L.splice(a, 1); L.splice(b, 0, c); putBudget({ ...B, cats: L }); },
       rows: S.cats.map((c, i) => { const k = c.pool ? { icon: 'pie', color: '#9aa1a8' } : look(c.id), G = given(c), done = c.toSpend > 0 && Math.abs(c.left) < 0.5;
         return { attr: c.pool ? 'data-fm="setup"' : `data-fmpart="${esc(c.id)}"`, name: c.name + (c.person && who(c.person) ? ' · ' + who(c.person) : ''), ...k,
           sub: !c.pool && G ? partLine(c, I) : c.pool ? (c.toSpend < 0 ? 'Parts planned over the budget' : 'Not planned into a part') : c.rent && B.rentMode === 'extra' ? `${I(c.alloc).replace(/^[A-Z]{3}\s*/, '')} + rent ${I(c.rent).replace(/^[A-Z]{3}\s*/, '')}` : `${C.nice(month + '-01')} – ${C.nice(last)}`,
@@ -397,8 +397,9 @@ function paintPart() {
   const gave = [...R.gave.map(a => ({ d: a.date, h: row(`data-fmrow="${esc(a.row)}"`, (itemOf(a.row).cat === 'cash' || a.from === 'cash') ? 'wallet' : 'send', '#3ccf72', itemOf(a.row).t || 'Payment', esc(`${C.nice(a.date)}${itemOf(a.row).w ? ' · ' + itemOf(a.row).w : ''}`), I(a.amt)) })),
     ...R.rent.map(e => ({ d: e.date, h: row(`data-fment="${e.id}"`, 'home', '#a78bfa', 'Rent', esc(C.nice(e.date)), I(e.amt)) }))].sort((a, b) => b.d.localeCompare(a.d)).map(x => x.h).join('');
   // paid by you straight to a shop or a bill: counted, but not taken from what was given
-  const direct = [...R.bills.map(a => ({ d: a.date, h: row(`data-fmrow="${esc(a.row)}"`, 'doc', 'var(--mute)', itemOf(a.row).t || 'Payment', esc(C.nice(a.date)), I(a.amt)) })),
-    ...R.bank.map(e => ({ d: e.date, h: row(`data-fment="${e.id}"`, 'doc', 'var(--mute)', e.note || 'Expense', esc(`${C.nice(e.date)} · paid by bank`), I(e.amt)) }))].sort((a, b) => b.d.localeCompare(a.d)).map(x => x.h).join('');
+  const onBill = new Set(c.billLines.filter(l => l.rec).map(l => l.rec.id)); // shown once: under its fixed bill
+  const direct = [...R.bills.filter(a => !onBill.has(a.id)).map(a => ({ d: a.date, h: row(`data-fmrow="${esc(a.row)}"`, 'doc', 'var(--mute)', itemOf(a.row).t || 'Payment', esc(C.nice(a.date)), I(a.amt)) })),
+    ...R.bank.filter(e => !onBill.has(e.id)).map(e => ({ d: e.date, h: row(`data-fment="${e.id}"`, 'doc', 'var(--mute)', e.note || 'Expense', esc(`${C.nice(e.date)} · paid by bank`), I(e.amt)) }))].sort((a, b) => b.d.localeCompare(a.d)).map(x => x.h).join('');
   // spent from it, oldest first, each with what was still in hand after it
   let inHand = c.handed; const byDay = [];
   for (const e of R.cash.slice().sort((a, b) => a.date.localeCompare(b.date) || (a.at || 0) - (b.at || 0))) { inHand -= e.amt;
@@ -421,7 +422,6 @@ function paintPart() {
     ${c.toGive > 0.5 ? `<div class="card bu-give"><b>${I(c.toGive)} still to give</b><span class="sub">${[c.reserve ? `${num(c.reserve, I)} in bills is kept for the bank` : '', take - c.toGive > 0.5 ? `Taking out ${num(take, I)}? The extra ${num(take - c.toGive, I)} counts as given ahead next month.` : ''].filter(Boolean).map(esc).join(' · ')}</span></div>` : ''}`;
   vPart.innerHTML = `${hero}
     ${plan}
-    <button type="button" class="card bu-tog bu-edit" data-fm="editpart"><span>Edit part<small class="sub" style="display:block">Name, amount, icon and person</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="card bu-tog"><span id="fpTrL">Track spending<small class="sub" style="display:block">${c.track ? 'See what the money given was spent on' : 'Off: giving the money is the end of it'}</small></span><input type="checkbox" role="switch" class="sw" aria-labelledby="fpTrL" data-fptrack ${c.track ? 'checked' : ''}></div>
     <div class="bu-h"><span>Money given</span><span><button type="button" class="bu-act" data-fm="rentto">+ Rent</button><button type="button" class="bu-act" data-fm="link">Link</button></span></div>
     ${c.rent && S.B.rentMode === 'extra' ? `<p class="note">Rent is extra money this month, so this part can use ${esc(num(c.toSpend, I))} (${esc(num(c.toSpend - c.rent, I))} + ${esc(num(c.rent, I))} rent). If the rent is part of the budget, change it in Edit.</p>` : ''}
@@ -536,8 +536,9 @@ async function setupSheet() {
 async function billSheet(id, part) {
   const fam = F(), b = (fam.bills || []).find(x => x.id === id), B = FB(); if (!B) return; const cur = B.cur || 'INR';
   view.dataset.bill = id || '';
+  const S = FM(), line = b && S && S.cats.flatMap(c => c.billLines || []).find(l => l.bill.id === b.id); // this month's line, if it's due
   const v = await C.sheet({ title: b ? b.name : 'Add a fixed bill', text: `Family budget · ${C.countryLabel ? C.countryLabel(REG()) : REG()}`, ok: b ? 'Save' : 'Add bill',
-    foot: b ? '<button type="button" class="pk-link" id="fmBillDel">Delete bill</button>' : '',
+    foot: b ? [line && b.pay !== 'cash' ? (line.rec && line.by === 'bank' ? '<button type="button" class="pk-link" id="fmBillOff">Not this payment</button>' : !line.rec ? '<button type="button" class="pk-link" id="fmBillLink">Link payment</button>' : '') : '', '<button type="button" class="pk-link" id="fmBillDel">Delete bill</button>'].join('') : '',
     say: x => amt(x.amt) > 0 && x.name ? `${MONEY(amt(x.amt), cur)} ${everyName(x.every).toLowerCase()} from ${mL(x.from)}${x.pay === 'cash' ? ', paid in cash' : ', found in your bank by itself'}.` : '',
     check: x => !(amt(x.amt) > 0) ? 'Type the amount' : !String(x.name || '').trim() ? 'Give the bill a name' : x.until && x.until < x.from ? 'The last month is before the first' : '',
     fields: [{ id: 'amt', label: `Amount each time · ${cur}`, big: 1, step: 100, value: b ? b.amt : '' },
@@ -553,6 +554,20 @@ async function billSheet(id, part) {
   if (b) { const before = { ...b }; Object.assign(b, rec, { editedAt: Date.now() }); log('Bill', before, { ...b }); }
   else { const n = { id: uid('b'), ...rec, at: Date.now() }; (fam.bills ||= []).push(n); log('Bill', null, n); }
   save(); paint();
+}
+// Link payment on a fixed bill: the payments of the month near the bill's amount (or all of them), the one you pick
+// goes to the bill's part as that bill, all of it, the same record the auto-find makes
+async function billLink(b) {
+  const fam = F(), S = FM(), rows = nearRows(fam, month, S && S.cur).filter(x => x.a < 0 && rowLeft(fam, x) > 0.005).sort((a, b2) => b2.d.localeCompare(a.d));
+  const near = rows.filter(x => Math.abs(Math.abs(x.a) - b.amt) <= b.amt * 0.5), list = near.length ? near : rows;
+  if (!list.length) return C.ask('No payments to link', 'OK', false, 'Payments out in and around this month that aren’t linked yet show here.');
+  const v = await C.sheet({ title: `Link ${b.name}`, text: near.length ? `Payments close to ${MONEY(b.amt, S.cur)}` : 'No payment close to the bill’s amount, so all of them', ok: 'Link',
+    fields: [{ id: 'row', label: 'Payment', value: list[0].id, rows: list.slice(0, 100).map(x => ({ v: x.id, cat: x.cat, title: x.t, sub: esc(`${C.nice(x.d)} · ${x.w || ''}`), a: x.a, cur: x.cur })) }] });
+  if (!v) return; const x = list.find(y => y.id === v.row); if (!x) return;
+  const r = allocate(fam, x, [{ amt: rowLeft(fam, x), part: b.part }], b.name, REG(), month);
+  if (!r.made) return C.ask('Couldn’t link it', 'OK', false, r.error || '');
+  for (const a of r.made) Object.assign(a, { kind: 'bill', bill: b.id, month });
+  log('Bill payment linked', null, r.made.map(a => ({ ...a }))); save(); paint();
 }
 // rent that came in by itself (your bank) or from a member: you say which part it goes to and how it counts
 async function rentDecide(e) {
@@ -660,13 +675,18 @@ const famClick = async e => {
   const k = d.fm;
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
   const here = e.currentTarget === vPart ? partId : '';
-  if (k === 'addbill') billSheet(null, here); else if (k === 'addpart') partSheet(null); else if (k === 'editpart') partSheet(partId); else if (k === 'link') linkSheet(here);
+  if (k === 'addbill') billSheet(null, here); else if (k === 'addpart') partSheet(null); else if (k === 'link') linkSheet(here);
   else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'paste') pasteSheet(here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'rentopen') openRent(); else if (k === 'rentto') rentTo(here); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
 };
 view.addEventListener('click', famClick); vPart.addEventListener('click', famClick);
 // Remove inside a sheet: kept in the record as removed (nothing is ever lost), and recounted
 document.addEventListener('click', e => {
-  const id = e.target.id; if (!['fmDel', 'fmArch', 'fmPartDel', 'fmBillDel'].includes(id)) return; const fam = F(); $('pkSheet').close('cancel');
+  const id = e.target.id; if (!['fmDel', 'fmArch', 'fmPartDel', 'fmBillDel', 'fmBillLink', 'fmBillOff'].includes(id)) return; const fam = F(); $('pkSheet').close('cancel');
+  if (id === 'fmBillLink' || id === 'fmBillOff') { const S = FM(), l = S && S.cats.flatMap(c => c.billLines || []).find(x => x.bill.id === view.dataset.bill); if (!l) return;
+    // the bill form's close is still on its way: open the picker once it has landed, or the picker gets its close
+    if (id === 'fmBillLink') return $('pkSheet').addEventListener('close', () => billLink(l.bill), { once: true });
+    // a wrong match: the link comes off, kept as removed and marked with the bill, so it isn't found again
+    const before = { ...l.rec }; Object.assign(l.rec, { bill: l.bill.id, month: month, removed: Date.now() }); log('Bill payment taken off', before, null); save(); return paint(); }
   if (id === 'fmBillDel') { const b = (fam.bills || []).find(y => y.id === view.dataset.bill); if (!b) return; const before = { ...b }; b.deleted = Date.now(); log('Bill', before, null); save(); return paint(); }
   if (id === 'fmDel') { const x = fam.entries.find(y => y.id === view.dataset.open); if (!x) return; x.deleted = Date.now(); log('Removed', { ...x, deleted: undefined }, null); C.famPush && C.famPush(x); }
   else if (id === 'fmArch') { const p = fam.people.find(y => y.id === e.target.dataset.id); if (!p) return; const before = { ...p }; p.archived = p.archived ? '' : iso(today()); log('Member', before, { ...p }); }
