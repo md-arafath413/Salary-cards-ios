@@ -83,6 +83,31 @@ export function allocate(fam, row, parts, note = '', bud = '', month = '') {
   const made = parts.filter(p => amt(p.amt) > 0).map(p => ({ id: uid('a'), row: row.id, amt: amt(p.amt), cur: row.cur, ctry, bud: bud || ctry, member: p.member || '', part: p.part || '', from, kind: kindFor(row, p.member), atm: row.cat === 'cash' && !/^cash:/.test(row.acct || '') ? 1 : 0, date: date(p), note, at: Date.now() }));
   fam.allocs.push(...made); return { made };
 }
+/* A fixed bill (broadband, electricity, water tax, an EMI) belongs to one part and repeats every 1, 2, 3 or 12 months
+   from its first month, until its last month if it has one. Only you add or change them. */
+const mIdx = m => +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1;
+export const billDue = (b, m) => !b.deleted && !!b.from && m >= b.from && (!b.until || m <= b.until) && (mIdx(m) - mIdx(b.from)) % (+b.every || 1) === 0;
+const rowText = x => x ? [x.t, x.desc, x.shop, x.label0, x.note].filter(Boolean).join(' ').toLowerCase() : '';
+/* What the bank already shows, put in by itself (a real record either way, the same as a link you make):
+   a fixed bill paid from the bank → linked to its part as that bill; rent into the bank (the words you gave for it)
+   → a rent record that waits for you to say where it goes. Something you removed is never put back. */
+export function autoFind(fam, m, ctry) {
+  const B = famBudget(fam, m, ctry); if (!B || !C.actItems) return false;
+  const cur = B.cur || curOfC(ctry), items = C.actItems().filter(x => x.cur === cur && x.a), near = x => days(x.d, m + '-15') <= 22;
+  let changed = false;
+  for (const b of (fam.bills || []).filter(b => (b.ctry || ctry) === ctry && b.pay !== 'cash' && billDue(b, m) && B.cats.some(c => c.id === b.part))) {
+    const w = String(b.find || b.name || '').toLowerCase().trim(); if (!w) continue;
+    if ((fam.allocs || []).some(a => a.bill === b.id && (a.month || mKey(a.date)) === m)) continue; // found already (or removed by you)
+    const x = items.find(y => y.a < 0 && near(y) && rowText(y).includes(w) && Math.abs(Math.abs(y.a) - b.amt) <= b.amt * 0.3 && rowLeft(fam, y) > 0.005);
+    if (!x) continue;
+    const r = allocate(fam, x, [{ amt: Math.min(rowLeft(fam, x), Math.abs(x.a)), part: b.part }], b.name, ctry, m);
+    if (r.made) { for (const a of r.made) Object.assign(a, { kind: 'bill', bill: b.id, month: m, auto: 1 }); changed = true; }
+  }
+  const rw = String(B.rentFind || '').toLowerCase().trim();
+  if (rw) for (const x of items.filter(y => y.a > 0 && mKey(y.d) === m && rowText(y).includes(rw)))
+    if (!(fam.entries || []).some(e => e.row === x.id)) { fam.entries.push({ id: uid(), kind: 'rent', ctry, amt: r2(x.a), cat: '', member: '', note: '', method: 'bank', date: x.d, row: x.id, ask: 1, status: 'ok', at: Date.now(), by: 'auto' }); changed = true; }
+  return changed;
+}
 const lastDay = m => { const [y, mo] = m.split('-').map(Number); return `${m}-${String(new Date(y, mo, 0).getDate()).padStart(2, '0')}`; };
 // a given amount in the budget's currency: the row's own when it matches; money sent home uses the rupees that arrived
 function inBudgetCur(a, cur) {
@@ -105,31 +130,46 @@ export function famMonth(fam, m, ctry, depth = 0) {
   const B = famBudget(fam, m, ctry); if (!B) return null;
   const cur = B.cur || curOfC(ctry), end = lastDay(m), mine = e => (e.ctry || ctry) === ctry;
   const rows = (fam.entries || []).filter(e => !e.deleted && e.status !== 'rejected' && mine(e) && mKey(e.date) === m);
-  const ex = rows.filter(e => e.kind === 'expense'), rentRows = rows.filter(e => e.kind === 'rent');
+  const ex = rows.filter(e => e.kind === 'expense'), rentRows = rows.filter(e => e.kind === 'rent' && !e.ask); // rent waiting for your choice counts once you decide
   const spent = ex.reduce((s, e) => s + e.amt, 0), rentIn = rentRows.reduce((s, e) => s + e.amt, 0);
   const A = (fam.allocs || []).filter(a => live(a) && budOf(a) === ctry), Am = A.filter(a => mKey(a.date) === m);
   let carryIn = 0;
   const usedIn = pm => (fam.entries || []).some(e => !e.deleted && mine(e) && mKey(e.date) === pm) || A.some(a => mKey(a.date) === pm);
   const chose = (fam.monthEnd || {})[ctry + '|' + prevM(m)], carry = chose ? chose === 'carry' : B.carry === 'on';
-  if (carry && depth < 36 && usedIn(prevM(m))) { const P = famMonth(fam, prevM(m), ctry, depth + 1); if (P) carryIn = Math.max(0, P.left); }
+  const P = depth < 3 ? famMonth(fam, prevM(m), ctry, depth + 1) : null; // last month: carried, given ahead, compared
+  if (carry && depth < 36 && usedIn(prevM(m))) { const Q = P || famMonth(fam, prevM(m), ctry, depth + 1); if (Q) carryIn = Math.max(0, Q.left); }
   const extra = B.rentMode === 'extra', base = B.total + carryIn, avail = extra ? base + rentIn : base, youFund = extra ? B.total : Math.max(0, B.total - rentIn);
   const rentUsed = Math.min(rentIn, extra ? Math.max(0, spent - base) : spent);
   const given = { cur: 0, other: {} }; for (const a of Am) { const v = inBudgetCur(a, cur); if (v != null) given.cur += v; else given.other[a.cur] = r2((given.other[a.cur] || 0) + a.amt); }
   let items = null; const rowOf = id => ((items ||= new Map((C.actItems ? C.actItems() : []).map(x => [x.id, x]))).get(id));
   const V = a => inBudgetCur(a, cur) || 0, sum = (L, f) => L.reduce((t, x) => t + f(x), 0);
-  const count = (al, ty, rt) => { // one part's records → its figures
+    const textOf = id => rowText(rowOf(id));
+  const count = (al, ty, rt, partId) => { // one part's records → its figures
     const bills = sum(al.filter(a => kindOf(a, rowOf) === 'bill'), V), gave = sum(al.filter(a => kindOf(a, rowOf) !== 'bill'), V);
     const typedBank = sum(ty.filter(e => e.method !== 'cash'), e => e.amt), logged = sum(ty.filter(e => e.method === 'cash'), e => e.amt);
     const direct = bills + typedBank, handed = gave + rt, used = direct + Math.max(handed, logged);
     return { direct: r2(direct), handed: r2(handed), logged: r2(logged), withThem: r2(Math.max(0, handed - logged)), used: r2(used), linked: r2(bills + gave), spent: r2(sum(ty, e => e.amt)), rent: r2(rt), given: r2(used),
       // the records behind these figures, so a part's page lists exactly what was counted
-      recs: { gave: al.filter(a => kindOf(a, rowOf) !== 'bill'), bills: al.filter(a => kindOf(a, rowOf) === 'bill'), cash: ty.filter(e => e.method === 'cash'), bank: ty.filter(e => e.method !== 'cash') } };
+      recs: { gave: al.filter(a => kindOf(a, rowOf) !== 'bill'), bills: al.filter(a => kindOf(a, rowOf) === 'bill'), cash: ty.filter(e => e.method === 'cash'), bank: ty.filter(e => e.method !== 'cash') }, ...billsOf(al, ty, partId) };
+  };
+  // this month's fixed bills of a part, each with what paid it: a bank payment linked to it (or one whose text has the
+  // bill's words) or an expense typed for it. A bank bill not paid yet is kept back from the cash still to give.
+  const billsOf = (al, ty, partId) => {
+    const D = partId == null ? [] : (fam.bills || []).filter(b => (b.ctry || ctry) === ctry && b.part === partId && billDue(b, m)), used = new Set();
+    const lines = D.map(b => { const w = String(b.find || b.name || '').toLowerCase().trim();
+      const a = al.find(x => !used.has(x.id) && (x.bill === b.id || (!x.bill && w && kindOf(x, rowOf) === 'bill' && textOf(x.row).includes(w))));
+      const e = !a && ty.find(x => !used.has(x.id) && (x.bill === b.id || (!x.bill && w && String(x.note || '').toLowerCase().includes(w))));
+      const rec = a || e; if (rec) used.add(rec.id);
+      return { bill: b, paid: rec ? r2(a ? V(a) : e.amt) : 0, rec: rec || null, by: a ? 'bank' : e ? (e.method === 'cash' ? 'cash' : 'you') : '' }; });
+    return { billLines: lines, reserve: r2(sum(lines.filter(l => !l.rec && l.bill.pay !== 'cash'), l => l.bill.amt)) };
   };
   const inParts = new Set(B.cats.map(c => c.id));
-  const cats = B.cats.map(c => { const rt = sum(rentRows.filter(e => e.cat === c.id), e => e.amt), k = count(Am.filter(a => a.part === c.id), ex.filter(e => e.cat === c.id), rt), toSpend = c.alloc + (extra ? rt : 0);
+  const cats = B.cats.map(c => { const rt = sum(rentRows.filter(e => e.cat === c.id), e => e.amt), k = count(Am.filter(a => a.part === c.id), ex.filter(e => e.cat === c.id), rt, c.id), toSpend = c.alloc + (extra ? rt : 0);
     k.recs.rent = rentRows.filter(e => e.cat === c.id);
     // Track spending: the part's own choice; a part never set tracks once cash spending is typed for it
-    return { ...c, ...k, track: c.track ?? k.logged > 0, toSpend: r2(toSpend), left: r2(toSpend - k.used) }; });
+    // given ahead: cash given past last month's plan (not spending past it) comes off this month's
+    const pc = P && P.cats.find(x => x.id === c.id), ahead = pc && pc.logged <= pc.handed + 0.005 ? r2(Math.max(0, -pc.left)) : 0, left = r2(toSpend - k.used - ahead);
+    return { ...c, ...k, track: c.track ?? k.logged > 0, toSpend: r2(toSpend), ahead, left, toGive: r2(Math.max(0, left - k.reserve)) }; });
   const rentPool = sum(rentRows.filter(e => !inParts.has(e.cat)), e => e.amt), planned = sum(B.cats, c => c.alloc);
   const pk = count(Am.filter(a => !inParts.has(a.part)), ex.filter(e => !inParts.has(e.cat)), 0), poolTo = base - planned + (extra ? rentPool : 0);
   if (Math.abs(poolTo) > 0.005 || pk.used > 0.005) cats.push({ id: '', name: 'Family pool', pool: true, alloc: r2(base - planned), ...pk, toSpend: r2(poolTo), left: r2(poolTo - pk.used) });
@@ -143,7 +183,7 @@ export function famMonth(fam, m, ctry, depth = 0) {
   });
   const byMember = {}; for (const e of ex) { const p = (fam.people || []).find(x => x.id === e.member); const k = p ? p.name : e.member || '—'; byMember[k] = (byMember[k] || 0) + e.amt; }
   const method = k => r2(ex.filter(e => (k === 'cash') === (e.method === 'cash')).reduce((s, e) => s + e.amt, 0));
-  const prev = depth ? null : famMonth(fam, prevM(m), ctry, 1);
+  const prev = depth ? null : P;
   return { m, ctry, B, cur, spent: r2(spent), rentIn: r2(rentIn), rentUsed: r2(rentUsed), rentLeft: r2(rentIn - rentUsed), rentPool: r2(rentPool), carryIn: r2(carryIn), avail: r2(avail), youFund: r2(youFund),
     left: r2(avail - usedAll), used: r2(usedAll), givenAll: r2(usedAll), fromAcct: r2(fromAcct), rentAssigned: r2(rentAssigned),
     cats, byMember, people, given: r2(given.cur), givenOther: given.other, allocated: r2(planned),
@@ -256,7 +296,9 @@ const MONEY = (v, cur = 'INR') => C.ui.money(v, cur, { dec: 0 });
 const given = c => c.handed > 0.005 || c.track === false;
 const num = (v, I) => I(v).replace(/^[A-Z]{3}\s*/, '');
 const partState = (c, I) => { const done = c.toSpend > 0 && Math.abs(c.left) < 0.5;
-  return done ? (given(c) ? 'Given · Done' : 'Done') : c.left < -0.5 ? `Over by ${I(-c.left)}` : given(c) ? `${num(c.left, I)} to give` : `${I(c.used)} used`; };
+  return done ? (given(c) ? 'Given · Done' : 'Done') : c.left < -0.5 ? `Over by ${I(-c.left)}` : c.toGive < 0.5 && c.reserve > 0.5 ? `${num(c.reserve, I)} bills due` : given(c) ? `${num(c.toGive ?? c.left, I)} to give` : `${I(c.used)} used`; };
+const EVERY = [['1', 'Monthly'], ['2', 'Every 2 months'], ['3', 'Quarterly'], ['12', 'Yearly']];
+const everyName = n => (EVERY.find(x => +x[0] === +n) || EVERY[0])[1];
 const partLine = (c, I) => !c.track ? (c.toSpend > 0 && Math.abs(c.left) < 0.5 ? 'Completed' : `Given ${num(c.used, I)} of ${num(c.toSpend, I)}`) : c.logged > c.handed + 0.005 ? `Spent ${num(c.logged, I)} of ${num(c.handed, I)} given` : `Spent ${num(c.logged, I)} · ${num(c.withThem, I)} in hand`;
 const personTile = `<span class="tbx-ic" style="--c:#7c6cf0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span>`;
 // a budget part named after two people ("A & B") can become two members: offered once, never done silently
@@ -279,6 +321,7 @@ function linkEntry(fam, e, row) { // the typed expense becomes a link to the rea
   e.deleted = Date.now(); e.linkedTo = row.id; log('Linked', { ...e, deleted: undefined }, r.made); return r;
 }
 function paint() {
+  if (autoFind(F(), month, REG())) save();
   const fam = F(), reg = REG(), S = FM(), cur = (S && S.cur) || curOfC(reg), I = v => MONEY(v, cur);
   const base = { page: 'family', seg: 'family', month: { label: mL(month), prev: 'data-fm="prev"', next: 'data-fm="next"' }, region: C.budgetRegion(reg, 'data-fmreg') };
   const foot = fam.entries.length || fam.people.length || fam.allocs.length || S; // anything to delete
@@ -311,7 +354,7 @@ function paint() {
       frac: S.avail ? S.used / S.avail : 0, over: S.left < 0, l1: `<b>${I(S.used)}</b> used`, l2: `<b>${I(S.avail)}</b> to spend`, big: (S.left < 0 ? '−' : '') + I(Math.abs(S.left)), small: open ? `left · ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go` : 'left at the end', neg: S.left < 0 },
     tiles: [{ title: 'Rent', icon: 'home', color: '#a78bfa', frac: S.rentIn ? 1 : 0, p1: S.rentIn ? `<b>${I(S.rentIn)}</b> received` : 'No rent this month', p2: S.rentIn ? (rentPart ? `Added to <b>${esc(rentPart.name)}</b>` : 'In the family pool · tap to give it to a part') : 'Tap Rent when it comes', attr: 'data-fm="rentopen"' }, C.savingsTile ? C.savingsTile() : null].filter(Boolean),
     acts: [{ icon: 'plus', label: 'Expense', attr: 'data-fm="add"' }, { icon: 'home', label: 'Rent', attr: 'data-fm="rent"' }, { icon: 'send', label: 'Link', attr: 'data-fm="link"' }, { icon: 'bars', label: 'Insights', attr: 'data-budins="family"' }, { icon: 'pen', label: 'Edit', attr: 'data-fm="setup"' }],
-    extra: ask,
+    extra: S.rows.filter(e => e.kind === 'rent' && e.ask).map(e => `<div class="card bu-me"><b>Rent ${I(e.amt)} ${e.method === 'cash' ? `came in cash${who(e.member) ? ' · with ' + esc(who(e.member)) : ''}` : 'came into your bank'}</b><p class="sub">Say where it goes and how it counts.</p><div class="row"><button type="button" data-fmrentask="${esc(e.id)}">Decide</button></div></div>`).join('') + ask,
     parts: { add: 'data-fm="addpart"', empty: 'Add the parts of the budget: Dad, the household, …', reorder: (a, b) => { const L = B.cats.slice(), [c] = L.splice(a, 1); L.splice(b, 0, c); putBudget({ ...B, cats: L }); },
       rows: S.cats.map((c, i) => { const k = c.pool ? { icon: 'pie', color: '#9aa1a8' } : look(c.id), G = given(c), done = c.toSpend > 0 && Math.abs(c.left) < 0.5;
         return { attr: c.pool ? 'data-fm="setup"' : `data-fmpart="${esc(c.id)}"`, name: c.name + (c.person && who(c.person) ? ' · ' + who(c.person) : ''), ...k,
@@ -369,7 +412,15 @@ function paintPart() {
       <div class="ac-tiles"><div class="ac-tile"><span>Given</span><b>${num(c.handed, I)}</b></div><div class="ac-tile"><span>Spent</span><b>${num(c.logged, I)}</b></div><div class="ac-tile"><span>In hand</span><b>${num(c.withThem, I)}</b></div></div></div>`
     : `<div class="bu-hero ac-hero"><div class="bu-hh"><span class="bu-lab">Given</span><span class="bu-pill ac-upd">${esc(pill)}</span></div>
       <div class="bu-hb"><span class="bu-hl"><span>of ${esc(num(c.toSpend, I))} for</span><span>${esc(mL(month))}</span></span><span class="bu-big">${I(c.used)}</span></div></div>`;
+  const step = cur === 'INR' ? 500 : 50, take = Math.ceil(c.toGive / step) * step, bills = c.billLines.map(l => { const b = l.bill;
+    const sub = `${everyName(b.every)} · ${l.rec ? `${{ bank: 'bank', cash: 'cash given', you: 'you paid' }[l.by]} · ${C.nice(l.rec.date)}` : b.pay === 'cash' ? 'cash · due' : 'bank · due'}`;
+    return row(`data-fmbill="${esc(b.id)}"`, b.pay === 'cash' ? 'wallet' : 'doc', '#7cc0f2', b.name, esc(sub), I(l.rec ? l.paid : b.amt), l.rec ? '<span class="ok">Paid</span>' : b.pay === 'cash' ? 'Mark paid' : 'Due'); }).join('');
+  const plan = `<div class="bu-h"><span>Fixed bills</span><button type="button" class="bu-act" data-fm="addbill">+ Add bill</button></div>
+    <div class="card bu-list">${bills || '<p class="empty">Bills this part pays each month or every few months: broadband, electricity, water tax, an EMI.</p>'}</div>
+    ${c.ahead ? `<p class="note">${esc(num(c.ahead, I))} given ahead in ${esc(mL(prevM(month)))} counts here.</p>` : ''}
+    ${c.toGive > 0.5 ? `<div class="card bu-give"><b>${I(c.toGive)} still to give</b><span class="sub">${[c.reserve ? `${num(c.reserve, I)} in bills is kept for the bank` : '', take - c.toGive > 0.5 ? `Taking out ${num(take, I)}? The extra ${num(take - c.toGive, I)} counts as given ahead next month.` : ''].filter(Boolean).map(esc).join(' · ')}</span></div>` : ''}`;
   vPart.innerHTML = `${hero}
+    ${plan}
     <button type="button" class="card bu-tog bu-edit" data-fm="editpart"><span>Edit part<small class="sub" style="display:block">Name, amount, icon and person</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="card bu-tog"><span id="fpTrL">Track spending<small class="sub" style="display:block">${c.track ? 'See what the money given was spent on' : 'Off: giving the money is the end of it'}</small></span><input type="checkbox" role="switch" class="sw" aria-labelledby="fpTrL" data-fptrack ${c.track ? 'checked' : ''}></div>
     <div class="bu-h"><span>Money given</span><span><button type="button" class="bu-act" data-fm="rentto">+ Rent</button><button type="button" class="bu-act" data-fm="link">Link</button></span></div>
@@ -439,7 +490,7 @@ async function rentTo(part) {
   if (L.length === 1 && !(await C.ask(`Add rent to ${c.name}?`, 'Add', false, `${MONEY(e.amt, cur)} received on ${C.nice(e.date)} counts as money given to ${c.name}.`))) return;
   const before = { ...e }; e.cat = part; e.editedAt = Date.now(); log('Changed', before, { ...e }); save(); paint();
 }
-async function entrySheet(e, kind, part = '') {
+async function entrySheet(e, kind, part = '', pre = null) {
   const fam = F(), B = FB() || STARTER(), isRent = (e ? e.kind : kind) === 'rent', cur = B.cur || 'INR', act = fam.people.filter(p => !p.archived || (e && p.id === e.member));
   const partOf = id => (B.cats.find(c => c.id === id) || {}).name || '';
   // what Save will do, in words, kept up to date as the form changes
@@ -447,8 +498,8 @@ async function entrySheet(e, kind, part = '') {
     if (isRent) return `${MONEY(a, cur)} ${v.method === 'cash' ? 'cash' : 'into the bank'} ${partOf(v.cat) ? 'counts as money given to ' + partOf(v.cat) : 'stays in the family pool'}.`;
     return `${MONEY(a, cur)} spent ${v.method === 'cash' ? 'from the cash given to' : 'by bank for'} ${partOf(v.cat) || 'the family'}.`; };
   const v = await C.sheet({ title: e ? (isRent ? 'Rent' : 'Family expense') : isRent ? 'Rent received' : 'Add family expense', text: `${mL(month)} · ${C.countryLabel ? C.countryLabel(REG()) : REG()}`, ok: 'Save', say,
-    fields: [{ id: 'amt', label: `Amount · ${cur}`, big: 1, step: 100, value: e ? e.amt : '' },
-      ...(isRent ? [] : [{ id: 'note', label: 'What was it?', value: e ? e.note : '', placeholder: 'Vegetables' },
+    fields: [{ id: 'amt', label: `Amount · ${cur}`, big: 1, step: 100, value: e ? e.amt : pre ? pre.amt : '' },
+      ...(isRent ? [] : [{ id: 'note', label: 'What was it?', value: e ? e.note : pre ? pre.note : '', placeholder: 'Vegetables' },
         { id: 'cat', label: 'Part', value: e ? e.cat : part || (B.cats[0] && B.cats[0].id), options: B.cats.map(c => [c.id, c.name]) }]),
       { id: 'method', label: isRent ? 'Received as' : 'Paid with', value: e ? (e.method === 'cash' ? 'cash' : 'bank') : 'cash', options: methods() },
       ...(isRent ? [{ id: 'cat', label: 'Goes to', value: e ? e.cat || '' : part, options: [['', 'Family pool'], ...B.cats.map(c => [c.id, c.name])] }] : []),
@@ -457,7 +508,7 @@ async function entrySheet(e, kind, part = '') {
         : { id: 'member', label: 'Spent by', value: e ? e.member || '' : '', options: [['', 'Not a member'], ...act.map(p => [p.id, p.name])] }] });
   if (!v) return;
   const a = amt(v.amt); if (!(a > 0)) return;
-  const rec = { kind: isRent ? 'rent' : 'expense', ctry: e ? e.ctry || REG() : REG(), amt: a, cat: v.cat || '', member: v.member || '', note: isRent ? '' : (v.note || '').trim(), method: v.method, date: v.date || iso(today()) };
+  const rec = { kind: isRent ? 'rent' : 'expense', ctry: e ? e.ctry || REG() : REG(), amt: a, cat: v.cat || '', member: v.member || '', note: isRent ? '' : (v.note || '').trim(), method: v.method, date: v.date || iso(today()), ...(pre && pre.bill ? { bill: pre.bill } : e && e.bill ? { bill: e.bill } : {}) };
   if (e) { const before = { ...e }; Object.assign(e, rec, { editedAt: Date.now() }); log('Changed', before, { ...e }); C.famPush && C.famPush(e); }
   else {
     // the same amount for the same part on the same day, entered twice: ask before keeping both
@@ -473,11 +524,46 @@ async function setupSheet() {
     fields: [{ id: 'total', label: `Monthly budget · ${B.cur || 'INR'}`, big: 1, step: 500, value: B.total },
       { id: 'newName', label: 'Add a part (name, optional)', value: '' }, { id: 'newAmt', label: 'Its amount', type: 'number', value: '' },
       { id: 'rentMode', label: 'Rent from the house', value: B.rentMode, options: [['extra', 'Extra money'], ['included', 'Part of budget']] },
+      { id: 'rentFind', label: 'Rent in your bank shows as', value: B.rentFind || '', placeholder: 'A word from the bank SMS', more: 1, dflt: '' },
     ] });
   if (!v) return;
   const cats = B.cats.map(c => ({ ...c }));
   if ((v.newName || '').trim() && amt(v.newAmt) > 0) cats.push({ id: uid(), name: v.newName.trim(), alloc: amt(v.newAmt) });
-  putBudget({ ...B, total: amt(v.total), cur: B.cur || curOfC(REG()), cats, rentMode: v.rentMode });
+  putBudget({ ...B, total: amt(v.total), cur: B.cur || curOfC(REG()), cats, rentMode: v.rentMode, rentFind: (v.rentFind || '').trim() });
+}
+/* A fixed bill of a part: only you add or change them (a member's phone can't). Paid from the bank: found by itself from
+   its words. Paid in cash: Mark paid asks whose cash paid it. Delete: kept as removed, so past months still show it. */
+async function billSheet(id, part) {
+  const fam = F(), b = (fam.bills || []).find(x => x.id === id), B = FB(); if (!B) return; const cur = B.cur || 'INR';
+  view.dataset.bill = id || '';
+  const v = await C.sheet({ title: b ? b.name : 'Add a fixed bill', text: `Family budget · ${C.countryLabel ? C.countryLabel(REG()) : REG()}`, ok: b ? 'Save' : 'Add bill',
+    foot: b ? '<button type="button" class="pk-link" id="fmBillDel">Delete bill</button>' : '',
+    say: x => amt(x.amt) > 0 && x.name ? `${MONEY(amt(x.amt), cur)} ${everyName(x.every).toLowerCase()} from ${mL(x.from)}${x.pay === 'cash' ? ', paid in cash' : ', found in your bank by itself'}.` : '',
+    check: x => !(amt(x.amt) > 0) ? 'Type the amount' : !String(x.name || '').trim() ? 'Give the bill a name' : x.until && x.until < x.from ? 'The last month is before the first' : '',
+    fields: [{ id: 'amt', label: `Amount each time · ${cur}`, big: 1, step: 100, value: b ? b.amt : '' },
+      { id: 'name', label: 'Name', value: b ? b.name : '', placeholder: 'Broadband', suggest: ['Broadband', 'Electricity', 'Gas', 'Water tax', 'Property tax', 'EMI'] },
+      { id: 'part', label: 'Part', value: b ? b.part : part || (B.cats[0] && B.cats[0].id), options: B.cats.map(c => [c.id, c.name]) },
+      { id: 'every', label: 'Repeats', value: String(b ? b.every : 1), options: EVERY },
+      { id: 'from', label: 'First month', type: 'month', value: b ? b.from : month },
+      { id: 'pay', label: 'Paid by', value: b ? b.pay : 'bank', options: [['bank', 'Your bank'], ['cash', 'Cash']] },
+      { id: 'find', label: 'Bank SMS shows', value: b ? b.find || '' : '', placeholder: 'e.g. ACT Fibernet', when: x => x.pay !== 'cash' },
+      { id: 'until', label: 'Last month', type: 'month', value: b ? b.until || '' : '', more: 1, dflt: '' }] });
+  if (!v) return;
+  const rec = { ctry: REG(), part: v.part, name: v.name.trim(), amt: amt(v.amt), every: +v.every || 1, from: v.from || month, until: v.until || '', pay: v.pay === 'cash' ? 'cash' : 'bank', find: v.pay === 'cash' ? '' : (v.find || '').trim() };
+  if (b) { const before = { ...b }; Object.assign(b, rec, { editedAt: Date.now() }); log('Bill', before, { ...b }); }
+  else { const n = { id: uid('b'), ...rec, at: Date.now() }; (fam.bills ||= []).push(n); log('Bill', null, n); }
+  save(); paint();
+}
+// rent that came in by itself (your bank) or from a member: you say which part it goes to and how it counts
+async function rentDecide(e) {
+  const B = FB(); if (!B) return; const cur = B.cur || 'INR', who = id => (F().people.find(p => p.id === id) || {}).name;
+  const v = await C.sheet({ title: 'Rent came in', text: `${MONEY(e.amt, cur)} · ${C.nice(e.date)} · ${e.method === 'cash' ? 'cash' + (who(e.member) ? ' with ' + who(e.member) : '') : 'into your bank'}`, ok: 'Save',
+    fields: [{ id: 'cat', label: 'Goes to', value: e.cat || (B.cats[0] && B.cats[0].id) || '', options: [['', 'Family pool'], ...B.cats.map(c => [c.id, c.name])] },
+      { id: 'mode', label: 'Counts as', value: B.rentMode, options: [['included', 'Part of budget'], ['extra', 'Extra money']] }],
+    say: x => x.mode === 'included' ? 'It covers part of the plan, so you give that much less.' : 'It comes on top of the plan.' });
+  if (!v) return;
+  const before = { ...e }; e.cat = v.cat || ''; delete e.ask; log('Rent', before, { ...e });
+  if (v.mode !== B.rentMode) putBudget({ ...B, rentMode: v.mode }); else { save(); paint(); }
 }
 // a changed budget is a new version for the open month; months before keep theirs
 function putBudget(nb, m = month) { const fam = F(), k = BK(m); nb = { ...nb, at: Date.now(), v: ((fam.budgets[k] || {}).v || 0) + 1 }; log('Budget', fam.budgets[k] || null, nb); fam.budgets[k] = nb; save(); paint(); }
@@ -520,6 +606,7 @@ async function memberSheet(id) {
   const B = FB(), online = !!(window.__auth && window.__auth.store && window.__auth.store.uid()), link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'member.html';
   const login = online ? [{ id: 'parts', label: 'Can add expenses to', value: p ? p.parts || [] : [], checks: (B ? B.cats : []).map(c => { const k = S && S.cats.find(x => x.id === c.id); return [c.id, c.name, !k ? '' : !(k.handed > 0) ? 'Waiting for the money to be given' : k.track ? 'Money given · tracking on' : 'Money given · Track spending is off']; }) },
     { id: 'lang', label: 'Their language', value: p && p.lang === 'ta' ? 'ta' : 'en', options: [['en', 'English'], ['ta', 'தமிழ் · Tamil']] },
+    { id: 'rent', label: 'Rent in cash', value: p && p.rent ? '1' : '', options: [['', 'Can’t enter rent'], ['1', 'Can enter rent they receive']] },
     ...(p && p.uid ? [{ id: 'blocked', label: 'Access', value: p.blocked ? '1' : '', options: [['', 'Can sign in'], ['1', 'Paused · can’t sign in']] }] : []),
     { id: 'login', label: p && p.uid ? 'New login · username (blank keeps the current one)' : 'Login · username (optional)', value: '', type: 'text' },
     { id: 'pw', label: 'Password (8 or more)', value: '', type: 'password' }] : [];
@@ -527,7 +614,7 @@ async function memberSheet(id) {
     text: online ? `${p && p.login ? `Login: ${p.login}${p.blocked ? ' (paused)' : ''}. ` : ''}Members sign in at ${link}. A part takes their expenses once its money is given and Track spending is on.` : 'Sign in to Pocket to give this member a login.',
     fields: [{ id: 'name', label: 'Name', value: p ? p.name : '' }, { id: 'relation', label: 'Relation (optional)', value: p ? p.relation || '' : '' }, ...login] });
   if (!v || !(v.name || '').trim()) return;
-  const sets = { name: v.name.trim(), relation: (v.relation || '').trim(), ...(online ? { parts: v.parts, lang: v.lang, blocked: v.blocked === '1' } : {}) };
+  const sets = { name: v.name.trim(), relation: (v.relation || '').trim(), ...(online ? { parts: v.parts, lang: v.lang, blocked: v.blocked === '1', rent: v.rent === '1' } : {}) };
   let who = p;
   if (p) { const before = { ...p }; Object.assign(p, sets); log('Member', before, { ...p }); }
   else { who = { id: uid('m'), archived: '', ...sets }; fam.people.push(who); log('Member', null, who); }
@@ -540,7 +627,7 @@ async function memberSheet(id) {
 }
 const famClick = async e => {
   const me = e.target.closest('[data-fmme]'); if (me) { const fam = F(); (fam.monthEnd ||= {})[REG() + '|' + prevM(month)] = me.dataset.fmme; save(); paint(); return; }
-  const b = e.target.closest('[data-fm],[data-fment],[data-fmpart],[data-fmmem],[data-fmsplitnames],[data-fmkeep],[data-fmrow],[data-budmore]'); if (!b) return; const d = b.dataset, fam = F();
+  const b = e.target.closest('[data-fm],[data-fmbill],[data-fmrentask],[data-fment],[data-fmpart],[data-fmmem],[data-fmsplitnames],[data-fmkeep],[data-fmrow],[data-budmore]'); if (!b) return; const d = b.dataset, fam = F();
   if (d.fmmatch && e.target.closest('.bu-chip')) { // Link chip: the typed expense becomes the recorded payment
     const x = fam.entries.find(y => y.id === d.fment), row = (C.actItems ? C.actItems() : []).find(y => y.id === d.fmmatch); if (!x || !row) return;
     const r = linkEntry(fam, x, row); if (r.error) return C.ask(r.error, 'OK', false, '');
@@ -565,16 +652,22 @@ const famClick = async e => {
   if (d.fmmem) return memberSheet(d.fmmem);
   if (d.fmsplitnames) { const c = (FB() || { cats: [] }).cats.find(x => x.id === d.fmsplitnames), n = c && twoNames(c.name); if (n) for (const name of n) if (!fam.people.some(p => p.name.toLowerCase() === name.toLowerCase())) { const m = { id: uid('m'), name, relation: '', archived: '' }; fam.people.push(m); log('Member', null, m); } save(); return paint(); }
   if (d.fmkeep) { (fam.declined ||= []).push(d.fmkeep); save(); return paint(); }
+  if (d.fmrentask) { const x = fam.entries.find(y => y.id === d.fmrentask); return x && rentDecide(x); }
+  if (d.fmbill) { const S = FM(), l = S && S.cats.flatMap(c => c.billLines || []).find(x => x.bill.id === d.fmbill);
+    // a cash bill not paid yet: Mark paid is an expense of its part, paid from the cash given or by you
+    if (l && !l.rec && l.bill.pay === 'cash') return entrySheet(null, 'expense', l.bill.part, { amt: l.bill.amt, note: l.bill.name, bill: l.bill.id });
+    return billSheet(d.fmbill); }
   const k = d.fm;
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
   const here = e.currentTarget === vPart ? partId : '';
-  if (k === 'addpart') partSheet(null); else if (k === 'editpart') partSheet(partId); else if (k === 'link') linkSheet(here);
+  if (k === 'addbill') billSheet(null, here); else if (k === 'addpart') partSheet(null); else if (k === 'editpart') partSheet(partId); else if (k === 'link') linkSheet(here);
   else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'paste') pasteSheet(here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'rentopen') openRent(); else if (k === 'rentto') rentTo(here); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
 };
 view.addEventListener('click', famClick); vPart.addEventListener('click', famClick);
 // Remove inside a sheet: kept in the record as removed (nothing is ever lost), and recounted
 document.addEventListener('click', e => {
-  const id = e.target.id; if (!['fmDel', 'fmArch', 'fmPartDel'].includes(id)) return; const fam = F(); $('pkSheet').close('cancel');
+  const id = e.target.id; if (!['fmDel', 'fmArch', 'fmPartDel', 'fmBillDel'].includes(id)) return; const fam = F(); $('pkSheet').close('cancel');
+  if (id === 'fmBillDel') { const b = (fam.bills || []).find(y => y.id === view.dataset.bill); if (!b) return; const before = { ...b }; b.deleted = Date.now(); log('Bill', before, null); save(); return paint(); }
   if (id === 'fmDel') { const x = fam.entries.find(y => y.id === view.dataset.open); if (!x) return; x.deleted = Date.now(); log('Removed', { ...x, deleted: undefined }, null); C.famPush && C.famPush(x); }
   else if (id === 'fmArch') { const p = fam.people.find(y => y.id === e.target.dataset.id); if (!p) return; const before = { ...p }; p.archived = p.archived ? '' : iso(today()); log('Member', before, { ...p }); }
   else { // Delete part: from this month on; earlier months and its payments stay; Undo puts it back

@@ -38,12 +38,13 @@ export function memberView(fam, m = thisMonth()) {
 export function mergeEntries(fam, docs, ctry) {
   let changed = false;
   for (const d of docs) {
-    if (d.kind !== 'expense' || !(d.amt > 0) || !d.date) continue;
-    const p = (fam.people || []).find(x => x.uid === d.by);
-    const rec = { kind: 'expense', amt: d.amt, cat: d.cat || '', note: d.note || '', method: d.method === 'bank' ? 'bank' : 'cash', date: d.date, member: p ? p.id : '', ctry, status: 'ok', at: d.at || Date.now(), by: 'member', remote: d.by };
+    if (!['expense', 'rent'].includes(d.kind) || !(d.amt > 0) || !d.date) continue;
+    const p = (fam.people || []).find(x => x.uid === d.by), rent = d.kind === 'rent';
+    // rent a member received in cash: they hold it; where it goes and how it counts waits for you (ask)
+    const rec = { kind: d.kind, amt: d.amt, cat: rent ? '' : d.cat || '', note: rent ? '' : d.note || '', method: rent ? 'cash' : d.method === 'bank' ? 'bank' : 'cash', date: d.date, member: p ? p.id : '', ctry, status: 'ok', at: d.at || Date.now(), by: 'member', remote: d.by };
     const e = (fam.entries ||= []).find(x => x.id === d.id);
-    if (!e) { if (d.deleted) continue; fam.entries.push({ id: d.id, ...rec }); changed = true; continue; }
-    const want = { ...rec, ctry: e.ctry || ctry, deleted: d.deleted ? e.deleted || Date.now() : undefined };
+    if (!e) { if (d.deleted) continue; fam.entries.push({ id: d.id, ...rec, ...(rent ? { ask: 1 } : {}) }); changed = true; continue; }
+    const want = { ...rec, ...(rent ? { cat: e.cat || '' } : {}), ctry: e.ctry || ctry, deleted: d.deleted ? e.deleted || Date.now() : undefined };
     if (Object.keys(want).some(k => (e[k] ?? null) !== (want[k] ?? null))) { Object.assign(e, want); if (!d.deleted) delete e.deleted; changed = true; }
   }
   return changed;
@@ -52,7 +53,7 @@ export function mergeEntries(fam, docs, ctry) {
 // your change to a member's expense goes back to the shared copy, so their phone and yours agree
 C.famPush = e => {
   const S = store(), me = S && S.uid(); if (!me || !e || !e.remote) return;
-  S.set(`families/${me}/entries/${e.id}`, { id: e.id, kind: 'expense', amt: e.amt, cat: e.cat, note: e.note || '', method: e.method, date: e.date, by: e.remote, at: S.time(e.at || Date.now()), deleted: !!e.deleted })
+  S.set(`families/${me}/entries/${e.id}`, { id: e.id, kind: e.kind === 'rent' ? 'rent' : 'expense', amt: e.amt, cat: e.kind === 'rent' ? '' : e.cat, note: e.note || '', method: e.method, date: e.date, by: e.remote, at: S.time(e.at || Date.now()), deleted: !!e.deleted })
     .catch(er => console.warn('family share', er));
 };
 
@@ -74,7 +75,7 @@ export function loginError(er) {
   return (why || 'The login could not be made.') + (c ? ` (${c})` : er && er.message ? ` (${er.message})` : '');
 }
 export const loginOk = u => /^[a-z0-9][a-z0-9._-]{2,29}$/.test(u);
-const memberDoc = (fam, p) => ({ name: p.name, parts: (p.parts || []).filter(id => (famBudget(fam, thisMonth(), famRegion(fam, thisMonth())) || { cats: [] }).cats.some(c => c.id === id)), lang: p.lang === 'ta' ? 'ta' : 'en', blocked: !!p.blocked });
+const memberDoc = (fam, p) => ({ name: p.name, parts: (p.parts || []).filter(id => (famBudget(fam, thisMonth(), famRegion(fam, thisMonth())) || { cats: [] }).cats.some(c => c.id === id)), lang: p.lang === 'ta' ? 'ta' : 'en', blocked: !!p.blocked, rent: !!p.rent });
 
 // a new login for a person (a second one replaces the first: the old one is blocked)
 C.famLogin = async (p, username, password) => {

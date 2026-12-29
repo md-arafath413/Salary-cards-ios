@@ -89,7 +89,7 @@ async def main():
         check(f'Login made, with the username: {str(done)[:90]!r}', bool(done) and 'Login made' in done and 'asha' in done)
         await E(OK); await W(300)
         D = await E("window.__fakeDocs")
-        check('the member record: name, parts, language', D.get('families/own1/members/mem1') == {'name': 'Asha', 'parts': ['g', 'a'], 'lang': 'ta', 'blocked': False}, D.get('families/own1/members/mem1'))
+        check('the member record: name, parts, language, rent', D.get('families/own1/members/mem1') == {'name': 'Asha', 'parts': ['g', 'a'], 'lang': 'ta', 'blocked': False, 'rent': False}, D.get('families/own1/members/mem1'))
         check('memberOf points the member at your family', D.get('memberOf/mem1') == {'fid': 'own1'})
         check('the sign-in address is made from the username', await E("window.__fakeNew[0]") == 'asha@members.finance-tracker-c993d.firebaseapp.com')
         check('the new login is kept', await E("window.__fakeKept") is True)

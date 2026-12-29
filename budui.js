@@ -204,6 +204,7 @@ button.bu-row{border-top:0;border-left:0;border-right:0}.bu-list>.bu-row:last-of
 .bu-menu{margin:6px 0 4px}.bu-mi{display:flex;align-items:center;gap:12px;width:100%;height:62px;min-height:0;padding:0;background:none!important;box-shadow:none!important;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);text-align:left}.bu-mi:last-child{border-bottom:0}.bu-mi.danger b{color:var(--neg,#e5484d)}
 .bu-chev{width:14px;height:14px;opacity:.45;flex:none}
 .bu-tabs{margin:0 0 10px}.bu-tog{display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 14px!important;font-size:14.5px}
+.bu-give{padding:14px 16px;margin-bottom:10px;display:flex;flex-direction:column;gap:4px;border:1px solid rgba(124,192,242,.35)}.bu-give b{font-weight:500;font-size:15px}
 .bu-edit{width:100%;text-align:left;color:var(--ink);font:inherit;font-size:14.5px;height:auto;min-height:56px;margin-bottom:10px}.bu-edit .i{width:18px;height:18px;color:var(--mute);flex:none}
 .bu-ringw{display:grid;place-items:center;height:226px}.bu-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px}
 .bu-st{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mute)}.bu-st b{font-size:15px;color:var(--ink);white-space:nowrap}
