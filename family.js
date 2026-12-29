@@ -256,8 +256,8 @@ const MONEY = (v, cur = 'INR') => C.ui.money(v, cur, { dec: 0 });
 const given = c => c.handed > 0.005 || c.track === false;
 const num = (v, I) => I(v).replace(/^[A-Z]{3}\s*/, '');
 const partState = (c, I) => { const done = c.toSpend > 0 && Math.abs(c.left) < 0.5;
-  return done ? (given(c) ? 'Given · Done' : 'Done') : c.left < -0.5 ? `Over by ${I(-c.left)}` : given(c) ? `${I(c.left)} still to give` : `${I(c.used)} used`; };
-const partLine = (c, I) => !c.track ? 'Not tracking spending' : c.logged > c.handed + 0.005 ? `Spent ${num(c.logged, I)} of ${num(c.handed, I)} given` : `Spent ${num(c.logged, I)} · ${num(c.withThem, I)} in hand`;
+  return done ? (given(c) ? 'Given · Done' : 'Done') : c.left < -0.5 ? `Over by ${I(-c.left)}` : given(c) ? `${num(c.left, I)} to give` : `${I(c.used)} used`; };
+const partLine = (c, I) => !c.track ? (c.toSpend > 0 && Math.abs(c.left) < 0.5 ? 'Completed' : `Given ${num(c.used, I)} of ${num(c.toSpend, I)}`) : c.logged > c.handed + 0.005 ? `Spent ${num(c.logged, I)} of ${num(c.handed, I)} given` : `Spent ${num(c.logged, I)} · ${num(c.withThem, I)} in hand`;
 const personTile = `<span class="tbx-ic" style="--c:#7c6cf0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span>`;
 // a budget part named after two people ("A & B") can become two members: offered once, never done silently
 const twoNames = n => { const m = String(n || '').match(/^\s*([A-Za-z][A-Za-z .]+?)\s*(?:&|\band\b)\s*([A-Za-z][A-Za-z .]+?)\s*$/); return m ? [m[1].trim(), m[2].trim()] : null; };
@@ -370,6 +370,7 @@ function paintPart() {
     : `<div class="bu-hero ac-hero"><div class="bu-hh"><span class="bu-lab">Given</span><span class="bu-pill ac-upd">${esc(pill)}</span></div>
       <div class="bu-hb"><span class="bu-hl"><span>of ${esc(num(c.toSpend, I))} for</span><span>${esc(mL(month))}</span></span><span class="bu-big">${I(c.used)}</span></div></div>`;
   vPart.innerHTML = `${hero}
+    <button type="button" class="card bu-tog bu-edit" data-fm="editpart"><span>Edit part<small class="sub" style="display:block">Name, amount, icon and person</small></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <div class="card bu-tog"><span id="fpTrL">Track spending<small class="sub" style="display:block">${c.track ? 'See what the money given was spent on' : 'Off: giving the money is the end of it'}</small></span><input type="checkbox" role="switch" class="sw" aria-labelledby="fpTrL" data-fptrack ${c.track ? 'checked' : ''}></div>
     <div class="bu-h"><span>Money given</span><span><button type="button" class="bu-act" data-fm="rentto">+ Rent</button><button type="button" class="bu-act" data-fm="link">Link</button></span></div>
     ${c.rent && S.B.rentMode === 'extra' ? `<p class="note">Rent is extra money this month, so this part can use ${esc(num(c.toSpend, I))} (${esc(num(c.toSpend - c.rent, I))} + ${esc(num(c.rent, I))} rent). If the rent is part of the budget, change it in Edit.</p>` : ''}
@@ -567,7 +568,7 @@ const famClick = async e => {
   const k = d.fm;
   if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
   const here = e.currentTarget === vPart ? partId : '';
-  if (k === 'addpart') partSheet(null); else if (k === 'link') linkSheet(here);
+  if (k === 'addpart') partSheet(null); else if (k === 'editpart') partSheet(partId); else if (k === 'link') linkSheet(here);
   else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'paste') pasteSheet(here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'rentopen') openRent(); else if (k === 'rentto') rentTo(here); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
 };
 view.addEventListener('click', famClick); vPart.addEventListener('click', famClick);

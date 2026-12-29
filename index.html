@@ -608,12 +608,15 @@ html.hideamt .u-n,html.hideamt .bv,html.hideamt .ma,html.hideamt .kpi .n,html.hi
 .pk-r>input:not([type=checkbox]),.pk-r>select{flex:0 1 58%;min-width:0;width:auto;min-height:40px;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;text-align:right;text-align-last:right;color:var(--mute);font:400 15px var(--font)}
 .pk-r>input:focus{color:var(--ink);outline:0}.pk-r>select{appearance:none;-webkit-appearance:none;padding-right:18px!important;background:no-repeat right center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l6 6-6 6' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E")!important}
 .pk-rc{flex-direction:column;align-items:stretch;gap:8px;padding:12px 0}
+/* every date field shows a calendar mark (iPhone shows none of its own, so an empty date was a blank box) */
+input[type=date]{min-width:128px;min-height:36px;padding-right:34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:18px}
+input[type=date]::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
 .pk-p{display:inline-flex;gap:3px;padding:3px;border-radius:11px;background:var(--fill);flex:none}
 .pk-p button{min-height:30px!important;padding:0 11px!important;border-radius:8px!important;background:none!important;box-shadow:none!important;color:var(--mute)!important;font:400 13px var(--font)!important;white-space:nowrap}
 .pk-p button[aria-pressed=true]{background:var(--card)!important;color:var(--ink)!important}
-.pk-day:has([aria-pressed=true]) input{width:30px;color:transparent}
+.pk-day:has([aria-pressed=true]) input{width:34px;min-width:0;padding:0!important;color:transparent;background-position:center}
 .pk-r input[type=number]{-moz-appearance:textfield}.pk-r input::-webkit-inner-spin-button,.pk-r input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.pk-day input{width:118px;min-height:30px;border:0;background:none;color:var(--mute);font:400 13px var(--font);text-align:right;padding:0 4px}
+.pk-day input{width:136px;min-width:0;min-height:30px;border:0;background-color:transparent;color:var(--mute);font:400 13px var(--font);text-align:right;padding:0 4px}
 .pk-c{display:flex;flex-wrap:wrap;gap:6px}
 .pk-c button{min-height:34px!important;padding:0 13px!important;border-radius:99px!important;background:var(--card)!important;box-shadow:none!important;color:var(--ink)!important;font:400 13.5px var(--font)!important}
 .pk-c button[aria-checked=true],.pk-c button[aria-pressed=true]{background:var(--ink)!important;color:var(--card)!important}
@@ -1109,8 +1112,8 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
 
 
 /* Voice */
-.qk-noterow{position:relative}.qk-noterow input{padding-right:48px!important}
-.qk-mic{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important}
+.qk-noterow input{min-width:0}
+.qk-mic{position:static;flex:none;margin-left:8px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important}
 .qk-mic svg{width:20px;height:20px}.qk-wave{display:none}
 .qk-mic.on{background:#ff375f!important;color:#fff!important;animation:micPulse 1.2s ease-in-out infinite}
 .qk-mic.on svg{display:none}.qk-mic.on .qk-wave{display:flex;gap:2px;align-items:center;height:18px}
@@ -1367,13 +1370,14 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <!-- a money in/out form on the one form's parts (sheet()): big amount with Out / In, then what for, paid with, where -->
   <form method="dialog" class="sheet-in pk-form" id="quickForm">
     <div class="pk-hd"><div><h2>Add a transaction</h2><p class="sub">Something the bank SMS didn’t catch</p></div><button value="cancel" class="pk-x" formnovalidate aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+    <div class="pk-top" id="qkTop"></div>
     <div class="pk-hero"><span class="pk-p" role="group" aria-label="Money out or in"><button type="button" data-qkdir="out" aria-pressed="true">Out</button><button type="button" data-qkdir="in" aria-pressed="false">In</button></span>
       <input id="qkAmt" class="qk-amt" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount" autocomplete="off"></div>
     <input type="checkbox" id="qkIn" hidden>
     <div class="pk-g">
       <div class="pk-r qk-noterow"><label for="qkNote">What for</label><input id="qkNote" placeholder="Lunch" autocomplete="off"><button type="button" class="qk-mic" id="qkMic" aria-label="Say it instead"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="qk-wave"><i></i><i></i><i></i><i></i><i></i></span></button></div>
-      <div class="pk-r pk-rc"><span id="qkPayL">Paid with</span><div class="pk-c" id="qkPay" role="radiogroup" aria-label="Paid with"></div></div>
-      <div class="pk-r pk-rc"><span>Where</span><div class="qk-where" id="qkWhereBox" aria-label="Where"></div></div>
+      <div class="pk-r pk-rc" id="qkPayRow"><span id="qkPayL">Paid with</span><div class="pk-c" id="qkPay" role="radiogroup" aria-label="Paid with"></div></div>
+      <div class="pk-r pk-rc" id="qkWhereRow"><span>Where</span><div class="qk-where" id="qkWhereBox" aria-label="Where"></div></div>
     </div>
     <p class="pk-say qk-heard" id="qkHeard"></p>
     <div class="pk-ft"><p class="pk-say bad" id="qkMsg" aria-live="polite"></p><button value="save" id="qkSave" class="pk-ok">Add</button>
@@ -1536,7 +1540,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
   <button role="tab" data-v="hub"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
   <button role="tab" data-v="accounts"><svg class="i" viewBox="0 0 24 24"><use href="#i-wallet"/></svg>Accounts</button>
   <button class="fab" id="hubAdd" aria-label="Add a transaction"><svg class="i" viewBox="0 0 24 24"><use href="#i-plus"/></svg></button>
-  <button role="tab" data-v="emis"><svg class="i" viewBox="0 0 24 24"><use href="#i-cal"/></svg>EMIs</button>
+  <button role="tab" data-v="d-budget"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"/></svg>Budget</button>
   <button role="tab" data-v="activity"><svg class="i" viewBox="0 0 24 24"><use href="#i-list"/></svg>Activity</button>
 </nav>
 <div class="wrap">
@@ -1659,7 +1663,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 218</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 219</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1696,7 +1700,6 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
     <div class="card opt-group acc-tools set-menu"><!-- budgets, contacts and mobile plans -->
       <button type="button" class="set-row" data-go="contacts"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span><span class="me-t"><b>Contacts</b><span>Family, emergency, bank and insurance numbers</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button type="button" class="set-row" data-go="sims"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Mobile plans</b><span>Recharge and incoming-SMS reminders</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
-      <button type="button" class="set-row" data-go="d-budget"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v9h12v-9M10 19v-5h4v5"/></svg></span><span class="me-t"><b>Budget</b><span>Personal and family</span></span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div>
     <h3 class="gh">Gold</h3>
     <div class="card opt-group set-menu"><!-- gold: the calculator now, your gold holdings next -->
@@ -4539,7 +4542,7 @@ $('wipe').addEventListener('click', async () => {
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-deposits', 'd-loans']; // 'd-insights' is an old link: it opens the one Insight page
 const SETV = ['set-history', 'set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
-const ROOTS = ['hub', 'accounts', 'emis', 'activity']; // the bottom bar's pages
+const ROOTS = ['hub', 'accounts', 'd-budget', 'activity']; // the bottom bar's pages
 const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'insight', 'profile', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
 const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-history': 'History', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'INDIA', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
@@ -4970,7 +4973,7 @@ const whereList = () => { const C2 = window.__core, L = C2.worldCountries ? C2.w
 const whereLabel = w => { const C2 = window.__core, c = w === 'uae' ? 'AE' : w === 'india' ? 'IN' : w; return `${C2.worldFlag ? C2.worldFlag(c) : ''} ${countryName(c)}`; };
 const payKey = w => 'sc.qkpay.' + w;
 function paintPay() {
-  const o = payOpts(qkWhere);
+  const rank = id => /^cash/.test(id) ? 0 : id === 'card' ? 2 : /tabby|tamara/i.test(id) ? 3 : 1, o = payOpts(qkWhere).map((x, i) => [x, i]).sort((a, b) => rank(a[0][0]) - rank(b[0][0]) || a[1] - b[1]).map(x => x[0]);
   if (!o.some(x => x[0] === qkPay)) { let r = ''; try { r = localStorage.getItem(payKey(qkWhere)) || ''; } catch (e) {} qkPay = o.some(x => x[0] === r) ? r : 'cash'; }
   $('qkPay').innerHTML = o.map(([id, n]) => `<button type="button" role="radio" data-pay="${esc(id)}" aria-checked="${id === qkPay}">${esc(n)}</button>`).join('');
   $('qkPayL').textContent = $('qkIn').checked ? 'Money went into' : 'Paid with';
@@ -5041,6 +5044,10 @@ function quickSave(amt, note, where, inc, opt = {}) {
 function openQuick(p) {
   qkWhere = p && p.where === 'india' ? 'india' : p && p.where && /^[A-Z]{2}$/.test(p.where) ? p.where : 'uae'; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); paintWhere(); if (p && p.pay && payOpts(qkWhere).some(x => x[0] === p.pay)) { qkPay = p.pay; paintPay(); }
   $('qkAmt').value = p && p.amt || ''; $('qkNote').value = p && p.note || ''; $('qkIn').checked = !!(p && p.inc && p.inc !== '0'); $('qkMsg').textContent = '';
+  // opened from an account's own page: that account is fixed, so only the amount and what for are asked
+  const lock = !!(p && p.lock && p.pay && qkPay === p.pay), acc = lock && payOpts(qkWhere).find(x => x[0] === qkPay);
+  $('qkPayRow').hidden = $('qkWhereRow').hidden = lock;
+  $('qkTop').innerHTML = acc ? formTop.account({ name: acc[1], sub: whereLabel(qkWhere).trim() }) : '';
   delete $('quickForm').dataset.busy; $('quickDlg').showModal(); setTimeout(() => ($('qkAmt').value ? $('qkNote') : $('qkAmt')).focus(), 60);
 }
 $('quickForm').addEventListener('submit', e => {
@@ -5536,7 +5543,7 @@ $('smsTry').addEventListener('input', () => {
 });
 paintShortcut(null);
 $('hubAdd').addEventListener('click', () => openQuick(null));
-document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick, pay: b.dataset.quickpay }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-quick]'); if (b) openQuick({ where: b.dataset.quick, pay: b.dataset.quickpay, lock: !!b.dataset.quickpay }); });
 $('qkBackTap').addEventListener('click', () => { $('quickDlg').close(); $('btDlg').showModal(); if (window.__auth && window.__auth.getShortcut) window.__auth.getShortcut().then(paintShortcut); });
 $('smsAll').addEventListener('change', e => { smsAll = e.target.checked; paintSmsLog(); });
 const loadSc = async () => { if (!window.__auth || !window.__auth.getShortcut) return; $('smsBox').innerHTML = $('scBox').innerHTML = '<p class="sub" style="margin:0">Loading your details…</p>'; paintShortcut(await window.__auth.getShortcut()); };

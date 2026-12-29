@@ -36,7 +36,7 @@ async def main():
         before = await E("(document.querySelector('#v-family .bu-big')||{}).textContent")
         rows = await E("[...document.querySelectorAll('#v-family [data-fmpart]')].map(r => r.innerText.replace(/\\s+/g, ' '))")
         check(f'cash given, tracked: Given · Done and in hand {rows[0]!r}', 'Given · Done' in rows[0] and 'Spent 0 · 6,000 in hand' in rows[0], rows)
-        check(f'transfer, just given: Done and not tracked {rows[1]!r}', 'Given · Done' in rows[1] and 'Not tracking spending' in rows[1], rows)
+        check(f'transfer, just given: Done and not tracked {rows[1]!r}', 'Given · Done' in rows[1] and 'Completed' in rows[1], rows)
         # spending from the cash given, typed from the part's own page
         await E("document.querySelector('#v-family [data-fmpart=g]').click()"); await W(500)
         check('a part opens its own page, named after it', await E("window.__core.curView") == 'fam-part' and await E("document.getElementById('title').textContent") == 'Household')

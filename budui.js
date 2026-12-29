@@ -72,7 +72,7 @@ C.acctPage = M => {
   const tx = `<div class="bu-h"><span>Transactions</span>${T.see ? `<button type="button" class="bu-act" ${T.see}>See all</button>` : ''}</div><div class="ac-tx">${T.html || `<p class="empty">${esc(T.empty || 'No transactions yet')}</p>`}</div>`;
   const st = `<div class="bu-h"><span>Statements</span>${St.see ? `<button type="button" class="bu-act" ${St.see}>See all</button>` : ''}</div>
     <div class="card bu-list">${St.rows.length ? St.rows.map(r => `<${r.attr ? 'button type="button"' : 'div'} class="bu-row bu-pay" ${r.attr || ''}>${tileIc('doc', 'var(--mute)')}<span class="bu-rt"><b>${esc(r.title)}</b><span>${r.sub}</span></span><span class="bu-rr"><b>${r.amt || ''}</b></span></${r.attr ? 'button' : 'div'}>`).join('') : `<p class="empty">${esc(St.empty || 'No statements yet')}</p>`}${St.more || ''}</div>`;
-  return (M.seg || '') + (M.face || '') + hero + acts + (M.extra || '') + tx + st;
+  return (M.seg || '') + (M.face ? `<div class="ac-face">${M.face}</div>` : '') + hero + acts + (M.extra || '') + tx + st;
 };
 // the Insights action opens the one Insight page for what this page shows
 document.addEventListener('click', e => { const b = e.target.closest('[data-insopen]'); if (b && C.openInsight) C.openInsight(b.dataset.insopen); });
@@ -204,12 +204,15 @@ button.bu-row{border-top:0;border-left:0;border-right:0}.bu-list>.bu-row:last-of
 .bu-menu{margin:6px 0 4px}.bu-mi{display:flex;align-items:center;gap:12px;width:100%;height:62px;min-height:0;padding:0;background:none!important;box-shadow:none!important;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--ink);text-align:left}.bu-mi:last-child{border-bottom:0}.bu-mi.danger b{color:var(--neg,#e5484d)}
 .bu-chev{width:14px;height:14px;opacity:.45;flex:none}
 .bu-tabs{margin:0 0 10px}.bu-tog{display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 14px!important;font-size:14.5px}
+.bu-edit{width:100%;text-align:left;color:var(--ink);font:inherit;font-size:14.5px;height:auto;min-height:56px;margin-bottom:10px}.bu-edit .i{width:18px;height:18px;color:var(--mute);flex:none}
 .bu-ringw{display:grid;place-items:center;height:226px}.bu-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 12px}
 .bu-st{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--mute)}.bu-st b{font-size:15px;color:var(--ink);white-space:nowrap}
 .bu-ch{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}.bu-ch span{color:var(--mute)}
 .bu-ip{height:52px}.bu-dot{width:10px;height:10px;border-radius:50%;flex:none}
 .bu-find{margin:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}.bu-find:last-child{border-bottom:0}
 #v-bud-insights .card{margin-bottom:10px}
+/* one gap between the card picture and the box under it, on every account and card page */
+.ac-face{margin:0 0 14px}.ac-face>*{margin-top:0!important;margin-bottom:0!important}
 .ac-hero{height:auto;min-height:176px}.ac-hero .bu-hb{margin-top:18px}
 .ac-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.ac-tile{background:rgba(255,255,255,.06);border-radius:14px;padding:9px 11px;min-width:0}
 .ac-tile>span{display:block;font:500 11px var(--font);letter-spacing:1px;text-transform:uppercase;color:#9aa3ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac-tile b{display:block;margin-top:3px;font:500 15px var(--font);white-space:nowrap}
