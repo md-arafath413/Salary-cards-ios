@@ -2865,7 +2865,14 @@ for (const nav of document.querySelectorAll('.tabbar')) {
 }
 $('back').addEventListener('click', () => { if (depth > 0) { history.back(); return; } let to = navStack.pop(); while (to === curView) to = navStack.pop(); to = to || 'hub'; show(to, true); });
 // one 'scrolled' state for every bar that stays at the top: the top bar and the region switches under it
-addEventListener('scroll', () => { const on = scrollY > 24; $('nav').classList.toggle('scrolled', on); document.documentElement.classList.toggle('scrolled', on); }, { passive: true });
+// and the scroll edge reaches the bottom of the lowest bar that is stuck (index.html, body::after)
+function setEdge() { const n = $('nav').getBoundingClientRect().bottom; let b = n;
+  for (const e of document.querySelectorAll('.acc-top,.act-top')) { if (!e.offsetParent) continue; const r = e.getBoundingClientRect(); if (r.top <= n + 1 && r.bottom > b) b = r.bottom; }
+  document.documentElement.style.setProperty('--edge', Math.round(b) + 'px'); }
+let edgeQ = 0;
+addEventListener('scroll', () => { const on = scrollY > 24; $('nav').classList.toggle('scrolled', on); document.documentElement.classList.toggle('scrolled', on);
+  if (!edgeQ) edgeQ = requestAnimationFrame(() => { edgeQ = 0; setEdge(); }); }, { passive: true });
+addEventListener('resize', setEdge, { passive: true });
 let lastFold = null;
 $('toast').addEventListener('click', () => {
   $('toast').classList.remove('on');
@@ -3856,10 +3863,7 @@ $('scNewKey').addEventListener('click', async e => {
 });
 /* ---------- appearance ---------- */
 function applyAppearance() {
-  let t = 'light'; try { t = localStorage.getItem('sc.appearance') || 'light'; } catch (e) {}
-  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0f0f11' : '#f3f1ed';
+  const t = window.__pocketTheme(); // boot.js: the one theme rule
   document.querySelectorAll('[data-appear]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.appear === t)));
   if ($('setLookV')) $('setLookV').textContent = t === 'auto' ? `Automatic · ${document.documentElement.dataset.theme === 'dark' ? 'Dark' : 'Light'}` : { light: 'Light', dark: 'Dark' }[t] || 'Light';
   if ($('themeSw')) { const dark = document.documentElement.dataset.theme === 'dark'; $('themeSw').classList.toggle('dark', dark); $('themeSw').querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-checked', String((b.dataset.th === 'dark') === dark))); $('themeAuto').checked = t === 'auto'; }

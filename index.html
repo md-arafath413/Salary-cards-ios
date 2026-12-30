@@ -124,8 +124,8 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 .acc-top,.act-top{position:sticky!important;top:calc(env(safe-area-inset-top) + var(--navh, 52px));z-index:25}
 .acc-top{padding:4px 0 8px}.acc-all{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:15px;color:var(--mute)}.acc-all b{color:var(--ink);font-size:17px}.acc-top .gsw{flex:1}
 .acc-one{flex:1;font:500 17px var(--font)}
-.acc-plus{flex:0 0 44px;width:44px;height:44px;border-radius:50%}
-.acc-home{box-shadow:inset 0 0 0 1.5px rgba(159,208,255,.45)!important;margin-left:auto}.acc-home+.acc-plus{margin-left:8px}
+.acc-plus{flex:none}
+.acc-home{margin-left:auto}.acc-home+.acc-plus{margin-left:8px}
 .hc-list{display:grid;gap:2px;margin:4px 0 6px}.hc-row{display:grid;grid-template-columns:30px 44px 1fr auto;align-items:center;gap:10px;padding:8px 2px;border-radius:12px;background:var(--card,transparent);touch-action:none}
 .hc-row.hc-drag{position:relative;z-index:2;box-shadow:0 8px 24px -8px rgba(0,0,0,.45);background:var(--fill)}.hc-row b{font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sw{-webkit-appearance:none!important;appearance:none!important;border-radius:999px!important} /* a switch everywhere: the checkbox styles of sheets and forms must not turn it back into a box */
@@ -248,7 +248,7 @@ html.ftx-on body{overflow:hidden}
 .ftx-link{min-height:44px;color:var(--mute);background:none;border:0;font:400 15px Inter,system-ui,sans-serif;padding:0 14px}
 .ftx-c{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
 .ftx-c h1,.ftx-c .ftx-sub{padding:0 8px}.ftx-sub{margin:-8px 0 0;color:var(--mute);font-size:15px}
-.ftx-back{width:44px;height:44px;border-radius:50%;background:var(--fill);border:0;color:var(--ink);display:grid;place-items:center}
+.ftx-back{width:44px;height:44px}
 .ftx-q{display:flex;align-items:center;gap:10px;height:50px;border-radius:25px;background:var(--fill);padding:0 16px;color:var(--mute)}
 .ftx-q input{flex:1;min-width:0;border:0;background:none;font:400 16px Inter,system-ui,sans-serif;color:var(--ink);outline-offset:6px}
 .ftx-list{background:var(--card);border-radius:22px;padding:4px 18px;flex:1;overflow:auto;min-height:200px}
@@ -297,7 +297,6 @@ p{margin:0 0 10px}
 .sub{color:var(--mute);font-size:15px}
 .i{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .nav{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top);border-bottom:.5px solid transparent;transition:background .25s,border-color .25s}
-.nav.scrolled{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom-color:var(--line)}
 .nav-in{max-width:760px;margin:0 auto;height:44px;display:flex;align-items:center;justify-content:center;position:relative}
 .nav-t{font-weight:500;font-size:17px;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
 .nav.scrolled .nav-t{opacity:1;transform:none}
@@ -320,7 +319,6 @@ p{margin:0 0 10px}
 .tabbar button[aria-selected=true]{color:var(--tint);opacity:1;font-weight:500}
 .tabbar button[aria-selected=true] svg{stroke-width:1.9}
 .lens{position:absolute;left:0;top:5px;bottom:5px;width:0;border-radius:28px;background:light-dark(rgba(10,86,201,.1),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.18)),inset 0 0 0 .5px light-dark(rgba(10,86,201,.12),rgba(255,255,255,.1));transition:transform .45s cubic-bezier(.3,1.35,.5,1),width .3s var(--ease),opacity .2s;pointer-events:none}
-.nav .ib{width:44px;min-width:44px;height:44px;padding:0;margin:0 3px;border-radius:50%;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:var(--glass-fx);backdrop-filter:var(--glass-fx);box-shadow:inset 0 1px 0 var(--glass-rim),0 0 0 .5px var(--glass-edge),0 4px 14px -4px rgba(0,0,0,.14)}
 .nav .ib svg{width:22px;height:22px}
 .nav #back{width:44px;height:44px;padding:0;border-radius:50%;justify-content:center}.nav #back svg{width:22px;height:22px}
 #backT{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -551,8 +549,6 @@ th{color:var(--mute)}
 .qa button:first-child span{background:var(--ink);color:var(--on)}
 .qa svg{width:22px;height:22px;stroke-width:1.9}
 /* nav */
-.nav.scrolled{background:var(--bar)}
-.nav .ib{color:var(--ink)}
 .lt h1{font-size:32px}
 /* home */
 body[data-view=hub] .nav{display:none}
@@ -589,7 +585,7 @@ body[data-view=hub] .nav{display:none}
 .hc-h svg{width:18px;height:18px;stroke-width:2.6}
 .mrow,.brow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0}
 .ptile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;flex:none}.pt-sym{display:block;width:auto;max-width:none;object-fit:contain;pointer-events:none}.pt-sym.dark{filter:brightness(0)}.ptile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bi:has(.ptile){background:none;width:44px;height:44px;border-radius:12px}
-.mrow .mic,.bi{width:48px;height:48px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font:500 14px var(--font);color:var(--ink)}
+.mrow .mic,.bi{border-radius:50%;background:var(--fill);display:grid;place-items:center;font:500 14px var(--font);color:var(--ink)}.mrow .mic{width:48px;height:48px}.bi{width:44px;height:44px}
 .mic.late{background:#fde6e9;color:var(--pink)}.mic.inc{background:#dcfadb;color:var(--good)}
 .bi.cc{background:var(--black);color:#fff}
 .mt,.bn{display:grid;min-width:0}.mt b,.bn b{font-weight:500;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt span,.bn span{font-size:15px;color:var(--mute)}
@@ -771,7 +767,6 @@ details[open]>summary::after{transform:rotate(45deg)}
 /* lists and tables */
 .item{min-height:52px;font-size:16px}
 
-.mic,.bi{width:44px;height:44px}
 th{font-size:13px;font-weight:500;color:var(--mute)}
 /* tab bar */
 .tabbar button{font:500 11px/1.1 var(--font);min-height:56px}
@@ -911,7 +906,15 @@ html[data-theme=dark]{--lg-bg:rgba(30,30,34,.18);--lg-rim:rgba(255,255,255,.30);
 .tabbar .lens{background:var(--lg-lens)!important;-webkit-backdrop-filter:blur(8px) saturate(200%);backdrop-filter:blur(8px) saturate(200%);box-shadow:inset 0 1px 1px var(--lg-rim),inset 0 -1px 2px rgba(0,0,0,.05),0 0 0 .5px var(--lg-edge)!important}
 .tabbar .fab{background:var(--lg-lens)!important;color:var(--ink)!important;-webkit-backdrop-filter:blur(10px) saturate(200%);backdrop-filter:blur(10px) saturate(200%);box-shadow:inset 0 1px 1px var(--lg-rim),inset 0 -2px 4px rgba(0,0,0,.06),0 0 0 .5px var(--lg-edge),0 8px 18px -8px rgba(17,17,17,.45)!important;transform:translateY(-1px)}
 .tabbar .fab:active{transform:scale(.9)}
-.nav .ib,.hpill{background:var(--lg-bg)!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge),0 6px 16px -8px rgba(17,17,17,.25)!important}
+.hpill{background:var(--lg-bg)!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge),0 6px 16px -8px rgba(17,17,17,.25)!important}
+/* one round button (build 229): every round icon button is the same glass circle. 44 px; 40 px inside a row;
+   beside a country pill it takes the pill's height so the two line up. A button's own rule sets only its place. */
+.nav .ib,.acc-top .ib,.ins-nav .ib,.act-filt,.ftx-back,.qk-mic,.rem-ic,.fx-swap{width:44px;min-width:0;height:44px;min-height:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink)!important;
+  background:var(--lg-bg)!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge),0 6px 16px -8px rgba(17,17,17,.25)!important}
+.nav .ib{margin:0 3px}
+.qk-mic,.rem-ic,.fx-swap{width:40px;height:40px}
+.acc-top .ib,.act-filt{width:calc(var(--tap) + 8px);height:calc(var(--tap) + 8px)}
+.acc-top .acc-home{box-shadow:inset 0 0 0 1.5px rgba(159,208,255,.45),inset 0 1px 0 var(--lg-rim),0 6px 16px -8px rgba(17,17,17,.25)!important} /* the one marked button: Cards on Home */
 .hpill button{background:none}
 /* ===== Accounts / EMIs / Activity tabs ===== */
 .acc-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:500 19px var(--font);letter-spacing:-.02em;margin-bottom:2px}
@@ -1003,7 +1006,7 @@ html[data-theme=dark] .fx-note a{color:#9fd0ff}
 .fx-note a{color:inherit;text-decoration:underline}
 
 .info-i{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;display:inline-grid;place-items:center;background:none!important;color:var(--mute)!important;box-shadow:none!important;vertical-align:middle}
-.info-i svg{width:20px;height:20px}.al-act{display:block;margin-top:4px;padding:0;min-height:32px;text-align:left}.rem-ic{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:inline-grid;place-items:center;background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important}.rem-ic svg{width:19px;height:19px}.rem-acts .rem-ic+.rem-ic{color:var(--mute)!important}.kpi-i{grid-column:1/-1;display:flex;justify-content:flex-end;margin-top:-6px}.info-i[aria-expanded=true]{color:var(--ink)!important}
+.info-i svg{width:20px;height:20px}.al-act{display:block;margin-top:4px;padding:0;min-height:32px;text-align:left}.rem-ic{width:40px;height:40px;display:inline-grid}.rem-ic svg{width:19px;height:19px}.rem-acts .rem-ic+.rem-ic{color:var(--mute)!important}.kpi-i{grid-column:1/-1;display:flex;justify-content:flex-end;margin-top:-6px}.info-i[aria-expanded=true]{color:var(--ink)!important}
 
 /* Dark mode: give black cards (Tabby Card) an edge so they don't melt into the black page */
 html[data-theme=dark] .wcard::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.28)}
@@ -1014,7 +1017,7 @@ html[data-theme=dark] .etile>.pface{box-shadow:0 0 0 1px rgba(255,255,255,.16),0
 /* Converter: currency buttons, swap, info at bottom right */
 .fx-cur{background:var(--fill)!important;border-radius:999px;padding:4px 10px 4px 4px;min-height:0;box-shadow:none!important;color:var(--ink)!important}
 .fx-chev{width:16px;height:16px;color:var(--mute)}
-.fx-swap{position:absolute;right:0;top:50%;transform:translateY(-50%);width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--lg-bg)!important;-webkit-backdrop-filter:var(--lg-fx);backdrop-filter:var(--lg-fx);box-shadow:inset 0 1px 0 var(--lg-rim),0 0 0 .5px var(--lg-edge),0 6px 14px -8px rgba(17,17,17,.35)!important;color:var(--ink)!important}
+.fx-swap{position:absolute;right:0;top:50%;transform:translateY(-50%);width:40px;height:40px}
 .fx-swap svg{width:22px;height:22px}
 .fx-swap.spin svg{animation:fxspin .45s cubic-bezier(.2,.85,.25,1)}
 @keyframes fxspin{from{transform:rotate(0)}to{transform:rotate(180deg)}}
@@ -1153,7 +1156,7 @@ html[lang=ar] body{--font:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-s
 
 /* Voice */
 .qk-noterow input{min-width:0}
-.qk-mic{position:static;flex:none;margin-left:8px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--fill)!important;color:var(--ink)!important;box-shadow:none!important}
+.qk-mic{position:static;flex:none;margin-left:8px;width:40px;height:40px}
 .qk-mic svg{width:20px;height:20px}.qk-wave{display:none}
 .qk-mic.on{background:#ff375f!important;color:#fff!important;animation:micPulse 1.2s ease-in-out infinite}
 .qk-mic.on svg{display:none}.qk-mic.on .qk-wave{display:flex;gap:2px;align-items:center;height:18px}
@@ -1248,23 +1251,26 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .seg button,.wseg button,.gsw button,.bchips button,.fx-rate,.fx-mid input,button.small,.bu-chipr,.bud-reg,.thsw2 button,.acc-top .ib,[data-dinfo],[data-enbdinfo]{min-height:var(--tap)!important}
 :where(.info-i,.bu-arr,.bu-grip,.xs-x,.cp,.bu-rb,.bu-a,.bu-more,.ins-btn,.nf-act button,.fx-cur,.fx-swap,.sec-h button,.bchips button,button.small){position:relative} /* :where: never overrides a position a control already has */
 .info-i::after,.bu-arr::after,.bu-grip::after,.xs-x::after,.cp::after,.bu-rb::after,.bu-a::after,.bu-more::after,.ins-btn::after,.nf-act button::after,.fx-cur::after,.fx-swap::after,.sec-h button::after,.bchips button::after,button.small::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
-/* every bar that stays while the page scrolls (top bar, country switch) is the same see-through glass: the page colour
-   shows through, so no solid band sits on the glow; and nothing reads under the clock: a soft fade sits behind it */
-.nav.scrolled,html.scrolled .acc-top,html.scrolled .act-top{background:color-mix(in srgb,var(--bg) 62%,transparent)!important;-webkit-backdrop-filter:saturate(160%) blur(18px);backdrop-filter:saturate(160%) blur(18px);border-bottom-color:transparent!important}
-.acc-top,.act-top{background:transparent!important;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background .2s}
+/* one scroll edge for every page (build 229). The bars that stay at the top (top bar, country switch) are clear. Under them
+   one layer, painted with the page's own glow over the page colour, hides what scrolls behind and fades out just below
+   the lowest bar that is stuck, so no band or box ever shows. Its height is --edge (app.js setEdge); at the top of a page
+   it only sits behind the clock. */
+.acc-top,.act-top{background:transparent;transition:none}
 .acc-top,.act-top{margin-left:calc(-1 * var(--s4));margin-right:calc(-1 * var(--s4));padding-left:var(--s4);padding-right:var(--s4)}
-body::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 8px);background:linear-gradient(var(--bg) 55%,transparent);z-index:29;pointer-events:none}
+body::after{content:"";position:fixed;left:0;right:0;top:0;z-index:24;pointer-events:none;height:calc(env(safe-area-inset-top) + 8px);
+  background-color:var(--bg);background-image:var(--glow);background-position:-20vw -110px;background-size:140vw 460px;background-repeat:no-repeat;
+  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+html.scrolled body::after{height:calc(var(--edge, 60px) + 24px);-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),transparent);mask-image:linear-gradient(#000 calc(100% - 24px),transparent)}
 /* ---------- Pocket look (build 199): one set of rules for every page; each page keeps its own layout ----------
    page colour  ice blue by default; a page about one card or bank takes that card's or bank's colour (set by C.pageColor).
                 It shows only in the glow at the top and in bars and charts, never on buttons or figures.
    type         titles large and light · section names light · big amounts regular with faded decimals · names medium
    spacing      one gap between cards (--s3) · every transaction its own rounded card */
-body{--pc:#8fc8f5;--pc2:#3f86c4}
-body::before{content:"";position:fixed;left:-20%;right:-20%;top:-110px;height:460px;z-index:0;pointer-events:none;filter:blur(8px);transition:background .4s;
-  background:radial-gradient(55% 55% at 72% 38%,color-mix(in srgb,var(--pc) 26%,transparent),transparent 70%),radial-gradient(45% 45% at 18% 25%,color-mix(in srgb,var(--pc2) 24%,transparent),transparent 70%)}
-html[data-theme=light] body::before{opacity:.55}
-.wrap{position:relative;z-index:1}
-.nav.scrolled{background:color-mix(in srgb,var(--bg) 55%,transparent)}
+body{--pc:#8fc8f5;--pc2:#3f86c4;--ga:26%;--gb:24%;
+  --glow:radial-gradient(55% 55% at 72% 38%,color-mix(in srgb,var(--pc) var(--ga),transparent),transparent 70%),radial-gradient(45% 45% at 18% 25%,color-mix(in srgb,var(--pc2) var(--gb),transparent),transparent 70%)}
+html[data-theme=light] body{--ga:14%;--gb:13%}
+body::before{content:"";position:fixed;left:-20%;right:-20%;top:-110px;height:460px;z-index:0;pointer-events:none;filter:blur(8px);background:var(--glow)}
+.wrap{position:relative} /* no layer of its own, so the stuck bars inside it sit above the scroll edge */
 h1{font-weight:300;letter-spacing:-.6px}
 .hc-h,.bu-h,.cu-h b{font-size:20px;font-weight:300;letter-spacing:-.2px;text-transform:none;color:var(--ink)}
 .sheet-in h2{font-weight:500}
@@ -1295,7 +1301,7 @@ h1{font-weight:300;letter-spacing:-.6px}
 /* a list that continues ("N more") fades its last row */
 /* Activity: one filter button beside the country switch opens the account and month pickers */
 .act-top{display:flex;gap:var(--s2);align-items:center}.act-top .act-seg{flex:1;min-width:0;margin:0}
-.act-filt .i{width:20px;height:20px}.act-filt{flex:none;width:44px;height:44px;border-radius:999px;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center}.act-filt[aria-expanded=true],.act-filt.on{background:var(--ink);color:var(--bg)}
+.act-filt .i{width:20px;height:20px}.act-filt{flex:none}.act-filt[aria-expanded=true],.act-filt.on{background:var(--ink)!important;color:var(--bg)!important}
 .fade-row{-webkit-mask-image:linear-gradient(#000 15%,transparent 95%);mask-image:linear-gradient(#000 15%,transparent 95%)}
 /* Pocket never cuts text with "…" (one rule for every page): a line that doesn't fit wraps onto the next, breaking
    only between words; figures and card faces are sized to fit, and what still overflows is clipped, never dotted */
@@ -1684,7 +1690,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 228</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 229</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
