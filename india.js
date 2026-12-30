@@ -860,7 +860,6 @@ function acctInfo(a) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-dinfo]'); if (b) { const a = acctById(b.dataset.dinfo); if (a) acctInfo(a); } });
 $('aiEdit').addEventListener('click', () => $('acctInfoDlg').close());
-const fRk = v => C.shortNum(v, 'INR');
 const DCI = { groceries: 'bag', food: 'fork', shopping: 'bag', bills: 'globe', mobile: 'phone', fuel: 'car', transport: 'car', health: 'plus', education: 'doc', rent: 'home', family: 'user', insurance: 'flag', subs: 'media', upi: 'send', transfer: 'send', cash: 'wallet', other: 'card', invest: 'trend', fd: 'bank', emi: 'loan', cc: 'card', charges: 'flag' };
 function dListHTML(list, both) {
   let lastD = ''; const y = String(new Date().getFullYear());

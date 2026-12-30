@@ -8,7 +8,6 @@
 const C = window.__core;
 const { esc } = C;
 const pct = f => Math.round(Math.min(1, Math.max(0, f || 0)) * 100);
-const sh = v => { const a = Math.abs(v); return a >= 1e5 ? (a / 1e5).toFixed(a >= 1e6 ? 0 : 1).replace(/\.0$/, '') + 'L' : a >= 1000 ? (a / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(a)); };
 
 /* ---------- part colours and icons: one list for every budget ---------- */
 C.BUD_COLORS = [['pink', '#f472b6'], ['blue', '#60a5fa'], ['orange', '#fb923c'], ['violet', '#a78bfa'], ['green', '#4ade80'], ['teal', '#2dd4bf'], ['yellow', '#eab308'], ['ice', '#7cc0f2'], ['red', '#f87171']];
@@ -154,16 +153,8 @@ function ring(segs, total, label) {
     <text x="104" y="96" text-anchor="middle" fill="currentColor" opacity=".6" font-size="12.5">${esc(label)}</text><text x="104" y="124" text-anchor="middle" fill="currentColor" font-size="25" font-weight="700">${esc(total)}</text></svg>`;
 }
 const mini = ([color, f, label, value]) => { const L = 2 * Math.PI * 21; return `<span class="bu-st"><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="21" fill="none" stroke="var(--fill)" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${Math.max(0.5, L * Math.min(1, Math.max(0, f))).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 27 27)"/></svg>${esc(label)}<b>${value}</b></span>`; };
-function bars(rows, plan, unit) { // rows: [[label, value, current]]
-  const n = rows.length, W = 320, gw = W / n, bw = Math.min(40, gw - 10), max = Math.max(1, plan || 0, ...rows.map(r => r[1])) * 1.12, y = v => 104 - 86 * v / max;
-  const cur = rows.findIndex(r => r[2]), cx = cur >= 0 ? gw * cur + gw / 2 : 0, tip = cur >= 0 ? sh(rows[cur][1]) : '';
-  return `<svg width="100%" viewBox="0 0 ${W} 124" role="img" aria-label="${esc(rows.map(r => `${r[0]} ${Math.round(r[1])}`).join(', '))}">
-    ${plan ? `<line x1="0" y1="${y(plan).toFixed(1)}" x2="${W}" y2="${y(plan).toFixed(1)}" stroke="#7cc0f2" stroke-dasharray="4 5" opacity=".6"/>` : ''}
-    ${rows.map((r, i) => `<rect class="bu-track" x="${(gw * i + (gw - bw) / 2).toFixed(1)}" y="18" width="${bw.toFixed(1)}" height="86" rx="${Math.min(10, bw / 3).toFixed(1)}" fill="var(--fill)" opacity=".55"/>`).join('')}
-    ${rows.map((r, i) => `<rect x="${(gw * i + (gw - bw) / 2).toFixed(1)}" y="${y(r[1]).toFixed(1)}" width="${bw.toFixed(1)}" height="${(104 - y(r[1])).toFixed(1)}" rx="${Math.min(10, bw / 3).toFixed(1)}" fill="${r[2] ? 'var(--pc,#7cc0f2)' : 'color-mix(in srgb,var(--pc,#7cc0f2) 35%,var(--fill))'}"/>`).join('')}
-    ${cur >= 0 && rows[cur][1] > 0 ? `<rect x="${(cx - 30).toFixed(1)}" y="${Math.max(0, y(rows[cur][1]) - 24).toFixed(1)}" width="60" height="19" rx="9.5" fill="currentColor"/><text x="${cx.toFixed(1)}" y="${(Math.max(0, y(rows[cur][1]) - 24) + 13.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--card)">${tip}</text>` : ''}
-    ${rows.map((r, i) => `<text x="${(gw * i + gw / 2).toFixed(1)}" y="121" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="${r[2] ? 1 : .55}">${esc(r[0])}</text>`).join('')}</svg>`;
-}
+// the months of a budget, drawn with Pocket's one trend chart (app.js ui.trend): the line is what was spent, the dashed line the plan
+const bars = (rows, plan, unit) => C.ui.trend({ labels: rows.map(r => r[0]), a: rows.map(r => r[1]), level: plan || 0, sel: rows.findIndex(r => r[2]), cur: unit, label: 'By month' });
 /* insights(period, toggle) → { title, chip, toggle: label, ring: { segs: [[color, value]], total, label }, minis: [[color, fraction, label, value]] (three),
    bars: { title, unit, rows: [[label, value, current]], plan }, parts: [[name, color, value]], notes: [] } */
 function paintIns() {

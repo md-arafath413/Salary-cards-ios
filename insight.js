@@ -21,11 +21,11 @@ function scopeOf(v) {
   return null;
 }
 
-let scope = null, per = 'm', off = 0, lastL = [], lastCur = 'AED';
-function range() {
-  let now = new Date(); const n = per === 'm' ? 1 : per === 'q' ? 3 : 12;
-  if (per === 'y' && now.getMonth() === 0) now = new Date(now.getFullYear() - 1, 11, 31); // in January, the year that just ended
-  const end = new Date(now.getFullYear(), now.getMonth() - off * n + 1, 0), start = new Date(end.getFullYear(), end.getMonth() - n + 1, 1);
+let scope = null, per = 'm', off = 0, lastL = [], lastCur = 'AED', trendGo = [], tline = 'o', tend = 0;
+function range(o = off, pr = per) { // the period o steps back from now (the page's own period by default)
+  let now = new Date(); const n = pr === 'm' ? 1 : pr === 'q' ? 3 : 12;
+  if (pr === 'y' && now.getMonth() === 0) now = new Date(now.getFullYear() - 1, 11, 31); // in January, the year that just ended
+  const end = new Date(now.getFullYear(), now.getMonth() - o * n + 1, 0), start = new Date(end.getFullYear(), end.getMonth() - n + 1, 1);
   const pEnd = new Date(start.getFullYear(), start.getMonth(), 0), pStart = new Date(pEnd.getFullYear(), pEnd.getMonth() - n + 1, 1);
   const lab = (a, b) => a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? `${MN[a.getMonth()]} ${a.getFullYear()}` : `${MN[a.getMonth()]} ${a.getFullYear() !== b.getFullYear() ? a.getFullYear() + ' ' : ''}– ${MN[b.getMonth()]} ${b.getFullYear()}`;
   return { from: iso(start), to: iso(end), pFrom: iso(pStart), pTo: iso(pEnd), label: lab(start, end) };
@@ -68,6 +68,23 @@ function render() {
   const ly = per === 'm' ? (() => { const a = r.from, b = r.to; const yA = (+a.slice(0, 4) - 1) + a.slice(4), yB = (+b.slice(0, 4) - 1) + b.slice(4); const Y = C.tally(all, yA, yB, inScope); return Y.I || Y.O ? Y.I - Y.O : null; })() : null;
   const seg = [['m', 'Month'], ['q', '3 months'], ['y', 'Year']].map(([k, t]) => `<button type="button" role="radio" data-insp="${k}" aria-checked="${per === k}">${t}</button>`).join('');
   const oldest = all.reduce((a, x) => x.d < a ? x.d : a, r.from);
+  if (off < tend) tend = off; else if (off > tend + 5) tend = off - 5; // the chart's six periods stay put while you pick one; the arrows move them at the edge
+  // the trend over time: the six months (or quarters) up to this one; in Year, the year's twelve months. Tap one to open it.
+  const now = new Date(), monthsAgo = d => (now.getFullYear() * 12 + now.getMonth()) - (+d.slice(0, 4) * 12 + +d.slice(5, 7) - 1);
+  const pts = per === 'y' ? Array.from({ length: 12 }, (_, i) => range(monthsAgo(r.from) - i, 'm')).map(q => ({ q, go: ['m', monthsAgo(q.from)] }))
+    : Array.from({ length: 6 }, (_, i) => range(tend + 5 - i)).map((q, i) => ({ q, go: [per, tend + 5 - i] }));
+  const first = all.reduce((a, x) => x.d < a ? x.d : a, '9999'); // the first day with any money here: no months drawn before it
+  const shown = pts.filter(p => p.q.to >= first.slice(0, 7) + '-01' && monthsAgo(p.q.from) >= 0);
+  trendGo = shown.map(p => p.go);
+  const T = shown.map(p => { const t = C.tally(all, p.q.from, p.q.to, inScope); return { lab: per === 'q' ? `${MN[+p.q.from.slice(5, 7) - 1]} ${p.q.from.slice(2, 4)}` : MN[+p.q.from.slice(5, 7) - 1], o: t.O, i: isCard ? t.MI : t.I }; });
+  const tsel = per === 'y' ? -1 : shown.findIndex(p => p.go[1] === off), tv = tsel >= 0 ? T[tsel] : { o: S.O, i: isCard ? S.MI : S.I };
+  const aName = isCard ? 'Spent' : 'Went out', bName = isCard ? 'Paid to it' : 'Came in';
+  // one line at a time, on its own scale (what comes in is often many times what goes out, and one scale would flatten it);
+  // the legend says both and switches the line
+  const leg = (k, name, v) => `<button type="button" class="tr-key" data-insline="${k}" aria-pressed="${tline === k}"><i></i>${name} <b>${C.ui.money(v, cur, { dec: 0 })}</b></button>`;
+  const lname = tline === 'i' ? bName : aName;
+  const trend = T.length > 1 ? `<div class="ins-trend"><div class="tr-leg">${leg('o', aName, tv.o)}${leg('i', bName, tv.i)}</div>
+    ${C.ui.trend({ labels: T.map(t => t.lab), a: T.map(t => tline === 'i' ? t.i : t.o), sel: tsel, cur, label: `${lname} by ${per === 'q' ? 'quarter' : 'month'}`, aName: lname, tap: 'data-instrend' })}</div>` : '';
   // who you paid most, and what repeats every month (from the 6 months up to the end of the period)
   const payees = new Map(); for (const x of L) if (x.kind === 'spend' && x.cat !== 'remit') { const e = payees.get(x.t) || { n: 0, v: 0 }; e.n++; e.v -= x.a; payees.set(x.t, e); }
   const top = [...payees].sort((a, b) => b[1].v - a[1].v).slice(0, 5).map(([t, e]) => line(t, C.ui.money(e.v, cur, { dec: 0 }), `${e.n} payment${e.n === 1 ? '' : 's'}`));
@@ -77,7 +94,7 @@ function render() {
   const fees = L.filter(x => x.cat === 'charges' && x.a < 0).reduce((a, x) => a - x.a, 0);
   box.innerHTML = `<div class="ins-top"><h2>${esc(scope.name)}</h2>
       <div class="seg ins-seg" role="radiogroup" aria-label="Period">${seg}</div>
-      <div class="ins-nav"><button type="button" class="ib" data-insoff="1" aria-label="Earlier" ${r.from <= oldest ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><span>${esc(r.label)}</span><button type="button" class="ib" data-insoff="-1" aria-label="Later" ${off ? '' : 'disabled'}><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><use href="#i-back"/></svg></button></div></div>
+      <div class="ins-nav"><button type="button" class="ib" data-insoff="1" aria-label="Earlier" ${r.from <= oldest ? 'disabled' : ''}><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg></button><span>${esc(r.label)}</span><button type="button" class="ib" data-insoff="-1" aria-label="Later" ${off ? '' : 'disabled'}><svg class="i" viewBox="0 0 24 24" style="transform:scaleX(-1)"><use href="#i-back"/></svg></button></div>${trend}</div>
     ${isCard ? `<div class="hcard ins-kept"><span>Spent on this card</span><div class="ins-n">${C.ui.hero(S.O, cur, { dec: 0 })}</div>
       <div class="ins-io"><span>Paid to it <b class="pos">${C.ui.money(S.MI, cur, { dec: 0 })}</b></span>${S.I ? `<span>Money back <b>${C.ui.money(S.I, cur, { dec: 0 })}</b></span>` : ''}</div>`
     : `<div class="hcard ins-kept"><span>${kept >= 0 ? 'Kept' : 'Spent more than came in'}</span><div class="ins-n">${C.ui.hero(kept, cur, { dec: 0 })}</div>
@@ -97,13 +114,16 @@ function render() {
     ${C.insightMore ? C.insightMore(scope) : ''}`; // a country's own extra card (India: money home from the UAE)
 }
 
-C.openInsight = (v, o = {}) => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; if (o.per) per = o.per; C.show('insight'); render(); };
+C.openInsight = (v, o = {}) => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; tend = 0; if (o.per) per = o.per; C.show('insight'); };
+C.setPaint('insight', render); // drawn when opened and after every change (Hide Amounts, new payments), like every other page
 // an account page has its own Insights button, so the top-bar one stays hidden there
 C.insightPaint = v => { const b = $('insBtn'); if (!b) return; const s = v === 'insight' ? null : scopeOf(v); b.hidden = !(s && C.actItems && C.actItems().some(s.f)) || !!(C.budModel && (C.budModel(v) || {}).acct); b.dataset.v = v; };
 C.renderInsight = render;
 document.addEventListener('click', e => {
   if (e.target.closest('#insBtn')) { C.openInsight(e.target.closest('#insBtn').dataset.v); return; }
-  const p = e.target.closest('[data-insp]'); if (p) { per = p.dataset.insp; off = 0; render(); return; }
+  const p = e.target.closest('[data-insp]'); if (p) { per = p.dataset.insp; off = 0; tend = 0; render(); return; }
+  const tl = e.target.closest('[data-insline]'); if (tl) { tline = tl.dataset.insline; render(); return; }
+  const tg = e.target.closest('[data-instrend]'); if (tg) { const g = trendGo[+tg.dataset.instrend]; if (g) { [per, off] = g; render(); } return; }
   const o = e.target.closest('[data-insoff]'); if (o && !o.disabled) { off = Math.max(0, off + +o.dataset.insoff); render(); return; }
   const q = e.target.closest('[data-insq]'); if (q && scope) openSlice(q.dataset.insq, q.closest('.ins-card') && q.closest('.ins-card').dataset.sign === 'in' ? 1 : -1);
 });
