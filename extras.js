@@ -264,21 +264,27 @@ const SUB_CATS = new Set(['subs', 'bills', 'mobile', 'insurance', 'fun', 'educat
 const NOT_SUB = { has: c => !SUB_CATS.has(c) };
 const keyOf = t => String(t.key || t.label || t.desc || '').toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(w => w.length > 1).slice(0, 2).join(' ');
 const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+// the repeat's date nearest a day, with its index (a payment a few days early or late still pays that date)
+const nearestDue = (r, ds) => { const d = pd(ds), a = new Date(d), b = new Date(d); a.setDate(a.getDate() - 40); b.setDate(b.getDate() + 40);
+  let best = null; for (const x of C.sched.between(r, iso(a), iso(b))) if (!best || Math.abs(pd(x[0]) - d) < Math.abs(pd(best[0]) - d)) best = x; return best; };
+const repeatName = r => r.unit === 'w' ? (r.every === 1 ? 'Weekly' : `Every ${r.every} weeks`) : r.unit === 'y' ? 'Yearly' : r.unit === 'd' ? `Every ${r.every} days` : r.every === 1 ? 'Monthly' : `Every ${r.every} months`;
+const perMonth = r => r.unit === 'w' ? 52 / 12 / r.every : r.unit === 'y' ? 1 / 12 / r.every : r.unit === 'd' ? 30.4 / r.every : 1 / r.every;
 function findSubs() {
   const hide = new Set((C.settings.subsHide || []));
   const rows = C.payRows().filter(x => x.src !== 'dtx' || ownAcct(x.t)), out = [], now = today(), taken = new Set();
   // ones you added by hand: a payment with the same name and price near one of its dates pays it, and the next date moves on
   for (const m of C.settings.subsManual || []) {
-    const step = Math.round(m.every || 30.4), f = pd(m.first), dueK = k => { const d = new Date(f); d.setDate(d.getDate() + k * step); return d; };
+    // its dates come from the one schedule (index.html), so a monthly one stays on its own day
+    const r = { first: m.first, ...C.sched.ofDays(m.every) }, idxAt = ds => nearestDue(r, ds);
     let paidK = -1, last = null;
     for (const x of rows) {
-      const k = Math.round((pd(x.t.date) - f) / DAY / step);
-      if (k < 0 || C.paidBy({ name: m.name, amt: m.amt, cur: m.cur, date: iso(dueK(k)) }, [x]).length === 0) continue;
-      taken.add(x.t.id); if (k > paidK) { paidK = k; last = x; }
+      const b = idxAt(x.t.date);
+      if (!b || C.paidBy({ name: m.name, amt: m.amt, cur: m.cur, date: b[0] }, [x]).length === 0) continue;
+      taken.add(x.t.id); if (b[1] > paidK) { paidK = b[1]; last = x; }
     }
-    if (m.doneTo) { const k = Math.round((pd(m.doneTo) - f) / DAY / step); if (k > paidK) paidK = k; } // ticked Done by you
-    let k = 0; while (dueK(k) < now || k <= paidK) k++;
-    out.push({ g: 'm:' + m.id, manual: m.id, ids: [], lastD: last ? last.t.date : m.first, tid: null, name: m.name, cur: m.cur, amt: m.amt, label: (m.every || 30.4) < 10 ? 'Weekly' : (m.every || 30.4) > 300 ? 'Yearly' : 'Monthly', next: iso(dueK(k)), stopped: false, monthly: m.amt * 30.4 / (m.every || 30.4) });
+    if (m.doneTo) { const b = idxAt(m.doneTo); if (b && b[1] > paidK) paidK = b[1]; } // ticked Done by you
+    let k = paidK + 1; while (C.sched.nth(r, k) < iso(now)) k++;
+    out.push({ g: 'm:' + m.id, manual: m.id, ids: [], lastD: last ? last.t.date : m.first, tid: null, name: m.name, cur: m.cur, amt: m.amt, label: repeatName(r), next: C.sched.nth(r, k), stopped: false, monthly: m.amt * perMonth(r) });
   }
   const groups = new Map();
   for (const x of rows) { if (NOT_SUB.has(x.t.cat) || taken.has(x.t.id)) continue; const k = keyOf(x.t); if (!k) continue; const g = x.cur + '|' + k; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); }
@@ -304,7 +310,7 @@ function findSubs() {
       const [label, every] = cad || ['Monthly', 30.4];
       const last = rows[rows.length - 1];
       // the next charge is never a date that has passed: a cycle not seen yet rolls on to the next one, and says so (late)
-      const nd = pd(last.t.date); nd.setDate(nd.getDate() + Math.round(every)); const late = iso(nd) < iso(now); while (iso(nd) < iso(now)) nd.setDate(nd.getDate() + Math.round(every)); const next = iso(nd);
+      const r = { first: last.t.date, ...C.sched.ofDays(every) }, late = C.sched.nth(r, 1) < iso(now), next = C.sched.next(r, iso(now) > last.t.date ? iso(now) : C.sched.nth(r, 1));
       const stopped = (now - pd(last.t.date)) / DAY > every * 1.6;
       out.push({ g, ids: rows.map(x => x.t.id), lastD: last.t.date, tid: last.t.id, name: last.t.label || last.t.desc, cur: last.cur, amt: -last.t.amount, label, next, late, stopped, monthly: -last.t.amount * 30.4 / every });
     }

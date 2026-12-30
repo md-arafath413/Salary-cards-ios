@@ -6,6 +6,9 @@ import json, asyncio, datetime
 from playwright.async_api import async_playwright
 td = datetime.date.today()
 def d(n): return (td + datetime.timedelta(days=n)).isoformat()
+def am(ds, k=1):  # a month on, the same day (the one schedule: a day the month doesn't have is its last day)
+    import calendar; y, m, dd = map(int, ds.split('-')); m += k; y += (m - 1) // 12; m = (m - 1) % 12 + 1
+    return f"{y:04d}-{m:02d}-{min(dd, calendar.monthrange(y, m)[1]):02d}"
 pm = (td.replace(day=1) - datetime.timedelta(days=1)); PM = pm.isoformat()[:7]
 S1 = "Emirates NBD Current Account ••9001"
 tx = [{"id": "s1", "date": d(-20), "desc": "SALARY", "amount": 3000, "balance": 3000, "cat": "salary", "src": S1, "key": "SALARY"},
@@ -36,7 +39,7 @@ async def main():
         sk = await E(f"({R}.find(x=>/Streamly/.test(x.what))||{{}}).key")
         await E(f"window.__core.remMark({json.dumps(sk)}, 'done')"); await pg.wait_for_timeout(200)
         nd = await E(f"({R}.find(x=>/Streamly/.test(x.what))||{{}}).date")
-        check(f'Done on a subscription moves it to next month: {nd}', nd == d(3 + 30))
+        check(f'Done on a subscription moves it to next month: {nd}', nd == am(d(3)))
         al = await E("window.__core.watchAlerts().map(a=>a.t)")
         check(f'two SMS rows alike on one day are a possible duplicate: {al}', 'Possible duplicates' in al)
         await E(f"(()=>{{ const b=document.createElement('button'); b.dataset.nfact='twins'; document.body.append(b); b.click(); b.remove(); }})()"); await pg.wait_for_timeout(400)

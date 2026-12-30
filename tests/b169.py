@@ -6,6 +6,9 @@ import json, asyncio, datetime
 from playwright.async_api import async_playwright
 td = datetime.date.today()
 def d(n): return (td + datetime.timedelta(days=n)).isoformat()
+def am(ds, k=1):  # a month on, the same day (the one schedule: a day the month doesn't have is its last day)
+    import calendar; y, m, dd = map(int, ds.split('-')); m += k; y += (m - 1) // 12; m = (m - 1) % 12 + 1
+    return f"{y:04d}-{m:02d}-{min(dd, calendar.monthrange(y, m)[1]):02d}"
 def data(tabby):
     return {"tx": [{"id": "ac1", "date": d(-40), "desc": "SALARY", "amount": 3000, "balance": 3000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"}],
             "settings": {"rules": {}, "imports": [], "cards": [], "cardStyle": "plain",
@@ -38,10 +41,10 @@ async def main():
         await b.close()
     clo = lambda L: [dt for w, dt in L if 'Claude Pro' in w]
     check(f'not paid yet: Claude Pro due on its date {got["not paid yet"]}', clo(got['not paid yet']) == [d(6)])
-    check(f'paid on the Tabby Card: next date moves a month on, listed once {got["paid on the Tabby Card"]}', clo(got['paid on the Tabby Card']) == [d(36)] and not [w for w, _ in got['paid on the Tabby Card'] if w.startswith('Claude.ai')])
+    check(f'paid on the Tabby Card: next date moves a month on, listed once {got["paid on the Tabby Card"]}', clo(got['paid on the Tabby Card']) == [am(d(6))] and not [w for w, _ in got['paid on the Tabby Card'] if w.startswith('Claude.ai')])
     check(f'different price: still due on its date {got["different price"]}', clo(got['different price']) == [d(6)])
     st = [dt for w, dt in got['not paid yet'] if 'Streamly' in w]
-    check(f'a subscription paid only on the Tabby Card is found: {st}', st == [d(25)])
+    check(f'a subscription paid only on the Tabby Card is found: {st}', st == [am(d(-5))])
     print('ALL PASSED' if not fails else f'{fails} FAILED'); return fails
 if __name__ == '__main__':
     raise SystemExit(asyncio.run(main()))

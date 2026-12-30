@@ -229,7 +229,7 @@ async function xlsxGrid(buf) {
 }
 
 /* ----- deposits & loans maths ----- */
-const addM = (s, k) => { const d0 = pd(s), d = new Date(d0); d.setMonth(d.getMonth() + k); if (d.getDate() !== d0.getDate()) d.setDate(0); return d; };
+const addM = (s, k) => pd(C.sched.nth({ first: s }, k)); // the one schedule (index.html)
 const monthsBetween = (a, b) => (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0);
 function depCalc(d, now) {
   const r = (+d.rate || 0) / 100, start = pd(d.start), n = Math.max(0, +d.months || 0);
@@ -352,12 +352,12 @@ async function getLiveFx(force) {
   if (!force && fxLive && Date.now() - fxLive.at < 30 * 6e4) return;
   try {
     const r = await fetch('https://open.er-api.com/v6/latest/AED', { cache: 'no-store' }); const j = await r.json();
-    if (j && j.result === 'success' && j.rates && j.rates.INR > 0) { fxLive = { rates: j.rates, at: Date.now(), upd: (j.time_last_update_unix || 0) * 1000 }; try { localStorage.setItem('sc.fxlive', JSON.stringify(fxLive)); } catch (e) {} if ($('fxRateT')) paintFx(); }
+    if (j && j.result === 'success' && j.rates && j.rates.INR > 0) { fxLive = { rates: j.rates, at: Date.now(), upd: (j.time_last_update_unix || 0) * 1000 }; try { localStorage.setItem('sc.fxlive', JSON.stringify(fxLive)); } catch (e) {} keepDayRate(fxLive); if ($('fxRateT')) paintFx(); }
   } catch (e) {}
 }
 // the planning rate for budgets: units of a currency for 1 AED – the rate you set for the savings plan, else the one rate
 // every total uses (rateOf). null when no rate is known: the savings page says what it left out
-C.planRate = cur => cur === 'AED' ? 1 : (+((C.settings.savings || {}).rates || {})[cur] || rateOf('AED', cur) || null);
+C.planRate = (cur, date) => cur === 'AED' ? 1 : (+((C.settings.savings || {}).rates || {})[cur] || rateOn('AED', cur, date) || null); // a past month at its own rate
 C.dUpcoming = d => dUpcoming(d); // feeds the one due list (Home, Notifications)
 function dUpcoming(days) {
   const t0 = today(), end = new Date(t0); end.setDate(end.getDate() + days); const out = [];
@@ -730,6 +730,55 @@ function marketRate(a, b) {
 function rateOf(a, b) { return a === b ? 1 : ownRate(a, b) || marketRate(a, b); }
 C.rateOf = rateOf;
 C.fxTo = (v, a, b) => { const k = rateOf(a, b); return k ? v * k : null; };
+
+/* ----- Rates by date: an amount from a past day is converted at that day's rate, so a new rate never changes old months -----
+   In this order: your own rate as it was then; the rate of your own money sent home that month; the market rate Pocket
+   kept for that day; the nearest earlier of those, named with its date. None → 0: the amount is left out, and the page says
+   so. Today and later use today's rate (rateOf). */
+const canon = (a, b) => a < b ? [a, b, false] : [b, a, true]; // one history per pair, whichever way round
+function setOwn(a, b, v) { // v = 0: back to the market rate
+  const [x, y, flip] = canon(a, b), k = x + '>' + y, H = C.dom.fxOwnHist = { ...(C.dom.fxOwnHist || {}) }, was = ownRate(x, y), t = iso(today());
+  const L = (H[k] || (was ? [['0000-00-00', was]] : [])).filter(e => e[0] !== t); // the rate you had before history was kept counts for every day before
+  L.push([t, v ? (flip ? 1 / v : v) : 0]); H[k] = L;
+  if ((a === 'AED' && b === 'INR') || (a === 'INR' && b === 'AED')) C.dom.fx = v ? (a === 'AED' ? v : 1 / v) : null;
+  else { const o = C.dom.fxOwn = { ...(C.dom.fxOwn || {}) }; delete o[ownKey(b, a)]; if (v) o[ownKey(a, b)] = v; else delete o[ownKey(a, b)]; }
+}
+function ownOn(a, b, date) {
+  const [x, y, flip] = canon(a, b), L = (C.dom.fxOwnHist || {})[x + '>' + y];
+  if (!L || !L.length) return ownRate(a, b); // set before Pocket kept a history: it counts for every day
+  let r = 0; for (const [d, v] of L) if (d <= date) r = v; return r ? (flip ? 1 / r : r) : 0;
+}
+// money sent home: what left the UAE (AED) against what arrived (the INR in the transfer's description), by month
+let sentMemo = [-1, null];
+function sentRates() {
+  if (sentMemo[0] === C.dataVer) return sentMemo[1];
+  const M = {}; for (const t of C.tx) { if (t.cat !== 'remit' || t.amount >= 0) continue; const m = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); if (!m) continue;
+    const k = t.date.slice(0, 7), e = (M[k] ||= [0, 0]); e[0] += -t.amount; e[1] += +m[1].replace(/,/g, ''); }
+  const out = {}; for (const [k, [aed, inr]] of Object.entries(M)) if (aed > 0 && inr > 0) out[k] = inr / aed;
+  return (sentMemo = [C.dataVer, out])[1];
+}
+const sentOn = (a, b, ym) => { const r = sentRates()[ym]; return !r ? 0 : a === 'AED' && b === 'INR' ? r : a === 'INR' && b === 'AED' ? 1 / r : 0; };
+const dayOf = (day, a, b) => { const R = (C.dom.fxDay || {})[day]; if (!R) return 0; const ra = a === 'AED' ? 1 : +R[a], rb = b === 'AED' ? 1 : +R[b]; return ra > 0 && rb > 0 ? rb / ra : 0; };
+// the market rate of the day, kept for the currencies you use (one entry a day, in your account)
+function keepDayRate(L) {
+  const day = iso(new Date(L.upd || L.at)), used = new Set(['INR', 'USD', ...(C.worldCountries ? C.worldCountries() : []).map(c => C.worldCurOf ? C.worldCurOf(c) : '')].filter(c => c && c !== 'AED'));
+  const D = C.dom.fxDay || {}; if (D[day]) return;
+  const e = {}; for (const c of used) if (L.rates[c] > 0) e[c] = L.rates[c];
+  C.dom.fxDay = { ...D, [day]: e }; dpersist([], true);
+}
+function rateInfo(a, b, date) {
+  if (a === b) return { r: 1 };
+  const own = ownOn(a, b, date); if (own) return { r: own, src: 'own' };
+  const ym = date.slice(0, 7), sent = sentOn(a, b, ym); if (sent) return { r: sent, src: 'sent' };
+  const day = dayOf(date, a, b); if (day) return { r: day, src: 'market' };
+  let best = null; // the nearest earlier day or month that has one
+  for (const d of Object.keys(C.dom.fxDay || {})) if (d < date && (!best || d > best[0])) { const r = dayOf(d, a, b); if (r) best = [d, r]; }
+  for (const m of Object.keys(sentRates())) { const d = m + '-31'; if (m < ym && (!best || d > best[0])) { const r = sentOn(a, b, m); if (r) best = [d.slice(0, 7), r]; } }
+  return best ? { r: best[1], src: 'earlier', at: best[0] } : { r: 0 };
+}
+function rateOn(a, b, date) { return a === b ? 1 : !date || date >= iso(today()) ? rateOf(a, b) : rateInfo(a, b, date).r; }
+C.rateOn = rateOn; C.rateInfo = rateInfo;
+C.fxOn = (v, a, b, date) => { const k = rateOn(a, b, date); return k ? v * k : null; };
 const pairRate = () => rateOf(fxA, fxB);
 const rateTxt = r => r >= 100 ? r.toFixed(2) : r >= 1 ? r.toFixed(4).replace(/0{1,2}$/, '') : r.toPrecision(4);
 function paintFx() {
@@ -760,16 +809,14 @@ $('fxRateBtn').addEventListener('click', () => { $('fxRateBtn').classList.add('h
 const fxDone = () => {
   const v = parseFloat($('fxRate').value.trim()), ok = v > 0, mk = marketRate(fxA, fxB);
   const keep = ok && !(mk && Math.abs(v - mk) / mk < 1e-6); // typing the market rate back means "no own rate"
-  if ((fxA === 'AED' && fxB === 'INR') || (fxA === 'INR' && fxB === 'AED')) C.dom.fx = keep ? (fxA === 'AED' ? v : 1 / v) : null;
-  else { const o = C.dom.fxOwn = { ...(C.dom.fxOwn || {}) }; delete o[ownKey(fxB, fxA)]; if (keep) o[ownKey(fxA, fxB)] = v; else delete o[ownKey(fxA, fxB)]; }
+  setOwn(fxA, fxB, keep ? v : 0);
   $('fxRate').classList.add('hide'); $('fxRateBtn').classList.remove('hide'); dpersist([], true); paintFx();
 };
 $('fxRate').addEventListener('change', fxDone); $('fxRate').addEventListener('blur', () => { if (!$('fxRate').classList.contains('hide')) fxDone(); });
 $('fxRate').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('fxRate').blur(); } });
 document.addEventListener('click', e => {
   if (e.target.id !== 'fxAuto') return;
-  if ((fxA === 'AED' && fxB === 'INR') || (fxA === 'INR' && fxB === 'AED')) C.dom.fx = null;
-  else if (C.dom.fxOwn) { delete C.dom.fxOwn[ownKey(fxA, fxB)]; delete C.dom.fxOwn[ownKey(fxB, fxA)]; }
+  setOwn(fxA, fxB, 0);
   dpersist([], true); paintFx(); getLiveFx(true);
 });
 $('fxInfo').addEventListener('click', () => { const on = $('fxNote').classList.toggle('hide'); $('fxInfo').setAttribute('aria-expanded', String(!on)); });
@@ -853,9 +900,9 @@ function renderDHome() {
 // India's own card on the Insight page (all of India, not one bank): what left the UAE and what arrived
 C.insightMore = sc => sc && sc.kind === 'india' ? moneyHome() : '';
 function moneyHome() {
-  const fx = rateOf('AED', 'INR'), rows = [];
+  const rows = [];
   for (let k = 0; k < 4; k++) {
-    const mm = prevMonth(thisMonth(), k);
+    const mm = prevMonth(thisMonth(), k), fx = rateOn('AED', 'INR', mm + '-28'); // each month at its own rate
     const aed = -C.tx.filter(t => !t.onCard && t.cat === 'remit' && t.date.startsWith(mm)).reduce((a, t) => a + t.amount, 0);
     const inr = C.tx.filter(t => !t.onCard && t.cat === 'remit' && t.date.startsWith(mm)).reduce((a, t) => { const x = String(t.desc).toUpperCase().match(/INR\s*([\d,]+(?:\.\d+)?)/); return a + (x ? +x[1].replace(/,/g, '') : fx ? -t.amount * fx : NaN); }, 0); // a transfer with no rupee figure and no rate: not guessed
     const got = C.dtx.filter(t => t.cat === 'fromuae' && t.date.startsWith(mm)).reduce((a, t) => a + t.amount, 0);

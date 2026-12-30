@@ -49,8 +49,8 @@ function render() {
   const all0 = C.actItems().filter(scope.f);
   const curs = {}; for (const x of all0) curs[x.cur] = (curs[x.cur] || 0) + 1;
   const cur = Object.keys(curs).sort((a, b) => curs[b] - curs[a])[0] || 'AED';
-  // other currencies are converted into this page's money at Pocket's rate; only ones with no rate are left out, and that is said
-  let off_ = 0; const all = all0.map(x => x.cur === cur ? x : (() => { const v = C.fxTo ? C.fxTo(x.a, x.cur, cur) : 0; if (!v) { off_++; return null; } return { ...x, a: v, cur }; })()).filter(Boolean);
+  // other currencies are converted into this page's money at the rate of each payment's day; only ones with no rate are left out, and that is said
+  let off_ = 0; const all = all0.map(x => x.cur === cur ? x : (() => { const v = C.fxOn ? C.fxOn(x.a, x.cur, cur, x.d) : 0; /* at the rate of its own day */ if (!v) { off_++; return null; } return { ...x, a: v, cur }; })()).filter(Boolean);
   // one counting rule for the whole app (count.js): what's on this page decides which moves drop out
   const accts = new Set(all.map(x => x.acct)), inScope = a => accts.has(a);
   const r = range(), S = C.tally(all, r.from, r.to, inScope), L = S.L, P = C.tally(all, r.pFrom, r.pTo, inScope);

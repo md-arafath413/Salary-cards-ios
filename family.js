@@ -85,8 +85,8 @@ export function allocate(fam, row, parts, note = '', bud = '', month = '') {
 }
 /* A fixed bill (broadband, electricity, water tax, an EMI) belongs to one part and repeats every 1, 2, 3 or 12 months
    from its first month, until its last month if it has one. Only you add or change them. */
-const mIdx = m => +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1;
-export const billDue = (b, m) => !b.deleted && !!b.from && m >= b.from && (!b.until || m <= b.until) && (mIdx(m) - mIdx(b.from)) % (+b.every || 1) === 0;
+// a fixed bill's months come from the one schedule: every N months from its first month, until its last
+export const billDue = (b, m) => !b.deleted && !!b.from && C.sched.inMonth({ first: b.from + '-01', every: +b.every || 1, until: b.until ? b.until + '-31' : '' }, m).length > 0;
 const rowText = x => x ? [x.t, x.desc, x.shop, x.label0, x.note].filter(Boolean).join(' ').toLowerCase() : '';
 /* What the bank already shows, put in by itself (a real record either way, the same as a link you make):
    a fixed bill paid from the bank → linked to its part as that bill; rent into the bank (the words you gave for it)
@@ -742,14 +742,15 @@ document.addEventListener('click', e => {
    in your salary's currency at the planning rate. Money sent home is neither: it only moves your money. */
 const homeC = () => (C.settings.savings || {}).home || (['AE', 'IN', ...budCountries()].find(c => (C.actItems ? C.actItems() : []).some(x => x.cat === 'salary' && x.a > 0 && (x.cur === curOfC(c)))) || 'AE');
 // in the salary's money; null when no rate is known (never 0: the page lists what it left out)
-const toHome = (v, cur, hc) => { if (cur === hc) return v; const a = C.planRate ? C.planRate(cur) : null, b = C.planRate ? C.planRate(hc) : 1; return a && b ? v / a * b : null; };
+const toHome = (v, cur, hc, date) => { if (cur === hc) return v; const a = C.planRate ? C.planRate(cur, date) : null, b = C.planRate ? C.planRate(hc, date) : 1; return a && b ? v / a * b : null; }; // a month at that month's rate
+const rateAt = (cur, hc, date) => cur === hc ? 1 : (C.planRate(cur, date) || 0) / (C.planRate(hc, date) || 1);
 C.savingsOf = (m = month, withFixed = true) => {
   const hc = curOfC(homeC()), last = lastDay(m), from = m + '-01', fam = F(), items = C.actItems ? C.actItems() : [];
   const salary = items.filter(x => x.cat === 'salary' && x.a > 0 && x.cur === hc && x.d >= from && x.d <= last).reduce((t, x) => t + x.a, 0);
   // your own spending in the salary's country always counts, budget or not (a month without a Personal budget still has spending);
   // money sent home is not spent here (the family's use of it is counted on its side)
-  const own = [...new Set([homeC(), ...Object.keys((C.settings.budgets) || {})])].map(c => { const cur = curOfC(c), v = C.spentIn ? C.spentIn(c, from, last, withFixed, true) : 0; return { kind: 'you', c, cur, v, home: toHome(v, cur, hc) }; });
-  const fams = [...new Set(Object.keys(fam.budgets || {}).map(k => k.split('|')[0]))].map(c => { const S = famMonth(fam, m, c); return S ? { kind: 'family', c, cur: S.cur, v: S.used, plan: S.avail, home: toHome(S.used, S.cur, hc) } : null; }).filter(Boolean);
+  const own = [...new Set([homeC(), ...Object.keys((C.settings.budgets) || {})])].map(c => { const cur = curOfC(c), v = C.spentIn ? C.spentIn(c, from, last, withFixed, true) : 0; return { kind: 'you', c, cur, v, home: toHome(v, cur, hc, last), rate: rateAt(cur, hc, last) }; });
+  const fams = [...new Set(Object.keys(fam.budgets || {}).map(k => k.split('|')[0]))].map(c => { const S = famMonth(fam, m, c); return S ? { kind: 'family', c, cur: S.cur, v: S.used, plan: S.avail, home: toHome(S.used, S.cur, hc, last), rate: rateAt(S.cur, hc, last) } : null; }).filter(Boolean);
   const rows = [...own, ...fams].filter(r => r.v > 0 || r.plan), spent = rows.reduce((t, r) => t + (r.home ?? 0), 0), goal = +(C.settings.savings || {}).goal || 0;
   return { hc, salary: r2(salary), spent: r2(spent), saved: r2(salary - spent), goal, rows, missing: rows.filter(r => r.home == null && r.v > 0) };
 };
@@ -769,7 +770,7 @@ function paintBoth() {
   const base = { page: 'budgets', seg: 'budgets', month: { label: mL(month), prev: 'data-bothm="-1"', next: 'data-bothm="1"', nextOff: month >= C.iso(new Date()).slice(0, 7) }, region: `<span class="bu-chipr">${esc(hc)}</span>`, menuTitle: 'Both budgets',
     menu: [{ icon: 'trend', label: 'Savings goal', sub: v.goal ? `${M(v.goal)} a month` : 'Not set yet', color: '#4ade80', run: () => C.savingsGoalSheet() }, { icon: 'globe', label: 'Exchange rate', sub: 'For the savings plan only', run: () => C.savingsGoalSheet() }] };
   if (!v.rows.length) { vBoth.innerHTML = C.budPage({ ...base, empty: { title: 'No budgets yet', text: 'Set a Personal or a Family budget first; this page adds them up into your savings.', btn: '<button type="button" data-budmode="d-budget">Personal budget</button>' } }); return; }
-  const total = v.rows.reduce((t, r) => t + (r.home ?? 0), 0) || 1, rateTxt = r => r.cur === hc ? '' : r.home == null ? ' · no rate yet, not counted' : ` at ${(C.planRate(r.cur) / (C.planRate(hc) || 1)).toFixed(2)}`;
+  const total = v.rows.reduce((t, r) => t + (r.home ?? 0), 0) || 1, rateTxt = r => r.cur === hc ? '' : r.home == null ? ' · no rate yet, not counted' : ` at ${(r.rate || 0).toFixed(2)}`;
   const you = v.rows.find(r => r.kind === 'you' && r.cur === hc) || v.rows.find(r => r.kind === 'you'), fm = v.rows.find(r => r.kind === 'family');
   const R = you && C.budgetOf ? C.budgetOf(you.c, 0) : null, lim = R ? R.money + R.fixedPaid - R.sentHome : 0, I = (x, c) => MONEY(Math.abs(x), c);
   const tile = (r, title) => r ? (r.kind === 'you'

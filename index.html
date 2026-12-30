@@ -1663,7 +1663,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 224</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 225</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -3649,11 +3649,37 @@ drop.addEventListener('drop', async e => { await window.upPill.run($('enbdPill')
 const months = () => [...new Set(tx.map(t => t.date.slice(0, 7)))].sort().reverse();
 let txMonth = '';
 function sumBy(list) { const o = {}; for (const t of list) o[t.cat] = (o[t.cat] || 0) + t.amount; return o; }
-function planDates(p) {
-  const out = [], d0 = pd(p.first);
-  for (let i = 0; i < p.n; i++) { const d = new Date(d0); if (p.freq === '2w') d.setDate(d.getDate() + 14 * i); else { d.setMonth(d.getMonth() + i); if (d.getDate() !== d0.getDate()) d.setDate(0); } out.push(iso(d)); }
-  return out;
-}
+/* ---------- One schedule for everything that repeats ----------
+   Plans, subscriptions, fixed bills, loans and deposits, card statements: a repeat is a first date and every N days,
+   weeks, months or years, a number of times (n) or until a date. Months always count from the first date's own day, so a
+   date never drifts, and a day the month doesn't have is its last day (31 Jan → 28 Feb → 31 Mar). */
+const sched = (() => {
+  const nth = (r, i) => {
+    const d0 = pd(r.first), k = i * (+r.every || 1), u = r.unit || 'm';
+    if (u === 'd' || u === 'w') { const d = new Date(d0); d.setDate(d.getDate() + k * (u === 'w' ? 7 : 1)); return iso(d); }
+    const y = d0.getFullYear(), m = d0.getMonth() + k * (u === 'y' ? 12 : 1);
+    return iso(new Date(y, m, Math.min(d0.getDate(), new Date(y, m + 1, 0).getDate())));
+  };
+  const ok = (r, i, ds) => (r.n == null || i < r.n) && (!r.until || ds <= r.until);
+  // a first guess of the index near a date, so long-running repeats don't step from their start
+  const near = (r, ds) => { const a = pd(r.first), b = pd(ds), u = r.unit || 'm', e = +r.every || 1;
+    const k = u === 'd' ? (b - a) / 864e5 / e : u === 'w' ? (b - a) / 864e5 / 7 / e : ((b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth()) / (u === 'y' ? 12 : 1) / e;
+    return Math.max(0, Math.floor(k) - 1); };
+  // dates from `from` to `to` (both included), with their index
+  function between(r, from, to) {
+    const out = []; if (!r || !r.first) return out;
+    for (let i = from > r.first ? near(r, from) : 0; ; i++) { const ds = nth(r, i); if (ds > to || !ok(r, i, ds)) break; if (ds >= from) out.push([ds, i]); }
+    return out;
+  }
+  // the first date on or after a day ('' when the repeat has ended)
+  function next(r, from) { for (let i = from > r.first ? near(r, from) : 0; ; i++) { const ds = nth(r, i); if (!ok(r, i, ds)) return ''; if (ds >= from) return ds; } }
+  // a repeat saved as a day count (older subscriptions) is read as what it really is
+  const ofDays = days => { const d = +days || 30; return Math.abs(d - 7) < 1 ? { every: 1, unit: 'w' } : Math.abs(d - 14) < 1 ? { every: 2, unit: 'w' } : d >= 28 && d <= 31.5 ? { every: 1, unit: 'm' }
+    : d >= 88 && d <= 93 ? { every: 3, unit: 'm' } : d >= 180 && d <= 185 ? { every: 6, unit: 'm' } : d >= 360 && d <= 367 ? { every: 1, unit: 'y' } : { every: Math.round(d), unit: 'd' }; };
+  return { nth, between, next, ofDays, inMonth: (r, ym) => between(r, ym + '-01', ym + '-31') };
+})();
+const planRule = p => ({ first: p.first, every: p.freq === '2w' ? 2 : 1, unit: p.freq === '2w' ? 'w' : 'm', n: p.n });
+function planDates(p) { return Array.from({ length: p.n }, (_, i) => sched.nth(planRule(p), i)); }
 const planLeft = p => p.closed ? 0 : Math.max(0, p.n - p.paid); // closed: paid off early
 const planNext = p => !p.closed && p.paid < p.n ? planDates(p)[p.paid] : '';
 /* ---------- Instalments settled by real payments (one rule for every plan you added: Tamara, Tabby, any pay-later or loan) ----------
@@ -3798,7 +3824,7 @@ const liveOk = c => {
   if (c.live.fromSms) { const last = tx.filter(t => t.onCard && ownsCard(c, t.card) && t.src !== 'Manual').reduce((a, t) => (t.date > a ? t.date : a), ''); if (last && last > c.live.asOf) return false; }
   return true;
 };
-const nextStmt = c => { if (!c.info || !c.info.stmtDate) return ''; const d = pd(c.info.stmtDate); d.setMonth(d.getMonth() + 1); return iso(d); };
+const nextStmt = c => c.info && c.info.stmtDate ? sched.nth({ first: c.info.stmtDate }, 1) : '';
 /* What the card owes today: the statement balance, less payments made from the account since then, plus card
    spending since then (from the app export, pending holds included, refunds taken off). A balance typed in by hand
    after the statement wins. */
@@ -5815,7 +5841,7 @@ const formTop = {
 // a country's name, in capitals everywhere it shows (UAE, INDIA, OMAN…): the one name every page uses
 const countryName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
   return c => String(c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : (() => { try { return d ? d.of(c) : c; } catch (e) { return c; } })()).toUpperCase(); })();
-window.__core = { onChange, dataChanged, get pbase() { return pbase; }, baseOf: k => baseOf(k), countryName, formTop, fault, ovCardId, accountOf, cardOf, ownsCard, unknownCards, newCard, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { sched, onChange, dataChanged, get pbase() { return pbase; }, baseOf: k => baseOf(k), countryName, formTop, fault, ovCardId, accountOf, cardOf, ownsCard, unknownCards, newCard, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
