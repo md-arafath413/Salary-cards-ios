@@ -446,7 +446,7 @@ a{color:var(--tint)}
 .toast b{display:block;font-weight:500}
 body:not([data-sec=intl]) .intl-only{display:none!important}
 body:not([data-sec=dom]) .dom-only{display:none!important}
-body[data-view=hub] .lt,body[data-view=profile] .lt{display:none} /* every page has its title, the same way */
+body[data-view=hub] .lt,body[data-view=me] .lt{display:none} /* every page has its title, the same way */
 body[data-sec=hub] .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 
 .tile{display:block;position:relative;overflow:hidden;border-radius:24px;padding:20px;margin-bottom:14px;color:#fff;cursor:pointer;box-shadow:0 14px 34px -16px rgba(6,23,58,.7);transition:transform .2s var(--ease)}
@@ -1086,6 +1086,18 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .set-row .chev{width:18px;height:18px;color:var(--mute);margin-left:4px}
 .set-tick{width:22px;height:22px;margin-left:auto;color:var(--good)}
 .set-ver{text-align:center;margin-top:18px}
+/* Settings and Profile (build 230): the profile card on top, rows with their value on the right, Sign Out in red,
+   inputs that read like values; About with the mark and the build (tap it five times for the admin tools) */
+.pf-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:left;color:var(--ink);font:inherit;border:0;margin:0 0 4px}
+.pf-card .avatar{width:56px;height:56px;min-height:56px}.pf-card .me-t{display:grid;gap:2px;flex:1;min-width:0}.pf-card .me-t b{font-weight:500;font-size:18px}.pf-card .me-t span{color:var(--mute);font-size:14px}
+.pf-card .go,.set-menu .set-row .go{width:18px;height:18px;flex:none;color:var(--mute)} /* links in a list too, not only buttons */
+.set-menu .set-row.danger,.set-menu .set-row.danger svg{color:var(--pink)!important}.pf-out{margin-top:var(--s5,22px)}.pf-out:not(:has(.set-row:not(.hide))){display:none} /* signed out: no empty card */
+.set-row input.set-in{flex:1;min-width:0;max-width:60%;margin-left:auto;color:var(--mute);font:var(--t-second)}.set-row input.set-in:focus{color:var(--ink)}
+.set-row input.set-in::placeholder{color:var(--mute)}.set-row input[type=date].set-in{text-align:right;max-width:50%}
+label.set-row .sw{margin-left:auto}
+.sc-lead{margin:0 4px var(--s3,12px)}
+.ab-head{display:grid;justify-items:center;gap:6px;padding:18px 0 22px}.ab-head img{width:72px;height:72px;border-radius:18px}.ab-head b{font:var(--t-title);font-size:26px;letter-spacing:-.3px}
+.ab-head .set-ver{margin:0;background:none;border:0;color:var(--mute);font:var(--t-second);min-height:44px;padding:0 12px}
 .sw-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;cursor:pointer}
 .sw-row>span{display:grid;gap:3px}.sw-row b{font-weight:500;font-size:16px;color:var(--ink)}.sw-row small{font-size:13px;color:var(--mute);font-weight:400}
 .sw{-webkit-appearance:none;appearance:none;flex:0 0 51px;width:51px!important;height:31px!important;min-height:0!important;padding:0!important;margin:0;border:0!important;border-radius:999px;background:var(--fill)!important;position:relative;cursor:pointer;transition:background .25s}
@@ -1435,9 +1447,6 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
     <h3 class="acc-sub">Check connection</h3>
     <button type="button" id="smsCheck" style="width:100%">Check that SMS can reach Pocket</button>
     <div id="smsCheckOut" class="sub" style="margin-top:8px"></div>
-    <details class="opt-group"><summary>For Pocket’s admin</summary>
-    <p class="sub" style="font-size:13px;margin:0 0 8px">Paste in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Rules</a>, then Publish.</p>
-    <button type="button" class="ghost" data-rulescopy style="width:100%">Copy Firebase rules</button></details>
     <h3 class="acc-sub">Try a message</h3>
     <textarea id="smsTry" placeholder="Paste a bank SMS here to see what Pocket reads"></textarea>
     <p class="sub" id="smsOut" style="margin:6px 0 0"></p>
@@ -1648,49 +1657,75 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
   </section>
   <!-- PROFILE -->
   <section id="v-profile" role="tabpanel" hidden>
+    <!-- Settings (build 230): your profile on top (opens Profile), then every setting in a few groups. Each row says where
+         it stands on the right. Set-up steps (Bank SMS, Back Tap, iCloud) wait in Shortcuts; Pocket's admin tools in About. -->
+    <button type="button" class="card pf-card" data-go="me"><span class="avatar" data-avatar></span><span class="me-t"><b id="pfCardName">Your profile</b><span>View profile</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    <div class="alert warn hide" id="pfOff"><b>Sign-in is off on this copy of Pocket</b></div>
+    <h3 class="gh">General</h3>
+    <div class="card menu set-menu">
+      <button type="button" class="set-row" data-go="set-notify"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b></span><span class="set-v" id="setNtV">On</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="set-look"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></span><span class="me-t"><b>Appearance</b></span><span class="set-v" id="setLookV">Light</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="set-lang"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="me-t"><b>Language</b></span><span class="set-v" id="setLangV">English</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <h3 class="gh">Security</h3>
+    <div class="card menu set-menu">
+      <button type="button" class="set-row" data-go="set-privacy"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>App Lock</b></span><span class="set-v" id="setPvV">Off</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/></svg></span><span class="me-t"><b>Hide Amounts</b></span><input type="checkbox" class="sw" role="switch" data-hidesw aria-label="Hide Amounts"></label>
+    </div>
+    <h3 class="gh">Data &amp; Sharing</h3>
+    <div class="card menu set-menu">
+      <button type="button" class="set-row" data-go="set-app"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg></span><span class="me-t"><b>Backup</b></span><span class="set-v" id="setBkV">Every day</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="set-history"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2"/></svg></span><span class="me-t"><b>History</b></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="family"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M16 14.2c2.3 0 4 1.7 4.5 4.3"/></svg></span><span class="me-t"><b>Family</b></span><span class="set-v" id="setFamV"></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="set-shortcuts"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg></span><span class="me-t"><b>Shortcuts</b></span><span class="set-v" id="setScV"></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <h3 class="gh">Support</h3>
+    <div class="card menu set-menu">
+      <button type="button" class="set-row" data-go="set-help"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help Center</b></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="set-contact"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact Us</b></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-ftx="replay"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></svg></span><span class="me-t"><b>App Tour</b></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" class="set-row" data-go="set-about"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></svg></span><span class="me-t"><b>About</b></span><span class="set-v" id="setAbV">Build</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="card menu set-menu pf-out"><button type="button" id="pfOut" class="set-row hide danger"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-logout"/></svg></span><span class="me-t"><b>Sign Out</b></span></button></div>
+  </section>
+  <!-- Profile: who you are. Name and picture as before; phone and date of birth are kept in your synced settings -->
+  <section id="v-me" role="tabpanel" hidden>
     <div class="pf-head">
       <button class="pf-av" id="pfPhotoBtn" type="button" aria-label="Change profile picture"><span class="avatar xl" data-avatar></span><span class="pf-cam"><svg class="i" viewBox="0 0 24 24"><use href="#i-camera"/></svg></span></button>
       <input type="file" id="pfPick" accept="image/*" hidden>
       <h1 id="pfName">Your profile</h1>
-      <p class="sub" id="pfEmail"></p>
+      <button type="button" class="ghost small" id="pfPhoto2">Edit Photo</button>
     </div>
-    <div class="alert warn hide" id="pfOff"><b>Sign-in is off on this copy of Pocket</b></div>
-    <h3 class="gh">Details</h3>
-    <div class="card dl">
-      <div><span>Name</span><span><input id="pfNameIn" class="inl" placeholder="Your name" autocomplete="name"></span></div>
-      <div><span>Signed in with</span><span id="pfVia"></span></div>
-    </div>
-    <!-- every setting lives here, under your profile (the Home gear opens this page) -->
-    <h3 class="gh">Your money</h3>
-    <div class="card menu set-menu">
-      <button type="button" data-go="set-history" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2"/></svg></span><span class="me-t"><b>History</b><span>Every change, with Undo</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-app" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg></span><span class="me-t"><b>Backup</b><span id="setBkV">Automatic, every day</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-    </div>
-    <h3 class="gh">Automatic</h3>
-    <div class="card menu set-menu"><button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span id="setSmsV">Bank texts add themselves</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span id="setBtV">Double-tap to add a spend</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
-    <h3 class="gh">App</h3>
-    <div class="card menu set-menu">
-      <button type="button" data-go="set-look" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></span><span class="me-t"><b>Appearance</b></span><span class=set-v id=setLookV>Light</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      
-      <button type="button" data-go="set-notify" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span><span class="me-t"><b>Notifications</b><span id="setNtV">Due dates and reminders</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-lang" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="me-t"><b>Language</b></span><span class=set-v id=setLangV>English</span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-privacy" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span><span class="me-t"><b>Privacy</b><span id="setPvV">App lock, hidden amounts</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-    </div>
-    <h3 class="gh">Help</h3>
-    <div class="card menu set-menu">
-      <button type="button" data-ftx="replay" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></svg></span><span class="me-t"><b>Show the guide again</b><span>A short tour of the main buttons</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
-      <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    <h3 class="gh">Personal</h3>
+    <div class="card menu set-menu pf-rows">
+      <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span><span class="me-t"><b>Name</b></span><input id="pfNameIn" class="inl set-in" placeholder="Your name" autocomplete="name"></label>
+      <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Email</b></span><span class="set-v" id="pfEmail"></span></div>
+      <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Phone</b></span><input id="pfPhone" class="inl set-in" type="tel" placeholder="Add" autocomplete="tel" inputmode="tel"></label>
+      <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></span><span class="me-t"><b>Date of Birth</b></span><input id="pfDob" class="inl set-in" type="date" aria-label="Date of Birth"></label>
     </div>
     <h3 class="gh">Account</h3>
-    <div class="card menu">
-      <button type="button" id="pfPhoto2"><svg class="i" viewBox="0 0 24 24"><use href="#i-camera"/></svg>Change picture</button>
-      <button type="button" id="pfRemove" class="hide"><svg class="i" viewBox="0 0 24 24"><use href="#i-user"/></svg>Use default picture</button>
-      <button type="button" id="pfReset" class="hide"><svg class="i" viewBox="0 0 24 24"><use href="#i-key"/></svg>Change password</button>
-      <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
+    <div class="card menu set-menu">
+      <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"/></svg></span><span class="me-t"><b>Signed in with</b></span><span class="set-v" id="pfVia"></span></div>
+      <button type="button" id="pfReset" class="set-row hide"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-key"/></svg></span><span class="me-t"><b>Change Password</b></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+      <button type="button" id="pfRemove" class="set-row hide"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera"/></svg></span><span class="me-t"><b>Use Default Picture</b></span></button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 229</p>
+  </section>
+  <!-- Shortcuts: optional helpers on the iPhone; each opens its own set-up steps -->
+  <section id="v-set-shortcuts" role="tabpanel" hidden>
+    <p class="sub sc-lead">Optional. Pocket works without them.</p>
+    <div class="card menu set-menu">
+      <button type="button" class="set-row" id="openSms"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="me-t"><b>Bank SMS to Pocket</b><span id="setSmsV">Bank texts add themselves</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openBt"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Back Tap</b><span id="setBtV">Double-tap to add a spend</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" id="openIc"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.3 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 15v-4.5M10 12.5l2-2 2 2"/></svg></span><span class="me-t"><b>iCloud Backup</b><span id="setIcV">A spare copy in your iCloud Drive</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+  </section>
+  <!-- About: the build, and (after five taps on it) the admin tools only Pocket's owner needs -->
+  <section id="v-set-about" role="tabpanel" hidden>
+    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 230</button></div>
+    <div class="card menu set-menu hide" id="devBox">
+      <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Developer</b><span>For Pocket’s admin: the rules for Firebase › Firestore › Rules</span></span></div>
+      <button type="button" class="set-row" data-rulescopy><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Copy Firebase Rules</b></span></button>
+      <a class="set-row" href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Open Firebase Rules</b></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
+    </div>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1797,7 +1832,6 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
     <div class="card opt-group">
       <details id="abIcloud"><summary>Also to iCloud Drive</summary>
         <ol class="ab-steps">
-          <li><button type="button" class="ghost small" data-rulescopy>Copy Firebase rules</button> and paste them in <a href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener">Firebase › Firestore › Rules</a> once (select all, paste, Publish).</li>
           <li>Shortcuts › Automation › <b>+</b> › <b>Time of Day</b> › 11:30 PM, Daily › <b>Run Immediately</b>.</li>
           <li>Add <b>Get Contents of URL</b> and paste this link: <button type="button" class="ghost small" id="abUrl">Copy link</button></li>
           <li>Add <b>Get Dictionary Value</b>: Key <b>fields.json.stringValue</b>.</li>
@@ -1858,7 +1892,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
     <h3 class="gh">App lock</h3>
     <div class="card" id="secBox"></div>
     <h3 class="gh">On screen</h3>
-    <div class="card"><label class="sw-row"><span><b>Hide amounts</b></span><input type="checkbox" class="sw" id="pvHide" role="switch"></label></div>
+    <div class="card"><label class="sw-row"><span><b>Hide amounts</b></span><input type="checkbox" class="sw" id="pvHide" role="switch" data-hidesw></label></div>
     <h3 class="gh">Your data</h3>
     <div class="card opt-group"><div class="sw-row"><span><b>Sync</b></span><span class="set-v" id="pvData"></span></div>
     <details class="st-wipe"><summary>Delete data</summary><p class="sub" style="margin-top:8px"><b>UAE</b></p><p class="sub" style="margin-top:8px">Deletes all transactions, cards and plans saved in this app.</p><button class="ghost danger-hold" id="wipe" data-hold="Keep holding to delete">Delete everything</button><p class="sub" style="margin-top:14px"><b>India</b></p><p class="sub" style="margin-top:8px">Deletes all India data. UAE stays.</p><button class="ghost danger-hold" data-hold="Keep holding to delete" id="dWipe">Delete Indian bank data</button></details>

@@ -2733,10 +2733,10 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-deposits', 'd-loans']; // 'd-insights' is an old link: it opens the one Insight page
-const SETV = ['set-history', 'set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact'];
+const SETV = ['set-history', 'set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact', 'set-shortcuts', 'set-about'];
 const ROOTS = ['hub', 'accounts', 'd-budget', 'activity']; // the bottom bar's pages
-const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'insight', 'profile', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
-const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-history': 'History', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help center', 'set-contact': 'Contact us', profile: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'INDIA', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'insight', 'profile', 'me', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
+const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-history': 'History', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help Center', 'set-contact': 'Contact Us', 'set-shortcuts': 'Shortcuts', 'set-about': 'About', profile: 'Settings', me: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'INDIA', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
 const HUBX = []; // pages added by other modules that belong with Home
@@ -2751,7 +2751,7 @@ function addView(id, title, home, paint) {
   const s = document.createElement('section'); s.id = 'v-' + id; s.setAttribute('role', 'tabpanel'); s.hidden = true;
   $('v-hub').parentElement.appendChild(s); return s;
 }
-const secOf = v => [...HUBTABS, ...HUBX, 'profile', ...SETV, 'tabby', 'statements', 'reminders'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
+const secOf = v => [...HUBTABS, ...HUBX, 'profile', 'me', ...SETV, 'tabby', 'statements', 'reminders'].includes(v) ? 'hub' : v.startsWith('d-') ? 'dom' : 'intl';
 let lastTab = 'overview', lastDTab = 'd-home', curView = 'hub';
 const navStack = [];
 function show(v, back) {
@@ -2774,7 +2774,7 @@ function show(v, back) {
   $('back').classList.toggle('hide', v === 'hub'); // every page but Home has a way back (his rule, 24 Dec)
   $('backT').textContent = 'Back'; $('back').setAttribute('aria-label', 'Back to ' + (prev === 'hub' ? 'Home' : TITLES[prev] || 'previous page'));
   requestAnimationFrame(placeLens);
-  if (v === 'profile' && window.__auth) window.__auth.paint();
+  if ((v === 'profile' || v === 'me') && window.__auth) window.__auth.paint();
   if (!sub) { if (sec === 'intl') lastTab = v; if (sec === 'dom') lastDTab = v; }
   if (HUBTABS.includes(v) && window.__core && window.__core.renderHub) window.__core.renderHub();
   if (v === 'statements' && window.__core && window.__core.renderStatements) window.__core.renderStatements();
@@ -3171,14 +3171,14 @@ function renderBackupInfo() {
   if ($('pvData')) $('pvData').textContent = mode === 'cloud' ? 'On · every device' : 'This iPhone only';
   $('backupInfo').textContent = (mode === 'cloud' ? 'Your data syncs to your account. A backup file is an extra copy you control. ' : 'Your data is saved on this device. ') + (lb ? `Last backup: ${nice(lb)}.` : 'No backup file yet.');
 }
-function paintHide() { const on = document.documentElement.classList.contains('hideamt'); if ($('pvHide')) $('pvHide').checked = on; for (const u of document.querySelectorAll('#hideAmt use, [data-eye] use')) u.setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
+function paintHide() { const on = document.documentElement.classList.contains('hideamt'); document.querySelectorAll('[data-hidesw]').forEach(x => { x.checked = on; }); for (const u of document.querySelectorAll('#hideAmt use, [data-eye] use')) u.setAttribute('href', on ? '#i-eyeoff' : '#i-eye'); }
 function toggleHide() { const on = document.documentElement.classList.toggle('hideamt'); try { localStorage.setItem('sc.hide', on ? '1' : '0'); } catch (e) {} renderAll(); paintHide(); }
 $('hideAmt').addEventListener('click', toggleHide);
 { const L = (window.__i18n || {}).lang || 'en';
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === L));
   if ($('setLangV')) { $('setLangV').textContent = ((window.__i18n || {}).LANGS || {})[L] || 'English'; $('setLangV').setAttribute('data-noi18n', ''); }
   $('langList').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === L) return; try { localStorage.setItem('sc.lang', b.dataset.lang); } catch (er) {} location.reload(); }); }
-$('pvHide').addEventListener('change', () => { if ($('pvHide').checked !== document.documentElement.classList.contains('hideamt')) toggleHide(); });
+document.addEventListener('change', e => { const x = e.target.closest('[data-hidesw]'); if (x && x.checked !== document.documentElement.classList.contains('hideamt')) toggleHide(); });
 $('nfToast').checked = (() => { try { return localStorage.getItem('sc.duetoast') !== '0'; } catch (e) { return true; } })();
 $('nfToast').addEventListener('change', () => { try { localStorage.setItem('sc.duetoast', $('nfToast').checked ? '1' : '0'); } catch (e) {} });
 document.addEventListener('click', e => { const b = e.target.closest('[data-eye]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggleHide(); }, true);
@@ -3854,6 +3854,13 @@ document.addEventListener('click', async e => {
 });
 $('openSms').addEventListener('click', () => { $('smsDlg').showModal(); loadSc(); paintSmsLog(); });
 $('openBt').addEventListener('click', () => { $('btDlg').showModal(); loadSc(); });
+// iCloud Backup's steps live with the backups: open them there
+$('openIc').addEventListener('click', () => { show('set-app'); const d = $('abIcloud'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); } });
+// About: five taps on the build show the admin tools (kept on this phone)
+{ let taps = 0, t0 = 0; const dev = on => { $('devBox').classList.toggle('hide', !on); };
+  try { dev(localStorage.getItem('sc.dev') === '1'); } catch (e) {}
+  $('abVer').addEventListener('click', () => { const n = Date.now(); taps = n - t0 < 1500 ? taps + 1 : 1; t0 = n;
+    if (taps >= 5) { taps = 0; const on = $('devBox').classList.contains('hide'); dev(on); try { localStorage.setItem('sc.dev', on ? '1' : '0'); } catch (e) {} } }); }
 $('scNewKey').addEventListener('click', async e => {
   const b = e.currentTarget; if (!(await ask('Make a new key?', 'Make key', true, 'Paste the new text into your shortcut after.'))) return;
   b.disabled = true; b.textContent = 'Making a new key…';
@@ -3958,7 +3965,10 @@ function paintSettingValues() {
   set('setNtV', `${remDays()} day${remDays() === 1 ? '' : 's'} before`);
   let lk = null; try { lk = JSON.parse(localStorage.getItem('sc.lock') || 'null'); } catch (e) {}
   const after = +(localStorage.getItem('sc.lockafter') ?? 3e5), mins = Math.round(after / 6e4);
-  set('setPvV', lk ? `${lk.cred ? 'Face ID' : 'PIN'} · ${after <= 0 ? 'always' : mins >= 60 ? Math.round(mins / 60) + ' h' : mins + ' min'}${ui.hidden() ? ' · amounts hidden' : ''}` : ui.hidden() ? 'Amounts hidden' : 'No lock');
+  set('setPvV', lk ? `${lk.cred ? 'Face ID' : 'PIN'} · ${after <= 0 ? 'always' : mins >= 60 ? Math.round(mins / 60) + ' h' : mins + ' min'}` : 'Off'); // Hide Amounts is its own switch
+  const fm = ((dom.family || {}).people || []).filter(p => !p.archived); set('setFamV', fm.length ? `${fm.length} member${fm.length === 1 ? '' : 's'}` : 'Budget');
+  const on = (smsStatus()[0] === 'ok' ? 1 : 0) + (bt ? 1 : 0); set('setScV', on ? `${on} on` : 'Set up'); // the iCloud copy is read by the shortcut, so Pocket can't tell
+  const bn = ($('abVer').textContent.match(/build (\d+)/) || [])[1]; set('setAbV', bn ? 'Build ' + bn : '');
 }
 // ONE Pocket sheet for every question and small form (instead of iPhone's own pop-ups):
 // sheet({ title, text, fields: [{ id, label, type, value, options }], ok, danger }) → values, or null when cancelled

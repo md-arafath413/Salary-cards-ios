@@ -31,6 +31,10 @@ function paint() {
   const p = profile();
   for (const el of document.querySelectorAll('[data-avatar]')) el.innerHTML = avatarHTML(p);
   $('pfName').textContent = p.name || 'Your profile';
+  $('pfCardName').textContent = p.name || 'Your profile';
+  // phone and date of birth: in your synced settings (settings.me), so they come back on any phone you sign in on
+  const me = (window.__core && window.__core.settings && window.__core.settings.me) || {};
+  for (const [id, k] of [['pfPhone', 'phone'], ['pfDob', 'dob']]) if (document.activeElement !== $(id)) $(id).value = me[k] || '';
   $('pfEmail').textContent = p.email || (auth ? '' : 'Not signed in');
   if (document.activeElement !== $('pfNameIn')) $('pfNameIn').value = p.name;
   const google = user?.providerData?.some(x => x.providerId === 'google.com');
@@ -61,6 +65,10 @@ $('pfPick').addEventListener('change', async e => {
   catch (er) { window.__core?.sheet?.({ title: 'Use a JPEG or PNG picture', ok: 'OK' }); }
 });
 $('pfRemove').addEventListener('click', () => { const p = readP(); delete p.photo; writeP(p); paint(); });
+for (const [id, k] of [['pfPhone', 'phone'], ['pfDob', 'dob']]) $(id).addEventListener('change', e => {
+  const C = window.__core; if (!C || !C.settings) return; const v = e.target.value.trim().slice(0, 40);
+  C.settings.me = { ...(C.settings.me || {}), [k]: v }; if (!v) delete C.settings.me[k]; C.persist([], true);
+});
 $('pfNameIn').addEventListener('change', async e => {
   const name = e.target.value.trim(); writeP({ ...readP(), name }); paint();
   if (user && fa) { try { await fa.updateProfile(user, { displayName: name }); } catch (er) {} }

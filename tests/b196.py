@@ -36,7 +36,7 @@ async def main():
         await E("window.__core.show('activity')"); await pg.wait_for_timeout(300); await pg.focus('#actQ')
         ring = await E("[getComputedStyle(document.getElementById('actQ')).outlineStyle, getComputedStyle(document.getElementById('actQ')).boxShadow, getComputedStyle(document.getElementById('actSearch')).boxShadow]")
         check(f'search field: no square box, the bar shows the ring: {ring}', ring[0] == 'none' and ring[1] == 'none' and ring[2] != 'none', ring)
-        await E("window.__core.show('profile')"); await pg.wait_for_timeout(300); await pg.focus('#pfNameIn')
+        await E("window.__core.show('me')"); await pg.wait_for_timeout(300); await pg.focus('#pfNameIn')
         nm = await E("[getComputedStyle(document.getElementById('pfNameIn')).outlineStyle, getComputedStyle(document.getElementById('pfNameIn')).boxShadow]")
         check(f'inline name field: no box: {nm}', nm == ['none', 'none'], nm)
         check('profile shows the email once', await E("!document.getElementById('pfMail')"))
