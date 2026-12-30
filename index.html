@@ -233,6 +233,46 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 
 /* proper casing everywhere: nothing in Pocket is forced into capitals */
 *,*::before,*::after{text-transform:none!important}
+
+/* ---------- first-time experience (welcome.js): welcome, country, guide, set-up card, page tips ---------- */
+.ftx .i,.ftx-setup .i,.ftx-tip .i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ftx{position:fixed;inset:0;z-index:9000;background:var(--bg);color:var(--ink);overflow:auto;display:flex;flex-direction:column}
+.ftx[hidden]{display:none}.ftx.ftx-g{background:none;overflow:hidden}
+html.ftx-on body{overflow:hidden}
+.ftx h1{margin:0;font:400 31px/1.13 Gelasio,Georgia,serif;letter-spacing:-.02em}
+.ftx-w{min-height:100%;display:flex;flex-direction:column}.ftx-art{width:100%;max-height:46vh;flex:none}
+.ftx-body{flex:1;display:flex;flex-direction:column;padding:22px 24px calc(18px + env(safe-area-inset-bottom))}
+.ftx-pts{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:15px}.ftx-pts li{display:flex;align-items:center;gap:12px}
+.ftx-go{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;gap:4px}
+.ftx-main{width:100%;height:54px;border-radius:27px;background:var(--ink);color:var(--bg);font:500 16px Inter,system-ui,sans-serif;border:0}
+.ftx-link{min-height:44px;color:var(--mute);background:none;border:0;font:400 15px Inter,system-ui,sans-serif;padding:0 14px}
+.ftx-c{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:16px;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
+.ftx-c h1,.ftx-c .ftx-sub{padding:0 8px}.ftx-sub{margin:-8px 0 0;color:var(--mute);font-size:15px}
+.ftx-back{width:44px;height:44px;border-radius:50%;background:var(--fill);border:0;color:var(--ink);display:grid;place-items:center}
+.ftx-q{display:flex;align-items:center;gap:10px;height:50px;border-radius:25px;background:var(--fill);padding:0 16px;color:var(--mute)}
+.ftx-q input{flex:1;min-width:0;border:0;background:none;font:400 16px Inter,system-ui,sans-serif;color:var(--ink);outline-offset:6px}
+.ftx-list{background:var(--card);border-radius:22px;padding:4px 18px;flex:1;overflow:auto;min-height:200px}
+.ftx-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;background:none;border:0;color:var(--ink);font:400 15px Inter,system-ui,sans-serif;text-align:left}
+.ftx-row+.ftx-row{border-top:1px solid var(--line)}.ftx-row span:first-child{flex:1}.ftx-row small{color:var(--mute);font-size:14px}
+.ftx-tick{width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--mute);display:grid;place-items:center;flex:none}
+.ftx-tick .i{width:16px;height:16px}.ftx-row[aria-pressed="true"] .ftx-tick,.ftx-tick.on{background:#8fc8f5;border-color:#8fc8f5;color:#111}
+.ftx-spot{position:fixed;border-radius:34px;box-shadow:0 0 0 3px #8fc8f5,0 0 0 2000px rgba(0,0,0,.72);transition:all .25s ease;pointer-events:none}
+.ftx-card{position:fixed;left:16px;right:16px;background:var(--card);color:var(--ink);border-radius:24px;padding:18px 20px;box-sizing:border-box;transition:top .25s ease}
+.ftx-card h2{margin:0;font-size:20px;font-weight:500}.ftx-card p{margin:6px 0 0;color:var(--mute);font-size:16px}
+.ftx-arrow{position:absolute;width:18px;height:18px;background:var(--card);transform:rotate(45deg);border-radius:3px}.ftx-arrow.up{top:-8px}.ftx-arrow.down{bottom:-8px}
+.ftx-nav{margin-top:16px;display:flex;align-items:center;gap:8px}.ftx-nav span{flex:1;color:var(--mute);font-size:14px}
+.ftx-next{height:44px;padding:0 24px;border-radius:22px;background:var(--ink);color:var(--bg);border:0;font:500 15px Inter,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){.ftx-spot,.ftx-card{transition:none}}
+.ftx-setup{padding:16px 18px 6px;margin-bottom:14px}
+.ftx-sh{display:flex;align-items:center;gap:8px}.ftx-sh b{flex:1;font-size:17px;font-weight:500}.ftx-sh span{color:var(--mute);font-size:14px}
+.ftx-x{width:44px;height:44px;margin:-10px -12px -10px 0;border:0;background:none;color:var(--mute);display:grid;place-items:center}
+.ftx-bars{display:flex;gap:4px;margin:10px 0 4px}.ftx-bars span{flex:1;height:5px;border-radius:3px;background:var(--fill)}.ftx-bars .on{background:#3f86c4}
+.ftx-step{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;background:none;border:0;color:var(--ink);font:400 15px Inter,system-ui,sans-serif;text-align:left}
+.ftx-step+.ftx-step{border-top:1px solid var(--line)}.ftx-step>span:nth-child(2){flex:1}.ftx-step.done{color:var(--mute)}.ftx-step .i{width:18px;height:18px;color:var(--mute)}
+.ftx-tip{background:rgba(143,200,245,.12);border:1px solid #8fc8f5;border-radius:22px;padding:18px;margin:0 0 14px;display:flex;flex-direction:column;gap:4px}
+.ftx-tip h2{margin:0;font-size:18px;font-weight:500}.ftx-tip p{margin:0}
+.ftx-tip button{align-self:flex-start;margin-top:10px;height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:var(--bg);border:0;font:500 15px Inter,system-ui,sans-serif}
+.ftx-mark{width:84px;height:84px;border-radius:20px}
 </style>
 <script src="start.js"></script>
 
@@ -1299,7 +1339,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
 <script src="logos/in/banks.js"></script>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-mark"><svg viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" fill="#9ef59a"/><g transform="rotate(-9 512 400)"><rect x="352" y="196" width="320" height="300" rx="44" fill="#fff"/><rect x="352" y="250" width="320" height="34" fill="#111" opacity=".9"/></g><path d="M232 392 H792 V592 Q792 690 708 742 L556 836 Q512 862 468 836 L316 742 Q232 690 232 592 Z" fill="#111"/><path d="M286 446 H738 V588 Q738 662 674 702 L540 784 Q512 800 484 784 L350 702 Q286 662 286 588 Z" fill="none" stroke="#9ef59a" stroke-width="10" stroke-dasharray="26 20" stroke-linecap="round"/></svg></div><b class="sp-name" data-noi18n>Pocket</b><span class="sp-tag">More than a wallet</span></div></div>
+<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-mark"><svg viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" fill="#0b0d10"/><g transform="rotate(-8 512 400)"><rect x="346" y="186" width="332" height="340" rx="48" fill="#fff"/><rect x="346" y="248" width="332" height="48" fill="#0b0d10"/></g><path d="M222 446Q222 404 264 404H760Q802 404 802 446V622Q802 694 740 730L562 834Q512 862 462 834L284 730Q222 694 222 622Z" fill="#8fc8f5"/><path d="M286 498H738" stroke="#0b0d10" stroke-width="24" stroke-dasharray="58 40.5" stroke-linecap="round" fill="none"/></svg></div><b class="sp-name" data-noi18n>Pocket</b><span class="sp-tag">More than a wallet</span></div></div>
 <script src="splash.js"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10.5 20.5h3"/></symbol><symbol id="i-pie" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol><symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M9 3.5v3M15 3.5v3"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12.5" rx="3"/><path d="M3 10.5h18"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h8"/></symbol><symbol id="i-loan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 15l6-6"/><circle cx="9.3" cy="9.3" r="1" fill="currentColor" stroke="none"/><circle cx="14.7" cy="14.7" r="1" fill="currentColor" stroke="none"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M6.5 11v6M12 11v6M17.5 11v6M4.5 19.5h15"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4.5 10.5 12 4.5l7.5 6V19a1 1 0 0 1-1 1H15v-5.5H9V20H5.5a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-chevl" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 19v-6M12 19V5.5M17.5 19v-9.5"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3.5"/><path d="M15.5 12.5h2"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 16.5l5-5 3.5 3.5L20 7.5"/><path d="M15.5 7.5H20V12"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol><symbol id="i-docplus" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M12 11.5v5M9.5 14h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M13.5 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5z"/><path d="M9.5 13h5M9.5 16.5h3"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.2"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 8h8.5M17.5 8H20M4 16h2.5M11.5 16H20"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.8A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.2 7.6C3.9 9.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.3-1"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4L9 19H5v-4z"/></symbol><symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3.5v7a2 2 0 0 0 2 2v8M11 3.5v7a2 2 0 0 1-2 2M9 3.5v6M16.5 20.5v-17c-2 1-3 3.5-3 7h3"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l-1 12h-11z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></symbol><symbol id="i-media" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16.5v-4l2-5h10l2 5v4zM5 16.5V19M19 16.5V19"/><circle cx="8.5" cy="13.5" r=".8"/><circle cx="15.5" cy="13.5" r=".8"/></symbol><symbol id="i-bankplus" viewBox="0 0 24 24"><path d="M3.5 9.5 11 5.3l7.5 4.2M5.5 11v5.5M9.5 11v5.5M13.5 11v3M3.5 19.5h10"/><path d="M18.5 14v6M15.5 17h6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7 1A3.5 3.5 0 0 1 17 18.5z"/></symbol></svg>
 <div id="lock" class="lockscr" role="dialog" aria-modal="true" aria-labelledby="lkT">
@@ -1329,7 +1369,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
 </dialog>
 <div id="auth" class="auth" hidden>
   <div class="auth-in">
-    <img class="auth-logo" src="icon-180.png" alt="">
+    <img class="auth-logo" src="pocket-mark.svg" alt="">
     <h1 id="authT">Welcome back</h1>
     <p class="sub" id="authS">Sign in to Pocket</p>
     <button class="gbtn glass" id="aGoogle" type="button"><span class="g">G</span>Continue with Google</button>
@@ -1632,6 +1672,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
     </div>
     <h3 class="gh">Help</h3>
     <div class="card menu set-menu">
+      <button type="button" data-ftx="replay" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 20.5v-16M5.5 5h11l-2 3.5 2 3.5h-11"/></svg></span><span class="me-t"><b>Show the guide again</b><span>A short tour of the main buttons</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-help" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></span><span class="me-t"><b>Help center</b><span>Questions and answers</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
       <button type="button" data-go="set-contact" class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Contact us</b><span>Problem or idea</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
     </div>
@@ -1643,7 +1684,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 226</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 227</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -1973,6 +2014,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
 <script type="module" src="notify.js"></script>
 <script type="module" src="insight.js"></script>
 <script type="module" src="watch.js"></script>
+<script type="module" src="welcome.js"></script><!-- first open: welcome, country, guide; set-up card; page tips -->
 <script type="module" src="count.js"></script><!-- last: the counting rule reads every module's rows -->
 <div class="offline-pill" id="offPill" hidden>Saved on phone · syncs later</div>
 <script src="online.js"></script>

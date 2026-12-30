@@ -339,6 +339,7 @@ C.worldAdd = (amt, note, c, inc, pay, opt = {}) => {
   C.persist([], true); C.renderAll(); return '';
 };
 C.worldCountriesForSheet = () => { const L = countries(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.unshift(c); return [...new Set(['AE', 'IN', ...L])]; };
+C.curOf = curOf; C.countryCodes = () => [...new Set([...Object.keys(CUR), ...EURO])]; // a country's money (also for the first-time country list and the market rate kept per day)
 C.worldCountries = () => countries(); C.worldBanksNow = () => active().filter(x => x.id.startsWith('bank:') && !x.card).map(x => ({ name: x.name, acct: x.id, country: x.country, cur: x.ref.cur || curOf(x.country), v: bankBal(x.ref) })); C.worldCountryOfCur = cur => countries().find(c => c !== 'AE' && c !== 'IN' && curOf(c) === cur) || null; C.worldBankFor = (c, l4) => { const B = active().filter(x => x.country === c && x.id.startsWith('bank:')); const x = B.find(b => C.holds(b.ref, l4)) || B[0]; return x ? x.id : null; }; C.worldName = CN; C.worldFlag = flag;
 
 // months with no rows at all between an account's first and last row: one rule for every account, card and country

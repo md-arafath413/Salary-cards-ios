@@ -761,7 +761,7 @@ const sentOn = (a, b, ym) => { const r = sentRates()[ym]; return !r ? 0 : a === 
 const dayOf = (day, a, b) => { const R = (C.dom.fxDay || {})[day]; if (!R) return 0; const ra = a === 'AED' ? 1 : +R[a], rb = b === 'AED' ? 1 : +R[b]; return ra > 0 && rb > 0 ? rb / ra : 0; };
 // the market rate of the day, kept for the currencies you use (one entry a day, in your account)
 function keepDayRate(L) {
-  const day = iso(new Date(L.upd || L.at)), used = new Set(['INR', 'USD', ...(C.worldCountries ? C.worldCountries() : []).map(c => C.worldCurOf ? C.worldCurOf(c) : '')].filter(c => c && c !== 'AED'));
+  const day = iso(new Date(L.upd || L.at)), used = new Set(['INR', 'USD', ...(C.worldCountries ? C.worldCountries() : []).map(c => C.curOf ? C.curOf(c) : '')].filter(c => c && c !== 'AED'));
   const D = C.dom.fxDay || {}; if (D[day]) return;
   const e = {}; for (const c of used) if (L.rates[c] > 0) e[c] = L.rates[c];
   C.dom.fxDay = { ...D, [day]: e }; dpersist([], true);

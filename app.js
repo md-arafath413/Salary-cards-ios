@@ -559,7 +559,7 @@ async function initStore() {
   sortTx();
   dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   renderAll();
-  storeReadyRes(); dispatchEvent(new Event('pocket:ready')); // Home is drawn: the opening screen can go
+  storeReadyRes(); window.__pocketReady = true; dispatchEvent(new Event('pocket:ready')); // Home is drawn: the opening screen can go
   openToast();
 }
 
