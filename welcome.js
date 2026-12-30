@@ -142,6 +142,7 @@ C.onShow(v => {
 });
 
 /* ---------- start: a new Pocket on its first open (never once you have data or have signed in) ---------- */
-function start() { if (!seen('welcome') && !hasData() && !signedIn()) welcome(); paintSetup(); }
+// what decides it is what this phone has saved, not what is on screen: signed out, Pocket shows an empty sample in its place
+function start() { if (!seen('welcome') && !hasData() && !C.phoneHadData && !signedIn()) welcome(); paintSetup(); }
 if (window.__pocketReady) start(); else addEventListener('pocket:ready', start, { once: true });
 C.replayGuide = () => guide(0);
