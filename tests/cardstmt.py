@@ -34,7 +34,7 @@ async def main():
         check(f'the 12-month plan is found {pl}', pl == [[100, 12, 1]])
         # other wordings Emirates NBD used: the automatic direct-debit payment, and a whole balance moved into a plan (build 160)
         await pg.evaluate("""(() => { const C = window.__core, row = (id, d, amt, desc) => ({ id, date: d, desc, label: desc, key: desc, amount: amt, src: 'Emirates NBD card ••1234', onCard: true, card: '1234', cat: 'refund', balance: null, note: '' });
-          C.tx.push(row('dd1', '2023-05-31', 100, 'DIRECT DEBIT.PAYMENT RECVD THANK YOU'), row('ip1', '2024-05-27', 900, 'Full balance IPP')); C.renderAll(); })()""")
+          C.tx.push(row('dd1', '2023-05-31', 100, 'DIRECT DEBIT.PAYMENT RECVD THANK YOU'), row('ip1', '2024-05-27', 900, 'Full balance IPP')); C.dataChanged(); C.renderAll(); })()""")
         await pg.wait_for_timeout(300)
         more = await pg.evaluate("['dd1', 'ip1'].map(id => { const t = window.__core.tx.find(x => x.id === id); return [t.label, t.cat, window.__core.countAs(window.__core.actItems().find(x => x.id === id) || { a: t.amount, t })]; })")
         check(f'"DIRECT DEBIT.PAYMENT RECVD" is a card payment, not a refund {more[0]}', more[0][1] == 'ccpay' and more[0][2] == 'move' and more[0][0].startswith('Card'))

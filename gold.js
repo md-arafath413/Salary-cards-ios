@@ -75,8 +75,12 @@ export const wasteTable = (weight, rate) => WASTE.map(p => ({ p, grams: Math.rou
 }
 
 /* ---------- the page ---------- */
-const G = () => {
-  const g = (C.settings.gold ||= {});
+// your saved calculator, with anything missing filled in (and the pre-178 layout moved across). It runs after your data
+// changes; until you save something, a new calculator stays off your data, so opening the page never changes it.
+let fresh = null;
+const G = () => C.settings.gold ? norm(C.settings.gold) : (fresh ||= norm({}));
+C.onChange('gold', () => { if (C.settings.gold) norm(C.settings.gold); });
+function norm(g) {
   g.rates ||= {}; g.rateAt ||= {}; g.tax ||= {}; g.stones ||= []; g.owned ||= []; g.ex ||= { grams: '', purity: 91.6, cut: '', cutIn: '%' };
   if (g.rate) { // before build 178: one 22K rate per country, and wastage kept per way of giving it
     for (const [c, v] of Object.entries(g.rate)) if (v && !g.rates[`${c}||gold|91.6`]) { g.rates[`${c}||gold|91.6`] = v; g.rateAt[`${c}||gold|91.6`] = g.rateAt[c]; delete g.rateAt[c]; }
@@ -84,7 +88,7 @@ const G = () => {
     delete g.rate; delete g.xs;
   }
   return g;
-};
+}
 const regions = () => { const L = (C.worldCountries ? C.worldCountries() : []).slice(); for (const c of ['IN', 'AE']) if (!L.includes(c)) L.push(c); return L; };
 const curOf = c => (C.worldCurOf ? C.worldCurOf(c) : c === 'IN' ? 'INR' : 'AED');
 const taxOf = c => GOLD_TAX[c] ? { ...GOLD_TAX[c], own: false } : { rate: n(G().tax[c]), name: 'Tax', src: 'set by you', at: '', own: true };
@@ -94,7 +98,7 @@ function rateFor(S, metal, p) {
   const own = n(S.rates[rKey(S, metal, p)]); if (own) return { v: own, own: true };
   const M = METALS[metal], base = n(S.rates[rKey(S, metal, M.base)]); return { v: base ? r2(base / M.base * p) : 0, own: false };
 }
-const save = () => C.persist([], true);
+const save = () => { if (!C.settings.gold && fresh) C.settings.gold = fresh; fresh = null; C.persist([], true); };
 const money = (v, cur) => C.ui.money(v, cur, { show: true }); // the shared format; a calculator shows its figures even while balances are hidden
 
 // one saved quote: what the shop asked, kept with the kind of piece so like is compared with like

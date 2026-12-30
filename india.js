@@ -1151,7 +1151,7 @@ function renderDImports() {
   $('dImports').innerHTML = C.dom.imports.length ? C.dom.imports.map(i => `<div class="item"><span style="flex:1">${esc(acctName(acctById(i.acct)))}<span class="raw">${esc(i.name)} · ${nice(i.from)} – ${nice(i.to)}</span></span><span class="a">${i.n} rows</span></div>`).join('') : '<p class="empty">Nothing added yet.</p>';
 }
 $('dWipe').addEventListener('click', async () => {
-  const ms = dMonths(); C.dom = dblank(); C.dtx = []; C.rebaseRows(); // erasing India data is meant
+  const ms = dMonths(); C.dom = dblank(); C.dtx = []; C.rebaseRows(); C.dataChanged(); // erasing India data is meant
   if (C.mode === 'cloud') { const col = C.db.collection('data/users/' + C.uid); try { await Promise.all(ms.map(m => col.doc('dtx-' + m).delete()).concat(col.doc('domestic').delete())); } catch (e) { C.fault('delete India from account', e, 'removing the deleted India months from your account'); } setSave('Indian bank data deleted'); }
   else lsSave();
   C.renderAll();

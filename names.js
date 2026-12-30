@@ -58,6 +58,7 @@ C.applyNames = () => {
   for (const t of C.settings.wtx || []) { const r = ruleFor(t, 'W'); if (r) { yours.add(t); if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; } else book(t, 'W'); } // every other country too
   sameShop([...C.tx, ...C.dtx, ...(C.settings.wtx || [])], yours);
 };
+C.onChange("names", C.applyNames); // after your data changes, never on a plain redraw
 C.nameOf = t => t.label || t.desc;
 
 /* ---------- The name book: one short, clean name for every payment, from any bank, any source ----------

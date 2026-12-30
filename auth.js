@@ -246,7 +246,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
       } };
     // Each account's data lives at users/{uid}/data/{part}; Firestore rules only let that account read or write it.
     const adapter = uid => { const col = F.collection(fdb, 'users', uid, 'data'); return { collection: () => ({
-      get: async () => { const q = await F.getDocs(col); return { docs: q.docs.map(d => ({ id: d.id, data: () => JSON.parse(d.data().j || '{}') })) }; },
+      get: async () => { const q = await F.getDocs(col); return { docs: q.docs.map(d => ({ id: d.id, at: d.data().at || 0, data: () => JSON.parse(d.data().j || '{}') })) }; },
       doc: id => ({ set: b => F.setDoc(F.doc(col, id), { j: JSON.stringify(b), at: Date.now() }), delete: () => F.deleteDoc(F.doc(col, id)) }) }) }; };
     let unlisten = null;
     sync = async u => {
@@ -256,7 +256,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
       for (let i = 0; i < 50 && !window.__core?.attachCloud; i++) await new Promise(r => setTimeout(r, 100));
       const col = F.collection(fdb, 'users', u.uid, 'data');
       try {
-        await window.__core.attachCloud(adapter(u.uid), u.uid, cb => { unlisten = F.onSnapshot(col, q => { if (q.metadata.hasPendingWrites || q.metadata.fromCache) return; cb(q.docs.map(d => ({ id: d.id, b: JSON.parse(d.data().j || '{}') }))); }); });
+        await window.__core.attachCloud(adapter(u.uid), u.uid, cb => { unlisten = F.onSnapshot(col, q => { if (q.metadata.hasPendingWrites || q.metadata.fromCache) return; cb(q.docs.map(d => ({ id: d.id, b: JSON.parse(d.data().j || '{}'), at: d.data().at || 0 }))); }); });
       } catch (er) { console.error('sync', er); window.__core?.setSave?.('Sync failed – saved on this device'); }
       if (!window.__smsRetried && window.__retrySms) { window.__smsRetried = true; try { window.__retrySms(); } catch (er) { console.warn('sms retry', er); } }
       // Shortcut inbox: the Back Tap shortcut drops entries in users/{uid}/inbox using a secret key; Pocket files them and empties the inbox.

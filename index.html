@@ -1663,7 +1663,7 @@ document.addEventListener('DOMContentLoaded',function(){fix(document.body)});})(
       <button type="button" id="pfOut" class="hide danger"><svg class="i" viewBox="0 0 24 24"><use href="#i-logout"/></svg>Sign out</button>
     </div>
     <p class="note">Synced to every device you sign in on.</p>
-    <p class="note set-ver" data-noi18n>Pocket · build 223</p>
+    <p class="note set-ver" data-noi18n>Pocket · build 224</p>
   </section>
   <!-- HUB -->
   <section id="v-hub" role="tabpanel" hidden>
@@ -2108,6 +2108,12 @@ const writeChain = {};
    When Pocket opens, the account's copy is the truth and only these listed parts are put back on top of it, so a change
    made on another device (a delete included) is never undone by an older copy on this one. */
 let syncOwner = null, pend = {}, pendSeq = 0, localStale = false;
+// pend[part] is when this device saved the part (ms), so a merge can tell which of two saves is later.
+const pendNow = () => (pendSeq = Math.max(pendSeq + 1, Date.now()));
+/* pbase[part]: the part as it was when this device last had the account's copy, kept until the account has this device's
+   change. Merging against it tells what changed here from what changed on your other device (overlayPending). */
+let pbase = {};
+const baseSave = () => devPut('salaryCards.base', JSON.stringify(Object.fromEntries(Object.keys(pend).filter(k => pbase[k] != null).map(k => [k, baseOf(k)])))).catch(e => fault('keeping the sync base', e, 'remembering what this device last synced'));
 function syncLoad() { try { const s = JSON.parse(localStorage.getItem('salaryCards.sync') || 'null'); if (s) { syncOwner = s.owner || null; pend = s.pend || {}; localStale = !!s.stale; } } catch (e) {} }
 function syncSave() { try { localStorage.setItem('salaryCards.sync', JSON.stringify({ owner: syncOwner, pend, stale: localStale })); } catch (e) {} }
 /* The copy of your data on this device lives in the browser's database (IndexedDB: room for hundreds of MB), not its small
@@ -2119,6 +2125,7 @@ const devPut = async (k, v) => { const d = await devDb(); return new Promise((ok
 const lsDrop = () => { try { localStorage.removeItem('salaryCards'); localStorage.removeItem('salaryCards.beforeSync'); } catch (e) {} };
 async function lsLoad() {
   syncLoad(); let raw = null, old = null;
+  try { pbase = JSON.parse((await devGet('salaryCards.base')) || '{}'); } catch (e) { pbase = {}; }
   try { raw = await devGet('salaryCards'); } catch (e) {}
   if (raw == null) try { raw = old = localStorage.getItem('salaryCards'); } catch (e) {}
   try { const s = JSON.parse(raw || 'null'); if (s) { tx = s.tx || []; settings = Object.assign(blank(), s.settings || {}); dom = Object.assign(dblank(), s.dom || {}); dtx = s.dtx || []; } }
@@ -2146,14 +2153,14 @@ const FULL = 'This iPhone’s storage for Pocket is full – changes still reach
 function setSave(t) { $('saveState').textContent = t; $('saveState').hidden = !t || /^(Saved on this device|Synced to your account|Saving…|Syncing…|Saved to your Claude account|Loading…)$/.test(t); }
 // Exploring without an account (sample data): nothing is saved, and any change asks you to sign in first (guest.js)
 function persist(months, sett) {
-  dataVer++; // a change: every count worked out from the old data is stale
+  dataChanged(); // a change: every count worked out from the old data is stale, and the after-change steps run again
   if (mode === 'demo') { window.__guest?.blocked?.(); return; }
   for (const m of months || []) dirtyMonths.add(m);
   if (sett) settingsDirty = true;
   clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
 }
 function dpersist(months, sett) {
-  dataVer++; // a change: every count worked out from the old data is stale
+  dataChanged(); // a change: every count worked out from the old data is stale, and the after-change steps run again
   if (mode === 'demo') { window.__guest?.blocked?.(); return; }
   for (const m of months || []) dDirtyMonths.add(m);
   if (sett) dSettDirty = true;
@@ -2174,14 +2181,15 @@ const lastPart = {}; let dataVer = 0;
 async function flush() {
   if (held) return; // a statement is waiting for you to say Add; nothing is saved until then
   if (mode === 'demo') { dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return; }
+  if (hBase) for (const k of dirtyParts()) if (!(k in pend) && pbase[k] == null) { const hb = hBase; pbase[k] = () => baseFrom(hb, k); } // read only if a merge needs it
   recordChange();
   if (mode !== 'cloud') {
-    for (const k of dirtyParts()) pend[k] = ++pendSeq; // not in the account yet: sent when it connects
-    const ok = lsSave(); syncSave();
+    for (const k of dirtyParts()) pend[k] = pendNow(); // not in the account yet: sent when it connects
+    const ok = lsSave(); syncSave(); baseSave();
     setSave(!ok ? FULL : mode === 'local' ? 'Saved on this device' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return;
   }
   setSave('Saving…');
-  const jobs = [], batch = dirtyParts(), seq = ++pendSeq, sent = [];
+  const jobs = [], batch = dirtyParts(), seq = pendNow(), sent = [];
   for (const k of batch) pend[k] = seq;
   const col = db.collection('data/users/' + uid);
   // each document's writes go in order; one that fails doesn't stop the next one from being tried
@@ -2202,11 +2210,12 @@ async function flush() {
   const ok = lsSave(); syncSave();
   try {
     await Promise.all(jobs);
-    for (const k of batch) if (pend[k] === seq) delete pend[k];
+    for (const k of batch) if (pend[k] === seq) { delete pend[k]; delete pbase[k]; }
     syncSave(); retryWait = 0;
     setSave(!ok ? FULL : Object.keys(pend).length ? 'Saving…' : 'Synced to your account');
   } catch (e) {
     for (const k of sent) lastPart[k] = ''; // written again on the next try
+    baseSave();
     console.error('sync', e);
     const code = e && e.code;
     setSave(code === 'invalid-argument' || code === 'resource-exhausted' ? 'Couldn’t sync: your data is too big for one save – kept on this device, trying again'
@@ -2234,7 +2243,7 @@ const hObjs = () => {
 let hBase = null, hSettle = true;
 // What Pocket does by itself when data loads or arrives (repairs, the name book naming new or old rows) is not your change:
 // until the first full draw after data arrives has run all of that, nothing is logged, and its result is the starting point.
-function histBase() { hSettle = true; histSnap(); }
+function histBase() { hSettle = true; dataChanged(); histSnap(); } // new data arrived (loaded or from the account): the after-change steps run on it
 function histSnap() {
   const c = {}; for (const [k, L] of Object.entries(hCols())) c[k] = new Map(L.map(r => [r.id, rowJ(r)]));
   hBase = { c, ...hObjs() };
@@ -2318,13 +2327,14 @@ function undoChange(id) {
     if (g === 'S') settingsDirty = true; else dSettDirty = true;
   }
   sortTx(); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
-  e.undone = 1; hNote = e.t.startsWith('Undo: ') ? 'Redo: ' + e.t.slice(6) : e.t.startsWith('Redo: ') ? 'Undo: ' + e.t.slice(6) : 'Undo: ' + e.t; recordChange(); flush(); renderAll();
+  dataChanged(); e.undone = 1; hNote = e.t.startsWith('Undo: ') ? 'Redo: ' + e.t.slice(6) : e.t.startsWith('Redo: ') ? 'Undo: ' + e.t.slice(6) : 'Undo: ' + e.t; recordChange(); flush(); renderAll();
   return '';
 }
 /* ---------- sync with your Firebase account (called by auth.js after sign-in) ---------- */
 function applyDocs(docs) {
-  tx = []; settings = blank(); dom = dblank(); dtx = [];
-  for (const { id, b } of docs) {
+  tx = []; settings = blank(); dom = dblank(); dtx = []; partAt = {};
+  for (const { id, b, at } of docs) {
+    const part = /^(tx|dtx)-/.test(id) || id === 'domestic' ? id : 'settings'; partAt[part] = Math.max(partAt[part] || 0, at || 0);
     if (id === 'settings') { const has = a => Array.isArray(a) && a.length; settings = Object.assign(blank(), b, { wtx: has(settings.wtx) ? settings.wtx : b.wtx || [], smsLog: has(settings.smsLog) ? settings.smsLog : b.smsLog, history: has(settings.history) ? settings.history : b.history || [], tabby: Object.assign({}, b.tabby, { tx: has(settings.tabby && settings.tabby.tx) ? settings.tabby.tx : (b.tabby && b.tabby.tx) || [] }) }); }
     else if (id.startsWith('wtx-')) { (settings.wtx ||= []).push(...(b.items || [])); lastPart[id] = JSON.stringify(b); }
     else if (id === 'tabbytx') { (settings.tabby ||= {}).tx = b.items || []; lastPart[id] = JSON.stringify(b); }
@@ -2341,28 +2351,111 @@ function applyDocs(docs) {
 const hasData = () => tx.length || dtx.length || settings.imports.length || settings.plans.length || settings.cards.length || dom.accounts.length || dom.deposits.length || dom.loans.length;
 // Put this device's unsaved parts (P, from the list above) back on top of what the account sent. L is this device's data
 // from before the account's copy was loaded; without L the parts are only marked to be saved again.
+/* ---------- Two devices, one account: merging by row ----------
+   A part this device changed (pend) may also have been changed on your other device. Instead of putting this device's
+   whole part back over the account's, the two are merged against the part as it was when this device last synced (pbase):
+   what changed on only one device is kept; a payment deleted on one device stays deleted; the same field changed on both
+   keeps the later save. Whatever the merge chose between two values is noted in History, where Undo puts the other one back. */
+const canon = v => JSON.stringify(v, (k, x) => k[0] === '_' ? undefined : x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(q => [q, x[q]])) : x);
+const eqJ = (a, b) => canon(a) === canon(b);
+const isRows = v => Array.isArray(v) && v.length > 0 && v.every(x => x && typeof x === 'object' && !Array.isArray(x));
+// a list item is matched by its id (a card by its number); an item with neither is matched by its whole content
+const rowKey = x => x.id != null ? 'i' + x.id : x.last4 != null ? 'c' + x.last4 : canon(x);
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const rowsOk = v => v == null || (Array.isArray(v) && (!v.length || isRows(v)));
+const NOBASE = new Set([...H_SKIP].filter(k => k !== 'wtx')); // logs and bookkeeping History doesn't keep: joined, never compared
+// one merge; `win` is the side ('L' this device, 'R' the account) whose value is kept when both changed it; `del` keeps a delete over an edit
+function merge3(B, L, R, win, del) {
+  if (eqJ(L, B)) return R; if (eqJ(R, B) || eqJ(L, R)) return L;
+  if ((isRows(L) || isRows(R)) && rowsOk(L) && rowsOk(R)) {
+    const b = new Map((isRows(B) ? B : []).map(x => [rowKey(x), x])), l = new Map((L || []).map(x => [rowKey(x), x])), r = new Map((R || []).map(x => [rowKey(x), x])), out = [];
+    for (const id of new Set([...r.keys(), ...l.keys()])) {
+      const o = b.get(id), x = l.get(id), y = r.get(id);
+      if (x && y) out.push(merge3(o, x, y, win, del));
+      else if (x ? !eqJ(x, o) && (o ? !del : true) : y && (!o || (!eqJ(y, o) && !del))) out.push(x || y); // added on one device, or edited on one while the other deleted it (the delete is kept unless del is off)
+    }
+    return out;
+  }
+  if (isObj(L) && isObj(R)) {
+    const o = isObj(B) ? B : {}, out = {};
+    for (const k of new Set([...Object.keys(R), ...Object.keys(L)])) { const v = merge3(o[k], L[k], R[k], win, del); if (v !== undefined) out[k] = v; }
+    return out;
+  }
+  return win === 'L' ? L : R;
+}
+// a part's rows (or object) from History's snapshot, which is how this device's data was before its unsynced change
+function baseFrom(hb, k) {
+  const rows = (c, m) => [...(hb.c[c] || new Map()).values()].map(j => JSON.parse(j)).filter(r => !m || String(r.date || '').slice(0, 7) === m);
+  if (k.startsWith('tx-')) return rows('tx', k.slice(3));
+  if (k.startsWith('dtx-')) return rows('dtx', k.slice(4));
+  const o = {}; for (const [q, j] of Object.entries(k === 'settings' ? hb.S : hb.D)) if (j !== undefined) o[q] = JSON.parse(j);
+  if (k === 'settings') { o.wtx = rows('wtx'); if (o.tabby) o.tabby.tx = rows('ttx'); }
+  return o;
+}
+const baseOf = k => { const v = pbase[k]; return typeof v === 'function' ? (pbase[k] = v()) : v; };
+let partAt = {}; // when the account last got each part (ms, from the account), for the later-save rule
+// this part's value on one side: a month's rows, or the settings / domestic object
+const partOf = (D, k) => k.startsWith('tx-') ? D.tx.filter(t => t.date.slice(0, 7) === k.slice(3)) : k.startsWith('dtx-') ? D.dtx.filter(t => t.date.slice(0, 7) === k.slice(4)) : k === 'settings' ? D.settings : D.dom;
+function mergePart(k, B, Lv, Rv, lt) {
+  const rt = partAt[k] || 0, win = lt >= rt ? 'L' : 'R', obj = isObj(Lv) && isObj(Rv);
+  const strip = o => { if (!obj || !isObj(o)) return o; const c = { ...o }; for (const q of NOBASE) delete c[q]; return c; };
+  const v = merge3(strip(B), strip(Lv), strip(Rv), win, true), alt = merge3(strip(B), strip(Lv), strip(Rv), win === 'L' ? 'R' : 'L', false);
+  if (obj) for (const q of NOBASE) if (q in Lv || q in Rv) { // logs and bookkeeping have no base: both devices' entries are kept (this device's copy of one entry), else this device's value
+    const a = Lv[q], r = Rv[q], key = x => x && x.id != null ? 'i' + x.id : canon(x);
+    v[q] = alt[q] = Array.isArray(a) && Array.isArray(r) ? (h => [...a, ...r.filter(x => !h.has(key(x)))])(new Set(a.map(key))) : a !== undefined ? a : r;
+    if (q === 'history' && Array.isArray(v[q])) v[q] = alt[q] = [...v[q]].sort((x, y) => (y.at || 0) - (x.at || 0));
+  }
+  return { v, alt };
+}
 function overlayPending(L, P, markDirty) {
   const keys = Object.keys(P || {}); if (!keys.length) return 0;
   const sortD = () => dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  const choices = { rows: [], ch: [] }, R0 = L && { tx, dtx, settings, dom };
   for (const k of keys) {
-    if (k.startsWith('tx-')) { const m = k.slice(3); if (L) tx = tx.filter(t => t.date.slice(0, 7) !== m).concat(L.tx.filter(t => t.date.slice(0, 7) === m)); if (markDirty) dirtyMonths.add(m); }
-    else if (k.startsWith('dtx-')) { const m = k.slice(4); if (L) dtx = dtx.filter(t => t.date.slice(0, 7) !== m).concat(L.dtx.filter(t => t.date.slice(0, 7) === m)); if (markDirty) dDirtyMonths.add(m); }
-    else if (k === 'settings') { if (L) settings = L.settings; if (markDirty) settingsDirty = true; }
-    else if (k === 'domestic') { if (L) dom = L.dom; if (markDirty) dSettDirty = true; }
+    const B = L && pbase[k] != null ? baseOf(k) : null;
+    let v = L ? partOf(L, k) : null;
+    if (B != null) { const Rv = partOf(R0, k), m = mergePart(k, B, v, Rv, P[k]); v = m.v; noteChoices(k, m.v, m.alt, choices); pbase[k] = JSON.parse(JSON.stringify(Rv)); } // the account's copy is now what this device has seen
+    if (k.startsWith('tx-')) { const m = k.slice(3); if (L) tx = tx.filter(t => t.date.slice(0, 7) !== m).concat(v); if (markDirty) dirtyMonths.add(m); }
+    else if (k.startsWith('dtx-')) { const m = k.slice(4); if (L) dtx = dtx.filter(t => t.date.slice(0, 7) !== m).concat(v); if (markDirty) dDirtyMonths.add(m); }
+    else if (k === 'settings') { if (L) settings = Object.assign(blank(), v); if (markDirty) settingsDirty = true; }
+    else if (k === 'domestic') { if (L) dom = Object.assign(dblank(), v); if (markDirty) dSettDirty = true; }
   }
-  if (L) { sortTx(); sortD(); histBase(); }
+  if (L) { sortTx(); sortD(); histBase(); if (choices.rows.length || choices.ch.length) mergeChoices = choices; baseSave(); }
   return keys.length;
+}
+// rows and settings where the merge chose between two devices' values: [where, id or key, the other value]
+function noteChoices(k, v, alt, C) {
+  if (Array.isArray(v)) { const col = k.startsWith('dtx-') ? 'dtx' : 'tx', a = new Map(alt.map(x => [x.id, x])), m = new Map(v.map(x => [x.id, x]));
+    for (const id of new Set([...a.keys(), ...m.keys()])) if (!eqJ(a.get(id), m.get(id))) C.rows.push([col, id, a.get(id)]); return; }
+  for (const q of new Set([...Object.keys(alt), ...Object.keys(v)])) {
+    if (NOBASE.has(q) || eqJ(alt[q], v[q])) continue;
+    if (k === 'settings' && q === 'wtx') { const a = new Map((alt.wtx || []).map(x => [x.id, x])), m = new Map((v.wtx || []).map(x => [x.id, x])); for (const id of new Set([...a.keys(), ...m.keys()])) if (!eqJ(a.get(id), m.get(id))) C.rows.push(['wtx', id, a.get(id)]); continue; }
+    if (k === 'settings' && q === 'tabby') { const a = new Map(((alt.tabby || {}).tx || []).map(x => [x.id, x])), m = new Map(((v.tabby || {}).tx || []).map(x => [x.id, x])); for (const id of new Set([...a.keys(), ...m.keys()])) if (!eqJ(a.get(id), m.get(id))) C.rows.push(['ttx', id, a.get(id)]);
+      if (eqJ({ ...alt.tabby, tx: undefined }, { ...v.tabby, tx: undefined })) continue; }
+    C.ch.push([k === 'settings' ? 'S' : 'D', q, alt[q]]);
+  }
+}
+let mergeChoices = null; // logged by afterChange, once the repairs have run on the merged data
+// one History entry for all of a merge's choices, so Undo puts the other device's (or this device's) values back
+function logChoices(C) {
+  if (!C.rows.length && !C.ch.length) return;
+  const now = { c: hCols(), ...hObjs() };
+  const rows = C.rows.map(([c, id, b]) => { const r = now.c[c].find(x => x.id === id); return [c, id, b === undefined ? null : rowJ(b), hFp(r ? rowJ(r) : null)]; });
+  const ch = C.ch.map(([g, k, b]) => [g, k, b === undefined ? null : g === 'S' && k === 'tabby' ? JSON.stringify({ ...b, tx: undefined }) : JSON.stringify(b), hFp(now[g][k])]);
+  (settings.history ||= []).unshift({ id: hashId(String(Date.now()) + Math.random()), at: Date.now(), t: `Changed on two devices · the later change kept (${rows.length + ch.length})`, rows, ch });
+  persist([], true);
 }
 async function attachCloud(adapter, id, listen) {
   db = adapter; uid = id;
   setSave('Syncing…');
   const snap = await db.collection('').get();
-  const docs = snap.docs.map(d => ({ id: d.id, b: d.data() }));
+  const docs = snap.docs.map(d => ({ id: d.id, b: d.data(), at: d.at }));
   const had = hasData(), mine = syncOwner === id, other = !!syncOwner && !mine;
   // The copy on this device counts only if it was saved for this account and is up to date (another account's data is never mixed in)
   const P = mine && !localStale ? { ...pend } : {};
   if (had && !mine) devPut('salaryCards.beforeSync', JSON.stringify({ tx, settings, dom, dtx })).catch(() => {}); // this device's copy, kept aside before the account's is loaded
   syncOwner = id; pend = {};
+  for (const k of Object.keys(pbase)) if (!(k in P)) delete pbase[k]; // a base is kept only for a part this device still has to send
   if (!docs.length) {
     // First device to sync: upload what is on this device (unless it belongs to another account).
     mode = 'cloud';
@@ -2395,12 +2488,12 @@ async function demoStart(data) {
   if (mode === 'cloud' || hasData()) return false;
   const d = JSON.parse(JSON.stringify(data));
   tx = d.tx || []; settings = Object.assign(blank(), d.settings || {}); dom = Object.assign(dblank(), d.dom || {}); dtx = d.dtx || [];
-  mode = 'demo'; sortTx(); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
+  mode = 'demo'; dataChanged(); sortTx(); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   renderAll(); setSave(''); return true;
 }
 function demoEnd() {
   if (mode !== 'demo') return;
-  tx = []; settings = blank(); dom = dblank(); dtx = []; mode = 'local'; lsLoad().then(renderAll); setSave('');
+  tx = []; settings = blank(); dom = dblank(); dtx = []; mode = 'local'; dataChanged(); lsLoad().then(renderAll); setSave('');
 }
 function detachCloud() { db = null; uid = null; mode = 'local'; setSave('Saved on this device'); }
 async function initStore() {
@@ -2420,6 +2513,7 @@ async function initStore() {
   } catch (e) { ok = false; }
   if (!ok) { mode = 'local'; await lsLoad(); setSave('Saved on this device'); }
   await allParts;
+  dataChanged(); // whichever copy was loaded is new data for the after-change steps
   sortTx();
   dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   renderAll();
@@ -3405,7 +3499,7 @@ function putBackRow(id) {
   else if (f.kind === 'wtx') (settings.wtx ||= []).push(row);
   else if (f.kind === 'tabby') ((settings.tabby ||= { stmts: {}, tx: [] }).tx ||= []).push(row);
   else { tx.push(row); dirtyMonths.add(row.date.slice(0, 7)); sortTx(); }
-  settingsDirty = true; flush(); renderAll();
+  settingsDirty = true; dataChanged(); flush(); renderAll();
 }
 // two rows you said are different payments are never matched again
 const apart = (a, b) => (a.apart || []).includes(b.id) || (b.apart || []).includes(a.id);
@@ -5721,11 +5815,10 @@ const formTop = {
 // a country's name, in capitals everywhere it shows (UAE, INDIA, OMAN…): the one name every page uses
 const countryName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
   return c => String(c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : (() => { try { return d ? d.of(c) : c; } catch (e) { return c; } })()).toUpperCase(); })();
-window.__core = { countryName, formTop, fault, ovCardId, accountOf, cardOf, ownsCard, unknownCards, newCard, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { onChange, dataChanged, get pbase() { return pbase; }, baseOf: k => baseOf(k), countryName, formTop, fault, ovCardId, accountOf, cardOf, ownsCard, unknownCards, newCard, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), shortNum, sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows
-let recBusy = false;
 function fixAcctLive() {
   try {
     if (settings.acctLive || localStorage.getItem('sc.fixacct')) return; localStorage.setItem('sc.fixacct', '1');
@@ -5915,7 +6008,7 @@ function stmtRestore(snap) {
   const diff = (a, b) => { const A = byM(a), B = byM(b); return new Set([...new Set([...Object.keys(A), ...Object.keys(B)])].filter(k => JSON.stringify(A[k] || []) !== JSON.stringify(B[k] || []))); };
   const mt = diff(tx, o.tx), md = diff(dtx, o.dtx);
   tx = o.tx; dtx = o.dtx; putBack(settings, o.settings); putBack(dom, o.dom); rebaseRows(); // undoing an import takes its rows back on purpose
-  for (const m of mt) dirtyMonths.add(m); for (const m of md) dDirtyMonths.add(m); settingsDirty = true; dSettDirty = true;
+  for (const m of mt) dirtyMonths.add(m); for (const m of md) dDirtyMonths.add(m); settingsDirty = true; dSettDirty = true; dataChanged();
 }
 // where a row lives, in words: works for any bank, card or country
 function stmtWhere(t, kind) {
@@ -5944,21 +6037,36 @@ async function stmtEnd(h, problems) {
   }
   const ok = await sheet({ title: net ? `Add ${net} new transaction${net === 1 ? '' : 's'}?` : 'Nothing new, use the statement?', lines, ok: net ? 'Add' : 'Use statement' });
   if (!ok) { stmtRestore(h.snap); flush(); renderAll(); return; }
-  if (changed) { for (const t of tx) dirtyMonths.add(t.date.slice(0, 7)); for (const t of dtx) dDirtyMonths.add(t.date.slice(0, 7)); settingsDirty = true; dSettDirty = true; }
+  if (changed) { for (const t of tx) dirtyMonths.add(t.date.slice(0, 7)); for (const t of dtx) dDirtyMonths.add(t.date.slice(0, 7)); settingsDirty = true; dSettDirty = true; dataChanged(); }
   flush(); renderAll();
   undoToast('Statement added', `${net} new`, () => { stmtRestore(h.snap); flush(); renderAll(); });
 }
+/* Pocket's own changes to your data (repairs, merging the same payment from two files, instalments settled by real
+   payments, the name book, family bills found) run here, once after your data changes: loaded, arrived from your other
+   device, or changed by you. Drawing a page never runs them, so opening a page never changes or saves anything.
+   Each step remembers the data generation it last ran on, so one that loads later (names.js, family.js) still runs once. */
+let dataGen = 1, repairing = false;
+const changeSteps = [];
+function dataChanged() { if (!repairing) { dataGen++; dataVer++; } }
+function onChange(name, f) { changeSteps.push({ name, f, gen: 0 }); }
+function afterChange() {
+  if (repairing || !changeSteps.some(s => s.gen !== dataGen)) return;
+  repairing = true;
+  try { for (const s of changeSteps) if (s.gen !== dataGen) { s.gen = dataGen; safely(s.name, s.f); dataVer++; } }
+  finally { repairing = false; }
+  if (hSettle && window.__core.applyNames) { hSettle = false; histSnap(); } // what Pocket did by itself on load is the starting point, not your change
+  if (mergeChoices && !hSettle) { const c = mergeChoices; mergeChoices = null; logChoices(c); }
+}
+onChange('card numbers', cardNumbers);
+onChange('kept rows', keepEveryRow);
+onChange('sms', fixSmsLive);
+onChange('reconcile', reconcile);
+onChange('plans', () => { if (settlePlans()) persist([], true); }); // instalments paid by real payments (before History's starting point on load)
 function renderAll() {
   dataVer++;
-  safely('card numbers', cardNumbers);
-  keepEveryRow();
+  afterChange();
   safely('settings', paintSettingValues);
-  safely('sms', fixSmsLive);
-  if (!recBusy) { recBusy = true; try { safely('reconcile', reconcile); } finally { recBusy = false; } }
-  dataVer++; // the repairs may have changed rows: counts worked out before them are stale
-  safely('plans', () => { if (settlePlans()) persist([], true); }); // instalments paid by real payments (before History's starting point on load)
   if (PAGES[curView] && !$('v-' + curView).hidden) safely(curView, PAGES[curView]);
-  if (window.__core.applyNames) { safely('names', window.__core.applyNames); dataVer++; if (hSettle) { hSettle = false; histSnap(); } } // names.js loads a moment after the first draw
   safely('cards', refreshCards);
   // a page that isn't on screen isn't drawn now: it is marked stale and drawn when you open it (show), so one change costs
   // one page, not fifteen. Home, the bell's count and the world/notification hooks always run: they feed what is on screen.
@@ -5967,7 +6075,6 @@ function renderAll() {
   const X = window.__core;
   if (X.renderDom) safely('hub', X.renderHub);
   if (X.renderWorld) safely('world', X.renderWorld);
-  for (const f of X.onRender || []) safely('after render', f); // modules that follow every change (famshare.js)
 }
 show(location.hash.slice(1));
 renderAll();

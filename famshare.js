@@ -119,7 +119,7 @@ function listen() {
   });
 }
 const follow = () => { clearTimeout(timer); timer = setTimeout(() => { try { listen(); publish(); } catch (er) { console.warn('family share', er); } }, 1500); };
-(C.onRender ||= []).push(follow);
+C.onChange('family share', follow); // the member view follows your data, not each drawing
 addEventListener('pocket:store', () => { if (unlisten) { unlisten(); unlisten = null; } listening = ''; lastView = ''; follow(); });
 
 /* self-check (made-up data) */

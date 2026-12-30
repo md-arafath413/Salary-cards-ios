@@ -320,8 +320,11 @@ function linkEntry(fam, e, row) { // the typed expense becomes a link to the rea
   const r = allocate(fam, row, [{ part: e.cat, member: e.member, amt: e.amt, date: e.date }], e.note || '', e.ctry || REG()); if (r.error) return r;
   e.deleted = Date.now(); e.linkedTo = row.id; log('Linked', { ...e, deleted: undefined }, r.made); return r;
 }
+// bills and rent found among your payments: after your data changes (this month, last month and the month open here),
+// and when you move to another month; drawing the page never finds or saves anything
+const findIn = (...ms) => { const f = F(); let ch = false; for (const m of new Set(ms)) if (autoFind(f, m, REG())) ch = true; if (ch) save(); };
+C.onChange('family bills', () => { const now = mKey(iso(today())); findIn(now, prevM(now), month); });
 function paint() {
-  if (autoFind(F(), month, REG())) save();
   const fam = F(), reg = REG(), S = FM(), cur = (S && S.cur) || curOfC(reg), I = v => MONEY(v, cur);
   const base = { page: 'family', seg: 'family', month: { label: mL(month), prev: 'data-fm="prev"', next: 'data-fm="next"' }, region: C.budgetRegion(reg, 'data-fmreg') };
   const foot = fam.entries.length || fam.people.length || fam.allocs.length || S; // anything to delete
@@ -673,7 +676,7 @@ const famClick = async e => {
     if (l && !l.rec && l.bill.pay === 'cash') return entrySheet(null, 'expense', l.bill.part, { amt: l.bill.amt, note: l.bill.name, bill: l.bill.id });
     return billSheet(d.fmbill); }
   const k = d.fm;
-  if (k === 'prev') { month = prevM(month); paint(); } else if (k === 'next') { month = nextM(month); paint(); }
+  if (k === 'prev') { month = prevM(month); findIn(month); paint(); } else if (k === 'next') { month = nextM(month); findIn(month); paint(); }
   const here = e.currentTarget === vPart ? partId : '';
   if (k === 'addbill') billSheet(null, here); else if (k === 'addpart') partSheet(null); else if (k === 'link') linkSheet(here);
   else if (k === 'add') entrySheet(null, 'expense', here); else if (k === 'paste') pasteSheet(here); else if (k === 'rent') entrySheet(null, 'rent'); else if (k === 'rentopen') openRent(); else if (k === 'rentto') rentTo(here); else if (k === 'setup' || k === 'pool') setupSheet(); else if (k === 'member') memberSheet(null);
@@ -792,7 +795,7 @@ function paintBoth() {
         notes: [v.goal && saved < v.goal * ms.length ? `${M(v.goal * ms.length - saved)} short of the goal` : v.goal ? 'Goal reached' : 'Set a savings goal in the ⋯ menu', ...v.rows.filter(r => r.cur !== hc).map(r => `${r.cur} counted ${rateTxt(r).trim()} for 1 ${hc}`)].filter(Boolean) };
     } });
 }
-vBoth.addEventListener('click', e => { if (e.target.closest('[data-bothgoal]')) { C.savingsGoalSheet(); return; } const b = e.target.closest('[data-bothm]'); if (b) { month = +b.dataset.bothm < 0 ? prevM(month) : nextM(month); paintBoth(); } });
+vBoth.addEventListener('click', e => { if (e.target.closest('[data-bothgoal]')) { C.savingsGoalSheet(); return; } const b = e.target.closest('[data-bothm]'); if (b) { month = +b.dataset.bothm < 0 ? prevM(month) : nextM(month); findIn(month); paintBoth(); } });
 
 document.head.insertAdjacentHTML('beforeend', `<style>
 .fp-list{padding:2px 12px!important;margin:0}.fp-row{height:auto;min-height:64px;padding:8px 0;cursor:pointer}.fp-row input{flex:none;width:22px;height:22px;margin:0;accent-color:#3a8ee0}.fp-dup{font-style:normal;color:#f0a53a}.fp-row .bu-rt>span{white-space:normal}

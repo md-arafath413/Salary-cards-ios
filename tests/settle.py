@@ -35,7 +35,7 @@ async def main():
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3500)
-        await pg.evaluate("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait','hideamt');window.__core.renderAll()"); await pg.wait_for_timeout(400)
+        await pg.evaluate("document.getElementById('splash')&&document.getElementById('splash').remove();document.documentElement.classList.remove('authwait','hideamt');window.__core.dataChanged(); window.__core.renderAll()"); await pg.wait_for_timeout(400)
         plan = lambda pid: pg.evaluate(f"(() => {{ const p = window.__core.settings.plans.find(x => x.id === '{pid}'); return {{ paid: p.paid, links: p.links || {{}}, no: p.no || [] }}; }})()")
         asks = lambda: pg.evaluate("window.__core.planAsks().map(a => [a.p.id, a.i, a.t.id, !!a.part])")
         due = lambda: pg.evaluate("window.__core.toPay().filter(x => x.prov).map(x => [x.prov + ' ' + x.name, x.of, x.amt, !!x.late])")
@@ -60,7 +60,7 @@ async def main():
         txt = await pg.evaluate("document.getElementById('hubDue').innerText")
         check('Home says how much of it is paid', '40.00 paid' in txt or '40 paid' in txt, txt)
         # the rest arrives: settled
-        await pg.evaluate(f"(() => {{ window.__core.tx.push({json.dumps(card('p2', T, -60, 'TABBY FZ LLC DUBAI ARE'))}); window.__core.persist([], true); window.__core.renderAll(); }})()"); await pg.wait_for_timeout(400)
+        await pg.evaluate(f"(() => {{ window.__core.tx.push({json.dumps(card('p2', T, -60, 'TABBY FZ LLC DUBAI ARE'))}); window.__core.persist([], true); window.__core.dataChanged(); window.__core.renderAll(); }})()"); await pg.wait_for_timeout(400)
         Tt = await plan('pT'); check(f'the rest paid later: the instalment is paid {Tt}', Tt['paid'] == 1 and sorted(Tt['links']['0']['ids']) == ['p1', 'p2'])
         # No to the Postpay question: never asked again
         await pg.evaluate("document.querySelector('[data-planno$=\"|d1\"]').click()"); await pg.wait_for_timeout(400)
@@ -68,14 +68,14 @@ async def main():
         await pg.evaluate("document.querySelector('[data-planno$=\"|d1\"]').click()"); await pg.wait_for_timeout(400)
         check('No for both: never asked about that payment again', not any(a[2] == 'd1' for a in await asks()))
         # a refund of a linked payment: the instalment is due again
-        await pg.evaluate(f"(() => {{ window.__core.tx.push({json.dumps(card('r3', T, 50, 'TAMARA REFUND DUBAI ARE'))}); window.__core.renderAll(); }})()"); await pg.wait_for_timeout(400)
+        await pg.evaluate(f"(() => {{ window.__core.tx.push({json.dumps(card('r3', T, 50, 'TAMARA REFUND DUBAI ARE'))}); window.__core.dataChanged(); window.__core.renderAll(); }})()"); await pg.wait_for_timeout(400)
         S2 = await plan('pS'); check(f'a refund of the linked payment: instalment 3 is due again {S2["paid"]}', S2['paid'] == 2 and '2' not in S2['links'])
         check('…and shows in Coming up', any(x[0] == 'Tamara Shoes' and x[1] == '3 of 4' for x in await due()))
         # a linked payment you delete: unlinked, instalment due again; nothing else removed
-        await pg.evaluate("(() => { const C = window.__core, i = C.tx.findIndex(t => t.id === 'r3'); C.tx.splice(i, 1); C.renderAll(); })()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("(() => { const C = window.__core, i = C.tx.findIndex(t => t.id === 'r3'); C.tx.splice(i, 1); C.dataChanged(); C.renderAll(); })()"); await pg.wait_for_timeout(300)
         S3 = await plan('pS'); check(f'refund removed again: the payment settles it again {S3["paid"]}', S3['paid'] == 3)
         # duplicates: the same payment imported twice can only settle one instalment
-        await pg.evaluate(f"(() => {{ window.__core.tx.push({json.dumps({**card('a4', mon(1), -50, 'TAMARA DUBAI ARE')})}); window.__core.renderAll(); }})()"); await pg.wait_for_timeout(300)
+        await pg.evaluate(f"(() => {{ window.__core.tx.push({json.dumps({**card('a4', mon(1), -50, 'TAMARA DUBAI ARE')})}); window.__core.dataChanged(); window.__core.renderAll(); }})()"); await pg.wait_for_timeout(300)
         ids = [i for L in (await plan('pS'))['links'].values() for i in L['ids']]
         check(f'one payment, one instalment: no id used twice {ids}', len(ids) == len(set(ids)))
         # traceable: the payment's sheet says what it paid

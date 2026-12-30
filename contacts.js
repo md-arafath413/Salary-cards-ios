@@ -4,7 +4,7 @@
    Data: settings.contacts = [{ id, name, cc, phone, email, type, note }] — kept with your data, never in the app's code. */
 const C = window.__core;
 const { esc } = C;
-const S = () => (C.settings.contacts ||= []);
+const S = () => C.settings.contacts || []; // read only: the list is added to your data with the first contact you save
 const save = () => C.persist([], true);
 // country dialling codes: the countries people in Pocket use most; any other code can be typed with +
 export const DIAL = { IN: '91', AE: '971', SA: '966', QA: '974', OM: '968', KW: '965', BH: '973', US: '1', GB: '44', SG: '65', MY: '60', LK: '94', PK: '92', BD: '880', NP: '977', PH: '63' };
@@ -64,7 +64,7 @@ view.addEventListener('click', async e => {
     if (!E.name.trim()) { const f = view.querySelector('[data-ctf=name]'); f.setAttribute('aria-invalid', 'true'); return f.focus(); }
     if (phone.replace(/\D/g, '').length < 7) { const f = view.querySelector('[data-ctf=phone]'); f.setAttribute('aria-invalid', 'true'); return f.focus(); }
     const x = { id: E.id || 'ct' + Date.now().toString(36), name: E.name.trim(), cc: E.cc, phone, email: String(E.email || '').trim(), type: E.type, note: String(E.note || '').trim() };
-    const L = S(), i = L.findIndex(c => c.id === x.id); if (i >= 0) L[i] = x; else L.push(x); editing = null; openId = x.id; save();
+    const L = (C.settings.contacts ||= []), i = L.findIndex(c => c.id === x.id); if (i >= 0) L[i] = x; else L.push(x); editing = null; openId = x.id; save();
   }
   paint();
 });
