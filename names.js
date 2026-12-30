@@ -40,11 +40,11 @@ function repairCurrencyNames() {
   return changed;
 }
 
-/* ---------- applied on every draw, before the pages ---------- */
-let repaired = false;
+/* ---------- applied after your data changes (the one after-change step in app.js) ---------- */
 C.applyNames = () => {
-  // once, but only when the SMS reader is there to do it (it can load after the first draw); until then it waits for the next draw
-  if (!repaired && window.__parseSms && C.smsLogGet) { repaired = true; if (repairCurrencyNames()) { C.persist([], true); C.dpersist([], true); } }
+  // each time, not once: a once-only flag was used up when this ran before your data had loaded, and the repair only
+  // touches rows still named after a currency, so running it again changes nothing
+  if (window.__parseSms && C.smsLogGet && repairCurrencyNames()) { C.persist([], true); C.dpersist([], true); }
   const yours = new Set();
   for (const c of ['AE', 'IN']) for (const t of list(c)) {
     const r = ruleFor(t, c); if (r) yours.add(t);

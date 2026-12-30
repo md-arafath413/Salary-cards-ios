@@ -1,0 +1,2 @@
+// Before the page draws: the theme you chose, so a dark Pocket never flashes white (moved from index.html, build 226).
+(function(){try{var t=localStorage.getItem('sc.appearance')||'light',d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.querySelector('meta[name=theme-color]').content=d?'#0f0f11':'#f3f1ed';}catch(e){}})();

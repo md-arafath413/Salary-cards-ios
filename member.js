@@ -34,7 +34,7 @@ const t = k => (T[lang] || T.en)[k];
 
 /* ---------- the shared family space (the test page gives its own: window.__memberApi) ---------- */
 async function firebaseApi() {
-  const FB = 'https://www.gstatic.com/firebasejs/11.0.2/';
+  const FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
   const [app, A, F] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const fb = app.initializeApp(firebaseConfig), auth = A.getAuth(fb), db = F.getFirestore(fb), ref = p => F.doc(db, ...p.split('/'));
   const ms = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v && v.toMillis ? v.toMillis() : v]));

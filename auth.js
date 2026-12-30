@@ -2,7 +2,7 @@
 // Your money data still lives only on this iPhone; signing in just locks the app to your account.
 import { firebaseConfig } from './firebase-config.js';
 
-const FB = 'https://www.gstatic.com/firebasejs/11.0.2/';
+const FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,7 +188,7 @@ const BKMAX = 30, BKPART = 900000;
 const bkPieces = (day, n) => Array.from({ length: Math.max(0, (n || 1) - 1) }, (_, i) => `${day} #${i + 2}`);
 window.__auth.backups = {
   ready: () => !!(Fmod && fdbRef && auth && auth.currentUser),
-  async save(text, day) {
+  async save(text, day, ic = text) { // ic: the iCloud Drive copy (sealed or plain), or false to leave it as it is
     const u = auth && auth.currentUser; if (!u || !Fmod) return { error: 'signin' };
     const F = Fmod, metaRef = F.doc(fdbRef, 'users', u.uid, 'meta', 'backups'), at = Date.now();
     const parts = []; for (let i = 0; i < text.length; i += BKPART) parts.push(text.slice(i, i + BKPART));
@@ -202,7 +202,7 @@ window.__auth.backups = {
     list = list.slice(0, BKMAX);
     // the latest copy, readable only with your private shortcut key (for the iCloud Drive shortcut, which reads one document)
     let icloud = false;
-    try { const sc = await window.__auth.getShortcut(); if (sc && sc.key && parts.length === 1) { await F.setDoc(F.doc(fdbRef, 'users', u.uid, 'bk', sc.key), { json: text, at, day }); icloud = true; } } catch (e) {}
+    try { const sc = await window.__auth.getShortcut(); if (ic !== false && sc && sc.key && ic.length <= BKPART) { await F.setDoc(F.doc(fdbRef, 'users', u.uid, 'bk', sc.key), { json: ic, at, day, sealed: ic !== text }); icloud = true; } } catch (e) {}
     await F.setDoc(metaRef, { list, last: Date.now(), icloudCopy: icloud }, { merge: true });
     return { ok: true, list };
   },
@@ -247,7 +247,11 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
     // Each account's data lives at users/{uid}/data/{part}; Firestore rules only let that account read or write it.
     const adapter = uid => { const col = F.collection(fdb, 'users', uid, 'data'); return { collection: () => ({
       get: async () => { const q = await F.getDocs(col); return { docs: q.docs.map(d => ({ id: d.id, at: d.data().at || 0, data: () => JSON.parse(d.data().j || '{}') })) }; },
-      doc: id => ({ set: b => F.setDoc(F.doc(col, id), { j: JSON.stringify(b), at: Date.now() }), delete: () => F.deleteDoc(F.doc(col, id)) }) }) }; };
+      doc: id => ({ set: b => F.setDoc(F.doc(col, id), { j: JSON.stringify(b), at: Date.now() }), delete: () => F.deleteDoc(F.doc(col, id)),
+        // written only if the account's copy is still the one this device saw (its save time), else refused as 'pocket/changed'
+        setIf: (b, seen) => F.runTransaction(fdb, async t => { const r = F.doc(col, id), d = await t.get(r), at = d.exists() ? (d.data().at || 0) : 0;
+          if (at !== seen) { const e = new Error('changed on another device'); e.code = 'pocket/changed'; throw e; }
+          const now = Math.max(Date.now(), at + 1); t.set(r, { j: JSON.stringify(b), at: now }); return now; }) }) }) }; };
     let unlisten = null;
     sync = async u => {
       if (unlisten) { unlisten(); unlisten = null; }
