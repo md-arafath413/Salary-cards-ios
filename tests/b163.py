@@ -2,7 +2,8 @@
 away (run to the end, or paid off early), and a plan's details with its payments. Run: python3 tests/b163.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
-T = datetime.date.today()
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+T = _TODAY.date()
 def ym(k): y, m = divmod(T.month - 1 + k, 12); return f"{T.year + y}-{m + 1:02d}"
 def emi(date, k, n, name, amt, i): return {"id": f"e{i}", "date": date, "desc": f"INSTALLMENT PLAN EMI ({k:02d}/{n}) {name}", "amount": -amt, "balance": None, "src": "Test Bank card ••1234", "onCard": True, "label": "Card EMI", "card": "1234", "key": "CARD EMI", "cat": "loan"}
 rows = [emi(f"{ym(k - 4)}-06", k, 12, 'SOFA HOUSE', 50, k) for k in range(1, 4)]
@@ -21,6 +22,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         for theme in ['light', 'dark']:
             ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+            await pin(ctx)  # the tests' fixed "today" (tests/today.py)
             await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
             await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});localStorage.setItem('sc.theme','{theme}');localStorage.setItem('sc.hide','0');sessionStorage.s=1}}")
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

@@ -4,7 +4,8 @@ listed again as a second subscription; a different price doesn't count; subscrip
 found too. Run: python3 tests/b169.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
-td = datetime.date.today()
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+td = _TODAY.date()
 def d(n): return (td + datetime.timedelta(days=n)).isoformat()
 def am(ds, k=1):  # a month on, the same day (the one schedule: a day the month doesn't have is its last day)
     import calendar; y, m, dd = map(int, ds.split('-')); m += k; y += (m - 1) // 12; m = (m - 1) % 12 + 1
@@ -30,6 +31,7 @@ async def main():
         got = {}
         for name, tb in CASES.items():
             ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+            await pin(ctx)  # the tests' fixed "today" (tests/today.py)
             await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
             await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(data(tb)))});sessionStorage.s=1}}")
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

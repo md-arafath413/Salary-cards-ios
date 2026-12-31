@@ -15,7 +15,8 @@ from zoneinfo import ZoneInfo
 from playwright.async_api import async_playwright
 src = pathlib.Path(__file__).with_name('consistency.py').read_text()
 ns = {}; exec(src[:src.index('async def main')], ns); DATA = ns['DATA']
-M = datetime.datetime.now(ZoneInfo('Asia/Dubai')).strftime('%Y-%m')
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+M = _TODAY.strftime('%Y-%m')
 DATA['dom']['family'] = {"v": 3, "region": "IN", "people": [{"id": "p1", "name": "Asha", "relation": "Mother", "archived": ""}], "allocs": [], "audit": [],
   "entries": [{"id": "r1", "kind": "rent", "amt": 6000, "cat": "g", "member": "", "method": "cash", "date": f"{M}-02", "ctry": "IN", "status": "ok", "at": 1}],
   "budgets": {f"IN|{M}": {"total": 8000, "cur": "INR", "cats": [{"id": "g", "name": "General family", "alloc": 6000, "track": True}, {"id": "a", "name": "Mom", "alloc": 2000, "person": "p1"}], "rentMode": "included", "carry": "off"}}}
@@ -55,6 +56,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}" + FAKE_STORE)
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

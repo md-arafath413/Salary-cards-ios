@@ -4,7 +4,8 @@ Insight says what only moved between your own money and a salary counted for the
 Run: python3 tests/b176.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
-td = datetime.date.today(); M = td.isoformat()[:7]
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+td = _TODAY.date(); M = td.isoformat()[:7]
 S1, SC = "Emirates NBD Current Account ••9001", "Emirates NBD card ••1234"
 tx = [{"id": "s1", "date": f"{M}-01", "desc": "SALARY", "label": "Salary", "amount": 4500, "balance": 5000, "cat": "salary", "src": S1, "key": "SALARY"},
       {"id": "t1", "date": f"{M}-02", "desc": "TRANSFER TO FRIEND", "label": "Friend", "amount": -700, "balance": 4300, "cat": "transfer", "src": S1, "key": "FRIEND"},
@@ -22,6 +23,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

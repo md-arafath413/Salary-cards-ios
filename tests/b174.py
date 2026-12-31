@@ -5,7 +5,8 @@ Run: python3 tests/b174.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
 from _pk import put
-td = datetime.date.today(); M = td.isoformat()[:7]
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+td = _TODAY.date(); M = td.isoformat()[:7]
 DATA = {"tx": [{"id": "a1", "date": f"{M}-01", "desc": "SALARY", "amount": 3000, "balance": 3000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"}],
         "settings": {"rules": {}, "imports": [], "cards": []}, "dom": {"accounts": [{"id": "i1", "bank": "Indian Bank", "type": "Savings", "last4": "4321", "balance": 50000, "asOf": f"{M}-01"}], "deposits": [], "loans": [], "rules": {}, "imports": []}, "dtx": []}
 async def main():
@@ -15,6 +16,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: 'Assertion failed' in m.text and errs.append(m.text))

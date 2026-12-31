@@ -6,7 +6,8 @@ Home shows no budget. Run: python3 tests/b189.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
 from _pk import put
-td = datetime.date.today(); M = td.isoformat()[:7]; D = f"{M}-02"
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+td = _TODAY.date(); M = td.isoformat()[:7]; D = f"{M}-02"
 DATA = {"tx": [{"id": "a1", "date": f"{M}-01", "desc": "SALARY", "amount": 8000, "balance": 8000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"},
                {"id": "t1", "date": D, "desc": "TRANSFER TO TEST PERSON", "label": "To Test P.", "amount": -1000, "balance": 7000, "cat": "transfer", "src": "Emirates NBD Current Account ••9001", "key": "T1"},
                {"id": "c1", "date": D, "desc": "ATM WITHDRAWAL", "label": "ATM Withdrawal", "amount": -400, "balance": 6600, "cat": "cash", "src": "Emirates NBD Current Account ••9001", "key": "C1"},
@@ -22,6 +23,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: 'Assertion failed' in m.text and errs.append(m.text))

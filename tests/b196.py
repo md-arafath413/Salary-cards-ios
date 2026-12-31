@@ -4,7 +4,8 @@ an INR family budget only lists INR payments to link, in a searchable list; the 
 Run: python3 tests/b196.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
-M = datetime.date.today().isoformat()[:7]
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+M = _TODAY.date().isoformat()[:7]
 def d(n): return f"{M}-{n:02d}"
 DATA = {"tx": [{"id": "a1", "date": d(1), "desc": "SALARY", "amount": 8000, "balance": 8000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"},
                {"id": "a2", "date": d(2), "desc": "CAFE TEST DUBAI", "amount": -38, "balance": 7962, "cat": "food", "src": "Emirates NBD Current Account ••9001", "key": "CAFE TEST"}],
@@ -20,6 +21,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

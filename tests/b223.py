@@ -6,7 +6,8 @@ isn't Emirates NBD (Gulf Test Bank), cash in a third country (GB), and a card nu
 - Accounts shows each card on its own row; the + sheet records on any card, the other UAE bank, and the third country"""
 import json, asyncio, pathlib, sys, datetime
 from playwright.async_api import async_playwright
-T = datetime.date.today(); D = lambda k: (T - datetime.timedelta(days=k)).isoformat()
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+T = _TODAY.date(); D = lambda k: (T - datetime.timedelta(days=k)).isoformat()
 S0 = D(20)
 def row(i, card, amt, k=3): return {"id": f"t{i}", "date": D(k), "desc": f"TEST SHOP {i}", "label": f"Test Shop {i}", "amount": amt, "cat": "shopping", "src": f"Emirates NBD card ••{card}", "onCard": True, "card": card}
 TX = [row(1, '1111', -100), row(2, '1111', -50), row(3, '2222', -70), row(4, '3333', -30),
@@ -25,6 +26,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

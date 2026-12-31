@@ -6,7 +6,8 @@
 import json, asyncio, pathlib, sys, copy, datetime
 from playwright.async_api import async_playwright
 src = pathlib.Path(__file__).with_name('consistency.py').read_text(); ns = {}; exec(src[:src.index('\nasync def main')], ns); BASE = ns['DATA']
-M = datetime.date.today().isoformat()[:7]
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+M = _TODAY.date().isoformat()[:7]
 def data(fx=None):
     D = copy.deepcopy(BASE); D['tx'] = [t for t in D['tx'] if t.get('cat') != 'remit']; D['dom']['fx'] = fx
     D['dom']['family'] = {"v": 3, "region": "IN", "people": [], "allocs": [], "audit": [], "bills": [],
@@ -21,6 +22,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         async def page(init):
             ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+            await pin(ctx)  # the tests' fixed "today" (tests/today.py)
             await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())  # no market rates: offline
             await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');{init};sessionStorage.s=1}}")
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -39,7 +41,8 @@ async def main():
         ok('the savings tile names what it left out', 'Leaves out' in tile and '2,000' in tile and 'no rate' in tile, tile)
         acc = await E("(document.querySelector('.acc-all') || {}).textContent || ''")
         ok('All countries leaves out India with no rate, and says so', 'Leaves out INR' in acc and 'no rate yet' in acc, acc)
-        await E("setTimeout(() => { throw new Error('made-up failure b222') })"); await pg.wait_for_timeout(300)
+        # thrown outside any handler (a microtask: the tests' clock wraps setTimeout, which would catch it first)
+        await E("queueMicrotask(() => { throw new Error('made-up failure b222') })"); await pg.wait_for_timeout(300)
         f = await E("JSON.parse(localStorage.getItem('sc.faults') || '[]').map(x => x.msg)")
         ok('an error nobody caught is recorded', any('made-up failure b222' in x for x in f), f[:3])
         ok('no page errors besides the made-up one', all('made-up failure b222' in e for e in errs), errs[:2])

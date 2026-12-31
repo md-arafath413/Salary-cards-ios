@@ -3,7 +3,8 @@ Only the page on screen is drawn on a change; a page you open next is drawn as y
 payments are paired once per set of payments; a redraw with 3,000 rows stays well inside a time budget. Run: python3 tests/b203.py"""
 import json, asyncio, datetime, random
 from playwright.async_api import async_playwright
-T = datetime.date.today(); random.seed(7)
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+T = _TODAY.date(); random.seed(7)
 CARD = "Emirates NBD Credit Card ••4321"; ACC = "Emirates NBD Current Account ••1111"
 TX = []
 for i in range(3000):
@@ -25,6 +26,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

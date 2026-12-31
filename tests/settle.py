@@ -5,7 +5,8 @@ one payment settles one instalment; nothing is deleted. Run with the repo on loc
 import json, asyncio, datetime as dt
 from zoneinfo import ZoneInfo
 from playwright.async_api import async_playwright
-T = dt.datetime.now(ZoneInfo('Asia/Dubai')).date()
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+T = _TODAY.date()
 def mon(k, d=T):
     m = d.month - 1 + k; y = d.year + m // 12; m = m % 12 + 1
     import calendar; return dt.date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
@@ -31,6 +32,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

@@ -6,7 +6,8 @@ import json, asyncio, re, datetime, pathlib
 from playwright.async_api import async_playwright
 src = pathlib.Path(__file__).with_name('consistency.py').read_text()
 ns = {}; exec(src[:src.index('async def main')], ns); DATA = ns['DATA']
-M = datetime.date.today().isoformat()[:7]
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+M = _TODAY.date().isoformat()[:7]
 DATA['dom']['family'] = {"v": 3, "region": "IN", "people": [], "allocs": [], "audit": [], "entries": [],
                          "budgets": {f"IN|{M}": {"total": 9000, "cur": "INR", "cats": [{"id": "g", "name": "Home", "alloc": 5000}, {"id": "e", "name": "Elder", "alloc": 4000}], "rentMode": "extra", "carry": "off"}}}
 async def main():
@@ -16,6 +17,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

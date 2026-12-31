@@ -5,7 +5,8 @@ and deleted (with Undo); Insights opens on its own page; Personal and Both use t
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
 from _pk import put
-M = datetime.date.today().isoformat()[:7]
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+M = _TODAY.date().isoformat()[:7]
 def d(n): return f"{M}-{n:02d}"
 DATA = {"tx": [{"id": "a1", "date": d(1), "desc": "SALARY", "amount": 8000, "balance": 8000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"}],
         "settings": {"rules": {}, "imports": [], "cards": [], "region": "IN", "budgets": {"IN": {"total": 9000, "groups": [{"name": "Food", "plan": 3000, "cats": ["food"]}]}}},
@@ -25,6 +26,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: 'Assertion failed' in m.text and errs.append(m.text))

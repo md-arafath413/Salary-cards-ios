@@ -5,7 +5,8 @@ what the family used, money sent home is not spending; Insights has This month a
 Run: python3 tests/b198.py"""
 import json, asyncio, datetime
 from playwright.async_api import async_playwright
-T = datetime.date.today(); M = T.isoformat()[:7]
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+T = _TODAY.date(); M = T.isoformat()[:7]
 PM = (T.replace(day=1) - datetime.timedelta(days=1)).isoformat()[:7]
 def d(n, m=M): return f"{m}-{n:02d}"
 src = "Test Bank Current Account ••1111"
@@ -28,6 +29,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: 'Assertion failed' in m.text and errs.append(m.text))

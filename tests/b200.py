@@ -5,7 +5,8 @@ EMI paid off early are not fees you paid; Pay-off names the last statement's int
 subscription's next date is never in the past; Home's Coming up total equals its rows. Run: python3 tests/b200.py"""
 import json, asyncio, datetime, re
 from playwright.async_api import async_playwright
-T = datetime.date.today()
+from today import pin, TODAY as _TODAY  # the tests' one fixed today (Dubai date), the same the browser runs on
+T = _TODAY.date()
 def ago(n): return (T - datetime.timedelta(days=n)).isoformat()
 OLD = (T.replace(year=T.year - 2)).isoformat()[:7]
 # a savings account whose rows came in with the wrong signs: the balance falls on "+" rows and rises on "−" rows
@@ -31,6 +32,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
