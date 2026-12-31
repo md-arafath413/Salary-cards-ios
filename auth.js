@@ -1,11 +1,13 @@
 // Sign-in (Firebase: Google or email + password) and the Profile page.
 // Your money data still lives only on this iPhone; signing in just locks the app to your account.
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig, isMemberLogin } from './firebase-config.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// the account Pocket works for: the signed-in account, unless it is a family member's login (they use member.html)
+const owner = () => { const u = auth && auth.currentUser; return u && !isMemberLogin(u) ? u : null; };
 let fa = null, auth = null, user = null, signUp = false, sync = null, unInbox = null, shortcutInfo = null, Fmod = null, fdbRef = null;
 
 /* ---------- profile (kept on this iPhone, per account) ---------- */
@@ -149,7 +151,7 @@ function lockScreen(on) {
   $('auth').hidden = !on;
   document.body.classList.toggle('locked', on);
   $('aLater').hidden = true;
-  if (on) { mode(false); window.scrollTo(0, 0); }
+  if (on) { mode(false); window.scrollTo(0, 0); dispatchEvent(new Event('pocket:signinpage')); } // welcome.js: the sign-in page is what to see now
   else setTimeout(() => window.__core?.processPending?.(), 400);
 }
 // Anyone can open Pocket and look around; signing in is asked for only when they start adding their own data.
@@ -163,6 +165,15 @@ function ask(why) {
   if (offline) { busy(true); say('Connect to the internet to sign in.'); }
 }
 $('aLater').addEventListener('click', () => { say(''); lockScreen(false); });
+function memberShown(m) {
+  const was = !$('aMember').hidden; $('aMember').hidden = !m;
+  if (!m) { if (was) ask(); return; } // the family login signed out: back to the ordinary sign-in page
+  const name = String(m.displayName || m.email.split('@')[0]).replace(/\b\w/g, c => c.toUpperCase());
+  lockScreen(true); document.querySelector('.aswitch').hidden = false; $('aLater').hidden = false;
+  $('authT').textContent = 'This is a family login';
+  $('authS').textContent = `Signed in as ${name}, a family member. Family members add their expenses on the family page. To use your own Pocket, sign in below.`;
+}
+$('aMemberOut').addEventListener('click', async () => { try { await fa.signOut(auth); } catch (e) {} });
 const guest = on => window.__guest?.set?.(on);
 
 /* ---------- start ---------- */
@@ -171,7 +182,7 @@ paint(); // at once, from this phone: sign-in loads from the internet and checks
 // Shortcut details (Back Tap / Bank SMS): load or make the private key when a sheet opens, in case sign-in finished before the page was ready.
 window.__auth.getShortcut = async () => {
   if (shortcutInfo) return shortcutInfo;
-  const u = auth && auth.currentUser;
+  const u = owner();
   if (!u) return { error: 'signin' };
   if (!Fmod || !fdbRef) return { error: 'Pocket is still connecting. Close this and try again in a few seconds.' };
   try {
@@ -195,9 +206,9 @@ window.__auth.newShortcutKey = async () => {
 const BKMAX = 30, BKPART = 900000;
 const bkPieces = (day, n) => Array.from({ length: Math.max(0, (n || 1) - 1) }, (_, i) => `${day} #${i + 2}`);
 window.__auth.backups = {
-  ready: () => !!(Fmod && fdbRef && auth && auth.currentUser),
+  ready: () => !!(Fmod && fdbRef && owner()),
   async save(text, day, ic = text) { // ic: the iCloud Drive copy (sealed or plain), or false to leave it as it is
-    const u = auth && auth.currentUser; if (!u || !Fmod) return { error: 'signin' };
+    const u = owner(); if (!u || !Fmod) return { error: 'signin' };
     const F = Fmod, metaRef = F.doc(fdbRef, 'users', u.uid, 'meta', 'backups'), at = Date.now();
     const parts = []; for (let i = 0; i < text.length; i += BKPART) parts.push(text.slice(i, i + BKPART));
     const ids = [day, ...bkPieces(day, parts.length)];
@@ -214,9 +225,9 @@ window.__auth.backups = {
     await F.setDoc(metaRef, { list, last: Date.now(), icloudCopy: icloud }, { merge: true });
     return { ok: true, list };
   },
-  async list() { const u = auth && auth.currentUser; if (!u || !Fmod) return []; try { return ((await Fmod.getDoc(Fmod.doc(fdbRef, 'users', u.uid, 'meta', 'backups'))).data() || {}).list || []; } catch (e) { return []; } },
+  async list() { const u = owner(); if (!u || !Fmod) return []; try { return ((await Fmod.getDoc(Fmod.doc(fdbRef, 'users', u.uid, 'meta', 'backups'))).data() || {}).list || []; } catch (e) { return []; } },
   async get(day) {
-    const u = auth && auth.currentUser; if (!u || !Fmod) return null;
+    const u = owner(); if (!u || !Fmod) return null;
     const read = async id => ((await Fmod.getDoc(Fmod.doc(fdbRef, 'users', u.uid, 'backups', id))).data() || null);
     const d = await read(day); if (!d) return null;
     const rest = await Promise.all(bkPieces(day, d.n).map(read));
@@ -291,7 +302,10 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
       } catch (er) { console.error('inbox', er); }
     };
     A.getRedirectResult(auth).catch(er => { ask(); say(msgFor(er)); });
-    A.onAuthStateChanged(auth, u => {
+    A.onAuthStateChanged(auth, a => {
+      // a family member's login on this phone (from the family page) is never opened as a Pocket: nothing is synced,
+      // backed up or saved for it, and the sign-in page says whose login it is
+      const u = isMemberLogin(a) ? null : a; memberShown(a && !u ? a : null);
       user = u;
       try { u ? localStorage.setItem('sc.user', u.uid) : localStorage.removeItem('sc.user'); } catch (e) {}
       if (u || $('aLater').hidden) lockScreen(false); paint();

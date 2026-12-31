@@ -6,7 +6,7 @@
      memberOf/{m}                    { fid: you }: tells a member's phone which family it belongs to
    firestore.rules decides who may do what. Nothing is shared until you give someone a login. */
 import { famMonth, famBudget } from './family.js';
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig, memberDomain } from './firebase-config.js';
 const C = window.__core;
 const store = () => window.__auth && window.__auth.store;
 const iso = d => C.iso(d);
@@ -59,7 +59,6 @@ C.famPush = e => {
 
 /* ---------- logins ---------- */
 // a member's sign-in address: never mailed, only a name Firebase accepts (a real domain, so its email check passes)
-const LOGIN_DOMAIN = 'members.' + ((firebaseConfig && firebaseConfig.authDomain) || 'pocket.app');
 // Firebase's reason, in words you can act on (the code stays at the end, for checking)
 export function loginError(er) {
   const c = String((er && er.code) || ''), why = {
@@ -83,7 +82,7 @@ C.famLogin = async (p, username, password) => {
   const u = String(username || '').trim().toLowerCase();
   if (!loginOk(u)) throw new Error('A username is 3 to 30 letters or numbers (. _ - allowed), starting with a letter or number.');
   if (String(password || '').length < 8) throw new Error('A password needs at least 8 characters.');
-  let made; try { made = await S.newUser(`${u}@${LOGIN_DOMAIN}`, password); } catch (er) { throw new Error(loginError(er)); }
+  let made; try { made = await S.newUser(`${u}@${memberDomain}`, password); } catch (er) { throw new Error(loginError(er)); }
   const fam = C.dom.family, old = p.uid, m = made.uid;
   try {
     await S.set(`families/${me}/members/${m}`, memberDoc(fam, p));

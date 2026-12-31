@@ -2,7 +2,7 @@
    A member signs in with the username and password set in the owner's Pocket, sees the family budget the owner's
    Pocket publishes (read-only), and adds, changes or removes their own expenses in the parts open to them.
    firestore.rules enforces all of it; this page only offers what the rules allow. */
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig, memberDomain } from './firebase-config.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10,7 +10,6 @@ const r2 = v => Math.round(v * 100) / 100;
 const pad = n => String(n).padStart(2, '0');
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 // a member's sign-in address: never mailed, only a name Firebase accepts (a real domain, so its email check passes)
-const LOGIN_DOMAIN = 'members.' + ((firebaseConfig && firebaseConfig.authDomain) || 'pocket.app');
 
 /* ---------- words: English and Tamil ---------- */
 const T = {
@@ -40,7 +39,7 @@ async function firebaseApi() {
   const ms = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v && v.toMillis ? v.toMillis() : v]));
   return {
     onUser: cb => A.onAuthStateChanged(auth, u => cb(u ? u.uid : null)),
-    signIn: (u, p) => A.signInWithEmailAndPassword(auth, `${u}@${LOGIN_DOMAIN}`, p),
+    signIn: (u, p) => A.signInWithEmailAndPassword(auth, `${u}@${memberDomain}`, p),
     signOut: () => A.signOut(auth),
     get: async p => { const s = await F.getDoc(ref(p)); return s.exists() ? ms(s.data()) : null; },
     watch: (p, cb, bad) => F.onSnapshot(ref(p), s => cb(s.exists() ? ms(s.data()) : null), bad),

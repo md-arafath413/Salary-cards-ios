@@ -6,6 +6,12 @@ const $ = id => document.getElementById(id);
 const KEY = k => 'sc.ftx.' + k;
 const seen = k => { try { return localStorage.getItem(KEY(k)) === '1'; } catch (e) { return true; } };
 const mark = k => { try { localStorage.setItem(KEY(k), '1'); } catch (e) {} };
+const unmark = k => { try { localStorage.removeItem(KEY(k)); } catch (e) {} };
+// "new" means a new account, not an empty phone: once an account that already has data is on this phone (signing in on a
+// fresh phone, or after adding Pocket to the Home Screen again), its tips and set-up card end here, and any showing go
+const notNew = () => { unmark('new'); document.querySelectorAll('.ftx-tip').forEach(e => e.remove()); paintSetup(); };
+addEventListener('pocket:signinpage', close);
+addEventListener('pocket:cloud', e => { if (e.detail && e.detail.existing && seen('new')) notNew(); });
 const signedIn = () => { try { return !!(window.__auth && window.__auth.user) || !!localStorage.getItem('sc.user'); } catch (e) { return false; } };
 const hasData = () => !!(C.tx.length || C.dtx.length || (C.settings.wtx || []).length || (C.settings.cards || []).length || (C.dom.accounts || []).length);
 const I = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -87,7 +93,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.ftx;
   if (a === 'welcome') welcome();
   else if (a === 'country') country();
-  else if (a === 'signin') { mark('welcome'); close(); window.__auth && window.__auth.ask && window.__auth.ask('Sign in to Pocket'); }
+  else if (a === 'signin') { mark('welcome'); unmark('new'); close(); window.__auth && window.__auth.ask && window.__auth.ask('Sign in to Pocket'); }
   else if (a === 'guide') { if (C.setRegion) C.setRegion(pick); mark('country'); guide(0); }
   else if (a === 'next') { if (step >= STEPS.length - 1) done(); else guide(step + 1); }
   else if (a === 'done') done();

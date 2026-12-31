@@ -6,7 +6,8 @@ const db = new Map(), LIMIT = 1048576;
 const Fmod = { doc: (_, ...p) => p.join('/'), setDoc: async (k, v, o) => { const s = JSON.stringify(v); if (s.length > LIMIT) throw new Error('document too big: ' + k); db.set(k, o && o.merge ? { ...(db.get(k) || {}), ...v } : v); },
   getDoc: async k => ({ data: () => db.get(k) }), deleteDoc: async k => { db.delete(k); } };
 const window = { __auth: { getShortcut: async () => ({ key: 'K', uid: 'u' }) } }, auth = { currentUser: { uid: 'u' } }, fdbRef = {};
-const B = new Function('Fmod', 'window', 'auth', 'fdbRef', src.slice(a, b) + '  };\n return window.__auth.backups;')(Fmod, window, auth, fdbRef);
+const owner = () => auth.currentUser; // auth.js: the signed-in account unless it is a family member's login
+const B = new Function('Fmod', 'window', 'auth', 'fdbRef', 'owner', src.slice(a, b) + '  };\n return window.__auth.backups;')(Fmod, window, auth, fdbRef, owner);
 const ok = (name, c) => console.log((c ? 'OK   ' : 'FAIL ') + name);
 (async () => {
   const big = 'x'.repeat(2500000), small = 'y'.repeat(300000);

@@ -524,6 +524,7 @@ async function attachCloud(adapter, id, listen) {
     else { lsSave(); syncSave(); setSave('Synced to your account'); }
   }
   renderAll();
+  dispatchEvent(new CustomEvent('pocket:cloud', { detail: { existing: docs.length > 0 } })); // the account's copy is here (welcome.js: an account with data isn't new)
   // Changes made on your other devices arrive here; this device's own changes that aren't in the account yet stay on top.
   listen(docs2 => {
     if (saveTimer && (dirtyMonths.size || settingsDirty || dDirtyMonths.size || dSettDirty)) return;
