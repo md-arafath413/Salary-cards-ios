@@ -26,7 +26,7 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopImmediatePropagation(); ask();
 }, true);
 // sheets that only show something can open; every sheet that adds or changes data asks to sign in
-const VIEW_OK = new Set(['txDlg', 'dtxDlg', 'ivDlg', 'passDlg', 'acctInfoDlg', 'fxPickDlg', 'bankPickDlg', 'wDlDlg', 'lockDlg']);
+const VIEW_OK = new Set(['txDlg', 'dtxDlg', 'ivDlg', 'acctInfoDlg', 'fxPickDlg', 'bankPickDlg', 'wDlDlg', 'lockDlg']);
 const showModal = HTMLDialogElement.prototype.showModal;
 HTMLDialogElement.prototype.showModal = function () {
   if (isDemo() && !VIEW_OK.has(this.id)) { ask(); return; }

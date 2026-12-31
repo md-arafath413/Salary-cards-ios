@@ -468,8 +468,13 @@ function homeOrder(list) {
 let homeAll = []; // every card that could be on Home, in the saved order (for the sheet)
 function saveHome(order, off) { C.settings.homeCards = { order, off }; C.persist([], true); C.renderAll(); }
 /* ----- wallet: Apple Wallet-style stack of your cards ----- */
-let wSpread = false, wPeek = null, wDragged = 0; // the stack: spread out by a press-and-drag (wPeek: 0 stacked … 1 spread, while dragging)
-let walletCards = [], wOpen = false, wSel = (() => { try { return localStorage.getItem('sc.wsel') || 'ae'; } catch (e) { return 'ae'; } })();
+let walletCards = [];
+// the stack itself is the one shared card stack (stack.js); here: which cards, what opens under one, and where a new order is kept
+const W = C.ui.stack({ box: () => $('wStack'), det: () => $('wDet'), key: 'sc.wsel', dflt: 'ae', details: id => wDetails(walletCards.find(c => c.id === id) || walletCards[0]),
+  saveOrder: ids => { // the new order of the cards on Home, then any switched off, as they were
+    const H = C.settings.homeCards || {}, rest = (H.order || []).concat(homeAll.map(c => c.id)).filter((x, k, a) => !ids.includes(x) && a.indexOf(x) === k);
+    saveHome(ids.concat(rest), H.off || []);
+  } });
 // ONE card face for every card, everywhere: Pocket's gradient face (C.plainFace), filled from the same live figures as
 // the rest of the app. No card pictures: the same look for every bank and every user.
 // a card for an account in India: 'in:<account id>' (the network logo was already kept under that key)
@@ -490,7 +495,7 @@ function inCardMove() {
   const S = C.settings, to = 'in:' + ((acctById(dSel) || C.dom.accounts[0] || {}).id || ''); if (to === 'in:') return;
   let moved = false;
   const H = S.homeCards; if (H) for (const k of ['order', 'off']) if ((H[k] || []).includes('in')) { H[k] = H[k].map(x => x === 'in' ? to : x); moved = true; }
-  if (wSel === 'in') { wSel = to; try { localStorage.setItem('sc.wsel', to); } catch (e) {} }
+  if (W.sel === 'in') W.sel = to;
   if (moved) C.persist([], true);
 }
 // where each card keeps its own last 4 digits: the same field its other forms use
@@ -520,14 +525,14 @@ C.cardFace = cardFace;
 function renderWallet() {
   const hid = document.documentElement.classList.contains('hideamt');
   const amt = c => c.id === 'new' ? 'Add' : c.setup ? 'Set up' : C.ui.fig(c.v, c.cur);
-  if (!walletCards.some(c => c.id === wSel)) wSel = walletCards[0].id;
+  if (!walletCards.some(c => c.id === W.sel)) W.sel = walletCards[0].id;
   const html = walletCards.map(c => {
     return `<button class="wcard" data-wid="${esc(c.id)}" aria-label="${esc(c.name)}, ${esc(amt(c))}">${cardFace(c)}</button>`;
   }).join('');
   // Rebuild the pictures only when something on them changed, so the cards never blink when you come back to Home
   const box = $('wStack'); box.classList.add('plain');
   if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html + '<div class="wdet" id="wDet" aria-live="polite"></div>'; }
-  if (!$('v-hub').hidden) layoutWallet(false);
+  if (!$('v-hub').hidden) W.layout(false);
 }
 function wDetails(c) {
   const hid = document.documentElement.classList.contains('hideamt');
@@ -539,114 +544,6 @@ function wDetails(c) {
   const acts = c.acts.concat(c.id === 'new' ? [] : [['!art', 'doc', 'Card']]).map(([go, ic, t]) => go.startsWith('!q:') ? `<button data-quick="${go.split(':')[1]}" data-quickpay="${esc(go.split(':').slice(2).join(':'))}">${I_(ic)}${t}</button>` : go.startsWith('!tb:') ? `<button data-go="tabby" data-tbmode="${go.slice(4)}">${I_(ic)}${t}</button>` : go === '!tbadd' ? `<button data-tbadd>${I_(ic)}${t}</button>` : go === '!art' ? `<button data-cardart="${esc(c.id)}">${I_(ic)}${t}</button>` : go.startsWith('!dgo') ? `<button data-dgo="${esc(go.slice(5))}">${I_(ic)}${t}</button>` : go.startsWith('!ov') ? (([m, l4]) => `<button data-ovgo="${m}"${l4 != null ? ` data-ovcard="${esc(l4)}"` : ''}>${I_(ic)}${t}</button>`)(go.slice(3).split(':')) : go[0] === '@' ? (go === '@cc' ? `<button data-cclimit>${I_(ic)}${t}</button>` : `<button data-wallet="${go.slice(1)}">${I_(ic)}${t}</button>`) : `<button data-go="${go}">${I_(ic)}${t}</button>`).join('');
   return `${onFace ? '' : `<div class="wd-name">${esc(c.name)}</div>`}${big}<div class="wd-acts">${acts}</div>`;
 }
-// write a class / style only when it changes: a drag re-places the cards every frame, and needless writes make the faces repaint (blink)
-const setCls = (el, k, on) => { if (el.classList.contains(k) !== !!on) el.classList.toggle(k, !!on); };
-const setSt = (el, k, v) => { if (el.style[k] !== String(v)) el.style[k] = v; };
-/* ONE layout for the closed stack, the spread and every frame of a drag between them: wPeek is how far it's spread (0 = stack,
-   1 = spread), and each card moves from its place in the stack to its place in the spread (your saved order, top to bottom), frame by frame, so nothing jumps */
-function layoutWallet(animate = true) {
-  const box = $('wStack'), det = $('wDet'); if (!box || !det) return;
-  const W = box.clientWidth || 360, H = W / 1.594;
-  const cards = [...box.querySelectorAll('.wcard')];
-  setCls(box, 'noanim', !animate); setCls(box, 'open', wOpen);
-  if (!cards.some(el => el.dataset.wid === wSel) && cards[0]) wSel = cards[0].dataset.wid;
-  if (!wOpen) {
-    setCls(det, 'on', false);
-    const t = wPeek != null ? wPeek : wSpread ? 1 : 0;
-    // the stack: your card in front, up to three tucked behind it at the top, each a little smaller
-    // (plain cards show their logo and ending in the strip above the front card, so their strips are a little taller)
-    const back = cards.filter(el => el.dataset.wid !== wSel), nb = Math.min(3, back.length), S = Math.round(W * 0.115);
-    const order = [...back].reverse().concat(cards.filter(el => el.dataset.wid === wSel)), gap = H + 12, n = order.length;
-    order.forEach((el, k) => {
-      const d = n - 1 - k, vis = d <= nb, sel = d === 0; // d: how far behind the front card
-      const y0 = vis ? (nb - d) * S : nb * S, s0 = sel ? 1 : vis ? 1 - 0.06 * d : 0.8, o0 = vis ? 1 : 0;
-      const y = y0 + (cards.indexOf(el) * gap - y0) * t, sc = s0 + (1 - s0) * t, o = o0 + (1 - o0) * t; // spread: your saved order, top to bottom
-      setSt(el, 'transform', `translateY(${Math.round(y * 10) / 10}px)${sc < 1 ? ` scale(${Math.round(sc * 1000) / 1000})` : ''}`);
-      el.style.setProperty('--sc', Math.round(sc * 1000) / 1000); // the strip above undoes the card's shrink: every logo the same height
-      setSt(el, 'zIndex', sel ? 20 : vis ? 10 - d : 1); setSt(el, 'opacity', Math.round(o * 1000) / 1000);
-      setCls(el, 'sel', sel && t === 0); setCls(el, 'back', !sel && t === 0); setCls(el, 'pile', false);
-      if (el.getAttribute('aria-expanded') !== 'false') el.setAttribute('aria-expanded', 'false');
-    });
-    // how many more are tucked away: a small chip after the top card's number, so it never covers a logo
-    const more = back.length > 3 && t === 0 ? '+' + (back.length - 3) : '';
-    order.forEach((el, k) => { const v = n - 1 - k === nb ? more : '', no = el.querySelector('.pf-no'); if (no && (no.dataset.more || '') !== v) { if (v) no.dataset.more = v; else delete no.dataset.more; } });
-    setSt(box, 'height', Math.round(nb * S + H + ((n - 1) * gap - nb * S) * t) + 'px');
-  } else {
-    const c = walletCards.find(x => x.id === wSel);
-    det.innerHTML = wDetails(c); det.style.top = (H + 14) + 'px'; setCls(det, 'on', true);
-    const pileTop = H + 14 + det.offsetHeight + 16; let j = 0;
-    cards.forEach(el => { const no = el.querySelector('.pf-no'); if (no) delete no.dataset.more; });
-    cards.forEach(el => {
-      el.style.opacity = 1; setCls(el, 'back', false);
-      if (el.dataset.wid === wSel) { el.style.transform = 'translateY(0)'; el.style.zIndex = 60; setCls(el, 'sel', true); setCls(el, 'pile', false); el.setAttribute('aria-expanded', 'true'); }
-      else { el.style.transform = `translateY(${pileTop + j * 12}px) scale(.94)`; el.style.zIndex = 10 + j; setCls(el, 'pile', true); setCls(el, 'sel', false); el.setAttribute('aria-expanded', 'false'); j++; }
-    });
-    box.style.height = (pileTop + Math.max(0, j - 1) * 12 + 58) + 'px';
-  }
-  if (!animate) requestAnimationFrame(() => setCls(box, 'noanim', false));
-}
-addEventListener('resize', () => layoutWallet(false));
-// Every card stack: press and hold, then drag down to spread the cards out, up to stack them again.
-// The cards follow your finger frame by frame (one layout per frame, nothing rebuilt), and let go they settle open or closed.
-{
-  let hold = null, y0 = 0, t0 = 0, on = false, frame = 0, want = 0;
-  // with the cards spread out, press and hold one, then drag it up or down: the others slide aside; let go to put it there
-  let mv = null; // { el, i0, to, gap, els }
-  const box = () => $('wStack');
-  const moveTo = dy => {
-    const { el, i0, gap, els } = mv; mv.to = Math.max(0, Math.min(els.length - 1, i0 + Math.round(dy / gap)));
-    els.forEach((x, k) => { const sh = x === el ? dy : k > i0 && k <= mv.to ? -gap : k < i0 && k >= mv.to ? gap : 0; setSt(x, 'transform', `translateY(${Math.round(k * gap + sh)}px)`); });
-  };
-  const range = () => (box().clientWidth || 360) / 1.594 * 1.6; // how far you drag for a full spread
-  document.addEventListener('touchstart', e => {
-    const c = e.target.closest('#wStack .wcard'); if (!c || wOpen) return;
-    y0 = e.touches[0].clientY; clearTimeout(hold);
-    if (wSpread) { // spread: hold to pick a card up and move it
-      hold = setTimeout(() => {
-        const els = [...box().querySelectorAll('.wcard')], W = box().clientWidth || 360;
-        mv = { el: c, i0: els.indexOf(c), to: els.indexOf(c), gap: W / 1.594 + 12, els };
-        box().classList.add('drag', 'moving'); setSt(c, 'zIndex', 50); c.classList.add('lift'); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {}
-      }, 320);
-      return;
-    }
-    hold = setTimeout(() => { on = true; t0 = wSpread ? 1 : 0; box().classList.add('drag'); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} }, 280);
-  }, { passive: true });
-  document.addEventListener('touchmove', e => {
-    if (mv) { e.preventDefault(); const dy = e.touches[0].clientY - y0; if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (mv) moveTo(dy); }); return; }
-    if (!on) { if (hold && Math.abs(e.touches[0].clientY - y0) > 8) { clearTimeout(hold); hold = null; } return; }
-    e.preventDefault(); want = Math.max(0, Math.min(1, t0 + (e.touches[0].clientY - y0) / range()));
-    if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (!on) return; wPeek = want; layoutWallet(true); });
-  }, { passive: false });
-  const end = () => {
-    clearTimeout(hold); hold = null;
-    if (mv) {
-      const { el, i0, to, els } = mv; mv = null; cancelAnimationFrame(frame); frame = 0; el.classList.remove('lift'); box().classList.remove('drag', 'moving'); wDragged = Date.now();
-      if (to !== i0) { // the new order of the cards on Home, then any switched off, as they were
-        const ids = els.map(x => x.dataset.wid); ids.splice(to, 0, ids.splice(i0, 1)[0]);
-        const H = C.settings.homeCards || {}, rest = (H.order || []).concat(homeAll.map(c => c.id)).filter((x, k, a) => !ids.includes(x) && a.indexOf(x) === k);
-        saveHome(ids.concat(rest), H.off || []);
-      } else layoutWallet(true);
-      return;
-    }
-    if (!on) return; on = false; cancelAnimationFrame(frame); frame = 0; box().classList.remove('drag');
-    wSpread = (wPeek != null ? wPeek : t0) > 0.5; wPeek = null; wDragged = Date.now(); layoutWallet(true);
-  };
-  document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
-  document.addEventListener('contextmenu', e => { if (e.target.closest('#wStack')) e.preventDefault(); });
-}
-document.addEventListener('click', e => {
-  const card = e.target.closest('.wcard'); if (!card) return;
-  if (Date.now() - wDragged < 400) return; // the end of a drag isn't a tap
-  const id = card.dataset.wid;
-  // spread out: tapping a card stacks them all again, with that card in front (hold a card to move it instead)
-  if (wSpread && !wOpen) { wSel = id; wSpread = false; try { localStorage.setItem('sc.wsel', id); } catch (er) {} layoutWallet(true); return; }
-  // a card tucked behind comes to the front first; the front card opens
-  if (!wOpen && card.classList.contains('back')) { wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} layoutWallet(true); return; }
-  if (!wOpen) { wOpen = true; wSel = id; try { localStorage.setItem('sc.wsel', id); } catch (er) {} }
-  else { wOpen = false; wSpread = false; } // tapping the open card or the pile puts the cards back in the stack
-  layoutWallet(true);
-  if (wOpen) setTimeout(() => { const r = $('wStack').getBoundingClientRect(); if (r.top < 0) scrollBy({ top: r.top - 12, behavior: 'smooth' }); }, 50);
-});
 // "Cards on Home" (Accounts, the small card icon): a switch per card and ≡ to drag the order. Saved to the one list above.
 document.addEventListener('click', async e => {
   if (!e.target.closest('[data-homecards]')) return;

@@ -21,14 +21,14 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(3500)
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
-        r = json.loads(await pg.evaluate("""async () => { const K = window.__core.backup, plain = K.text(), z = await K.pack(plain), sealed = await K.seal(plain, 'correct horse 9');
+        r = json.loads(await pg.evaluate("""async () => { const K = window.__core.backup, plain = await K.text(), z = await K.pack(plain), sealed = await K.seal(plain, 'correct horse 9');
           return JSON.stringify({ plain: plain.length, z: z.length, zApp: JSON.parse(z).z, sealed: sealed.length, sealedEnc: !!JSON.parse(sealed).enc, z1: z }); }"""))
         check(f'data is bigger than the old cloud limit: {r["plain"]:,} chars', r['plain'] > 950000)
         check(f'password backup seals without error: {r["sealed"]:,} chars', r['sealedEnc'])
         check(f'cloud copy compressed to {r["z"]:,} chars ({r["z"] * 100 // r["plain"]}%)', r['zApp'] == 'gzip' and r['z'] < 900000)
         # each kind restores to exactly the same data (ask() confirm is clicked through)
         for kind in ('plain', 'compressed', 'password'):
-            got = await pg.evaluate("""async (kind) => { const C = window.__core, K = C.backup, plain = K.text(), before = JSON.stringify(C.tx);
+            got = await pg.evaluate("""async (kind) => { const C = window.__core, K = C.backup, plain = await K.text(), before = JSON.stringify(C.tx);
               let t = kind === 'plain' ? plain : kind === 'compressed' ? await K.pack(plain) : await K.seal(plain, 'correct horse 9');
               if (kind === 'password') document.getElementById('bkPw').value = 'correct horse 9';
               C.tx.splice(0, C.tx.length);                       // lose everything first

@@ -71,6 +71,22 @@ const vault = {
     const bytes = await open(k, d); return d.b ? bytes : JSON.parse(dec.decode(bytes));
   },
   del: id => store().del(itemPath(id)),
+  // for a backup: the wrapped key and the encrypted card numbers as they are (photos stay in the account: too big for a backup)
+  async export(ids) {
+    const S = store(); if (!S || !uid()) return null; const m = await meta(); if (!m) return null;
+    const items = {}; for (const id of ids) { const d = await S.get(itemPath(id)); if (d && !d.b) items[id] = { iv: d.iv, ct: d.ct, b: 0, at: d.at }; }
+    return { meta: m, items };
+  },
+  // restoring a backup: its numbers come back into the vault they were made with. An account that has another wallet
+  // password already can't read them (a different key), so they are left out and said so: 'other'
+  async import(pack) {
+    if (!pack || !pack.meta || !pack.items) return 'none'; const S = store(); if (!S || !uid()) return 'signin';
+    const m = await meta();
+    if (m && (m.sp !== pack.meta.sp || m.wp.ct !== pack.meta.wp.ct) && m.sr !== pack.meta.sr) return 'other';
+    if (!m) await S.set(metaPath(), pack.meta);
+    for (const [id, box] of Object.entries(pack.items)) if (!(await S.get(itemPath(id)))) await S.set(itemPath(id), box);
+    return 'ok';
+  },
   // forget the key on this device (the account keeps the vault)
   async forget() { key = keyFor = null; try { await core().devPut(KEYDEV, null); } catch (e) {} }
 };

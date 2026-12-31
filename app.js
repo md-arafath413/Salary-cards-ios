@@ -277,9 +277,11 @@ const H_MAX = 400e3, H_DAYS = 365; // the log stays under 400 KB and a year, new
 const rowJ = r => JSON.stringify(r, (k, v) => k[0] === '_' ? undefined : v); // _i/_r are display order, not data
 const hFp = s => s == null ? '' : s.length + ':' + hashId(s);
 const hCols = () => ({ tx, dtx, wtx: (settings.wtx ||= []), ttx: settings.tabby ? (settings.tabby.tx ||= []) : [] }); // the real arrays, so Undo writes into them
+// card numbers waiting for the vault (passes.js) never go into History: it keeps their last 4 and that they're sealed
+const hPass = (k, v) => k === 'pend' || k === 'number' ? undefined : v && typeof v === 'object' && !Array.isArray(v) && (v.pend || v.number) ? { ...v, sealed: 1, last4: v.last4 || String(v.number || '').replace(/[^0-9A-Za-z]/g, '').slice(-4) } : v;
 const hObjs = () => {
   const S = {}, D = {};
-  for (const [k, v] of Object.entries(settings)) if (!H_SKIP.has(k)) S[k] = k === 'tabby' && v ? JSON.stringify({ ...v, tx: undefined }) : JSON.stringify(v);
+  for (const [k, v] of Object.entries(settings)) if (!H_SKIP.has(k)) S[k] = k === 'tabby' && v ? JSON.stringify({ ...v, tx: undefined }) : k === 'passes' || k === 'passGone' ? JSON.stringify(v, hPass) : JSON.stringify(v);
   for (const [k, v] of Object.entries(dom)) if (!H_DSKIP.has(k)) D[k] = JSON.stringify(v);
   return { S, D };
 };
@@ -292,7 +294,7 @@ function histSnap() {
   hBase = { c, ...hObjs() };
 }
 // what a change was, in a few words: the setting's name, or what happened to the payments
-const H_NAMES = { names: 'Payment names', rules: 'Categories', plans: 'EMI plans', cards: 'Cards', budget: 'Budget', budgets: 'Budget', loans: 'Lending', passes: 'Other cards',
+const H_NAMES = { names: 'Payment names', rules: 'Categories', plans: 'EMI plans', cards: 'Cards', budget: 'Budget', budgets: 'Budget', loans: 'Lending', passes: 'Cards & documents', passGone: 'Cards & documents', passOrder: 'Cards & documents',
   subsHide: 'Subscriptions', subsManual: 'Subscriptions', remState: 'Reminders', remindDays: 'Reminders', banks: 'Accounts', world: 'Accounts', acctInfo: 'Accounts', accounts: 'Accounts',
   folded: 'Kept aside', cardStyle: 'Card style', cardNet: 'Card design', links: 'Links', tabby: 'Tabby', cashStart: 'Cash in hand', cardArt: 'Card design', cardNums: 'Card numbers', gold: 'Gold', family: 'Family budget', imports: 'Statements', deposits: 'Deposits', wallet: 'Wallet', salary: 'Salary' };
 const H_FIELDS = { label: 'Renamed', cat: 'Category', link: 'Linked', note: 'Note', amount: 'Amount', date: 'Date', card: 'Card', shop: 'Shop' };
@@ -2794,6 +2796,7 @@ const PAGES = {};
 // a page named after what it shows (an account page: its provider), kept in the top bar while it is open
 const setTitle = (v, t) => { TITLES[v] = t; if (curView === v) $('title').textContent = $('navT').textContent = t; };
 function addView(id, title, home, paint) {
+  if ($('v-' + id)) throw new Error('A page with the id "' + id + '" already exists'); // two pages on one id would draw over each other
   if (!VIEWS.includes(id)) VIEWS.push(id);
   TITLES[id] = title; if (home) HUBX.push(id); if (paint) PAGES[id] = paint;
   const s = document.createElement('section'); s.id = 'v-' + id; s.setAttribute('role', 'tabpanel'); s.hidden = true;
@@ -3098,7 +3101,12 @@ async function saveFile(name, text, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000); return 'saved';
 }
-function backupText() { return JSON.stringify({ app: 'salary-cards', v: 2, at: new Date().toISOString(), tx, settings, dom, dtx }); }
+// the card numbers (encrypted, as the vault keeps them) go in the backup too, so a restore brings every card back whole
+async function backupText() {
+  const ids = [...(settings.passes || []), ...(settings.passGone || [])].filter(p => p.sealed).map(p => p.id);
+  let vault = null; if (ids.length && window.__vault) { try { vault = await window.__vault.export(ids); } catch (e) { fault('adding card numbers to the backup', e); } }
+  return JSON.stringify({ app: 'salary-cards', v: 2, at: new Date().toISOString(), tx, settings, dom, dtx, ...(vault ? { vault } : {}) });
+}
 // Password-protected backups: AES-GCM with a key derived from the password (PBKDF2, 310,000 rounds).
 // base64 in slices: spreading a whole backup into one call overflows the stack (it did for 1.5 MB of data)
 const b64e = u => { const a = new Uint8Array(u); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
@@ -3143,17 +3151,18 @@ async function restore(text) {
   if (o.dom) { dom = Object.assign(dblank(), o.dom); dtx = (o.dtx || []).map(x => ({ ...x })); }
   sortTx(); dtx.sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0));
   for (const t of tx) months.add(t.date.slice(0, 7)); for (const t of dtx) dmonths.add(t.date.slice(0, 7));
-  hNote = 'Restored a backup';
+  hNote = 'Restored a backup'; let vnote = '';
+  if (o.vault && window.__vault) { try { const v = await window.__vault.import(o.vault); if (v === 'other') vnote = ' Card numbers from this backup were made with another wallet password, so they weren’t added.'; } catch (e) { fault('restoring card numbers', e); } }
   persist([...months], true); dpersist([...dmonths], !!o.dom); clearTimeout(saveTimer); await flush();
   renderAll();
-  bkMsg('ok', `<b>Restored</b>${o.tx.length} UAE transactions${o.dom ? `, ${dtx.length} Indian bank transactions, ${dom.accounts.length} Indian account${dom.accounts.length === 1 ? '' : 's'}` : ' (your Indian bank data was kept – this backup had none)'}.`);
+  bkMsg('ok', `<b>Restored</b>${o.tx.length} UAE transactions${o.dom ? `, ${dtx.length} Indian bank transactions, ${dom.accounts.length} Indian account${dom.accounts.length === 1 ? '' : 's'}` : ' (your Indian bank data was kept – this backup had none)'}.${esc(vnote)}`);
   $('bkText').value = '';
 }
 $('bkSave').addEventListener('click', async () => {
   const name = `pocket-backup-${iso(new Date())}.json`;
   const pw = $('bkPw').value;
   if (pw && pw.length < 8) { bkMsg('', '<b>Use a longer password</b>At least 8 characters, so the backup is hard to guess.'); return; }
-  const r = await saveFile(name, pw ? await sealBackup(backupText(), pw) : backupText(), 'application/json');
+  const text = await backupText(), r = await saveFile(name, pw ? await sealBackup(text, pw) : text, 'application/json');
   if (r === 'cancelled') return;
   settings.lastBackup = iso(new Date()); persist([], true); renderBackupInfo();
   bkMsg('ok', (pw ? '' : '<b>Saved without a password.</b> Anyone with the file can read it. ') + (r === 'shared' ? '<b>Backup ready</b>Choose “Save to Files” to keep it in iCloud Drive or on the iPhone.' : `<b>Backup saved</b>${esc(name)}`));
@@ -3167,8 +3176,8 @@ async function autoBackup(why) {
   const B = window.__auth && window.__auth.backups; if (!B || !B.ready() || abBusy) return;
   const day = iso(new Date()), hm = new Date().toTimeString().slice(0, 5);
   if (why !== 'now' && why !== 'upload') { try { if (localStorage.getItem('sc.bkday') === day) return; } catch (e) {} }
-  const plain = backupText(); // captured now, before anything changes
-  abBusy = true;
+  abBusy = true; // set before the wait, so a second backup can't start alongside
+  let plain; try { plain = await backupText(); } catch (e) { abBusy = false; throw e; } // captured now, before anything changes
   try {
     const text = await packBackup(plain);
     const r = await B.save(text, why === 'upload' ? `${day} ${hm} before upload` : why === 'now' ? `${day} ${hm}` : day, await icloudCopy(text));
