@@ -149,9 +149,17 @@ function syncSave() { try { localStorage.setItem('salaryCards.sync', JSON.string
 /* The copy of your data on this device lives in the browser's database (IndexedDB: room for hundreds of MB), not its small
    key store (about 5 MB on iPhone, which real data outgrows). A copy still in the key store is moved across once and
    checked byte for byte before the old space is freed; if the move fails, the old copy stays where it is. */
-const devDb = (() => { let p = null; return () => p ||= new Promise((ok, no) => { const r = indexedDB.open('pocket-device', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => { p = null; no(r.error); }; }); })();
-const devGet = async k => { const d = await devDb(); return new Promise((ok, no) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => no(q.error); }); };
-const devPut = async (k, v) => { const d = await devDb(); return new Promise((ok, no) => { const t = d.transaction('kv', 'readwrite'), o = t.objectStore('kv'); if (v == null) o.delete(k); else o.put(v, k); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => no(t.error); }); };
+// The connection is reopened whenever iPhone has closed it (it does that to a web app left in the background), and a read
+// or write that finds it gone is tried once more on a fresh one. Only a full disk is reported as full (lsSave).
+const devDb = (() => { let p = null;
+  const get = () => p ||= new Promise((ok, no) => { const r = indexedDB.open('pocket-device', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => { const d = r.result; d.onclose = () => { if (p) p = null; }; d.onversionchange = () => { d.close(); p = null; }; ok(d); }; r.onerror = () => { p = null; no(r.error); }; });
+  get.reset = () => { p = null; }; return get; })();
+const devTx = async (mode, run) => { for (let i = 0; ; i++) { try { const d = await devDb(); return await new Promise((ok, no) => {
+  const t = d.transaction('kv', mode), q = run(t.objectStore('kv')); t.oncomplete = () => ok(mode === 'readonly' ? (q.result ?? null) : true); t.onerror = t.onabort = () => no(t.error || q.error); });
+  } catch (e) { if (i || (e && e.name === 'QuotaExceededError')) throw e; devDb.reset(); } } };
+const devGet = k => devTx('readonly', o => o.get(k));
+const devPut = (k, v) => devTx('readwrite', o => v == null ? o.delete(k) : o.put(v, k));
 const lsDrop = () => { try { localStorage.removeItem('salaryCards'); localStorage.removeItem('salaryCards.beforeSync'); } catch (e) {} };
 async function lsLoad() {
   syncLoad(); let raw = null, old = null;
@@ -168,19 +176,22 @@ async function lsLoad() {
   if (old) devPut('salaryCards', old).then(() => devGet('salaryCards')).then(v => { if (v === old) lsDrop(); }).catch(() => {}); // moved and checked; else kept
   histBase();
 }
-// returns false when the device copy couldn't be written (usually: the browser's storage for Pocket is full)
-// Saved in the background; the copy on this device is marked out of date (never put back over the account) if a save fails
-let devSeq = 0;
+// Saved in the background; if a save fails, the copy on this device is marked out of date (never put back over the account),
+// the real error goes to the fault log, and the save line says what happened until a later save works
+let devSeq = 0, devMsg = '';
 function lsSave() {
   const n = ++devSeq;
   devPut('salaryCards', JSON.stringify({ tx, settings, dom, dtx }))
-    .then(() => { if (n !== devSeq) return; lsDrop(); if (localStale) { localStale = false; syncSave(); } if ($('saveState').textContent === FULL) setSave(''); })
-    .catch(e => { console.warn('device copy', e); if (!localStale) { localStale = true; syncSave(); } setSave(FULL); });
-  return true;
+    .then(() => { if (n !== devSeq) return; lsDrop(); if (localStale) { localStale = false; syncSave(); } if (devMsg) { devMsg = ''; setSave(''); } })
+    .catch(e => { fault('saving the copy on this phone', e); if (!localStale) { localStale = true; syncSave(); }
+      devMsg = e && e.name === 'QuotaExceededError' ? FULL : NOSAVE; setSave(''); });
 }
 const FULL = 'This iPhone’s storage for Pocket is full – changes still reach your account, but not this device’s copy';
-// the save line only speaks up when something needs you (offline, full); routine saving is silent
-function setSave(t) { $('saveState').textContent = t; $('saveState').hidden = !t || /^(Saved on this device|Synced to your account|Saving…|Syncing…|Saved to your Claude account|Loading…)$/.test(t); }
+const NOSAVE = 'Couldn’t save the copy on this phone – changes still reach your account; Pocket tries again with the next change';
+// the save line only speaks up when something needs you (offline, the phone's copy not saving); routine saving is silent,
+// and a routine word never hides a problem with the phone's copy
+function setSave(t) { const quiet = !t || /^(Saved on this device|Synced to your account|Saving…|Syncing…|Saved to your Claude account|Loading…)$/.test(t);
+  if (quiet && devMsg) { t = devMsg; } $('saveState').textContent = t; $('saveState').hidden = quiet && !devMsg; }
 // Exploring without an account (sample data): nothing is saved, and any change asks you to sign in first (guest.js)
 function persist(months, sett) {
   dataChanged(); // a change: every count worked out from the old data is stale, and the after-change steps run again
@@ -215,8 +226,8 @@ async function flush() {
   recordChange();
   if (mode !== 'cloud') {
     for (const k of dirtyParts()) pend[k] = pendNow(); // not in the account yet: sent when it connects
-    const ok = lsSave(); syncSave(); baseSave();
-    setSave(!ok ? FULL : mode === 'local' ? 'Saved on this device' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return;
+    lsSave(); syncSave(); baseSave();
+    setSave(mode === 'local' ? 'Saved on this device' : ''); dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false; return;
   }
   setSave('Saving…');
   const jobs = [], batch = dirtyParts(), seq = pendNow(), sent = [];
@@ -237,12 +248,12 @@ async function flush() {
   for (const m of dDirtyMonths) jobs.push(put('dtx-' + m, { items: dtx.filter(t => t.date.slice(0, 7) === m) }));
   if (dSettDirty) jobs.push(put('domestic', JSON.parse(JSON.stringify(dom))));
   dirtyMonths.clear(); settingsDirty = false; dDirtyMonths.clear(); dSettDirty = false;
-  const ok = lsSave(); syncSave();
+  lsSave(); syncSave();
   try {
     await Promise.all(jobs);
     for (const k of batch) if (pend[k] === seq) { delete pend[k]; delete pbase[k]; }
     syncSave(); retryWait = 0; crossed = 0;
-    setSave(!ok ? FULL : Object.keys(pend).length ? 'Saving…' : 'Synced to your account');
+    setSave(Object.keys(pend).length ? 'Saving…' : 'Synced to your account');
   } catch (e) {
     for (const k of sent) lastPart[k] = ''; // written again on the next try
     baseSave();
@@ -3983,7 +3994,7 @@ function drawNote() {
    for you when the error stopped work on your money; it shows in the page note until that work next succeeds (fault.ok). */
 function fault(where, e, said) {
   console.error(where, e);
-  try { const L = JSON.parse(localStorage.getItem('sc.faults') || '[]'); L.unshift({ at: Date.now(), where, msg: String((e && (e.message || e)) || '').slice(0, 300) }); localStorage.setItem('sc.faults', JSON.stringify(L.slice(0, 30))); } catch (er) { /* storage full or blocked: the console still has it */ }
+  try { const L = JSON.parse(localStorage.getItem('sc.faults') || '[]'); L.unshift({ at: Date.now(), where, name: (e && e.name) || '', msg: String((e && (e.message || e)) || '').slice(0, 300) }); localStorage.setItem('sc.faults', JSON.stringify(L.slice(0, 30))); } catch (er) { /* storage full or blocked: the console still has it */ }
   if (said) { failed.set(where, said); drawNote(); }
 }
 fault.ok = where => { if (failed.delete(where)) drawNote(); };
@@ -4003,6 +4014,9 @@ function paintSettingValues() {
   const fm = ((dom.family || {}).people || []).filter(p => !p.archived); set('setFamV', fm.length ? `${fm.length} member${fm.length === 1 ? '' : 's'}` : 'Budget');
   const on = (smsStatus()[0] === 'ok' ? 1 : 0) + (bt ? 1 : 0); set('setScV', on ? `${on} on` : 'Set up'); // the iCloud copy is read by the shortcut, so Pocket can't tell
   const bn = ($('abVer').textContent.match(/build (\d+)/) || [])[1]; set('setAbV', bn ? 'Build ' + bn : '');
+  // About › Developer: what this phone measured on the last open, and the last real error saving its copy
+  try { const S = JSON.parse(localStorage.getItem('sc.splash') || 'null'); if (S) set('devSplash', `Logo at ${S.logo} pt · launch picture ${S.launch} pt${S.logo === S.launch ? ' ✓' : ''} · screen ${S.screen} · page ${S.page}${S.app ? '' : ' · in Safari'}`); } catch (e) {}
+  try { const F = (JSON.parse(localStorage.getItem('sc.faults') || '[]')).find(x => x.where === 'saving the copy on this phone'); if (F) set('devSave', `Last error ${nice(iso(new Date(F.at)))}: ${F.name || 'error'} – ${F.msg}`.slice(0, 160)); } catch (e) {}
 }
 // ONE Pocket sheet for every question and small form (instead of iPhone's own pop-ups):
 // sheet({ title, text, fields: [{ id, label, type, value, options }], ok, danger }) → values, or null when cancelled

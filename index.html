@@ -147,12 +147,12 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
    so the hand-over from iPhone to Pocket can't be seen */
 /* the opening screen goes in two steps (build 232): the mark and words fade first (120 ms) while the dark stays, then
    the dark fades (280 ms from 100 ms), so the logo never shows over Home. Same end time as before; no fade with reduced motion. */
-#splash{position:fixed;inset:0;z-index:9999;background:#050506;display:grid;place-items:center;transition:opacity .28s ease .1s}
+#splash{position:fixed;left:0;right:0;top:0;height:var(--scr-h,100%);z-index:9999;background:#050506;display:grid;place-items:center;transition:opacity .28s ease .1s}
 #splash .sp-in{transition:opacity .12s ease}
 #splash.out{opacity:0;pointer-events:none}#splash.out .sp-in{opacity:0}
 @media (prefers-reduced-motion:reduce){#splash,#splash .sp-in{transition:none}}
 .pin-box{-webkit-text-security:disc;text-security:disc} /* PIN boxes: hidden digits without being a password field (no saved-password or passkey offer) */
-.sp-in{display:grid;justify-items:center;gap:18.00px;transform:translateY(calc(5.00px + var(--sp-up, 0px)))}
+.sp-in{display:grid;justify-items:center;gap:18.00px;transform:translateY(5.00px)}
 .sp-mark{width:76px;height:76px;position:relative}.sp-mark svg{width:100%;height:100%;position:relative;border-radius:20px;display:block}
 .sp-mark::before{content:"";position:absolute;inset:-112px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(159,208,255,.42),rgba(159,208,255,.32) 27%,rgba(159,208,255,.26) 40%,rgba(159,208,255,.17) 53%,rgba(159,208,255,.085) 67%,rgba(159,208,255,.03) 80%,rgba(159,208,255,.008) 93%,rgba(159,208,255,0))}
 .sp-name{font:600 30px/1 "Outfit",var(--font);letter-spacing:0;color:#f4f7fb}
@@ -1731,10 +1731,12 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
   </section>
   <!-- About: the build, and (after five taps on it) the admin tools only Pocket's owner needs -->
   <section id="v-set-about" role="tabpanel" hidden>
-    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 232</button></div>
+    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 233</button></div>
     <div class="card menu set-menu hide" id="devBox">
       <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Developer</b><span>For Pocket’s admin: the rules for Firebase › Firestore › Rules</span></span></div>
       <button type="button" class="set-row" data-rulescopy><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Copy Firebase Rules</b></span></button>
+      <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Opening screen</b><span id="devSplash">Not measured yet</span></span></div>
+      <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Copy on this phone</b><span id="devSave">No save errors</span></span></div>
       <a class="set-row" href="https://console.firebase.google.com/project/finance-tracker-c993d/firestore/rules" target="_blank" rel="noopener"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Open Firebase Rules</b></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></a>
     </div>
   </section>
