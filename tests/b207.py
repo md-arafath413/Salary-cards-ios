@@ -20,8 +20,9 @@ async def main():
         pg = await ctx.new_page(); await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(800)
         anim = await pg.evaluate("[...document.querySelectorAll('#splash, #splash *')].map(e => getComputedStyle(e).animationName).filter(a => a && a !== 'none')")
         check(f'the opening screen does not fade in or grow: {anim}', not anim, anim)
-        logo = await pg.evaluate("[document.querySelectorAll('#splash svg').length, document.querySelectorAll('#splash img').length]")
-        check(f'the opening logo is drawn in the page, no file to wait for: {logo}', logo == [1, 0], logo)
+        # the logo and (since build 234) its words are drawings in the page: no picture or font file to wait for
+        logo = await pg.evaluate("[document.querySelectorAll('#splash .sp-mark svg').length, document.querySelectorAll('#splash img').length, [...document.querySelectorAll('#splash .sp-name, #splash .sp-tag')].every(e => e.tagName === 'svg')]")
+        check(f'the opening logo and words are drawn in the page, no file to wait for: {logo}', logo == [1, 0, True], logo)
         await pg.evaluate("document.body.style.visibility='hidden'; const s=document.getElementById('splash'); s.style.visibility='visible'; s.classList.remove('out'); s.style.transition='none'")
         shot = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB'); launch = Image.open(ROOT / 'launch' / '1320x2868.png').convert('RGB')
         d = ImageChops.difference(shot, launch).convert('L').point(lambda v: 255 if v > 40 else 0)
