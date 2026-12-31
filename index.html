@@ -1257,7 +1257,16 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .pf-mint{background:radial-gradient(120% 90% at 100% 100%,#c9f7d8 0%,#8fe6ac 40%,#6fd894 85%);color:#121212;--sub:#2b3a30;--no:#121212}
 .pf-indigo{background:radial-gradient(120% 90% at 100% 100%,#6a4fc2 0%,#2d2557 42%,#17142b 80%)}
 .wcard .pface{height:100%;border-radius:inherit}
-.cd-top{justify-content:flex-end}.cd-sp{flex:1}.cd-empty{text-align:center;margin:28px 12px}
+.cd-top{justify-content:flex-end}.cd-sp{flex:1}
+.cd-piles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;padding:2px 2px 8px}
+.cd-pile{position:relative;aspect-ratio:1.18;border:0;background:none;padding:0;text-align:left;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cd-pile:active{transform:scale(.97)}
+.cd-pc{position:absolute;left:0;right:0;top:calc((2 - var(--d)) * 9px);height:calc(100% - 18px);border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--bc) 78%,#fff 22%),var(--bc) 55%,color-mix(in srgb,var(--bc) 70%,#000 30%));border:1px solid rgba(255,255,255,.14);transform:scale(calc(1 - var(--d) * .05));transform-origin:50% 0;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.cd-pl{position:absolute;left:12px;right:34px;top:30px;display:grid;gap:3px}
+.cd-pl b{font-size:14px;font-weight:600;line-height:1.2}.cd-pl small{font-size:11.5px;color:rgba(255,255,255,.72);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cd-pile.due .cd-pl small{color:#f5c97a}
+.cd-pn{position:absolute;right:12px;font-size:12px;font-weight:600;min-width:20px;height:20px;border-radius:10px;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:0 6px;top:30px}
+.cd-back{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--ink);font-size:15px;padding:4px 2px 12px;cursor:pointer}.cd-back svg{width:18px;height:18px}.cd-empty{text-align:center;margin:28px 12px}
 .doc-ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.doc-ph.blur{filter:blur(16px);transform:scale(1.12)}
 .pface.has-ph::before{content:"";position:absolute;left:0;right:0;top:0;height:26cqw;background:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,0));z-index:1}
 .pface.doc .pf-top,.pface.doc .pf-ty,.pface.doc .pf-bot{z-index:2}
@@ -1749,7 +1758,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
   </section>
   <!-- About: the build, and (after five taps on it) the admin tools only Pocket's owner needs -->
   <section id="v-set-about" role="tabpanel" hidden>
-    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 239</button></div>
+    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 240</button></div>
     <div class="card menu set-menu hide" id="devBox">
       <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Developer</b><span>For Pocket’s admin: the rules for Firebase › Firestore › Rules</span></span></div>
       <button type="button" class="set-row" data-rulescopy><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Copy Firebase Rules</b></span></button>

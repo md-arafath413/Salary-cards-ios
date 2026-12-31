@@ -172,7 +172,7 @@ const hide = () => { if (!shown && !flip.size) return; shown = false; flip.clear
 document.addEventListener('visibilitychange', () => { if (document.hidden && shown) { shown = false; secrets = {}; document.querySelectorAll('#v-docs .doc-ph').forEach(i => i.classList.add('blur')); paint(); } }); // before iPhone's app-switcher picture
 const view = C.addView('docs', 'Cards & documents', true, () => paint());
 C.onShow(async v => {
-  if (v !== 'docs') { if (shown || flip.size) { shown = false; flip.clear(); secrets = {}; } forgetPhotos(); return; }
+  if (v !== 'docs') { if (shown || flip.size) { shown = false; flip.clear(); secrets = {}; } forgetPhotos(); group = null; ST.S.open = false; return; } // next visit starts at the piles
   // numbers saved before the vault (an older Pocket, or another device): move them in now, once
   if ((P().some(p => p.pend) || histHasNumbers()) && (await vaultReady('Pocket now keeps ID numbers encrypted. Set a wallet password to move the numbers you saved into it.'))) await sealWaiting();
 });
@@ -191,7 +191,7 @@ function face(p, open) {
   return `<span class="pface doc${ph ? ' has-ph' : ''}${ph && shown ? ' shown' : ''}" style="--bc:${esc(p.color || G[2])}">${photo}<span class="pf-top"><span class="pf-name">${p.country ? flag(p.country) + ' ' : ''}${esc(titleOf(p))}</span><span class="pf-no">${esc(no)}</span></span>
     <span class="pf-ty">${esc(G[0])}${p.holder ? ' · ' + esc(p.holder) : ''}</span>${full && !back && !ph ? `<span class="doc-num">${esc(full)}</span>` : ''}${backRows || (ph ? '' : `<span class="pf-bot">${bottom}<span class="doc-ic">${I(G[1])}</span></span>`)}</span>`;
 }
-const ST = C.ui.stack({ box: () => $('cdStack'), det: () => $('cdDet'), key: 'sc.cdsel', details: id => details(P().find(p => p.id === id)),
+const ST = C.ui.stack({ look: 'list', box: () => $('cdStack'), det: () => $('cdDet'), key: 'sc.cdsel', details: id => details(P().find(p => p.id === id)),
   saveOrder: ids => { C.settings.passOrder = ids; C.persist([], true); paint(); }, onOpen: () => paint() });
 function details(p) {
   if (!p) return '';
@@ -199,18 +199,38 @@ function details(p) {
   const hasBack = p.face === 'photo' ? (p.ph || {}).b : true;
   return `${bc}<div class="cd-acts">${sec ? `<button type="button" class="ghost small" data-cdshow>${I(shown ? 'eyeoff' : 'eye')}${shown ? 'Hide' : 'Show'}</button>` : ''}${hasBack ? `<button type="button" class="ghost small" data-cdflip>${I('flip')}${flip.has(p.id) ? 'Front' : 'Back'}</button>` : ''}</div>`;
 }
+// the page: one pile per group (two to a row); a pile opens its cards as a list. One group only: its cards straight away
+let group = null; // the open pile's group, or null for the piles
+const groupsOf = L => Object.keys(GROUPS).filter(g => L.some(p => tOf(p).g === g));
+const dueSoon = p => !!p.expiry && !tOf(p).noexp && leadOf(p) !== 0 && daysTo(p.expiry) <= leadOf(p);
+function piles(L) {
+  return `<div class="cd-piles">${groupsOf(L).map(g => {
+    const M = L.filter(p => tOf(p).g === g), top = M.slice(0, 3), n = top.length, soon = M.filter(dueSoon).sort((a, b) => a.expiry.localeCompare(b.expiry))[0];
+    const sub = soon ? `${titleOf(soon)} ${daysTo(soon.expiry) < 0 ? 'expired' : 'expires ' + nice(soon.expiry)}` : M.map(titleOf).slice(0, 2).join(', ') + (M.length > 2 ? '…' : '');
+    return `<button type="button" class="cd-pile${soon ? ' due' : ''}" data-cdgroup="${g}" aria-label="${esc(GROUPS[g][0])}, ${M.length} card${M.length === 1 ? '' : 's'}">${top.map((p, k) => `<span class="cd-pc" style="--bc:${esc(p.color || GROUPS[g][2])};--k:${k};--d:${n - 1 - k}"></span>`).join('')}
+      <span class="cd-pl"><b>${esc(GROUPS[g][0])}</b><small>${esc(sub)}</small></span><span class="cd-pn">${M.length}</span></button>`; }).join('')}</div>`;
+}
 async function paint() {
   if (!view) return;
-  const L = order();
-  if (!$('cdStack')) view.innerHTML = `<div class="acc-top cd-top"><span class="cd-sp"></span><button type="button" class="ib acc-plus" data-cdedit aria-label="Edit card">${I('pen')}</button><button type="button" class="ib acc-plus" data-cdadd aria-label="Add a card">${I('plus')}</button></div>
-    <div class="wstack plain cd-stack" id="cdStack" role="list" aria-label="Cards and documents"></div><p class="sub cd-empty" id="cdEmpty" hidden>Add your Emirates ID, visa, insurance, vehicle, Aadhaar, PAN or any card.</p>`;
-  const box = $('cdStack'); $('cdEmpty').hidden = !!L.length;
-  const html = L.map(p => `<button class="wcard" data-wid="${esc(p.id)}" aria-label="${esc(titleOf(p))}">${face(p, ST.open && ST.sel === p.id)}</button>`).join('');
+  const L = order(), G = groupsOf(L);
+  if (group && !G.includes(group)) group = null;
+  const one = G.length <= 1, list = one ? L : group ? L.filter(p => tOf(p).g === group) : null;
+  if (!$('cdArea')) view.innerHTML = `<div class="acc-top cd-top"><span class="cd-sp"></span><button type="button" class="ib acc-plus" data-cdedit aria-label="Edit card">${I('pen')}</button><button type="button" class="ib acc-plus" data-cdadd aria-label="Add a card">${I('plus')}</button></div>
+    <div id="cdArea"></div><p class="sub cd-empty" id="cdEmpty" hidden>Add your Emirates ID, visa, insurance, vehicle, Aadhaar, PAN or any card.</p>`;
+  $('cdEmpty').hidden = !!L.length;
+  const area = $('cdArea');
+  if (!list) { const h = piles(L); if (area.dataset.sig !== h) { area.dataset.sig = h; area.innerHTML = h; } return; }
+  if (!$('cdStack')) { area.dataset.sig = ''; area.innerHTML = `${one ? '' : `<button type="button" class="cd-back" data-cdgroup="">${I('back')}Groups</button>`}<div class="wstack plain cd-stack" id="cdStack" role="list" aria-label="Cards and documents"></div>`; }
+  const back = area.querySelector('.cd-back'); if (back && one) back.remove();
+  const box = $('cdStack');
+  const html = list.map(p => `<button class="wcard" data-wid="${esc(p.id)}" aria-label="${esc(titleOf(p))}">${face(p, ST.open && ST.sel === p.id)}</button>`).join('');
   if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html + '<div class="wdet" id="cdDet" aria-live="polite"></div>'; }
   ST.layout(false);
   // photos: decrypted only on this page, only on a device the vault is open on
   if (V() && (await V().state()) === 'ready') for (const img of box.querySelectorAll('img[data-ph]')) { const [id, s] = img.dataset.ph.split('.'); const u = await photoUrl(id, s); if (u && img.isConnected) img.src = u; }
 }
+// a card from elsewhere (a reminder, Accounts, a new card just saved): its pile open, the card open on top
+function openCard(id) { const p = P().find(x => x.id === id); if (!p) return; group = tOf(p).g; ST.sel = id; ST.S.open = true; }
 // is it you? App Lock when it's on; otherwise the wallet password
 async function prove() {
   if (!(await vaultReady())) return false;
@@ -219,6 +239,8 @@ async function prove() {
   return !!(r && await V().unlock(r.s));
 }
 view.addEventListener('click', async e => {
+  const gp = e.target.closest('[data-cdgroup]');
+  if (gp) { group = gp.dataset.cdgroup || null; ST.close(); flip.clear(); return paint(); }
   if (e.target.closest('[data-cdadd]')) return edit(null);
   if (e.target.closest('[data-cdedit]')) {
     if (ST.open) return edit(P().find(p => p.id === ST.sel));
@@ -330,7 +352,7 @@ async function save(old, v) {
   if (!n.ph.f && !n.ph.b) delete n.ph;
   photoDraft = {};
   if (old) C.settings.passes = P().map(x => x === old ? n : x); else P().push(n);
-  secrets[id] = sec; C.persist([], true); C.renderAll(); ST.sel = id;
+  secrets[id] = sec; openCard(id); C.persist([], true); C.renderAll(); // the new or changed card, open in its pile
 }
 // removed: kept with its numbers and photos in Removed cards (the edit icon), to put back or delete for good
 const GONE = () => (C.settings.passGone ||= []);
@@ -369,7 +391,7 @@ function renderHome() {
 }
 C.passRows = c => P().filter(p => (p.country || 'AE') === c && p.balance != null).map(p => `<button class="brow" data-pass="${esc(p.id)}"><span class="bi">${C.ui.ic('bills', -1, titleOf(p))}</span><span class="bn"><b>${esc(titleOf(p))}</b><span>${esc(tOf(p).n)}</span></span><span class="ba">${document.documentElement.classList.contains('hideamt') ? '••••' : C.fmtH(p.balance)}</span></button>`).join('');
 // a card anywhere (Accounts › Wallet, a reminder): open it on the page
-document.addEventListener('click', e => { const t = e.target.closest('[data-pass]'); if (!t || e.target.closest('#v-docs')) return; ST.sel = t.dataset.pass; C.show('docs'); });
+document.addEventListener('click', e => { const t = e.target.closest('[data-pass]'); if (!t || e.target.closest('#v-docs')) return; openCard(t.dataset.pass); C.show('docs'); });
 // reminders: each card on its own lead time; a residency renewal (visa, Emirates ID, labour contract ending within a month of each other) is one reminder
 const leadOf = p => p.remind != null ? p.remind : tOf(p).rem || 30;
 const dates = p => [[p.expiry, expLine(p) ? (tOf(p).exp || 'Expires').toLowerCase() : ''], [p.insexp, 'insurance expires']].filter(([d]) => d && !tOf(p).noexp);
