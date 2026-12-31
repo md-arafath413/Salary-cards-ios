@@ -28,7 +28,10 @@ function showLock() {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   if (L.cred) setTimeout(() => useFace(true), 350); // ask for Face ID straight away; the PIN stays as backup
 }
-function unlock() { root.classList.remove('applock'); markSeen(); setTimeout(() => window.__core?.processPending?.(), 200); }
+let waiting = [];
+function unlock() { root.classList.remove('applock'); markSeen(); waiting.splice(0).forEach(r => r(true)); setTimeout(() => window.__core?.processPending?.(), 200); }
+// is it you, now? With App Lock on: the lock screen (Face ID, then PIN) and true once unlocked. Off: false (the caller asks another way)
+const confirm = () => read() ? new Promise(r => { waiting.push(r); showLock(); }) : Promise.resolve(false);
 async function useFace(auto) {
   const L = read(); if (!L?.cred) return;
   try {
@@ -97,5 +100,5 @@ $('lsForm').addEventListener('submit', async e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'secAfter') { try { localStorage.setItem(AFTERK, e.target.value); } catch (er) {} markSeen(); } });
 paint();
-window.__lock = { showLock, paint };
+window.__lock = { showLock, paint, confirm, on: () => !!read() };
 if (needLock()) showLock(); else { root.classList.remove('applock'); markSeen(); }

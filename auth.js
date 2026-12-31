@@ -254,6 +254,7 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
       uid: () => user && user.uid,
       set: (p, d, merge) => F.setDoc(ref(p), d, merge ? { merge: true } : {}),
       del: p => F.deleteDoc(ref(p)),
+      get: async p => { const d = await F.getDoc(ref(p)); return d.exists() ? ms(d.data()) : null; },
       listen: (p, cb) => F.onSnapshot(F.collection(fdb, ...p.split('/')), q => cb(q.docs.map(x => ({ id: x.id, ...ms(x.data()) }))), er => console.warn('family share', er)),
       time: v => F.Timestamp.fromMillis(v),
       // a member's login, made from a second Firebase app so your own sign-in stays as it is.
