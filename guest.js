@@ -30,7 +30,10 @@ const VIEW_OK = new Set(['txDlg', 'dtxDlg', 'ivDlg', 'passDlg', 'acctInfoDlg', '
 const showModal = HTMLDialogElement.prototype.showModal;
 HTMLDialogElement.prototype.showModal = function () {
   if (isDemo() && !VIEW_OK.has(this.id)) { ask(); return; }
-  return showModal.call(this);
+  const r = showModal.call(this);
+  // every sheet: focus the sheet itself, not its first button (which then showed a focus ring), unless a field asks for it
+  if (!this.querySelector('[autofocus]')) { this.tabIndex = -1; this.focus({ preventScroll: true }); }
+  return r;
 };
 const fileClick = HTMLInputElement.prototype.click;
 HTMLInputElement.prototype.click = function () {

@@ -593,6 +593,8 @@ body[data-view=hub] .nav{display:none}
 .hc-h{display:flex;align-items:center;gap:4px;background:none;color:var(--ink);padding:0;min-height:0;border-radius:0;font:500 19px var(--font);letter-spacing:-.02em;margin-bottom:6px}
 .hc-h svg{width:18px;height:18px;stroke-width:2.6}
 .mrow,.brow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0}
+dialog:focus,dialog:focus-visible{outline:none}
+.mrow:has(> .mt:first-child){grid-template-columns:minmax(0,1fr) auto} /* a row with no icon: the name takes the room, the button keeps its size */
 .ptile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;flex:none}.pt-sym{display:block;width:auto;max-width:none;object-fit:contain;pointer-events:none}.pt-sym.dark{filter:brightness(0)}.ptile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bi:has(.ptile){background:none;width:44px;height:44px;border-radius:12px}
 .mrow .mic,.bi{border-radius:50%;background:var(--fill);display:grid;place-items:center;font:500 14px var(--font);color:var(--ink)}.mrow .mic{width:48px;height:48px}.bi{width:44px;height:44px}
 .mic.late{background:#fde6e9;color:var(--pink)}.mic.inc{background:#dcfadb;color:var(--good)}
@@ -1739,7 +1741,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
   </section>
   <!-- About: the build, and (after five taps on it) the admin tools only Pocket's owner needs -->
   <section id="v-set-about" role="tabpanel" hidden>
-    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 235</button></div>
+    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 236</button></div>
     <div class="card menu set-menu hide" id="devBox">
       <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Developer</b><span>For Pocket’s admin: the rules for Firebase › Firestore › Rules</span></span></div>
       <button type="button" class="set-row" data-rulescopy><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Copy Firebase Rules</b></span></button>
