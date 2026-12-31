@@ -46,13 +46,15 @@ async def main():
         av = await pg.evaluate("(document.querySelector('[data-avatar]') || {}).innerText || ''")
         check(f'Home has the saved name and initials before sign-in loads: {name} {av}', name == 'Sam' and av.strip() == 'SR', (name, av))
         check('no page errors', not errs, errs)
-        # 4. from the Home Screen, a page that starts below the status bar (54 pt here) still puts the logo where the launch picture has it
-        ctx = await b.new_context(viewport={'width': 440, 'height': 902}, screen={'width': 440, 'height': 956}, service_workers='block')
+        # 4. from the Home Screen the page box can start shorter than the screen. Measured on his iPhone (31 Dec recording):
+        #    it starts at the top and is 60 pt short at the bottom (not below the status bar, as this check first assumed).
+        #    The logo must still be on the launch picture's row (410 pt from the top of the screen).
+        ctx = await b.new_context(viewport={'width': 440, 'height': 896}, screen={'width': 440, 'height': 956}, service_workers='block')
         await ctx.add_init_script("Object.defineProperty(navigator, 'standalone', { value: true }); addEventListener('pocket:ready', e => e.stopImmediatePropagation())")
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         pg = await ctx.new_page(); await pg.goto('http://localhost:8765/index.html'); await pg.wait_for_timeout(500)
-        top = await pg.evaluate("Math.round(document.querySelector('#splash .sp-mark').getBoundingClientRect().top + 54)")
-        check(f'under a 54 pt status bar the logo is on the launch picture\'s row (410 pt): {top}', abs(top - 410) <= 1, top)
+        top = await pg.evaluate("Math.round(document.querySelector('#splash .sp-mark').getBoundingClientRect().top)")
+        check(f'in a page box 60 pt short at the bottom the logo is on the launch picture\'s row (410 pt): {top}', abs(top - 410) <= 1, top)
         await ctx.close()
         await b.close()
     print(f'{fails} failed'); raise SystemExit(1 if fails else 0)
