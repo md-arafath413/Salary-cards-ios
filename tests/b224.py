@@ -7,6 +7,7 @@
 A stand-in for Firestore runs in the page. Made-up data only. Run with the repo on localhost:8765."""
 import json, asyncio
 from playwright.async_api import async_playwright
+from today import pin
 
 ACC = 'Gulf Test Bank Current Account ••9001'
 def T(i, amt=-10.0, **k): return {'id': f't{i}', 'date': '2026-01-0' + str(i), 'desc': f'POS SHOP {i}', 'amount': amt, 'src': ACC, 'label': f'Shop {i}', 'cat': 'shop', 'key': f'k{i}', **k}
@@ -41,6 +42,7 @@ async def main():
         errs = []
         async def page(sync):
             ctx = await b.new_context(service_workers='block')
+            await pin(ctx)  # the tests' fixed "today" (tests/today.py)
             await ctx.route(lambda u: not u.startswith('http://localhost') or u.endswith('.mp4'), lambda r: r.abort())
             init = f"localStorage.setItem('salaryCards',{json.dumps(json.dumps(LOCAL))});localStorage.setItem('salaryCards.sync',{json.dumps(json.dumps(sync))});"
             await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();{init}sessionStorage.s=1}}" + FAKE)

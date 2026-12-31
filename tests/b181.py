@@ -2,6 +2,7 @@
 (list rows, big figures, card figures); INR uses Indian grouping; budget rows use whole units. Run: python3 tests/b181.py"""
 import json, asyncio
 from playwright.async_api import async_playwright
+from today import pin
 DATA = {"tx": [{"id": "a1", "date": "2026-12-01", "desc": "SALARY", "amount": 3000, "balance": 3000, "cat": "salary", "src": "Emirates NBD Current Account ••9001", "key": "SALARY"}],
         "settings": {"rules": {}, "imports": [], "cards": []}, "dom": {"accounts": [], "deposits": [], "loans": [], "rules": {}, "imports": []}, "dtx": []}
 async def main():
@@ -11,6 +12,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

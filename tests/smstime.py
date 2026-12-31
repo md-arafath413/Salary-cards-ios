@@ -5,6 +5,7 @@
 Run with the repo on localhost:8765:  python3 tests/smstime.py"""
 import json, asyncio
 from playwright.async_api import async_playwright
+from today import pin
 SMS = "A/c *8642 debited by Rs.345.00 towards mandate for AutoPay  Zed on 06/12/2026.RRN:100000000001.Avl bal is Rs.51230.00 -INDIAN BANK"
 SMS2 = "A/c *8642 debited by Rs.120.00 towards mandate for AutoPay  Jio on 07/12/2026.RRN:100000000003.Avl bal is Rs.51110.00 -INDIAN BANK"
 DATA = {"tx": [], "settings": {"rules": {}, "imports": [], "cards": [], "plans": []},
@@ -16,6 +17,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []

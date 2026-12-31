@@ -6,6 +6,7 @@ can be put back; visa, Emirates ID and labour contract ending together are one r
 A stand-in Firebase (tests/b239.py), made-up data only. Run with the repo on localhost:8765."""
 import json, asyncio, io, os
 from playwright.async_api import async_playwright
+from today import pin
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,7 +16,7 @@ OLD = [{'id': 'pa1', 'kind': 'id', 'name': 'Emirates ID', 'number': '784-1990-12
        {'id': 'pa2', 'kind': 'transport', 'name': 'nol', 'number': '1234567890', 'balance': 42.5, 'country': 'AE'},
        {'id': 'pa3', 'kind': 'loyalty', 'name': 'Test Rewards', 'number': 'TR998877', 'code': 'code128', 'country': 'AE'}]
 import time
-HIST = [{'id': 'h1', 'at': int(time.time() * 1000) - 86400000, 't': 'Other cards', 'rows': [], 'ch': [['S', 'passes', json.dumps(OLD + [{'id': 'pa9', 'kind': 'id', 'name': 'Passport', 'number': 'Z1234567'}]), 'x']]}]
+HIST = [{'id': 'h1', 'at': int(__import__('today').TODAY.timestamp() * 1000) - 86400000, 't': 'Other cards', 'rows': [], 'ch': [['S', 'passes', json.dumps(OLD + [{'id': 'pa9', 'kind': 'id', 'name': 'Passport', 'number': 'Z1234567'}]), 'x']]}]
 S = {'rules': {}, 'imports': [], 'plans': [], 'cards': [], 'passes': OLD, 'history': HIST}
 DOM = {'accounts': [], 'deposits': [], 'loans': [], 'rules': {}, 'imports': []}
 PW = 'test wallet pass 1'
@@ -31,6 +32,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(service_workers='block', viewport={'width': 390, 'height': 844})
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         async def fb(r):
             m = FB.match(r.request.url)
             await r.fulfill(status=200, content_type='text/javascript', body=MODS[m.group(1)]) if m else await r.abort()

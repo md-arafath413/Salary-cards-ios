@@ -6,6 +6,7 @@
 4. The iCloud Drive copy is sealed with the backup password, and opens again with it."""
 import json, asyncio, pathlib, copy, re
 from playwright.async_api import async_playwright
+from today import pin
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 src = (ROOT / 'tests' / 'consistency.py').read_text(); ns = {}; exec(src[:src.index('\nasync def main')], ns); BASE = ns['DATA']
 P = '<img src="x:inj" data-inj="1" onerror="window.__pwned=1"><script>window.__pwned=1</script>'
@@ -38,6 +39,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(data()))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; csp = []
@@ -75,6 +77,7 @@ async def main():
         ok('no page errors', not errs, errs[:3])
         # 3. two saves that cross: the account's copy changed after this device read it
         await ctx.close(); ctx = await b.new_context(service_workers='block'); await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         rows = [{'id': f't{i}', 'date': f'2026-01-0{i}', 'desc': f'POS SHOP {i}', 'amount': -10.0, 'src': 'Gulf Test Bank ••9001', 'label': f'Shop {i}', 'cat': 'shop', 'key': f'k{i}'} for i in range(1, 4)]
         local = {'tx': rows, 'settings': {'rules': {}, 'imports': [], 'cards': []}, 'dom': {'accounts': [], 'deposits': [], 'loans': [], 'rules': {}, 'imports': []}, 'dtx': []}
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(local))});localStorage.setItem('salaryCards.sync',{json.dumps(json.dumps({'owner': 'u1', 'pend': {}}))});sessionStorage.s=1}}")

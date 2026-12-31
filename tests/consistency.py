@@ -3,6 +3,7 @@ Run:  python3 -m http.server 8765  (in the repo), then  python3 tests/consistenc
 Seeds sample data in a fresh browser, reads Pocket's one ledger, and checks every page that shows each figure."""
 import json, asyncio, sys
 from playwright.async_api import async_playwright
+from today import pin
 CHROME = '/usr/bin/google-chrome'
 
 _V = ['subs', 'd-budget', 'd-home', 'reminders', 'hub', 'accounts', 'emis', 'activity', 'overview', 'transactions', 'cards', 'tabby', 'plans', 'payoff',
@@ -52,6 +53,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost') or u.endswith('.mp4'), lambda r: r.abort())
         await ctx.add_init_script(f"""try{{if(!localStorage.getItem('seeded')){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});localStorage.setItem('sc.hide','0');localStorage.setItem('seeded','1');}}}}catch(e){{}}""")
         pg = await ctx.new_page(); errs = []

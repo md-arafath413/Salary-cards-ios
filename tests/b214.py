@@ -9,7 +9,9 @@ from zoneinfo import ZoneInfo
 from playwright.async_api import async_playwright
 from _pk import put
 src = pathlib.Path(__file__).with_name('consistency.py').read_text(); ns = {}; exec(src[:src.index('async def main')], ns); DATA = ns['DATA']
-T = datetime.datetime.now(ZoneInfo('Asia/Dubai')); M = T.strftime('%Y-%m'); Y = (T - datetime.timedelta(days=1)).strftime('%Y-%m-%d')
+from today import pin, TODAY
+# the tests' fixed today: 'yesterday' stays in the same month (on the 1st it wouldn't)
+T = TODAY; M = T.strftime('%Y-%m'); Y = (T - datetime.timedelta(days=1)).strftime('%Y-%m-%d')
 DATA['dom']['family'] = {"v": 3, "region": "IN", "people": [], "allocs": [], "audit": [], "entries": [],
   "budgets": {f"IN|{M}": {"total": 6000, "cur": "INR", "cats": [{"id": "g", "name": "Household", "alloc": 4000}, {"id": "e", "name": "Elder", "alloc": 2000}], "rentMode": "included", "carry": "off"}}}
 async def main():
@@ -19,6 +21,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

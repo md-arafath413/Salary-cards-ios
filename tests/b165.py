@@ -8,6 +8,7 @@ Run: python3 tests/b165.py"""
 import json, asyncio, sys, os, tempfile, subprocess, base64
 from pypdf import PdfReader, PdfWriter
 from playwright.async_api import async_playwright
+from today import pin
 T = tempfile.mkdtemp() + '/'; F = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'files')
 subprocess.run([sys.executable, F + '/make_enbd_card_2023.py', T + 'card.pdf'], check=True, capture_output=True)
 subprocess.run([sys.executable, F + '/make_enbd_2023.py', T + 'acct.pdf'], check=True, capture_output=True)
@@ -27,6 +28,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});localStorage.setItem('sc.hide','0');sessionStorage.s=1}}")
         await ctx.add_init_script("navigator.canShare = () => true; navigator.share = async d => { window.__shared = await Promise.all(d.files.map(async f => [f.name, btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer())))])); };")

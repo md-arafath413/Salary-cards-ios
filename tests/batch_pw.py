@@ -2,6 +2,7 @@
 Makes its own locked test PDFs (made-up, no statement layout). Run with the repo on localhost:8765:  python3 tests/batch_pw.py"""
 import json, asyncio, sys, tempfile, os
 from playwright.async_api import async_playwright
+from today import pin
 from reportlab.pdfgen import canvas
 from reportlab.lib import pdfencrypt
 T = tempfile.mkdtemp() + '/'
@@ -18,6 +19,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost') or u.endswith('.mp4'), lambda r: r.abort())
         await ctx.add_init_script(f"""if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}""")
         pg = await ctx.new_page(); errs = []

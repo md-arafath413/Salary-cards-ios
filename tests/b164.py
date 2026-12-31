@@ -5,13 +5,15 @@ share sheet (now tested in b165.py). Run: python3 tests/b164.py"""
 import json, asyncio, sys, os, tempfile, subprocess, base64, datetime
 from pypdf import PdfReader, PdfWriter
 from playwright.async_api import async_playwright
+from today import pin
 T = tempfile.mkdtemp() + '/'; F = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'files')
 subprocess.run([sys.executable, F + '/make_enbd_card_2023.py', T + 'card.pdf'], check=True, capture_output=True)
 subprocess.run([sys.executable, F + '/make_enbd_2023.py', T + 'acct.pdf'], check=True, capture_output=True)
 w = PdfWriter(clone_from=T + 'card.pdf'); w.encrypt(user_password='secret1', owner_password='own', algorithm='RC4-128'); w.write(T + 'locked.pdf')
 ORIG = open(T + 'locked.pdf', 'rb').read()
 open(T + 'note.pdf', 'wb').write(b'not a pdf at all')
-td = datetime.date.today()
+from today import TODAY as _T
+td = _T.date()  # the tests' fixed today, the same date the browser runs on
 def d(n): return (td + datetime.timedelta(days=n)).isoformat()
 tx = [{"id": f"dg{i}", "date": d(-5 * i - 1), "desc": "Digital", "label": "Digital", "amount": -10, "cat": "other", "src": "Manual", "paid": "card", "key": "DIGITAL"} for i in range(6)]
 tx += [{"id": f"nf{i}", "date": d(-30 * i - 3), "desc": "NETFLIX.COM", "label": "Netflix", "amount": -39, "cat": "subs", "src": "Emirates NBD card ••1234", "onCard": True, "card": "1234", "key": "NETFLIX"} for i in range(3)]
@@ -27,6 +29,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});localStorage.setItem('sc.hide','0');sessionStorage.s=1}}")
         await ctx.add_init_script("navigator.canShare = () => true; navigator.share = async d => { if (window.__cancel) { window.__cancel = 0; const e = new Error('x'); e.name = 'AbortError'; throw e; } window.__shared = await Promise.all(d.files.map(async f => [f.name, btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer())))])); };")

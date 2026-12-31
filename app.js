@@ -2404,7 +2404,8 @@ function upcomingList(days) {
   // one line per card: what's still to pay of the minimum (none once it's paid)
   for (const c of settings.cards) if (c.due && c.balance > 0) {
     const d = pd(c.due), B = cardBill(c), left = B.min ? B.minLeft : Math.max(0, minPay(c.balance) - B.paid);
-    if (d >= t0 && d <= end && left > 0) out.push({ date: c.due, what: `${cardName(c)} – minimum${B.paid ? ' left' : ''} (statement ${fmtH(B.total || c.balance)})`, amt: left });
+    // past the due date and still unpaid: it stays, late, until it's paid, marked done or a new statement brings a new date
+    if (d <= end && left > 0) out.push({ date: c.due, what: `${cardName(c)} – minimum${B.paid ? ' left' : ''} (statement ${fmtH(B.total || c.balance)})`, amt: left });
   }
   const byId = new Map([...tx, ...dtx, ...(settings.wtx || [])].map(t => [t.id, t]));
   for (const p of settings.plans) planDates(p).forEach((ds, i) => { if (i < p.paid) return; const d = pd(ds); if (d > end) return;
@@ -3018,6 +3019,7 @@ function reminders(days = 45) {
     for (const x of L) {
       if (x.paid || x.info) continue;
       const r = { ...x, src, cat: x.cat || (x.income ? 'received' : REM_CAT[src] || 'bills') }; r.key = remKey(r); if (seen.has(r.key)) continue; seen.add(r.key);
+      if (!r.income && r.late == null && x.date && x.date < t) r.late = true; // one rule for every source: a date gone by and still to do is overdue
       const s = st[r.key]; if (s && (s.done || (s.later && s.later > t))) continue;
       out.push(r);
     }

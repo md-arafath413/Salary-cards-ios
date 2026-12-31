@@ -3,6 +3,7 @@ than another (SBI vs Indian Bank); every logo's top edge the same distance from 
 Run with the repo on localhost:8765:  python3 tests/logos.py"""
 import json, asyncio, statistics
 from playwright.async_api import async_playwright
+from today import pin
 NAMES = ['Indian Bank', 'State Bank of India', 'HDFC Bank', 'Canara Bank', 'Emirates NBD', 'Tabby', 'Tamara', 'Mashreq', 'Kotak Mahindra Bank']
 DATA = {'tx': [], 'settings': {'rules': {}, 'imports': [], 'cards': [], 'plans': [], 'cardStyle': 'plain'},
         'dom': {'accounts': [{'id': f'a{i}', 'bank': n, 'type': 'Savings', 'last4': f'{1000+i}', 'balance': 10, 'balDate': '2026-12-01'} for i, n in enumerate(NAMES[:4])],
@@ -14,6 +15,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []

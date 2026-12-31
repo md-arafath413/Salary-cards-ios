@@ -6,6 +6,7 @@
 Run with the repo served on localhost:8765:  python3 tests/payees.py"""
 import json, asyncio, sys
 from playwright.async_api import async_playwright
+from today import pin
 B = "/BRANCH : ATM SERVICE BRANCH"
 RMA = "RMA 1001 260101123456789ABCD 123456 AE000000*****9004 SAMPLE NAME"
 DATA = {"tx": [{"id": "r1", "date": "2026-11-05", "desc": RMA, "label": "Bank transfer to account …0240", "key": "BANK TRANSFER TO ACCOUNT …0240", "amount": -703, "src": "Emirates NBD account ••9001", "cat": "transfer"},
@@ -21,6 +22,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost') or u.endswith('.mp4'), lambda r: r.abort())
         await ctx.add_init_script(f"""if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}""")
         pg = await ctx.new_page(); errs = []

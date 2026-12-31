@@ -2,6 +2,7 @@
 Not this payment takes a wrong match off for good; Link payment ties a payment you pick to the bill."""
 import json, asyncio, pathlib, sys
 from playwright.async_api import async_playwright
+from today import pin
 src = pathlib.Path(__file__).with_name('consistency.py').read_text(); ns = {}; exec(src[:src.index('\nasync def main')], ns); DATA = ns['DATA']
 DATA['dtx'] = [{"id": "d1", "acct": "i1", "date": "2027-01-06", "desc": "UPI/NET BROADBAND", "label": "Broadband Bill", "amount": -707, "cat": "bills"}]
 DATA['dom']['family'] = {"v": 3, "region": "IN", "people": [], "audit": [], "entries": [],
@@ -15,6 +16,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and 'Failed to load' not in m.text and errs.append(m.text))

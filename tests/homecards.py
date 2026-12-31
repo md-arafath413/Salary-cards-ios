@@ -4,6 +4,7 @@ and drag); the old single India card's picture moves to its account; bank logos 
 Run with the repo on localhost:8765:  python3 tests/homecards.py"""
 import json, asyncio
 from playwright.async_api import async_playwright
+from today import pin
 
 DATA = {'tx': [], 'settings': {'rules': {}, 'imports': [], 'cards': [], 'plans': [], 'cardStyle': 'plain', 'cardArt': {'in': 'data:image/jpeg;base64,AAAA'}},
         'dom': {'accounts': [{'id': 'a1', 'bank': 'Indian Bank', 'type': 'Savings', 'last4': '1111', 'balance': 1000, 'balDate': '2026-12-01'},
@@ -17,6 +18,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', has_touch=True)
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});localStorage.setItem('sc.dacct','a1');sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []

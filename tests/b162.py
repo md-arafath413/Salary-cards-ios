@@ -3,6 +3,7 @@ and card EMI plans follow their statement lines (finished, paid off early, set u
 Run with the repo on localhost:8765:  python3 tests/b162.py"""
 import json, asyncio
 from playwright.async_api import async_playwright
+from today import pin
 BUY = "Purchase of AED 40.00 with Credit Card ending 1234 at BLUE PALM, Dubai. Avl Cr. Limit is AED 900.00"
 AD = "Get a loan of Rs. 12,500 today, check your offer now: https://ex.am/ple1"
 def emi(card, date, k, n, name, amt, i): return {"id": f"e{i}", "date": date, "desc": f"INSTALLMENT PLAN EMI ({k:02d}/{n}) {name}", "amount": -amt, "balance": None, "src": f"Test Bank card ••{card}", "onCard": True, "label": "Card EMI", "card": card, "key": "CARD EMI", "cat": "loan"}
@@ -22,6 +23,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

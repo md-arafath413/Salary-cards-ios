@@ -4,6 +4,7 @@ that avoids interest stay separate values. Made-up data only. Run with the repo 
   python3 tests/cardpay.py"""
 import json, asyncio
 from playwright.async_api import async_playwright
+from today import pin
 
 ACCT, CARD = 'Emirates NBD Current Account ••9001', 'Emirates NBD card ••4242'
 STMT = '2026-12-06'
@@ -45,6 +46,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost') or u.endswith('.mp4'), lambda r: r.abort())
         await ctx.add_init_script(f"""if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}""")
         pg = await ctx.new_page(); errs = []
@@ -71,6 +73,17 @@ async def main():
         r = await pg.evaluate("""['CC NO.-424242XXXXXX4242 RMA REF NO.-EBI1','CREDIT CARD PAYMENT 4242-4XXX-XXXX-4242','CC PAYMENT ****4242','PAYMENT TO CARD ENDING 4242'].map(d => window.__core.describe ? window.__core.describe(d, -100) : null).map(x => x && [x.card, x.cat])""")
         check(f'describe() reads the card and calls it a card payment: {r}', all(x == ['4242', 'ccpay'] for x in r))
         check(f'no page errors {errs[:3]}', not errs)
+        # the due date gone by, the minimum unpaid: the reminder stays, late (it used to vanish the day after the due date)
+        late = await pg.evaluate("""(c) => { const C = window.__core; C.tx.splice(0, C.tx.length); c.due = c.info.due = '2026-12-15'; c.info.stmtDate = '2026-11-20'; C.settings.cards = [c];
+          const R = C.reminders(60).filter(x => x.src === 'cards'); return R.map(x => [x.amt, x.late, x.date]); }""", card(stmt='2026-11-20'))
+        check('an unpaid minimum past its due date stays, as late', late == [[1000, True, '2026-12-15']], late)
+        paid = await pg.evaluate("""(rows) => { const C = window.__core; C.tx.splice(0, C.tx.length, ...rows); return C.reminders(60).filter(x => x.src === 'cards').length; }""", [row('acct', '2026-12-18', 1000)])
+        check('…and goes once the minimum is paid (even after the due date)', paid == 0, paid)
+        # one rule for every source: a date gone by and still to do is overdue
+        od = await pg.evaluate("""() => { const C = window.__core; C.tx.splice(0, C.tx.length); C.settings.cards = [];
+          C.dom.loans = [{ id: 'l1', name: 'Test loan', principal: 10000, rate: 10, start: '2026-01-10', months: 12, emiDay: 10, paid: 0 }];
+          return C.reminders(60).filter(x => x.date < '2026-12-20' && !x.income).map(x => [x.src, !!x.late]); }""")
+        check('anything overdue is marked late, from every source', all(l for _, l in od), od)
         print('\n' + ('ALL PASSED' if not fails else f'{fails} FAILED')); await b.close()
         raise SystemExit(1 if fails else 0)
 asyncio.run(main())

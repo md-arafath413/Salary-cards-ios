@@ -3,6 +3,7 @@ the row whose name agrees wins, ordinary matching still works; Kept aside names 
 Activity search ends when you go to another main page. Run with the repo on localhost:8765."""
 import json, asyncio
 from playwright.async_api import async_playwright
+from today import pin
 
 ACC = 'Test Bank Current Account ••9001'
 def bank(i, date, amt, desc, label, cat, bal): return {'id': f'b{i}', 'date': date, 'desc': desc, 'amount': amt, 'balance': bal, 'src': ACC, 'label': label, 'cat': cat, 'key': desc}
@@ -18,6 +19,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         async def page(data):
             ctx = await b.new_context(service_workers='block', viewport={'width': 390, 'height': 844})
+            await pin(ctx)  # the tests' fixed "today" (tests/today.py)
             await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
             await ctx.add_init_script("if(!sessionStorage.s){localStorage.clear();localStorage.setItem('sc.ftx.welcome','1');localStorage.setItem('salaryCards'," + json.dumps(json.dumps(data)) + ");sessionStorage.s=1}")
             pg = await ctx.new_page(); errs = []

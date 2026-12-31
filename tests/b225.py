@@ -7,8 +7,10 @@
    earlier one; none → left out. Setting a new own rate today changes today, not a past month."""
 import json, asyncio, pathlib, copy, datetime
 from playwright.async_api import async_playwright
+from today import pin
 src = pathlib.Path(__file__).with_name('consistency.py').read_text(); ns = {}; exec(src[:src.index('\nasync def main')], ns); BASE = ns['DATA']
-TODAY = datetime.date.today().isoformat()
+from today import TODAY as _T
+TODAY = _T.date().isoformat()  # the tests' fixed today, the same date the browser runs on
 
 def data():
     D = copy.deepcopy(BASE)
@@ -63,6 +65,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())  # offline: no live rate
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(data()))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

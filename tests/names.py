@@ -2,6 +2,7 @@
 Run with the repo served on localhost:8765:  python3 tests/names.py"""
 import json, asyncio, sys
 from playwright.async_api import async_playwright
+from today import pin
 SMS = "A/c *8642 debited by Rs.345.00 towards mandate for AutoPay  Zed on 06/12/2026.RRN:100000000001.Avl bal is Rs.51230.00 -INDIAN BANK"
 DATA = {"tx": [{"id": "u1", "date": "2026-11-12", "desc": "NETFLIX.COM", "label": "Netflix", "key": "NETFLIX", "amount": -39, "src": "Emirates NBD card ••9002", "onCard": True, "card": "9002", "cat": "subs"},
                {"id": "u2", "date": "2026-10-12", "desc": "NETFLIX.COM", "label": "Netflix", "key": "NETFLIX", "amount": -39, "src": "Emirates NBD card ••9002", "onCard": True, "card": "9002", "cat": "subs"}],
@@ -15,6 +16,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost') or u.endswith('.mp4'), lambda r: r.abort())
         await ctx.add_init_script(f"""if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});localStorage.setItem('sc.smslog',{json.dumps(json.dumps(LOG))});sessionStorage.s=1}}""")
         pg = await ctx.new_page(); errs = []

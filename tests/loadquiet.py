@@ -4,6 +4,7 @@ card or category moves. Made-up data shaped like the rows that used to flip ("Go
 Run with the repo on localhost:8765:  python3 tests/loadquiet.py"""
 import json, asyncio
 from playwright.async_api import async_playwright
+from today import pin
 G = lambda i, d: {"id": f"g{i}", "date": d, "desc": "GOOGLE ONE 650-2530000 USA", "label": "Google", "label0": "Google One", "shop": "Google One", "key": "GOOGLE ONE", "amount": -7.73, "src": "Emirates NBD card ••1234", "onCard": True, "card": "1234", "cat": "subs", "balance": None, "note": ""}
 R = lambda i, d: {"id": f"r{i}", "date": d, "desc": "BLUE PALM RES DUBAI ARE", "label": "Blue Palm", "label0": "Blue Palm Res", "shop": "Blue Palm Res", "key": "BLUE PALM RES", "amount": -5, "src": "Emirates NBD card ••1234", "onCard": True, "card": "1234", "cat": "other", "balance": None, "note": ""}
 P = lambda i, d: {"id": f"p{i}", "date": d, "desc": "CREDIT CARD PAYMENT CC NO.-4000-1XXX-XXXX-1234 RMA REF NO.-EBIB4D29E4A6E57", "label": "Credit Card Payment", "label0": "CREDIT CARD PAYMENT CC NO.-4000-1XXX-XXXX-1234 RMA REF NO.-EBIB4D29E4A6E57", "shop": "Credit Card Payment", "key": "CREDIT CARD PAYMENT", "amount": -500, "src": "Emirates NBD Current Account ••9001", "onCard": False, "balance": None, "cat": "ccpay", "note": ""}
@@ -19,6 +20,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         for run in range(3):  # the old flip depended on timing: open three times
             ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
+            await pin(ctx)  # the tests' fixed "today" (tests/today.py)
             await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
             await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

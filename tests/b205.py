@@ -5,6 +5,7 @@ Cash from an ATM linked to a part with "Track what it's spent on" shows Given ·
 Uses the made-up ledger of tests/consistency.py. Run: python3 tests/b205.py"""
 import json, asyncio, datetime, pathlib
 from playwright.async_api import async_playwright
+from today import pin
 src = pathlib.Path(__file__).with_name('consistency.py').read_text()
 ns = {}; exec(src[:src.index('async def main')], ns); DATA = ns['DATA']
 M = '2026-12'
@@ -17,6 +18,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', timezone_id='Asia/Dubai')
+        await pin(ctx)  # the tests' fixed "today" (tests/today.py)
         await ctx.route(lambda u: not u.startswith('http://localhost'), lambda r: r.abort())
         await ctx.add_init_script(f"if(!sessionStorage.s){{localStorage.clear();localStorage.setItem('sc.hide','0');localStorage.setItem('salaryCards',{json.dumps(json.dumps(DATA))});sessionStorage.s=1}}")
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

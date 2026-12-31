@@ -3,6 +3,7 @@ first-time tips. A stand-in Firebase (made-up accounts) is served in place of th
 Run with the repo on localhost:8765."""
 import json, asyncio, re
 from playwright.async_api import async_playwright
+from today import pin
 
 BASE = 'http://localhost:8765/'
 FB = re.compile(r'https://www\.gstatic\.com/firebasejs/.*/firebase-(app|auth|firestore)\.js')
@@ -39,6 +40,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         async def page(user, docs, ls=None):
             ctx = await b.new_context(service_workers='block', viewport={'width': 390, 'height': 844})
+            await pin(ctx)  # the tests' fixed "today" (tests/today.py)
             async def fb(r):
                 m = FB.match(r.request.url)
                 await r.fulfill(status=200, content_type='text/javascript', body=MODS[m.group(1)]) if m else await r.abort()
