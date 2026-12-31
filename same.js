@@ -93,6 +93,16 @@
     return `${String(h).padStart(2, '0')}:${m[2]}:${m[3]}`;
   }
 
+  // Can an entry (typed, SMS, shortcut) be this statement row? Amount and day are not enough: a purchase and money
+  // to or from a person are never the same payment (AED 13 at a cafeteria is not AED 13 "To <name>" that day).
+  // Rows without a category (an SMS not read yet) are not ruled out. Used by every "your entry is now on the statement".
+  const SHOP = new Set(['food', 'groceries', 'transport', 'fuel', 'shopping', 'mobile', 'subs', 'health', 'care', 'education', 'fun']);
+  const PERSON = new Set(['transfer', 'family', 'remit', 'rent']);
+  const canBe = (m, b) => !((SHOP.has(m.cat) && PERSON.has(b.cat)) || (PERSON.has(m.cat) && SHOP.has(b.cat)));
+  // when two rows fit: does the bank row's text share a word (3+ letters) with the name typed?
+  const words = s => String(s || '').toUpperCase().match(/[A-Z]{3,}/g) || [];
+  const named = (m, b) => { const w = words([m.desc, m.label, m.note].join(' ')); if (!w.length) return false; const t = ' ' + [b.desc, b.label, b.shop, b.note].join(' ').toUpperCase(); return w.some(x => t.includes(x)); };
+
   // The statement is the truth for the days it covers. Every SMS, typed or shortcut entry dated inside that span
   // belongs to a statement row: same account, same amount, within 3 days — even if that row already took another
   // SMS about the same payment. An entry no row matches is kept (the statement is missing something).
@@ -104,8 +114,8 @@
     for (const m of manual) {
       const k = acct(m); if (!last.has(k) || m.date > last.get(k) || m.sep) continue;
       const not = new Set(m.notWith || []);
-      const c = bank.filter(b => acct(b) === k && cents(b.amount) === cents(m.amount) && Math.abs(day(b.date) - day(m.date)) <= 3 * 864e5 && !not.has(b.id))
-        .sort((x, y) => Math.abs(day(x.date) - day(m.date)) - Math.abs(day(y.date) - day(m.date)))[0];
+      const c = bank.filter(b => acct(b) === k && cents(b.amount) === cents(m.amount) && Math.abs(day(b.date) - day(m.date)) <= 3 * 864e5 && !not.has(b.id) && canBe(m, b))
+        .sort((x, y) => (named(m, y) - named(m, x)) || Math.abs(day(x.date) - day(m.date)) - Math.abs(day(y.date) - day(m.date)))[0];
       if (c) out.push({ m, b: c });
     }
     return out;
@@ -184,5 +194,5 @@
     A.forEach((a, j) => { if (!used.has(j)) out.push({ amount: a.amount, date: a.date, card: null, acct: a }); });
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
-  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn, cardToPlan, planPayoff };
+  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, canBe, named, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn, cardToPlan, planPayoff };
 })();

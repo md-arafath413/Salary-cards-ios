@@ -429,7 +429,8 @@ $('wPick').addEventListener('change', async e => {
     const manual = C.settings.wtx.filter(t => t.item === csvItem && t.manual !== false && t.at), gone = new Map();
     for (const r of got) {
       if (have.has(key(r))) continue; have.add(key(r)); added++;
-      const m = manual.find(t => !gone.has(t.id) && Math.abs(t.amount - r.amount) < 0.005 && Math.abs(pd(t.date) - pd(r.date)) / 864e5 <= 3); if (m) gone.set(m.id, 'ws' + C.hashId(key(r) + csvItem));
+      const row = { ...r, cat: C.readBank(r.desc.toUpperCase(), r.amount, B.country).cat };
+      const m = manual.find(t => !gone.has(t.id) && Math.abs(t.amount - r.amount) < 0.005 && Math.abs(pd(t.date) - pd(r.date)) / 864e5 <= 3 && window.__same.canBe(t, row)); if (m) gone.set(m.id, 'ws' + C.hashId(key(r) + csvItem));
       C.settings.wtx.push({ id: 'ws' + C.hashId(key(r) + csvItem), item: csvItem, country: B.country, date: r.date, desc: r.desc, amount: r.amount, cat: C.readBank(r.desc.toUpperCase(), r.amount, B.country).cat, manual: false, cur: B.cur || curOf(B.country) });
     }
     if (gone.size) { for (const t of C.settings.wtx) if (gone.has(t.id)) C.archive('wtx', t, gone.get(t.id), 'Your entry, now on the statement'); C.settings.wtx = C.settings.wtx.filter(t => !gone.has(t.id)); }

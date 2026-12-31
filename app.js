@@ -1435,9 +1435,9 @@ function findSame(e, pool = tx, skip) {
   for (const t of pool) {
     if (t === skip || (skip && skip.has && skip.has(t.id))) continue;
     if ((e.notWith && e.notWith.includes(t.id)) || (t.notWith && t.notWith.includes(e.id))) continue; // you said these are different purchases
-    if (Math.round(t.amount * 100) !== Math.round(e.amount * 100) || !sideFits(e, t) || !dateFits(e, t)) continue;
+    if (Math.round(t.amount * 100) !== Math.round(e.amount * 100) || !sideFits(e, t) || !dateFits(e, t) || !window.__same.canBe(e, t)) continue;
     const ks = kindsOf(t); if ([...e.kinds].some(k => ks.has(k))) continue;
-    const score = (t.src === 'Manual' ? 100 : 0) + Math.abs(pd(t.date) - pd(e.date)) / 864e5; // the bank's own row first, then the nearest date
+    const score = (t.src === 'Manual' ? 100 : 0) + (window.__same.named(e, t) ? 0 : 10) + Math.abs(pd(t.date) - pd(e.date)) / 864e5; // the bank's own row first, then the one with your name, then the nearest date
     if (score < bs) { bs = score; best = t; }
   }
   return best;
@@ -1604,7 +1604,7 @@ function reconcile() {
   const pend = tx.filter(t => t.src === 'Manual' && (t.paid !== 'cash' || isWild(t)) && t.paid !== 'tabby').sort((a, b) => a.date.localeCompare(b.date));
   const bankRows = tx.filter(t => t.src !== 'Manual');
   for (const m of pend) {
-    const e = { id: m.id, notWith: m.notWith, amount: m.amount, date: m.date, paid: m.paid, card: m.card, kinds: kindsOf(m), wild: isWild(m), desc: kindOf(m) === 'hand' || (m.ks || []).includes('hand') ? m.desc : (kindOf(m) === 'sms' ? '' : m.desc), at: m.at };
+    const e = { id: m.id, cat: m.cat, notWith: m.notWith, amount: m.amount, date: m.date, paid: m.paid, card: m.card, kinds: kindsOf(m), wild: isWild(m), desc: kindOf(m) === 'hand' || (m.ks || []).includes('hand') ? m.desc : (kindOf(m) === 'sms' ? '' : m.desc), at: m.at };
     let b = findSame(e, bankRows, drop);
     if (!b && (e.paid === 'card' || e.paid === 'acct')) { const o = findSame({ ...e, paid: e.paid === 'card' ? 'acct' : 'card', card: '' }, bankRows, drop); if (o && Math.abs(pd(o.date) - pd(e.date)) <= 864e5) b = o; }
     if (!b) continue;
@@ -1615,7 +1615,7 @@ function reconcile() {
   for (const x of left) {
     if (drop.has(x.id)) continue;
     for (;;) {
-      const e = { id: x.id, notWith: x.notWith, amount: x.amount, date: x.date, paid: x.paid, card: x.card, kinds: kindsOf(x), wild: isWild(x) };
+      const e = { id: x.id, cat: x.cat, notWith: x.notWith, amount: x.amount, date: x.date, paid: x.paid, card: x.card, kinds: kindsOf(x), wild: isWild(x) };
       const y = findSame(e, left.filter(t => t !== x), drop); if (!y) break;
       // keep the typed one (your name for it), else the SMS (it knows the account and date), else the shortcut
       const rank = t => { const k = kindsOf(t); return k.has('hand') ? 3 : k.has('sms') ? 2 : 1; };
@@ -2756,7 +2756,9 @@ function renderFolded() {
   if (!box) { const sec = $('v-statements'); if (!sec) return; box = document.createElement('div'); box.id = 'foldedBox'; sec.appendChild(box); }
   const F = (settings.folded || []).slice().sort((a, b) => (b.row.date || '').localeCompare(a.row.date || ''));
   if (!F.length) { box.innerHTML = ''; return; }
-  const all = [...tx, ...dtx, ...(settings.wtx || [])], name = id => { const t = all.find(x => x.id === id); return t ? `${esc(t.label || t.desc)} · ${nice(t.date)}` : 'the statement'; };
+  const all = [...tx, ...dtx, ...(settings.wtx || [])], into = new Map(F.map(f => [f.row.id, f.into]));
+  // the row it went into may itself have been folded later (a second copy of the statement): follow it to the row that stands now
+  const name = id => { for (let i = 0; i < 10 && id; i++) { const t = all.find(x => x.id === id); if (t) return `${esc(t.label || t.desc)} · ${nice(t.date)}`; id = into.get(id); } return 'the statement'; };
   const cur = f => f.row.cur || (f.kind === 'dtx' ? 'INR' : 'AED'), nm = r => r.label || r.desc || r.mer || 'Payment', amt = r => r.amount ?? (r.refund ? r.amt : -r.amt); // Tabby rows keep mer/amt
   const keptRow = f => `<div class="item"><span style="flex:1;min-width:0"><b>${esc(nm(f.row))}</b> ${ui.money(amt(f.row), cur(f))}<span class="raw">${nice(f.row.date)} · ${esc(f.why)}${f.into ? ' · matched to ' + name(f.into) : ''}</span></span><button type="button" class="ghost small" data-putback="${esc(f.row.id)}">Put back</button></div>`; // the latest 5 show; the rest open with All
   box.innerHTML = `<h3 class="gh">Kept aside</h3><div class="hcard"><p class="sub" style="margin:0 0 8px">${F.length} payment${F.length === 1 ? '' : 's'}: copies of ones already in Pocket, or removed. Nothing is ever lost; put any back.</p>` +
@@ -3295,7 +3297,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
     const amount = inc ? amt : -amt, d = describe(note.toUpperCase(), amount);
     const kind = opt.sms ? 'sms' : opt.via ? 'sc' : 'hand', eid = id || 'm' + Date.now().toString(36);
     // Already in Pocket? (the statement/export row, or the same purchase from SMS, a shortcut or typed in) – then fold it in, don't add it twice
-    const e = { id: eid, amount, date, paid: pay, card: pay === 'card' ? (opt.card || '') : '', kinds: new Set([kind]), wild: kind === 'sc' && pay === 'cash' && !opt.payChosen, desc: kind === 'sms' ? '' : note, at: Date.now() };
+    const e = { id: eid, cat: d.cat, amount, date, paid: pay, card: pay === 'card' ? (opt.card || '') : '', kinds: new Set([kind]), wild: kind === 'sc' && pay === 'cash' && !opt.payChosen, desc: kind === 'sms' ? '' : note, at: Date.now() };
     const same = !opt.force && findSame(e);
     if (same) {
       absorb(same, e); sortTx(); persist([same.date.slice(0, 7)], true); renderAll();

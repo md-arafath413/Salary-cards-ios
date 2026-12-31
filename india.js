@@ -1169,7 +1169,8 @@ async function dImportFile(file, password) {
   { // a hand-added or SMS entry on this account is dropped once the statement shows the same amount within 3 days
     const used = new Set(), gone = new Map(), dd = (a, b) => Math.abs(new Date(a) - new Date(b)) / 864e5;
     for (const m of C.dtx.filter(t => t.manual && t.acct === acct.id && !t.apart)) {
-      const b = C.dtx.find(t => !t.manual && t.acct === acct.id && !used.has(t.id) && Math.abs(t.amount - m.amount) < 0.005 && dd(t.date, m.date) <= (m.sms ? 7 : 3));
+      const fit = C.dtx.filter(t => !t.manual && t.acct === acct.id && !used.has(t.id) && Math.abs(t.amount - m.amount) < 0.005 && dd(t.date, m.date) <= (m.sms ? 7 : 3) && window.__same.canBe(m, t));
+      const b = fit.find(t => window.__same.named(m, t)) || fit[0];
       if (b) { used.add(b.id); gone.set(m.id, b.id); if (m.sms && !b.note) b.note = 'Matched your SMS'; ms.add(m.date.slice(0, 7)); }
     }
     // folded into the statement row it matched: every link to the entry moves with it (C.archive)
@@ -1366,6 +1367,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('#actMore')) { actLimit += 60; renderActivity(); }
 });
 $('actQ').addEventListener('input', () => { actLimit = 30; renderActivity(); });
+// a search ends when you go to another main page (Home, Accounts, Budget); opening a payment and coming back keeps it
+C.onShow(v => { if (['hub', 'accounts', 'd-budget'].includes(v) && $('actQ').value) { $('actQ').value = ''; actLimit = 30; } });
 $('actSearch').addEventListener('submit', e => { e.preventDefault(); $('actQ').blur(); });
 
 /* ----- Tabby card + cash (typed in): one form of each kind (the card shows its card face, Tabby Cash its account row) ----- */
