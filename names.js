@@ -202,6 +202,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 document.body.insertAdjacentHTML('beforeend', `<dialog id="nmDlg" class="sheet-dlg"><form method="dialog" class="sheet-in" id="nmForm">
   <h2>Rename</h2>
+  <p class="sub" id="nmWhat" style="margin:-4px 0 10px"></p>
   <label for="nmIn">Name</label><input id="nmIn" autocomplete="off" maxlength="60">
   <div class="nm-opt" role="radiogroup" aria-label="Rename which">
     <label><input type="radio" name="nmScope" value="all" checked> <span id="nmAllT">All matching</span></label>
@@ -212,7 +213,7 @@ document.body.insertAdjacentHTML('beforeend', `<dialog id="nmDlg" class="sheet-d
   <div class="row" style="margin-top:12px"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="reset" class="ghost hide" id="nmReset" formnovalidate>Use the bank’s name</button></div>
 </form></dialog>`);
 let cur = null; // { t, c }
-const amt = (t, c) => C.ui.money(t.amount, c === 'IN' ? 'INR' : 'AED', { sign: 'always' });
+const amt = (t, c) => C.ui.money(t.amount, c === 'IN' ? 'INR' : 'AED', { sign: 'always', show: true }); // a sheet you opened on one payment shows its amounts, like every sheet
 function paint() {
   const one = document.querySelector('[name=nmScope]:checked').value === 'one', L = matches(cur.t, cur.c, one);
   $('nmAllT').textContent = `All ${matches(cur.t, cur.c, false).length} matching`;
@@ -221,6 +222,9 @@ function paint() {
 }
 function openRename(t, c) {
   cur = { t, c };
+  // which payment this is, in full: two payments can share a name (a UAE card spend and an Indian bank AutoPay, say)
+  const it = C.actItems ? C.actItems().find(x => x.id === t.id) : null;
+  $('nmWhat').textContent = `${nice(t.date)} · ${amt(t, c)}${it && it.w ? ' · ' + it.w : ''}`;
   $('nmIn').value = t.label || t.desc;
   document.querySelector('[name=nmScope][value=all]').checked = true;
   $('nmReset').classList.toggle('hide', !ruleFor(t, c));

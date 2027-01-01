@@ -98,7 +98,7 @@ export function autoFind(fam, m, ctry) {
   for (const b of (fam.bills || []).filter(b => (b.ctry || ctry) === ctry && b.pay !== 'cash' && billDue(b, m) && B.cats.some(c => c.id === b.part))) {
     const w = String(b.find || b.name || '').toLowerCase().trim(); if (!w) continue;
     if ((fam.allocs || []).some(a => a.bill === b.id && (a.month || mKey(a.date)) === m)) continue; // found already (or removed by you)
-    const x = items.find(y => y.a < 0 && near(y) && rowText(y).includes(w) && Math.abs(Math.abs(y.a) - b.amt) <= b.amt * 0.3 && rowLeft(fam, y) > 0.005);
+    const x = items.find(y => y.a < 0 && near(y) && rowText(y).includes(w) && amtFits(b, y.a, 0.3) && rowLeft(fam, y) > 0.005);
     if (!x) continue;
     const r = allocate(fam, x, [{ amt: Math.min(rowLeft(fam, x), Math.abs(x.a)), part: b.part }], b.name, ctry, m);
     if (r.made) { for (const a of r.made) Object.assign(a, { kind: 'bill', bill: b.id, month: m, auto: 1 }); changed = true; }
@@ -108,6 +108,7 @@ export function autoFind(fam, m, ctry) {
     if (!(fam.entries || []).some(e => e.row === x.id)) { fam.entries.push({ id: uid(), kind: 'rent', ctry, amt: r2(x.a), cat: '', member: '', note: '', method: 'bank', date: x.d, row: x.id, ask: 1, status: 'ok', at: Date.now(), by: 'auto' }); changed = true; }
   return changed;
 }
+const amtFits = (b, a, f) => b.vary || Math.abs(Math.abs(a) - b.amt) <= b.amt * f;
 const lastDay = m => { const [y, mo] = m.split('-').map(Number); return `${m}-${String(new Date(y, mo, 0).getDate()).padStart(2, '0')}`; };
 // a given amount in the budget's currency: the row's own when it matches; money sent home uses the rupees that arrived
 function inBudgetCur(a, cur) {
@@ -418,7 +419,7 @@ function paintPart() {
       <div class="bu-hb"><span class="bu-hl"><span>of ${esc(num(c.toSpend, I))} for</span><span>${esc(mL(month))}</span></span><span class="bu-big">${I(c.used)}</span></div></div>`;
   const step = cur === 'INR' ? 500 : 50, take = Math.ceil(c.toGive / step) * step, bills = c.billLines.map(l => { const b = l.bill;
     const sub = `${everyName(b.every)} · ${l.rec ? `${{ bank: 'bank', cash: 'cash given', you: 'you paid' }[l.by]} · ${C.nice(l.rec.date)}` : b.pay === 'cash' ? 'cash · due' : 'bank · due'}`;
-    return row(`data-fmbill="${esc(b.id)}"`, b.pay === 'cash' ? 'wallet' : 'doc', '#7cc0f2', b.name, esc(sub), I(l.rec ? l.paid : b.amt), l.rec ? '<span class="ok">Paid</span>' : b.pay === 'cash' ? 'Mark paid' : 'Due'); }).join('');
+    return row(`data-fmbill="${esc(b.id)}"`, b.pay === 'cash' ? 'wallet' : 'doc', '#7cc0f2', b.name, esc(sub), l.rec ? I(l.paid) : (b.vary ? 'about ' : '') + I(b.amt), l.rec ? '<span class="ok">Paid</span>' : b.pay === 'cash' ? 'Mark paid' : 'Due'); }).join('');
   const plan = `<div class="bu-h"><span>Fixed bills</span><button type="button" class="bu-act" data-fm="addbill">+ Add bill</button></div>
     <div class="card bu-list">${bills || '<p class="empty">Bills this part pays each month or every few months: broadband, electricity, water tax, an EMI.</p>'}</div>
     ${c.ahead ? `<p class="note">${esc(num(c.ahead, I))} given ahead in ${esc(mL(prevM(month)))} counts here.</p>` : ''}
@@ -542,9 +543,10 @@ async function billSheet(id, part) {
   const S = FM(), line = b && S && S.cats.flatMap(c => c.billLines || []).find(l => l.bill.id === b.id); // this month's line, if it's due
   const v = await C.sheet({ title: b ? b.name : 'Add a fixed bill', text: `Family budget · ${C.countryLabel ? C.countryLabel(REG()) : REG()}`, ok: b ? 'Save' : 'Add bill',
     foot: b ? [line && b.pay !== 'cash' ? (line.rec && line.by === 'bank' ? '<button type="button" class="pk-link" id="fmBillOff">Not this payment</button>' : !line.rec ? '<button type="button" class="pk-link" id="fmBillLink">Link payment</button>' : '') : '', '<button type="button" class="pk-link" id="fmBillDel">Delete bill</button>'].join('') : '',
-    say: x => amt(x.amt) > 0 && x.name ? `${MONEY(amt(x.amt), cur)} ${everyName(x.every).toLowerCase()} from ${mL(x.from)}${x.pay === 'cash' ? ', paid in cash' : ', found in your bank by itself'}.` : '',
+    say: x => amt(x.amt) > 0 && x.name ? `${x.vary === 'on' ? 'About ' : ''}${MONEY(amt(x.amt), cur)} ${everyName(x.every).toLowerCase()} from ${mL(x.from)}${x.pay === 'cash' ? ', paid in cash' : ', found in your bank by itself'}.` : '',
     check: x => !(amt(x.amt) > 0) ? 'Type the amount' : !String(x.name || '').trim() ? 'Give the bill a name' : x.until && x.until < x.from ? 'The last month is before the first' : '',
-    fields: [{ id: 'amt', label: `Amount each time · ${cur}`, big: 1, step: 100, value: b ? b.amt : '' },
+    fields: [{ id: 'amt', label: `Amount (usual, if it changes) · ${cur}`, big: 1, step: 100, value: b ? b.amt : '' },
+      { id: 'vary', label: 'The amount', value: b && b.vary ? 'on' : 'off', options: [['off', 'Same every time'], ['on', 'Changes (electricity, water)']] },
       { id: 'name', label: 'Name', value: b ? b.name : '', placeholder: 'Broadband', suggest: ['Broadband', 'Electricity', 'Gas', 'Water tax', 'Property tax', 'EMI'] },
       { id: 'part', label: 'Part', value: b ? b.part : part || (B.cats[0] && B.cats[0].id), options: B.cats.map(c => [c.id, c.name]) },
       { id: 'every', label: 'Repeats', value: String(b ? b.every : 1), options: EVERY },
@@ -553,7 +555,7 @@ async function billSheet(id, part) {
       { id: 'find', label: 'Bank SMS shows', value: b ? b.find || '' : '', placeholder: 'e.g. ACT Fibernet', when: x => x.pay !== 'cash' },
       { id: 'until', label: 'Last month', type: 'month', value: b ? b.until || '' : '', more: 1, dflt: '' }] });
   if (!v) return;
-  const rec = { ctry: REG(), part: v.part, name: v.name.trim(), amt: amt(v.amt), every: +v.every || 1, from: v.from || month, until: v.until || '', pay: v.pay === 'cash' ? 'cash' : 'bank', find: v.pay === 'cash' ? '' : (v.find || '').trim() };
+  const rec = { ctry: REG(), part: v.part, name: v.name.trim(), amt: amt(v.amt), every: +v.every || 1, from: v.from || month, until: v.until || '', vary: v.vary === 'on', pay: v.pay === 'cash' ? 'cash' : 'bank', find: v.pay === 'cash' ? '' : (v.find || '').trim() };
   if (b) { const before = { ...b }; Object.assign(b, rec, { editedAt: Date.now() }); log('Bill', before, { ...b }); }
   else { const n = { id: uid('b'), ...rec, at: Date.now() }; (fam.bills ||= []).push(n); log('Bill', null, n); }
   save(); paint();
@@ -562,7 +564,7 @@ async function billSheet(id, part) {
 // goes to the bill's part as that bill, all of it, the same record the auto-find makes
 async function billLink(b) {
   const fam = F(), S = FM(), rows = nearRows(fam, month, S && S.cur).filter(x => x.a < 0 && rowLeft(fam, x) > 0.005).sort((a, b2) => b2.d.localeCompare(a.d));
-  const near = rows.filter(x => Math.abs(Math.abs(x.a) - b.amt) <= b.amt * 0.5), list = near.length ? near : rows;
+  const near = b.vary ? [] : rows.filter(x => amtFits(b, x.a, 0.5)), list = near.length ? near : rows;
   if (!list.length) return C.ask('No payments to link', 'OK', false, 'Payments out in and around this month that aren’t linked yet show here.');
   const v = await C.sheet({ title: `Link ${b.name}`, text: near.length ? `Payments close to ${MONEY(b.amt, S.cur)}` : 'No payment close to the bill’s amount, so all of them', ok: 'Link',
     fields: [{ id: 'row', label: 'Payment', value: list[0].id, rows: list.slice(0, 100).map(x => ({ v: x.id, cat: x.cat, title: x.t, sub: esc(`${C.nice(x.d)} · ${x.w || ''}`), a: x.a, cur: x.cur })) }] });
@@ -711,12 +713,26 @@ view.addEventListener('click', famMark, true); vPart.addEventListener('click', f
 async function splitSheet(row, forMonth = '', part = '') {
   const fam = F(); if (!row || !row.id || !(row.a < 0)) return C.ask('Only money that went out can go to family', 'OK', false, '');
   const B = FB(forMonth || mKey(row.d)) || FB(), act = fam.people.filter(p => !p.archived), left = rowLeft(fam, row);
-  const opts = [...act.map(p => ['m:' + p.id, p.name]), ...((B && B.cats) || []).map(c => ['p:' + c.id, c.name])];
+  // a bill you paid (electricity, groceries…) goes to a budget part; money you gave someone (a transfer, cash) goes to a person:
+  // what it most likely is comes first
+  const toPerson = /^(transfer|remit|cash|family|received)$/.test(row.cat || ''), P = act.map(p => ['m:' + p.id, p.name]), Q = ((B && B.cats) || []).map(c => ['p:' + c.id, c.name]);
+  const opts = toPerson ? [...P, ...Q] : [...Q, ...P];
   if (!opts.length) return C.ask('Add a family member or set the family budget first', 'OK', false, '');
-  const had = allocsOf(fam, row.id);
-  const v = await C.sheet({ title: 'Give to family', text: `${row.t} · ${C.ui.money(Math.abs(row.a), row.cur, { show: true })}${had.length ? ` · ${C.ui.money(left, row.cur, { show: true })} not given yet` : ''}`, ok: 'Save',
+  const had = allocsOf(fam, row.id), nameOf = a => (fam.people.find(p => p.id === a.member) || (B && B.cats.find(c => c.id === a.part)) || { name: 'Family pool' }).name;
+  // all of it is in the budget already: say where, and offer to move it (no empty "To … 0" rows)
+  if (left <= 0.005 && had.length) {
+    const cur0 = had.length === 1 ? (had[0].member ? 'm:' + had[0].member : had[0].part ? 'p:' + had[0].part : '') : '';
+    const w = await C.sheet({ title: 'In the family budget', text: `${row.t} · ${C.ui.money(Math.abs(row.a), row.cur, { show: true })} · ${had.map(nameOf).join(', ')}`, ok: 'Save',
+      fields: [{ id: 'to', label: 'Move to', value: cur0, options: cur0 ? opts : [['', 'Keep as it is'], ...opts] }], foot: '<button type="button" class="pk-link" id="fmUnalloc">Take back what was given</button>' });
+    if (!w || !w.to || w.to === cur0) return; // unchanged: nothing moves
+    for (const a of had) a.removed = Date.now();
+    const [k, id] = w.to.split(':'), r = allocate(fam, row, [{ member: k === 'm' ? id : '', part: k === 'p' ? id : '', amt: Math.abs(row.a) }], '', REG(), forMonth);
+    if (r.error) { for (const a of had) delete a.removed; return C.ask(r.error, 'OK', false, ''); }
+    log('Moved', had.map(a => ({ ...a, removed: undefined })), r.made); save(); C.renderAll && C.renderAll(); return paint();
+  }
+  const v = await C.sheet({ title: toPerson ? 'Give to family' : 'Family budget', text: `${row.t} · ${C.ui.money(Math.abs(row.a), row.cur, { show: true })}${had.length ? ` · ${C.ui.money(left, row.cur, { show: true })} not given yet` : ''}`, ok: 'Save',
     lines: had.map(a => [`${(fam.people.find(p => p.id === a.member) || B.cats.find(c => c.id === a.part) || { name: '—' }).name}`, C.ui.money(a.amt, a.cur, { show: true })]),
-    fields: [...[1, 2, 3].flatMap(i => [{ id: 'to' + i, label: i === 1 ? 'To' : 'And to', value: i === 1 ? (part && opts.some(o => o[0] === 'p:' + part) ? 'p:' + part : opts[0][0]) : '', options: i === 1 ? opts : [['', '—'], ...opts] }, { id: 'amt' + i, label: `Amount (${row.cur})`, type: 'number', value: i === 1 ? left : '' }]),
+    fields: [...[1, 2, 3].flatMap(i => [{ id: 'to' + i, label: i === 1 ? 'To' : 'And to', value: i === 1 ? (part && opts.some(o => o[0] === 'p:' + part) ? 'p:' + part : opts[0][0]) : '', options: i === 1 ? opts : [['', '—'], ...opts], ...(i > 1 ? { more: 1 } : {}) }, { id: 'amt' + i, label: `Amount (${row.cur})`, type: 'number', value: i === 1 ? left : '', ...(i > 1 ? { more: 1 } : {}) }]), // the extra rows: under More
       // what happens after: saved on each budget part this goes to (a member has no such choice)
       ...(B && B.cats.length ? [{ id: 'track', label: 'For a budget part', value: (() => { const c = B.cats.find(x => x.id === part) || B.cats.find(x => 'p:' + x.id === opts[0][0]); return c && c.track === false ? 'off' : 'on'; })(), options: [['on', 'Track what it’s spent on'], ['off', 'Just mark it given']] }] : [])],
     foot: had.length ? '<button type="button" class="pk-link" id="fmUnalloc">Take back what was given</button>' : '' });

@@ -1478,6 +1478,8 @@ function relink(from, to) {
   const each = (o, k) => { if (o && o[k] === from) { o[k] = to; n++; } };
   for (const l of settings.loans || []) { each(l, 'tx'); for (const p of l.back || []) each(p, 'id'); if ((l.skip || []).includes(from)) { l.skip = [...new Set(l.skip.map(sw))]; n++; } }
   for (const B of Object.values(settings.budgets || {})) for (const g of (B && B.groups) || []) if ((g.ids || []).includes(from)) { g.ids = [...new Set(g.ids.map(sw))]; n++; }
+  // a rename made for this one payment ("Only this one") follows it too, unless the row it went into has its own
+  if (!(settings.names || []).some(r => r.id === to)) for (const r of settings.names || []) each(r, 'id');
   const L = settings.links; if (L) { if (L[from]) { if (!L[to]) L[to] = L[from]; delete L[from]; n++; } for (const v of Object.values(L)) each(v, 'ref'); }
   // family allocations and family expenses paid from a real row follow the row too (they live with the India data)
   const F = dom.family; let dn = 0; if (F) { for (const a of F.allocs || []) if (a.row === from) { a.row = to; dn++; } for (const e of F.entries || []) if (e.row === from) { e.row = to; dn++; } }
@@ -1495,6 +1497,7 @@ function healLinks() {
   for (const l of settings.loans || []) { refs.add(l.tx); for (const p of l.back || []) refs.add(p.id); }
   for (const B of Object.values(settings.budgets || {})) for (const g of (B && B.groups) || []) for (const id of g.ids || []) refs.add(id);
   for (const [id, v] of Object.entries(settings.links || {})) { refs.add(id); refs.add(v && v.ref); }
+  for (const r of settings.names || []) if (r.id) refs.add(r.id);
   const cents = v => Math.round((+v || 0) * 100);
   for (const f of F) {
     const id = f.row.id; if (!refs.has(id) || isLive(id)) continue;
@@ -2483,7 +2486,7 @@ document.addEventListener('click', e => {
   // one short line: when, how much, where (and pending while the statement hasn't come)
   const held = t.src === 'Manual' && t.paid !== 'cash' && t.paid !== 'tabby';
   $('txdSub').textContent = `${nice(t.date)} · ${t.amount > 0 ? '+' : '−'}${MH(Math.abs(t.amount), 'AED')} · ${t.onCard ? placeName('Emirates NBD', 'card') : t.src === 'Manual' ? ({ card: placeName('Emirates NBD', 'card'), acct: placeName('Emirates NBD', 'current'), tabby: placeName('Tabby', 'card') }[t.paid] || placeName('', 'cash')) : placeName('Emirates NBD', 'current')}${held ? ' · pending' : ''}`;
-  { const P = planOfPayment(t.id); $('txdRaw').textContent = [t.desc !== t.label ? t.desc : '', P ? `Pays ${P.p.prov} – ${P.p.name}, ${P.i + 1} of ${P.p.n}` : ''].filter(Boolean).join(' · '); }
+  { const P = planOfPayment(t.id); $('txdRaw').textContent = [t.desc !== t.label ? t.desc : '', P ? `Pays ${P.p.prov} – ${P.p.name}, ${P.i + 1} of ${P.p.n}` : '', t.smsT ? `From the message: ${t.smsT}` : ''].filter(Boolean).join(' · '); }
   $('txdCat').innerHTML = catOptions(t.cat);
   $('txdDel').classList.toggle('hide', t.src !== 'Manual');
   $('txDlg').showModal();
@@ -3313,7 +3316,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
     // Tabby Card: straight onto the Tabby bill (a refund if it's money in)
     const d = describe(note.toUpperCase(), -amt);
     if (!settings.tabby) settings.tabby = { stmts: {}, tx: [] }; settings.tabby.tx ||= [];
-    settings.tabby.tx.push({ id: id || 'tb' + Date.now().toString(36), date, mer: note, amt, cat: d.cat === 'transfer' ? 'other' : d.cat, refund: inc || undefined, at: Date.now(), ...(opt.sms ? { sms: true } : {}) });
+    settings.tabby.tx.push({ id: id || 'tb' + Date.now().toString(36), date, mer: note, amt, cat: d.cat === 'transfer' ? 'other' : d.cat, refund: inc || undefined, at: Date.now(), ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}) } : {}) });
     persist([], true); renderAll();
   } else {
     // Cash, or an Emirates NBD card/account entry held until the statement shows it
@@ -3331,7 +3334,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
       if (!opt.via) { try { localStorage.setItem(payKey(where), chosen); } catch (er) {} }
       return '';
     }
-    tx.push({ kind, ...(opt.force ? { sep: true } : {}), id: eid, at: opt.at || Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+    tx.push({ kind, ...(opt.force ? { sep: true } : {}), id: eid, at: opt.at || Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}) } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), chosen); } catch (e) {} }
@@ -3553,6 +3556,7 @@ function smsToEntry(sms, opt) {
     return 'plan';
   }
   const p = parseSms(sms); if (!p) return 'skip';
+  opt = { ...opt, smsT: String(sms).slice(0, 400) }; // the record keeps the message that made it: where any payment came from can always be seen
   let pay = 'cash';
   if (p.where === 'india') {
     const a = dom.accounts.find(a => holds(a, p.last4)) || dom.accounts[0]; pay = a ? a.id : 'cash';

@@ -866,7 +866,7 @@ document.addEventListener('click', e => {
   dtxEdit = t.id; $('dtxDlg').dataset.tid = t.id; $('dtxDlg').dataset.c = 'IN';
   $('dtdT').textContent = t.label || t.desc;
   $('dtdSub').textContent = `${nice(t.date)} · ${t.amount > 0 ? '+' : '−'}${fR2(Math.abs(t.amount))} · ${acctName(acctById(t.acct))}`;
-  $('dtdRaw').textContent = t.desc !== t.label ? t.desc : '';
+  $('dtdRaw').textContent = [t.desc !== t.label ? t.desc : '', t.smsT ? `From the message: ${t.smsT}` : ''].filter(Boolean).join(' · '); // where it came from
   $('dtdCat').innerHTML = dCatOpts(t.cat); $('dtdDel').classList.toggle('hide', !t.manual);
   $('dtxDlg').showModal();
 });
@@ -1104,6 +1104,17 @@ function renderDom() { renderDHome(); renderDTx(); renderDDeps(); renderDLoans()
 resetDepForm(); resetLoanForm();
 document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { show('d-activity'); $('dManual').open = true; $('dmDesc').focus(); } });
 
+/* A bank SMS cuts an AutoPay biller short ("AutoPay · Bha"), and one biller can carry several bills (broadband, electricity).
+   The statement has the full name: take the earlier statement payment from this account with that start whose usual day
+   of the month (then amount) is closest, so the SMS row gets that bill's name, category and rename rules at once. */
+function apSame(acct, note, date, amount) {
+  const m = String(note).match(/^AutoPay\s*·\s*(.+)$/i); if (!m) return null;
+  const w = 'AUTOPAY' + m[1].toUpperCase().replace(/[^A-Z0-9]/g, ''), dd = +date.slice(8, 10);
+  const rows = C.dtx.filter(t => t.acct === acct && !t.manual && t.amount < 0 && String(t.desc).toUpperCase().replace(/[^A-Z0-9]/g, '').includes(w));
+  if (!rows.length) return null;
+  const gap = t => { const g = Math.abs(+t.date.slice(8, 10) - dd); return Math.min(g, 31 - g) * 1e6 + Math.abs(Math.abs(t.amount) - Math.abs(amount)); };
+  return rows.sort((x, y) => gap(x) - gap(y))[0];
+}
 C.addDom = (amt, note, inc, opt = {}) => {
   const a = opt.acct === 'cash' ? { id: 'cash' } : acctById(opt.acct) || C.dom.accounts[0]; if (!a) return 'Add an Indian bank account first, or choose Cash.';
   const date = opt.date || iso(new Date()), amount = inc ? amt : -amt, d = dDescribe(note, amount);
@@ -1120,7 +1131,8 @@ C.addDom = (amt, note, inc, opt = {}) => {
       dpersist([hit.date.slice(0, 7)], true); C.renderAll(); return '';
     }
   }
-  C.dtx.push({ ...(opt.force ? { sep: true } : {}), id: opt.id || 'dm' + Date.now().toString(36), at: Date.now(), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: note, key: note.toUpperCase(), cat: d.cat, manual: true, ...(opt.sms ? { sms: true } : {}) });
+  const same = apSame(a.id, note, date, amount);
+  C.dtx.push({ ...(opt.force ? { sep: true } : {}), id: opt.id || 'dm' + Date.now().toString(36), at: Date.now(), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: same ? same.label : note, key: same ? same.key : note.toUpperCase(), cat: same ? same.cat : d.cat, manual: true, ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}) } : {}) });
   C.dtx.sort((x, y) => -dChron(x, y)); dpersist([date.slice(0, 7)]); C.renderAll(); return '';
 };
 C.renderDom = renderDom; C.renderHub = renderHub; C.dUpcoming = dUpcoming;

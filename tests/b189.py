@@ -40,6 +40,7 @@ async def main():
         spent0 = await E("window.__core.budgetOf('AE', 0).spent"); cash0 = await E("window.__core.cashNow('AE')")
         async def give(rowid, vals):
             await E(f"(window.__core.famSplit(window.__core.actItems().find(x => x.id === '{rowid}')), 0)"); await pg.wait_for_selector('#pkSheet[open]')
+            if 'to2' in vals: await E("document.querySelector('#pkSheet .pk-more').open = true")  # a second person or part is under More details
             for k, v in vals.items():
                 await put(pg, k, v)
             await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
@@ -47,8 +48,11 @@ async def main():
         R = await E("(R => [R.spent, R.toFamily])(window.__core.budgetOf('AE', 0))"); S = await E("(S => [S.given, S.cats.map(c => c.given)])(window.__core.famMonthNow())")
         check(f'a 1,000 transfer split 600 + 400 is to family in Personal ({spent0} → {R}) and given in Family {S}', R == [spent0 - 1000, 1000] and S == [1000, [600, 450]])
         n0 = await E("window.__core.dom.family.allocs.length")
-        await E("(window.__core.famSplit(window.__core.actItems().find(x => x.id === 't1')), 0)"); await pg.wait_for_selector('#pkSheet[open]'); await pg.fill('#pk_amt1', '1'); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
-        check('giving more than the payment is refused', await E("window.__core.dom.family.allocs.length") == n0 and 'Only 0' in await E("document.getElementById('pkSheet').innerText"))
+        await E("(window.__core.famSplit(window.__core.actItems().find(x => x.id === 't1')), 0)"); await pg.wait_for_selector('#pkSheet[open]')
+        T = await E("document.getElementById('pkSheet').innerText")
+        check('a payment already all given shows where it went (no empty form to give more)', 'In the family budget' in T and 'Dad · medical' in T and not await E("!!document.getElementById('pk_amt1')"), T[:200])
+        await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)
+        check('…and saving it unchanged changes nothing', await E("window.__core.dom.family.allocs.length") == n0)
         await E("document.getElementById('pkSheet').open && document.getElementById('pkSheet').close()")
         await give('c1', {'to1': 'Dad', 'amt1': '200', 'to2': 'Mom', 'amt2': '200'})
         P = await E("window.__core.famMonthNow().people.map(p => p.cash)")
