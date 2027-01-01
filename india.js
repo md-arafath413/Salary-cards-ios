@@ -375,7 +375,6 @@ const dueIc = x => { const p = x.prov || String(x.what).split(/\s[–-]\s/)[0]; 
 const dueWhen = x => { const d = C.daysTo(x); return x.late ? (d < 0 ? `Overdue ${-d} day${d === -1 ? '' : 's'}` : 'Overdue') : d <= 0 ? 'Today' : d === 1 ? 'Tomorrow' : d < 7 ? `In ${d} days` : nice(x.date); };
 const dueRow = (x, cur) => `<div class="mrow">${dueIc(x)}<span class="mt"><b>${esc(x.name || x.what)}</b><span class="${x.late ? 'neg' : ''}">${[dueWhen(x), x.of, x.part ? `${C.fmtH(x.part)} paid` : ''].filter(Boolean).join(' · ')}</span></span><span class="ma">${C.ui.amount(x.income ? x.amt : -x.amt, cur === 'INR' ? 'INR' : 'AED', { sign: x.income ? 'always' : '' })}</span></div>`;
 const dueRowAny = (x, cur) => x.pass ? `<div class="mrow" data-pass="${esc(x.pass)}">${C.ui.ic('gov', -1, x.what)}<span class="mt"><b>${esc(x.what)}</b><span class="${x.late ? 'neg' : ''}">${x.late ? 'Expired ' : 'Expires '}${nice(x.date)}</span></span><span class="ma">Renew</span></div>` : dueRow(x, cur);
-const tfacts = arr => arr.map(([l, v]) => `<div><div class="tl">${esc(l)}</div><div class="tv">${esc(v)}</div></div>`).join('');
 
 /* ----- hub ----- */
 function renderHub() {
@@ -422,7 +421,6 @@ function renderHub() {
   if (!walletCards.length) walletCards = [{ id: 'new', name: 'Add your first account', setup: 'Bank, card or cash', acts: [['accounts', 'plus', 'Add an account']] }];
   renderWallet();
   // Bank pages: the real card designs
-  const amtT = (v, cur) => C.ui.amount(v, cur);
   const accSrc = (C.tx.find(t => !t.onCard && t.balance != null) || {}).src || '', accLast = (accSrc.match(/(\d{4})$/) || [])[1];
   $('cardsRail').innerHTML = ''; // the Cards page shows each card once, in its own block
   // Coming up
@@ -1179,7 +1177,6 @@ function renderAccounts({ I, D, TB, W, tbOk, ccOut, ccAv, aeRows, obRows, obBank
   const depRow = deps.length ? row('data-go="d-deposits"', C.tile('', 'deposit'), C.placeShort('deposit'), `${deps.length} running`, inr(D.dep)) : '';
   const inBody = inRows;
   const dCash = C.dtx.filter(t => t.acct === 'cash'), dHand = dCash.reduce((a, t) => a + t.amount, 0);
-  const dOut = dCash.filter(t => t.date.startsWith(cm) && t.amount < 0).reduce((a, t) => a - t.amount, 0);
   const inCash = C.cashRow('IN', 'INR');
   const ae = `<div class="hcard"><div class="acc-h"><span><span aria-hidden="true">🇦🇪</span> UAE</span><span class="acc-net">Net worth <b class="${aeNet < 0 ? 'neg' : ''}">${aeNet < 0 ? '−' : ''}${C.MH(Math.abs(aeNet), 'AED', 0)}</b></span></div>
       <h3 class="acc-sub">Bank</h3>${enbd}${ccRow}${obRows}

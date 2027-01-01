@@ -421,7 +421,6 @@ function renderHome() {
   const sub = !L.length ? 'Emirates ID, visa, insurance, Aadhaar…' : `${L.length} card${L.length === 1 ? '' : 's'}${soon ? ` · ${titleOf(soon)} ${daysTo(soon.expiry) < 0 ? 'expired' : 'expires ' + nice(soon.expiry)}` : ''}`;
   box.innerHTML = C.ui.row('type="button" data-go="docs"', I('card'), 'Cards & documents', esc(sub), ''); // the row takes markup: a card's name is text
 }
-C.passRows = c => P().filter(p => (p.country || 'AE') === c && p.balance != null).map(p => `<button class="brow" data-pass="${esc(p.id)}"><span class="bi">${C.ui.ic('bills', -1, titleOf(p))}</span><span class="bn"><b>${esc(titleOf(p))}</b><span>${esc(tOf(p).n)}</span></span><span class="ba">${document.documentElement.classList.contains('hideamt') ? '••••' : C.fmtH(p.balance)}</span></button>`).join('');
 // a card anywhere (Accounts › Wallet, a reminder): open it on the page
 document.addEventListener('click', e => { const t = e.target.closest('[data-pass]'); if (!t || e.target.closest('#v-docs')) return; openCard(t.dataset.pass); C.show('docs'); });
 // reminders: each card on its own lead time; a residency renewal (visa, Emirates ID, labour contract ending within a month of each other) is one reminder

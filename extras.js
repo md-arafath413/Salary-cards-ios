@@ -417,7 +417,6 @@ function draw() {
 }
 const prev = C.renderWorld; C.renderWorld = () => { if (prev) prev(); draw(); };
 // pages render when opened
-const prevShow = C.show;
 C.onShow(v => { if (v === 'subs') renderSubs(); if (v === 'd-budget') renderBudget(); });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'subs') setTimeout(renderSubs); if (g.dataset.go === 'd-budget') setTimeout(renderBudget); }, true);
 draw();

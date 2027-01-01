@@ -148,7 +148,6 @@ function paintFp() { const d = draftId && (C.settings.planDrafts || []).find(x =
 ['ipAmt', 'ipPaid'].forEach(i => $(i).addEventListener('input', paintFp));
 $('ipDlg').addEventListener('close', () => { draftId = null; $('ipFpBox').classList.add('hide'); $('ipNo').classList.add('hide'); });
 $('ipNo').addEventListener('click', () => { C.settings.planDrafts = (C.settings.planDrafts || []).filter(x => x.id !== draftId); C.persist([], true); $('ipDlg').close(); C.renderAll(); });
-C.openPlanDraft = openDraft;
 document.addEventListener('click', e => {
   const t = e.target.closest('#toast'); if (t && /^plandraft:/.test(t.dataset.go)) { openDraft(t.dataset.go.slice(10)); t.classList.remove('on'); t.dataset.go = 'reminders'; return; }
   const b = e.target.closest('[data-pdraft]'); if (b) openDraft(b.dataset.pdraft);

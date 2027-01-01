@@ -59,7 +59,6 @@ C.applyNames = () => {
   sameShop([...C.tx, ...C.dtx, ...(C.settings.wtx || [])], yours);
 };
 C.onChange("names", C.applyNames); // after your data changes, never on a plain redraw
-C.nameOf = t => t.label || t.desc;
 
 /* ---------- The name book: one short, clean name for every payment, from any bank, any source ----------
    Same shop = same name; the same kind of service = one name (every taxi company is "Taxi", the company stays as
@@ -194,7 +193,6 @@ const tidy = s => {
   if (caps) n = n.toLowerCase().replace(/[a-z0-9][a-z0-9'.&]*/g, w => KEEP.test(w.toUpperCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1));
   return n;
 };
-C.tidyName = tidy;
 
 /* ---------- the rename sheet: one for the whole app ---------- */
 document.head.insertAdjacentHTML('beforeend', `<style>

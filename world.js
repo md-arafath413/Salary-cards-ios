@@ -31,7 +31,6 @@ const chev = '<svg class="i go" viewBox="0 0 24 24" aria-hidden="true"><use href
 /* ---------------- the registry ---------------- */
 const W = () => { const s = C.settings; s.world ||= { closed: {}, bnpl: [], cash: [] }; s.world.closed ||= {}; s.world.bnpl ||= []; s.world.cash ||= []; s.wtx ||= []; return s.world; };
 const isCashAE = t => C.isCash(t); // the one rule (index.html)
-const curOfItem = it => it.cur || curOf(it.country);
 // Everything you've added, with where it lives. Closed items are kept (history) but marked.
 /* Instalment plans belong to a lender: a bank or card you added (Bank EMI), a pay-later app (Pay later), or a lender typed in */
 const planType = p => p.type || (p.viaCard || /card emi|\bemi\b/i.test(p.prov || '') ? 'card' : /loan/i.test(p.prov || '') ? 'loan' : /^other$/i.test(p.prov || '') ? 'other' : 'split');
@@ -104,7 +103,6 @@ C.account = id => { if (accVer !== C.dataVer || !accMap) { accVer = C.dataVer; a
 // A bank you added by hand: its typed (or statement) balance plus entries made after that figure
 function bankBal(b) { const p = C.settings.wtx.filter(t => t.item === 'bank:' + b.id && (b.balAt && t.at ? t.at > b.balAt : t.date > (b.asOf || ''))).reduce((a, t) => a + t.amount, 0); return Math.round(((+b.bal || 0) + (b.type === 'card' ? -p : p)) * 100) / 100; }
 const cashBal = c => C.cashNow ? (C.cashNow(c) || 0) : 0;
-C.worldBankBal = bankBal;
 
 /* ---------------- glass bubble switch (tap, or press and slide) ---------------- */
 function gsw(opts, cur, attr) {
@@ -511,7 +509,6 @@ $('wdGo').addEventListener('click', () => {
   }
 });
 $('wdX').addEventListener('click', () => $('wDlDlg').close());
-C.worldDlFile = () => dl.file;
 
 /* ---------------- Activity: entries from countries outside UAE / India ---------------- */
 // every bank and card you add (any country) gets a card in the Home stack, drawn by the same card face
