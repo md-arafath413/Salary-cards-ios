@@ -68,7 +68,7 @@ async def main():
         check(f'Both is the savings plan: saved this month, you and the family: {both[:120]!r}', 'Saved this month' in both and 'You ·' in both and 'Family ·' in both)
         # one small country picker, no big region buttons; Family has it too (build 190)
         await E("window.__core.show('d-budget')"); await pg.wait_for_timeout(300)
-        check('Personal: a small country picker, no big buttons; Reset and Delete all in the ⋯ menu', await E("!!document.querySelector('#v-d-budget select.bud-reg') && !document.querySelector('#v-d-budget [data-budc]') && !document.getElementById('navMore').hidden"))
+        check('Personal: a small country picker, no big buttons; Reset and Delete all in the ⋯ menu', await E("!!document.querySelector('#v-d-budget select.bud-reg') && !document.querySelector('#v-d-budget [data-budc]') && (b => !!b && !b.hidden)(document.getElementById('navMore'))"))
         check('Family: the same picker', await E("(window.__core.show('family'), !!document.querySelector('#v-family select.bud-reg'))"))
         # reset clears the setup only, and Undo puts it back
         await E("window.__core.show('d-budget')"); await pg.wait_for_timeout(200); await menu('Reset')
@@ -78,6 +78,7 @@ async def main():
         await menu('Reset')
         gone = await E(f"Object.keys(window.__core.dom.family.budgets).length === 0 && window.__core.dom.family.entries.length + window.__core.dom.family.allocs.length === {n}"); await pg.click('#toast'); await pg.wait_for_timeout(200)
         check('Family reset clears the budget only, keeps expenses and money given; Undo brings it back', gone and await E("Object.keys(window.__core.dom.family.budgets).length") == 1)
+        check('tapping Undo keeps you on the page (it used to open Reminders)', await E("document.body.dataset.view") == 'family')
         # Everything: both budgets start over (setups, family expenses, members, money given); transactions stay; Undo
         await menu('Delete all', 0); await pg.wait_for_selector('#pkSheet[open]')
         Q = await E("document.getElementById('pkSheet').innerText"); await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300)

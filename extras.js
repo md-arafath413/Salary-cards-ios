@@ -385,9 +385,11 @@ function smsProblem() {
   if (H.queue === false) return { k: 'queue', t: 'SMS shortcut has no offline queue', s: 'Texts that arrive while you’re offline are lost. Tap to see the steps.' };
   // the shortcut sends its whole queue each time and empties it once Pocket has it; if it never empties, it keeps growing
   // until Pocket's online inbox refuses it (it allows 200,000 characters) – the cause of the 16–17 Dec 2026 gap
-  if (H.size > 60000 || (H.parts >= 15 && H.old / H.parts > 0.8)) return { k: 'grow', t: 'The SMS shortcut’s queue isn’t emptying', s: `Its last delivery repeated ${H.old} of ${H.parts} messages. In Shortcuts › Pocket SMS, check the step that empties “Pocket SMS queue.txt”.` };
+  if (H.size > 30000 || (H.parts >= 10 && H.old / H.parts > 0.5)) return { k: 'grow', t: 'The SMS shortcut’s queue isn’t emptying', s: `Its last delivery repeated ${H.old} of ${H.parts} messages. In Shortcuts › Pocket SMS, check the step that empties “Pocket SMS queue.txt”.` };
   const quiet = Math.floor((now - H.last) / DAY);
   if (quiet >= 2) return { k: 'quiet', t: `No SMS since ${new Date(H.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, s: 'Bank and offer texts usually arrive daily. Check that the Pocket SMS shortcut is still on.' };
+  // the shortcut writes when each text came in ("@<time> "); without it, a text that waited offline gets the time Pocket read it
+  if (H.nostamp && now - H.nostamp < days(3)) return { k: 'stamp', t: 'SMS times are missing', s: 'In Shortcuts › Pocket SMS, the Append step needs “@ Current Date” before the message. Until then, texts that waited offline get the time Pocket read them.' };
   return null;
 }
 function smsWarn() {

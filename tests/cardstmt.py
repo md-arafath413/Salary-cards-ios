@@ -37,7 +37,7 @@ async def main():
           C.tx.push(row('dd1', '2023-05-31', 100, 'DIRECT DEBIT.PAYMENT RECVD THANK YOU'), row('ip1', '2024-05-27', 900, 'Full balance IPP')); C.dataChanged(); C.renderAll(); })()""")
         await pg.wait_for_timeout(300)
         more = await pg.evaluate("['dd1', 'ip1'].map(id => { const t = window.__core.tx.find(x => x.id === id); return [t.label, t.cat, window.__core.countAs(window.__core.actItems().find(x => x.id === id) || { a: t.amount, t })]; })")
-        check(f'"DIRECT DEBIT.PAYMENT RECVD" is a card payment, not a refund {more[0]}', more[0][1] == 'ccpay' and more[0][2] == 'move' and more[0][0].startswith('Card'))
+        check(f'"DIRECT DEBIT.PAYMENT RECVD" is a card payment, not a refund {more[0]}', more[0][1] == 'ccpay' and more[0][2] == 'move' and more[0][0] == 'Payment received')
         check(f'"Full balance IPP" is the balance moving into a Card EMI {more[1]}', more[1][:2] == ['Moved to Card EMI', 'loan'] and more[1][2] == 'move')
         check(f'no page errors {errs[:2]}', not errs)
         await b.close()

@@ -64,7 +64,7 @@ async def main():
         check('History no longer holds ID numbers; old cards in it take the new shape', '1234567-1' not in r['hist'] and 'Z1234567' not in r['hist'] and '"kind"' not in r['hist'], r['hist'][:300])
         check('a card removed before (only in History) keeps its number in the vault, so Undo brings it back whole', r['v9'] == 'Z1234567', r)
         check('transport numbers in History are kept (not secret)', '1234567890' in r['hist'])
-        r = await E("() => [[...document.querySelectorAll('#v-docs .cd-pile')].map(b => b.dataset.cdgroup), !!document.querySelector('#v-docs [data-cdadd]') && !!document.querySelector('#v-docs [data-cdedit]'), !!document.getElementById('cdStack')]")
+        r = await E("() => [[...document.querySelectorAll('#v-docs .cd-pile')].map(b => b.dataset.cdgroup), !!document.querySelector('#navActs [data-cdadd]') && !!document.querySelector('#navActs [data-cdedit]'), !!document.getElementById('cdStack')]")
         check('the page shows one pile per group, + and edit only', r == [['id', 'tr', 'loy'], True, False], r)
         await E("() => document.querySelector('[data-cdgroup=id]').click()"); await pg.wait_for_timeout(500)
         r = await E("() => [[...document.querySelectorAll('#cdStack .wcard')].map(c => c.dataset.wid), !!document.querySelector('.cd-back')]")

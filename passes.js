@@ -239,8 +239,9 @@ async function paint() {
   // the look you chose (the edit icon): piles by group (one group: its cards straight away), one list, or a fan
   const look = C.settings.cardLook || 'piles'; ST.o.look = look === 'fan' ? 'fan' : 'list';
   const one = look !== 'piles' || G.length <= 1, list = one ? L : group ? L.filter(p => tOf(p).g === group) : null;
-  if (!$('cdArea')) view.innerHTML = `<div class="acc-top cd-top"><span class="cd-sp"></span><button type="button" class="ib acc-plus" data-cdedit aria-label="Edit card">${I('pen')}</button><button type="button" class="ib acc-plus" data-cdadd aria-label="Add a card">${I('plus')}</button></div>
-    <div id="cdArea"></div><p class="sub cd-empty" id="cdEmpty" hidden>Add your Emirates ID, visa, insurance, vehicle, Aadhaar, PAN or any card.</p>`;
+  // edit and add sit in the top bar, like every page's own buttons (one helper for all pages)
+  C.navActs('docs', 'page', `<button type="button" class="ib" data-cdedit aria-label="Edit card">${I('pen')}</button><button type="button" class="ib" data-cdadd aria-label="Add a card">${I('plus')}</button>`);
+  if (!$('cdArea')) view.innerHTML = `<div id="cdArea"></div><p class="sub cd-empty" id="cdEmpty" hidden>Add your Emirates ID, visa, insurance, vehicle, Aadhaar, PAN or any card.</p>`;
   $('cdEmpty').hidden = !!L.length;
   const area = $('cdArea');
   if (!list) { const h = piles(L); if (area.dataset.sig !== h) { area.dataset.sig = h; area.innerHTML = h; } return; }
@@ -265,8 +266,11 @@ async function prove() {
 view.addEventListener('click', async e => {
   const gp = e.target.closest('[data-cdgroup]');
   if (gp) { group = gp.dataset.cdgroup || null; ST.close(); flip.clear(); return paint(); }
-  if (e.target.closest('[data-cdadd]')) return edit(null);
-  if (e.target.closest('[data-cdedit]')) {
+});
+// edit and add live in the top bar (outside the page), so they are heard on the whole document
+document.addEventListener('click', async e => {
+  if (e.target.closest('#navActs [data-cdadd]')) return edit(null);
+  if (e.target.closest('#navActs [data-cdedit]')) {
     if (ST.open) return edit(P().find(p => p.id === ST.sel));
     if (!P().length && !GONE().length) return edit(null);
     const opts = order().map(p => [p.id, titleOf(p) + (p.holder ? ' · ' + p.holder : '')]).concat(GONE().map(g => ['gone:' + g.id, `Removed · ${titleOf(g)}`]));
@@ -277,6 +281,8 @@ view.addEventListener('click', async e => {
     if (r.c.startsWith('gone:')) return removed(GONE().find(g => g.id === r.c.slice(5)));
     return edit(P().find(p => p.id === r.c));
   }
+});
+view.addEventListener('click', async e => {
   if (e.target.closest('[data-cdflip]')) { const id = ST.sel; flip.has(id) ? flip.delete(id) : flip.add(id); return paint(); }
   if (e.target.closest('[data-cdshow]')) {
     if (shown) return hide();

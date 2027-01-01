@@ -30,7 +30,7 @@ async def main():
               return {{ acts: [...s.querySelectorAll('.ac-acts .bu-a span:last-child')].map(x => x.textContent),
                 heads: [...s.querySelectorAll('.bu-h > span')].map(x => x.textContent), upd: (s.querySelector('.ac-upd') || {{}}).textContent || '',
                 tiles: [...s.querySelectorAll('.ac-tile > span')].map(x => x.textContent), title: document.getElementById('title').textContent,
-                more: !document.getElementById('navMore').hidden, text: s.innerText }}; }})()""")
+                more: (b => !!b && !b.hidden)(document.getElementById('navMore')), text: s.innerText }}; }})()""")
         pages = {}
         for mode in ['acc', 'crd']:
             await E(f"localStorage.setItem('sc.ovmode','{mode}')"); await E("window.__core.tapAttr('data-ovgo=\"" + mode + "\"')"); await pg.wait_for_timeout(300)

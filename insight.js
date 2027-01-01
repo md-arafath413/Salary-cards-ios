@@ -117,7 +117,7 @@ function render() {
 C.openInsight = (v, o = {}) => { scope = scopeOf(v || C.curView); if (!scope) return; off = 0; tend = 0; if (o.per) per = o.per; C.show('insight'); };
 C.setPaint('insight', render); // drawn when opened and after every change (Hide Amounts, new payments), like every other page
 // an account page has its own Insights button, so the top-bar one stays hidden there
-C.insightPaint = v => { const b = $('insBtn'); if (!b) return; const s = v === 'insight' ? null : scopeOf(v); b.hidden = !(s && C.actItems && C.actItems().some(s.f)) || !!(C.budModel && (C.budModel(v) || {}).acct); b.dataset.v = v; };
+C.insightPaint = v => { const s = v === 'insight' ? null : scopeOf(v), on = !!(s && C.actItems && C.actItems().some(s.f)) && !(C.budModel && (C.budModel(v) || {}).acct); C.navActs(v, 'insight', on ? `<button class="ib ins-btn" id="insBtn" data-v="${v}" aria-label="Insight"><svg class="i" viewBox="0 0 24 24"><use href="#i-pie"/></svg></button>` : ''); };
 C.renderInsight = render;
 document.addEventListener('click', e => {
   if (e.target.closest('#insBtn')) { C.openInsight(e.target.closest('#insBtn').dataset.v); return; }

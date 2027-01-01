@@ -51,6 +51,8 @@ async def main():
         pr = await pg.evaluate("window.__core.smsProblem()")
         check(f'"No SMS since …" after a quiet 2 days: {pr and pr["t"]}', pr and pr['k'] == 'quiet' and pr['t'].startswith('No SMS since'))
         await pg.evaluate("Object.assign(window.__core.settings.smsHealth, { last: Date.now() - 3 * 36e5 })")
+        check('a message that came without a time (b2 above) is pointed out', (await pg.evaluate("window.__core.smsProblem()") or {}).get('k') == 'stamp')
+        await pg.evaluate("delete window.__core.settings.smsHealth.nostamp")
         check('no warning when SMS arrived today', not await pg.evaluate("window.__core.smsProblem()"))
         # a stamp in the future (clock wrong) is not trusted
         await pg.evaluate("window.__core.importInbox({id:'b3',where:'sms',note:'<<<SMS>>> @2030-01-01T00:00:00Z A/c *8642 debited by Rs.5.00 towards mandate for AutoPay  Tst on 09/12/2026.RRN:9.Avl bal is Rs.1.00 -INDIAN BANK'})"); await pg.wait_for_timeout(400)

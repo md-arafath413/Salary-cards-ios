@@ -866,7 +866,7 @@ document.addEventListener('click', e => {
   dtxEdit = t.id; $('dtxDlg').dataset.tid = t.id; $('dtxDlg').dataset.c = 'IN';
   $('dtdT').textContent = t.label || t.desc;
   $('dtdSub').textContent = `${nice(t.date)} · ${t.amount > 0 ? '+' : '−'}${fR2(Math.abs(t.amount))} · ${acctName(acctById(t.acct))}`;
-  $('dtdRaw').textContent = [t.desc !== t.label ? t.desc : '', t.smsT ? `From the message: ${t.smsT}` : ''].filter(Boolean).join(' · '); // where it came from
+  $('dtdRaw').textContent = [t.desc !== t.label ? t.desc : '', C.smsWhen(t), t.smsT ? `From the message: ${t.smsT}` : ''].filter(Boolean).join(' · '); // where it came from
   $('dtdCat').innerHTML = dCatOpts(t.cat); $('dtdDel').classList.toggle('hide', !t.manual);
   $('dtxDlg').showModal();
 });
@@ -1105,16 +1105,32 @@ resetDepForm(); resetLoanForm();
 document.addEventListener('click', e => { if (e.target.closest('[data-dq]')) { show('d-activity'); $('dManual').open = true; $('dmDesc').focus(); } });
 
 /* A bank SMS cuts an AutoPay biller short ("AutoPay · Bha"), and one biller can carry several bills (broadband, electricity).
-   The statement has the full name: take the earlier statement payment from this account with that start whose usual day
-   of the month (then amount) is closest, so the SMS row gets that bill's name, category and rename rules at once. */
+   The statement has the full names: the SMS row takes the bill it is (rule below), so it gets that bill's name, category and
+   rename rules at once. */
 function apSame(acct, note, date, amount) {
   const m = String(note).match(/^AutoPay\s*·\s*(.+)$/i); if (!m) return null;
-  const w = 'AUTOPAY' + m[1].toUpperCase().replace(/[^A-Z0-9]/g, ''), dd = +date.slice(8, 10);
+  const w = 'AUTOPAY' + m[1].toUpperCase().replace(/[^A-Z0-9]/g, ''), dd = +date.slice(8, 10), A = Math.abs(amount);
   const rows = C.dtx.filter(t => t.acct === acct && !t.manual && t.amount < 0 && String(t.desc).toUpperCase().replace(/[^A-Z0-9]/g, '').includes(w));
   if (!rows.length) return null;
-  const gap = t => { const g = Math.abs(+t.date.slice(8, 10) - dd); return Math.min(g, 31 - g) * 1e6 + Math.abs(Math.abs(t.amount) - Math.abs(amount)); };
-  return rows.sort((x, y) => gap(x) - gap(y))[0];
+  // each bill the statement names: a fixed one (broadband 707–712) keeps to a narrow band of amounts; one that varies (electricity) doesn't
+  const bills = [...rows.reduce((M, t) => M.set(t.key, [...(M.get(t.key) || []), t]), new Map()).values()].map(L => {
+    const v = L.map(t => Math.abs(t.amount)).sort((a, b) => a - b), mid = v[v.length >> 1];
+    return { L, mid, fixed: v.length >= 2 && (v[v.length - 1] - v[0]) / mid <= 0.15 };
+  });
+  const day = L => Math.min(...L.map(t => { const g = Math.abs(+t.date.slice(8, 10) - dd); return Math.min(g, 31 - g); }));
+  // an amount that fits a fixed bill is that bill; otherwise the bill that varies, on the nearest day of the month; none fits: left as it is
+  const fit = bills.filter(b => b.fixed && Math.abs(A - b.mid) <= b.mid * 0.15);
+  const pick = (fit.length ? fit : bills.filter(b => !b.fixed)).sort((a, b) => day(a.L) - day(b.L) || Math.abs(A - a.mid) - Math.abs(A - b.mid))[0];
+  return pick ? pick.L.slice().sort((a, b) => b.date.localeCompare(a.date))[0] : null; // its newest row: the name and category in use now
 }
+// SMS rows saved before this rule (still "AutoPay · Bha"): named the same way, once the statement has the full names.
+// Only Pocket's own AutoPay label is touched; a name you gave (a rename rule) is kept by the name book.
+// every SMS AutoPay row is checked, also ones an older rule placed (it could put a bill under the wrong name)
+C.onChange && C.onChange('autopay', () => {
+  let n = 0;
+  for (const t of C.dtx) if (t.manual && t.sms && t.amount < 0 && /^AutoPay\s*·/i.test(t.desc || '')) { const s = apSame(t.acct, t.desc, t.date, t.amount); if (s && s.key !== t.key) { t.key = s.key; t.label = s.label; t.cat = s.cat; delete t.label0; n++; } }
+  if (n) C.dpersist([], true);
+});
 C.addDom = (amt, note, inc, opt = {}) => {
   const a = opt.acct === 'cash' ? { id: 'cash' } : acctById(opt.acct) || C.dom.accounts[0]; if (!a) return 'Add an Indian bank account first, or choose Cash.';
   const date = opt.date || iso(new Date()), amount = inc ? amt : -amt, d = dDescribe(note, amount);
@@ -1132,7 +1148,7 @@ C.addDom = (amt, note, inc, opt = {}) => {
     }
   }
   const same = apSame(a.id, note, date, amount);
-  C.dtx.push({ ...(opt.force ? { sep: true } : {}), id: opt.id || 'dm' + Date.now().toString(36), at: Date.now(), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: same ? same.label : note, key: same ? same.key : note.toUpperCase(), cat: same ? same.cat : d.cat, manual: true, ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}) } : {}) });
+  C.dtx.push({ ...(opt.force ? { sep: true } : {}), id: opt.id || 'dm' + Date.now().toString(36), at: opt.at || Date.now(), acct: a.id, date, desc: note, amount, balance: null, seq: 0, label: same ? same.label : note, key: same ? same.key : note.toUpperCase(), cat: same ? same.cat : d.cat, manual: true, ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}), ...(opt.atGuess ? { atGuess: 1 } : {}) } : {}) });
   C.dtx.sort((x, y) => -dChron(x, y)); dpersist([date.slice(0, 7)]); C.renderAll(); return '';
 };
 C.renderDom = renderDom; C.renderHub = renderHub; C.dUpcoming = dUpcoming;

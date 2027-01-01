@@ -8,7 +8,7 @@ const W = () => (C.settings.names ||= []);         // [{ c: 'AE' | 'IN', ks: [ke
 const list = c => c === 'IN' ? C.dtx : C.tx;
 // Keys that say nothing about who was paid ("RS", "SMS", "UPI"…) are matched together with the amount
 const GENERIC = /^(RS\.?|INR|AED|SMS|UPI|NEFT|IMPS|RTGS|ATM|POS|TRANSFER|PAYMENT|DEBIT|CREDIT|MONEY IN|CARD \/ BANK PAYMENT|ACCOUNT DEBITED|ACCOUNT CREDITED)$/i;
-const generic = k => !k || String(k).trim().length < 3 || GENERIC.test(String(k).trim());
+const generic = k => !k || String(k).trim().length < 3 || GENERIC.test(String(k).trim()) || /^AUTOPAY\s*·\s*\S{1,5}$/i.test(String(k).trim());
 const near = (x, a) => Math.abs(Math.abs(x) - a) <= Math.max(1, a * 0.1);
 const keysOf = r => r.ks || (r.k ? [r.k] : []);
 const fits = (r, t, c) => r.c === c && (r.id ? r.id === t.id : keysOf(r).includes(t.key) && (!generic(t.key) || r.a == null || near(t.amount, r.a)));
@@ -48,7 +48,7 @@ C.applyNames = () => {
   const yours = new Set();
   for (const c of ['AE', 'IN']) for (const t of list(c)) {
     const r = ruleFor(t, c); if (r) yours.add(t);
-    if (r) { if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; }
+    if (r) { if (t.label0 === undefined) t.label0 = t.label ?? t.desc; t.label = r.name; moveCat(t, c); }
     else if (t.label0 !== undefined) { t.label = t.label0; delete t.label0; }
     // a name Pocket made from the bank's text (not one you typed) comes from the one name book
     if (!r) book(t, c);
@@ -76,11 +76,13 @@ function bookName(t, c) {
   let m;
   // moves between your own money
   const paidTo = (window.__same.cardPayOut.test(D) && window.__same.cardRef(D)) || ((L.match(/^Payment to credit card ••(\d{4})/) || [])[1]); // shared card reader (same.js)
-  if (paidTo) return { name: `Card ${paidTo} repayment`, cat: 'ccpay', fixed: 1 };
+  // a card payment has two rows, one on each side (named by side, linked in each sheet): money leaving the account…
+  if (paidTo && out) return { name: `Paid card ••${paidTo}`, cat: 'ccpay', fixed: 1 };
   if (t.amount > 0 && window.__same.cardToPlan.test(D)) return { name: 'Moved to Card EMI', cat: 'loan', fixed: 1 };
   if (out && t.onCard && window.__same.planPayoff.test(D)) return { name: 'Card EMI paid off early', cat: 'loan', fixed: 1 }; // what was left of a plan, back on the card: not a new spend // the plan's credit, not a refund (same.js)
-  if (t.onCard && t.amount > 0 && (window.__same.cardPayIn.test(D) || /^Card payment$/i.test(L))) return { name: `Card ${t.card || ''} repayment`.replace('  ', ' '), cat: 'ccpay', fixed: 1 };
-  if (out && t.link === 'tabby') { const l4 = ((C.dom && C.dom.wallet) || {}).tbL4; return { name: l4 ? `Card ${l4} repayment` : 'Tabby Card repayment', cat: 'ccpay', fixed: 1 }; } // matched to a Tabby Card statement by amount and date
+  // …and the same money reaching the card (the statement row, or the bank's SMS saved on the card): never income
+  if ((t.onCard || (t.src === 'Manual' && t.paid === 'card')) && t.amount > 0 && (paidTo || window.__same.cardPayIn.test(D) || /^Card payment$/i.test(L))) return { name: 'Payment received', cat: 'ccpay', fixed: 1 };
+  if (out && t.link === 'tabby') { const l4 = ((C.dom && C.dom.wallet) || {}).tbL4; return { name: l4 ? `Paid card ••${l4}` : 'Paid Tabby Card', cat: 'ccpay', fixed: 1 }; } // matched to a Tabby Card statement by amount and date
   if (out && /TABB(Y|\*)/.test(D)) return { name: 'Tabby', cat: 'bnpl', sub: 'Tabby', fixed: 1 };
   if (out && /TAMARA/.test(D)) return { name: 'Tamara', cat: 'bnpl', sub: 'Tamara', fixed: 1 };
   if (/SALARY|PAYROLL/.test(D) && !out) return { name: 'Salary', cat: 'salary', fixed: 1 };
@@ -130,6 +132,8 @@ function bookName(t, c) {
 }
 // what the book says for this payment; your own renames and categories always win
 const WEAK = /^(other|transfer|received|)$/;
+// money moving between your own accounts (a card payment, an EMI) is never spending or income, even under a name you gave it
+function moveCat(t, c) { const b = bookName({ ...t, label: t.label0 ?? t.label }, c); if (b.fixed && /^(loan|ccpay)$/.test(b.cat || '')) t.cat = b.cat; }
 function book(t, c) {
   if (!t.desc && !t.label) return;
   if (t.label0 === undefined) t.label0 = t.label ?? t.desc;

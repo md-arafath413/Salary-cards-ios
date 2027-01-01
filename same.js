@@ -194,5 +194,23 @@
     A.forEach((a, j) => { if (!used.has(j)) out.push({ amount: a.amount, date: a.date, card: null, acct: a }); });
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
-  window.__same = { ref, sameMove, fold, breaks, smsTwin, smsClock, cover, canBe, named, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn, cardToPlan, planPayoff };
+  /* The time the iPhone got a message, as the SMS shortcut wrote it at the start ("@<time> "): ISO ("2027-01-01T01:12:00+04:00",
+     "+0400", a space for the T, no seconds) or the phone's own words ("1 Jan 2027 at 1:12 AM", "Jan 1, 2027 at 1:12 AM", "01/01/2027, 01:12").
+     Words carry no time zone: they are the phone's own clock, read in this device's zone. Returns { at, rest } or null. */
+  const MON = 'janfebmaraprmayjunjulaugsepoctnovdec';
+  function stamp(part) {
+    const s = String(part);
+    let m = s.match(/^@\s*(\d{4}-\d{2}-\d{2})[T ](\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?)\s*(Z|[+-]\d{2}:?\d{2})?\s+/);
+    if (m) { const z = m[3] ? (m[3] === 'Z' ? 'Z' : m[3].replace(/^([+-]\d{2})(\d{2})$/, '$1:$2')) : ''; const at = Date.parse(`${m[1]}T${m[2].length <= 5 ? m[2] + ':00' : m[2]}${z}`); return isFinite(at) ? { at, rest: s.slice(m[0].length) } : null; }
+    m = s.match(/^@\s*(?:(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})|([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})|(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})),?\s+(?:at\s+)?(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([AaPp])\.?\s?[Mm]\.?)?\s+/);
+    if (!m) return null;
+    const mon = w => { const i = MON.indexOf(String(w).slice(0, 3).toLowerCase()); return i >= 0 && i % 3 === 0 ? i / 3 + 1 : 0; };
+    let d, mo, y;
+    if (m[1]) { d = +m[1]; mo = mon(m[2]); y = +m[3]; } else if (m[4]) { d = +m[5]; mo = mon(m[4]); y = +m[6]; } else { d = +m[7]; mo = +m[8]; y = +m[9]; if (y < 100) y += 2000; } // numbers: day first, as phones in the UAE and India write it
+    let h = +m[10]; if (m[13]) { const pm = /p/i.test(m[13]); h = h % 12 + (pm ? 12 : 0); }
+    const t = new Date(y, mo - 1, d, h, +m[11], +(m[12] || 0));
+    if (!mo || t.getDate() !== d || t.getMonth() !== mo - 1 || h > 23) return null; // no 31 Feb, no month 13
+    return { at: +t, rest: s.slice(m[0].length) };
+  }
+  window.__same = { stamp, ref, sameMove, fold, breaks, smsTwin, smsClock, cover, canBe, named, chainEnd, newer, cardRef, cardPays, cardPayOut, cardPayIn, cardToPlan, planPayoff };
 })();

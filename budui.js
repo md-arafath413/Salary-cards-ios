@@ -79,14 +79,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-inso
 document.addEventListener('click', e => { const b = e.target.closest('[data-actopen]'); if (b && C.openActivity) { const [k, a] = b.dataset.actopen.split('|'); C.openActivity(k, a); } });
 
 /* ---------- ⋯ in the top bar: the budget's own settings ---------- */
+// the ⋯ in the top bar: on a page that drew a model with a menu (a budget, an account), through the one top-bar helper
 function setMore(page) {
-  let b = document.getElementById('navMore');
-  if (!b) { const r = document.querySelector('#nav .nav-r'); if (!r) return; r.insertAdjacentHTML('afterbegin', '<button class="ib" id="navMore" aria-label="More" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>'); b = document.getElementById('navMore'); }
-  b.dataset.page = page; b.hidden = !(models[page] && (models[page].menu || []).length);
+  const on = !!(models[page] && (models[page].menu || []).length);
+  C.navActs(page, 'more', on ? `<button class="ib" id="navMore" data-page="${page}" aria-label="More"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>` : '');
 }
-// the button shows only on a page that drew a model with a menu (a budget, an account): every other page hides it
-new MutationObserver(() => { const b = document.getElementById('navMore'); if (!b) return; const on = Object.keys(models).find(p => { const s = document.getElementById('v-' + p); return s && !s.hidden; }); b.hidden = !(on && models[on] && (models[on].menu || []).length); if (on) b.dataset.page = on; })
-  .observe(document.querySelector('.wrap') || document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 let menuRun = [];
 document.addEventListener('click', e => {
   if (e.target.closest('#navMore')) {

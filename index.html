@@ -291,7 +291,7 @@ html.ftx-on body{overflow:hidden}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 var(--font);letter-spacing:-.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
-.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));box-sizing:border-box;min-height:calc(100lvh + 1px)} /* every page at least a screen tall: on iPhone a page shorter than the screen lifts the bottom bar (the family page already does this) */
 h1,h2,h3,.big{font-family:var(--font);font-weight:500;letter-spacing:-.02em}
 h1{font-size:34px;line-height:1.1;margin:0}
 h2{font-size:20px;margin:0 0 12px}
@@ -299,6 +299,7 @@ h3{font-size:17px;font-weight:500;margin:0 0 6px}
 p{margin:0 0 10px}
 .sub{color:var(--mute);font-size:15px}
 .i{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:where(svg.i){width:20px;height:20px;flex:none} /* an icon with no size of its own is icon-sized, never the 300px a bare picture gets; any page's own size still wins */
 .nav{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top);border-bottom:.5px solid transparent;transition:background .25s,border-color .25s}
 .nav-in{max-width:760px;margin:0 auto;height:44px;display:flex;align-items:center;justify-content:center;position:relative}
 .nav-t{font-weight:500;font-size:17px;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s}
@@ -683,7 +684,7 @@ input[type=date]::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer}
 .ins-friend{width:100%;background:none;border:0;border-top:1px solid var(--line,rgba(127,127,127,.15));color:inherit;font:inherit;text-align:left}
 .bchk.ok{color:var(--pos,#16a34a)}.bchk.bad{color:var(--pink,#e5484d);cursor:pointer}
 .offline-pill{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:90;font-size:12px;font-weight:500;padding:6px 12px;border-radius:14px;background:rgba(30,30,30,.82);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}.offline-pill[hidden]{display:none}
-.ins-btn{width:36px;height:36px;display:inline-grid;place-items:center}.ins-btn[hidden]{display:none!important}
+.ins-btn{width:36px;height:36px;display:inline-grid;place-items:center}.nav-acts{display:flex;gap:8px}.nav-acts:empty{display:none}
 .ins-top h2{margin:-4px 0 10px;font-size:15px;font-weight:500;color:var(--mute)}.ins-seg{margin-bottom:8px}.ins-nav{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}.ins-nav span{font-weight:500}.ins-nav .ib[disabled]{opacity:.3}
 .ins-kept{text-align:center;padding:18px 16px}.ins-kept>span{font-size:13px;color:var(--mute)}.ins-n{font-size:34px;font-weight:500;margin:2px 0 8px}.ins-n small{font-size:14px;margin-left:4px}.ins-io{display:flex;justify-content:center;gap:18px;font-size:14px}.ins-vs{margin:8px 0 0;font-size:13px}
 .ins-card{margin-top:12px}.ins-h{display:flex;justify-content:space-between;font-weight:500;margin-bottom:6px}.ins-pie{display:grid;place-items:center;padding:6px 0 10px}.ins-pie svg{width:150px;height:150px}
@@ -1083,8 +1084,9 @@ button,[role=button],[role=tab],[role=radio],a,label,summary,.brow,.mrow,.act-ro
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
 /* Settings */
-.set-menu .set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:0;background:none!important;color:var(--ink)!important;text-align:left;border-radius:0;border-top:.5px solid var(--line);box-shadow:none!important;font:400 16px var(--font);text-decoration:none}
-.set-menu .set-row:first-child{border-top:0}
+/* a settings row looks like one in any box, not only inside a menu list */
+.set-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:0;background:none!important;color:var(--ink)!important;text-align:left;border-radius:0;border-top:.5px solid var(--line);box-shadow:none!important;font:400 16px var(--font);text-decoration:none}
+.set-row:first-child{border-top:0}
 .set-ic{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;background:var(--fill)}
 .set-ic svg{width:19px;height:19px;color:var(--ink)}
 .set-row .me-t{display:grid;gap:1px;min-width:0;flex:1}.set-row .me-t b{font-weight:500;font-size:16px}.set-row .me-t span{font-size:13px;color:var(--mute)}
@@ -1103,8 +1105,8 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
    inputs that read like values; About with the mark and the build (tap it five times for the admin tools) */
 .pf-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:left;color:var(--ink);font:inherit;border:0;margin:0 0 4px}
 .pf-card .avatar{width:56px;height:56px;min-height:56px}.pf-card .me-t{display:grid;gap:2px;flex:1;min-width:0}.pf-card .me-t b{font-weight:500;font-size:18px}.pf-card .me-t span{color:var(--mute);font-size:14px}
-.pf-card .go,.set-menu .set-row .go{width:18px;height:18px;flex:none;color:var(--mute)} /* links in a list too, not only buttons */
-.set-menu .set-row.danger,.set-menu .set-row.danger svg{color:var(--pink)!important}.pf-out{margin-top:var(--s5,22px)}.pf-out:not(:has(.set-row:not(.hide))){display:none} /* signed out: no empty card */
+.pf-card .go,.set-row .go{width:18px;height:18px;flex:none;color:var(--mute)} /* links in a list too, not only buttons */
+.set-row.danger,.set-row.danger svg{color:var(--pink)!important}.pf-out{margin-top:var(--s5,22px)}.pf-out:not(:has(.set-row:not(.hide))){display:none} /* signed out: no empty card */
 .set-row input.set-in{flex:1;min-width:0;max-width:60%;margin-left:auto;color:var(--mute);font:var(--t-second)}.set-row input.set-in:focus{color:var(--ink)}
 .set-row input.set-in::placeholder{color:var(--mute)}.set-row input[type=date].set-in{text-align:right;max-width:50%}
 label.set-row .sw{margin-left:auto}
@@ -1257,7 +1259,7 @@ html[data-theme=dark] .thsw2-knob{background:rgba(255,255,255,.16)}
 .pf-mint{background:radial-gradient(120% 90% at 100% 100%,#c9f7d8 0%,#8fe6ac 40%,#6fd894 85%);color:#121212;--sub:#2b3a30;--no:#121212}
 .pf-indigo{background:radial-gradient(120% 90% at 100% 100%,#6a4fc2 0%,#2d2557 42%,#17142b 80%)}
 .wcard .pface{height:100%;border-radius:inherit}
-.cd-top{justify-content:flex-end}.cd-sp{flex:1}
+
 .cd-piles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;padding:2px 2px 8px}
 .cd-pile{position:relative;aspect-ratio:1.18;border:0;background:none;padding:0;text-align:left;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cd-pile:active{transform:scale(.97)}
@@ -1518,6 +1520,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
     <div class="nm-head"><h2 id="txdT">Transaction</h2><span class="nm-acts"><button type="button" class="ghost small" data-rename>Rename</button><button type="button" class="ghost small" data-link>Link</button><button type="button" class="ghost small" data-budlink>Budget</button><button type="button" class="ghost small" data-famsplit>Family</button></span></div>
     <p class="sub" id="txdSub" style="margin:0"></p>
     <p class="sub" id="txdRaw" style="font-size:12px;margin:0;overflow-wrap:anywhere"></p>
+    <button type="button" class="pk-link hide" id="txdPair"></button>
     <label for="txdCat">Category · every payment with this name</label><select id="txdCat"></select>
     <div class="row" style="margin-top:6px"><button value="save">Save</button><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="del" class="ghost danger hide" id="txdDel" formnovalidate>Delete</button></div>
   </form>
@@ -1607,7 +1610,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
 <header class="nav" id="nav"><div class="nav-in">
   <span class="nav-l"><button class="ib hide" id="back"><svg class="i" viewBox="0 0 24 24"><use href="#i-back"/></svg><span id="backT">Back</span></button></span>
   <span class="nav-t" id="navT">Home</span>
-  <span class="nav-r"><button class="ib ins-btn" id="insBtn" aria-label="Insight" hidden><svg class="i" viewBox="0 0 24 24"><use href="#i-pie"/></svg></button><span class="badge hide" id="badge" hidden></span></span><!-- one top bar on every page: back and title; the bell lives on Home -->
+  <span class="nav-r"><span class="nav-acts" id="navActs"></span><span class="badge hide" id="badge" hidden></span></span><!-- one top bar on every page: back and title; the bell lives on Home -->
 </div></header>
 <nav class="tabbar" role="tablist" id="htabs"><span class="lens" aria-hidden="true"></span>
   <button role="tab" data-v="hub"><svg class="i" viewBox="0 0 24 24"><use href="#i-home"/></svg>Home</button>
@@ -1758,7 +1761,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
   </section>
   <!-- About: the build, and (after five taps on it) the admin tools only Pocket's owner needs -->
   <section id="v-set-about" role="tabpanel" hidden>
-    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 243</button></div>
+    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 244</button></div>
     <div class="card menu set-menu hide" id="devBox">
       <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Developer</b><span>For Pocket’s admin: the rules for Firebase › Firestore › Rules</span></span></div>
       <button type="button" class="set-row" data-rulescopy><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Copy Firebase Rules</b></span></button>

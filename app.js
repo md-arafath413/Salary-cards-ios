@@ -1850,6 +1850,19 @@ function payLeg(t, c) {
   if (t.amount < 0 && !t.onCard) return (t.card || window.__same.cardRef(t.desc || '')) === c.last4 ? 'acct' : '';
   return '';
 }
+// when the bank's SMS for a record came in (one wording for every sheet): the phone's own time, or said plainly when unknown
+const smsWhen = t => !t.sms ? '' : t.atGuess ? 'SMS time not known (the shortcut didn’t say)' : t.at ? `SMS came in ${nice(iso(new Date(t.at)))}, ${new Date(t.at).toTimeString().slice(0, 5)}` : '';
+// the other side of a card payment (the pairing below, the same one every card figure uses), or null
+function payOther(t) {
+  if (t.cat !== 'ccpay') return null;
+  const rowsOf = e => e ? [e.bank && e.bank.row, ...(e.hand || []).map(h => h.row)].filter(Boolean) : [];
+  for (const c of settings.cards || []) for (const p of cardPayments(c)) {
+    const K = rowsOf(p.card), A = rowsOf(p.acct);
+    if (K.includes(t) && A.length) return A[0]; if (A.includes(t) && K.length) return K[0];
+  }
+  return null;
+}
+document.addEventListener('click', e => { const b = e.target.closest('#txdPair'); if (!b) return; $('txDlg').close('cancel'); const f = document.createElement('span'); f.dataset.txid = b.dataset.to; document.body.append(f); f.click(); f.remove(); });
 // Every payment to card c, each once: [{ amount, date, card, acct }] (card/acct: what each side shows)
 // the pairing (same.js cardPays) is the slowest count in Pocket and every card figure asks for it several times a draw, so its
 // answer is kept for exactly the payments it was given: any change to those rows (added, removed, amount, date, side) asks again
@@ -2486,7 +2499,9 @@ document.addEventListener('click', e => {
   // one short line: when, how much, where (and pending while the statement hasn't come)
   const held = t.src === 'Manual' && t.paid !== 'cash' && t.paid !== 'tabby';
   $('txdSub').textContent = `${nice(t.date)} · ${t.amount > 0 ? '+' : '−'}${MH(Math.abs(t.amount), 'AED')} · ${t.onCard ? placeName('Emirates NBD', 'card') : t.src === 'Manual' ? ({ card: placeName('Emirates NBD', 'card'), acct: placeName('Emirates NBD', 'current'), tabby: placeName('Tabby', 'card') }[t.paid] || placeName('', 'cash')) : placeName('Emirates NBD', 'current')}${held ? ' · pending' : ''}`;
-  { const P = planOfPayment(t.id); $('txdRaw').textContent = [t.desc !== t.label ? t.desc : '', P ? `Pays ${P.p.prov} – ${P.p.name}, ${P.i + 1} of ${P.p.n}` : '', t.smsT ? `From the message: ${t.smsT}` : ''].filter(Boolean).join(' · '); }
+  { const P = planOfPayment(t.id); $('txdRaw').textContent = [t.desc !== t.label ? t.desc : '', P ? `Pays ${P.p.prov} – ${P.p.name}, ${P.i + 1} of ${P.p.n}` : '', smsWhen(t), t.smsT ? `From the message: ${t.smsT}` : ''].filter(Boolean).join(' · '); }
+  // a card payment's other side (the account it left, or the card it reached): the same money, shown as two linked rows
+  { const o = payOther(t); $('txdPair').classList.toggle('hide', !o); if (o) { $('txdPair').dataset.to = o.id; $('txdPair').textContent = `Same money · ${o.amount < 0 ? 'paid from your account' : 'received on the card'} ${nice(o.date)} ›`; } }
   $('txdCat').innerHTML = catOptions(t.cat);
   $('txdDel').classList.toggle('hide', t.src !== 'Manual');
   $('txDlg').showModal();
@@ -2811,6 +2826,11 @@ const calmAll = root => { if (root.matches && root.matches('input,textarea')) ca
 calmAll(document);
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) calmAll(n); }).observe(document.documentElement, { childList: true, subtree: true });
 
+/* A page's own buttons in the top bar (Cards & documents' edit and add, a budget's ⋯, Insight): each page says what it has, by owner;
+   only the open page's buttons are drawn, in one fixed order, so no page ever shows another page's buttons. */
+const navActsBy = {}, ACT_ORDER = ['page', 'more', 'insight'];
+function navActs(view, owner, html) { const o = (navActsBy[view] ||= {}); if (html) o[owner] = html; else delete o[owner]; if (view === curView) paintActs(); }
+function paintActs() { const s = $('navActs'); if (!s) return; const o = navActsBy[curView] || {}, h = ACT_ORDER.map(k => o[k] || '').join(''); if (s.dataset.h !== h) { s.innerHTML = h; s.dataset.h = h; } }
 function addView(id, title, home, paint) {
   if ($('v-' + id)) throw new Error('A page with the id "' + id + '" already exists'); // two pages on one id would draw over each other
   if (!VIEWS.includes(id)) VIEWS.push(id);
@@ -2849,6 +2869,7 @@ function show(v, back) {
   if (stale.delete(v)) (pageDraws()[v] || []).forEach(([n, f]) => safely(n, f));
   if (PAGES[v]) safely(v, PAGES[v]);
   for (const f of showHooks) safely('show ' + v, () => f(v)); // other files' pages draw when shown, not on an address change
+  paintActs();
   // Back returns to where you were on that page; anything else opens at the top
   const y = back ? scrollMem[v] : 0; window.scrollTo(0, 0); if (y) requestAnimationFrame(() => window.scrollTo(0, y));
   // the address follows the page in one place: a page opens a step the phone's own Back can return to; a bottom-bar tab replaces it
@@ -2941,11 +2962,12 @@ addEventListener('scroll', () => { const on = scrollY > 24; $('nav').classList.t
   if (!edgeQ) edgeQ = requestAnimationFrame(() => { edgeQ = 0; setEdge(); }); }, { passive: true });
 addEventListener('resize', setEdge, { passive: true });
 let lastFold = null;
-$('toast').addEventListener('click', () => {
+$('toast').addEventListener('click', ev => {
   $('toast').classList.remove('on');
-  if ($('toast').dataset.go === 'undo') { $('toast').dataset.go = 'reminders'; const f = undoFn; undoFn = null; if (f) f(); return; }
+  // an Undo (or take-back) tap is handled here alone: the page-opening [data-go] handler must not then open Reminders
+  if ($('toast').dataset.go === 'undo') { ev.stopPropagation(); $('toast').dataset.go = 'reminders'; const f = undoFn; undoFn = null; if (f) f(); return; }
   if ($('toast').dataset.go !== 'fold' || !lastFold) return;
-  $('toast').dataset.go = 'reminders';
+  ev.stopPropagation(); $('toast').dataset.go = 'reminders';
   const { t: tid, e } = lastFold; lastFold = null; const t = tx.find(x => x.id === tid);
   if (t) { // take the report back out of the record it was folded into
     t.abs = (t.abs || []).filter(a => a.id !== e.id);
@@ -3311,12 +3333,12 @@ function quickSave(amt, note, where, inc, opt = {}) {
   if (pay.startsWith('card:')) { opt = { ...opt, card: pay.slice(5) }; pay = 'card'; } // the card it was paid with
   if (where === 'uae' && pay.startsWith('bank:')) where = 'AE'; // a UAE bank you added: its own ledger, like any country's
   if (where !== 'india' && where !== 'uae') { const r = window.__core.worldAdd ? window.__core.worldAdd(amt, note, where, inc, pay === 'cash' ? 'cash:' + where : pay, { id, date }) : 'Not ready yet.'; if (r) return r; }
-  else if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay, sms: opt.sms, via: opt.via, force: opt.force }); if (r) return r; }
+  else if (where === 'india') { const r = window.__core.addDom && window.__core.addDom(amt, note, inc, { id, date, acct: pay, sms: opt.sms, smsT: opt.smsT, at: opt.at, atGuess: opt.atGuess, via: opt.via, force: opt.force }); if (r) return r; }
   else if (pay === 'tabby') {
     // Tabby Card: straight onto the Tabby bill (a refund if it's money in)
     const d = describe(note.toUpperCase(), -amt);
     if (!settings.tabby) settings.tabby = { stmts: {}, tx: [] }; settings.tabby.tx ||= [];
-    settings.tabby.tx.push({ id: id || 'tb' + Date.now().toString(36), date, mer: note, amt, cat: d.cat === 'transfer' ? 'other' : d.cat, refund: inc || undefined, at: Date.now(), ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}) } : {}) });
+    settings.tabby.tx.push({ id: id || 'tb' + Date.now().toString(36), date, mer: note, amt, cat: d.cat === 'transfer' ? 'other' : d.cat, refund: inc || undefined, at: opt.at || Date.now(), ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}), ...(opt.atGuess ? { atGuess: 1 } : {}) } : {}) });
     persist([], true); renderAll();
   } else {
     // Cash, or an Emirates NBD card/account entry held until the statement shows it
@@ -3334,7 +3356,7 @@ function quickSave(amt, note, where, inc, opt = {}) {
       if (!opt.via) { try { localStorage.setItem(payKey(where), chosen); } catch (er) {} }
       return '';
     }
-    tx.push({ kind, ...(opt.force ? { sep: true } : {}), id: eid, at: opt.at || Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}) } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
+    tx.push({ kind, ...(opt.force ? { sep: true } : {}), id: eid, at: opt.at || Date.now(), date, desc: note, amount, balance: null, src: 'Manual', paid: pay, ...(opt.sms ? { sms: true, ...(opt.smsT ? { smsT: opt.smsT } : {}), ...(opt.atGuess ? { atGuess: 1 } : {}) } : {}), ...(opt.payChosen ? { payChosen: true } : {}), label: note, note: '', card: pay === 'card' ? (opt.card || '') : '', key: note.toUpperCase(), cat: d.cat === 'transfer' ? 'other' : d.cat });
     sortTx(); persist([date.slice(0, 7)]); renderAll();
   }
   if (!opt.via) { try { localStorage.setItem(payKey(where), chosen); } catch (e) {} }
@@ -3658,7 +3680,7 @@ function smsLogPut(t, r, at) {
 }
 // an SMS that arrives while a statement preview is open waits on the phone (never lost if the app closes) and is taken in after
 const SMS_HOLD = 'sc.smsq';
-function drainSmsQueue() { let q = []; try { q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); localStorage.removeItem(SMS_HOLD); } catch (e) {} for (const x of q) takeSms(x.t, x.at, x.again); }
+function drainSmsQueue() { let q = []; try { q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); localStorage.removeItem(SMS_HOLD); } catch (e) {} for (const x of q) takeSms(x.t, x.at, x.again, x.guess); }
 // where one message ends and the next begins with no space: a capitalised word right after text, or a change of script
 const SMS_GLUE = /(?<=\S)(?=[A-Z][a-z]{2,})|(?<=[\x21-\x7E])(?=[^\x00-\x7F₹•…’‘“”–—\s])|(?<=[^\x00-\x7F₹•…’‘“”–—\s])(?=[\x21-\x7E])/u;
 function smsSplit(t) {
@@ -3677,11 +3699,11 @@ function smsCut(t) {
   }
   return [t];
 }
-function takeSms(t, at, again) {
-  if (held) { try { const q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); q.push({ t, at, again }); localStorage.setItem(SMS_HOLD, JSON.stringify(q)); fault.ok('sms hold'); } catch (e) { fault('sms hold', e, 'keeping a bank SMS until the statement is added'); } return null; }
+function takeSms(t, at, again, guess) {
+  if (held) { try { const q = JSON.parse(localStorage.getItem(SMS_HOLD) || '[]'); q.push({ t, at, again, guess }); localStorage.setItem(SMS_HOLD, JSON.stringify(q)); fault.ok('sms hold'); } catch (e) { fault('sms hold', e, 'keeping a bank SMS until the statement is added'); } return null; }
   // two messages the phone ran together ("…T&CPurchase of AED 9.00 …"): each bank message in it is taken on its own
   // a glued text can also read as one message (the first) with the second one's balance: split it whenever it holds two
-  { const P = smsSplit(t); if (P.length > 1 || (P.length && !parseSms(t))) { let r; for (const x of P) r = takeSms(x, at, again); return r; } }
+  { const P = smsSplit(t); if (P.length > 1 || (P.length && !parseSms(t))) { let r; for (const x of P) r = takeSms(x, at, again, guess); return r; } }
   const seen = (settings.smsSeen ||= []), S = (settings.smsSkipped ||= []), k = hashId(t.replace(/\s+/g, ' ')), id = 'rs' + k;
   const drop = () => { const i = S.findIndex(x => x.k === k); if (i >= 0) S.splice(i, 1); };
   const have = tx.some(x => x.id === id || (x.abs || []).some(a => a.id === id)) || dtx.some(x => x.id === id) || ((settings.tabby || {}).tx || []).some(x => x.id === id);
@@ -3691,8 +3713,8 @@ function takeSms(t, at, again) {
   const twin = p0 && (p0.tabby ? ((settings.tabby || {}).tx || []).some(x => x.sms && x.date === d0 && Math.abs(x.amt - p0.amt) < 0.005)
     : tx.some(x => x.src === 'Manual' && x.sms && x.date === d0 && Math.abs(Math.abs(x.amount) - p0.amt) < 0.005) || dtx.some(x => x.sms && x.date === d0 && Math.abs(Math.abs(x.amount || x.amt || 0) - p0.amt) < 0.005));
   if (have || twin || (!again && seen.includes(k))) { if (!seen.includes(k)) seen.push(k); drop(); return 'have'; }
-  const r = smsToEntry(t, { id, date: iso(new Date(at)), via: true, at });
-  if (r === 'skip') { if (!S.some(x => x.k === k)) { S.push({ k, t, at }); if (S.length > 80) S.splice(0, S.length - 80); } }
+  const r = smsToEntry(t, { id, date: iso(new Date(at)), via: true, at, ...(guess ? { atGuess: 1 } : {}) }); // guess: only when it reached Pocket is known
+  if (r === 'skip') { if (!S.some(x => x.k === k)) { S.push({ k, t, at, ...(guess ? { guess: 1 } : {}) }); if (S.length > 80) S.splice(0, S.length - 80); } }
   else { seen.push(k); if (seen.length > 800) settings.smsSeen = seen.slice(-800); drop(); }
   smsLogPut(t, !r ? 'added' : r === 'skip' ? 'skipped' : String(r), at);
   return r;
@@ -3703,7 +3725,7 @@ function retrySkippedSms() {
   // older Pocket kept skipped messages only in this phone's log: take those in too
   try { for (const x of smsLogGet()) if (x.r === 'skipped' && x.t) { const k = hashId(x.t.replace(/\s+/g, ' ')); if (!S.some(y => y.k === k)) S.push({ k, t: x.t, at: x.at }); } } catch (e) {}
   let n = 0;
-  for (const x of S.slice().sort((a, b) => a.at - b.at)) if (smsKnown(x.t)) { const r = takeSms(x.t, x.at, true); if (r !== 'skip' && r !== 'have') n++; }
+  for (const x of S.slice().sort((a, b) => a.at - b.at)) if (smsKnown(x.t)) { const r = takeSms(x.t, x.at, true, x.guess); if (r !== 'skip' && r !== 'have') n++; }
   try { foldSmsTwins(); } catch (e) { console.warn('sms twins', e); }
   persist([], true); paintSmsLog();
   return n;
@@ -3725,8 +3747,10 @@ function importInbox(e) {
     // that time dates the entry. Without it, the time the batch arrived is used (all messages in one batch share it).
     const sent = w && !isNaN(w) ? +w : Date.now(); let old = 0;
     for (const part of parts) {
-      const m = part.match(/^@(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)\s+/), t = m ? part.slice(m[0].length) : part, at = m ? Date.parse(m[1]) : NaN;
-      if (takeSms(t, at > 0 && at <= Date.now() + 6e4 ? at : sent) === 'have') old++;
+      const st = window.__same.stamp(part), t = st ? st.rest : part, at = st ? st.at : NaN;
+      const ok = at > 0 && at <= Date.now() + 6e4 && at > Date.now() - 400 * 864e5; // never in the future or over a year back
+      if (!ok) settings.smsHealth.nostamp = Date.now(); // the shortcut didn't say when this one came: Pocket says so (Bank SMS page)
+      if (takeSms(t, ok ? at : sent, false, !ok) === 'have') old++;
     }
     // how the shortcut's queue is doing: a batch that is mostly messages Pocket already has means it isn't being emptied
     { const H = settings.smsHealth; H.size = String(e.note || '').length; H.parts = parts.length; H.old = old; }
@@ -3995,7 +4019,7 @@ const formTop = {
 // a country's name, in capitals everywhere it shows (UAE, INDIA, OMAN…): the one name every page uses
 const countryName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
   return c => String(c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : (() => { try { return d ? d.of(c) : c; } catch (e) { return c; } })()).toUpperCase(); })();
-window.__core = { get phoneHadData() { return phoneHadData; }, setPaint: (v, f) => { PAGES[v] = f; }, /* a built-in page drawn by another file: drawn on open and after every change, like addView's */ sealBackup, openBackup, icloudCopy, icloudSealSet, sched, onChange, dataChanged, get pbase() { return pbase; }, baseOf: k => baseOf(k), countryName, formTop, fault, ovCardId, accountOf, cardOf, ownsCard, unknownCards, newCard, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { navActs, smsWhen, get phoneHadData() { return phoneHadData; }, setPaint: (v, f) => { PAGES[v] = f; }, /* a built-in page drawn by another file: drawn on open and after every change, like addView's */ sealBackup, openBackup, icloudCopy, icloudSealSet, sched, onChange, dataChanged, get pbase() { return pbase; }, baseOf: k => baseOf(k), countryName, formTop, fault, ovCardId, accountOf, cardOf, ownsCard, unknownCards, newCard, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), parseEnbdCard: p => parseEnbdCard(p), acctLatest: () => acctLatest(), acctPendingNow: () => acctPending(), parseEnbdAccount2: p => parseEnbdAccount2(p), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, fmtH0, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, parsePlanSms, ui, VIEWS, TITLES, HUBX, icsFile, saveFile, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; }, get syncOwner() { return syncOwner; } };
 Object.assign(window.__core, { stmtMissing, devGet, devPut, stmtSaveName, stmtRead, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent, planOfPayment, settlePlans }); // Coming up on Home (india.js) uses the same rows

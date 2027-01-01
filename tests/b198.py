@@ -44,9 +44,9 @@ async def main():
             await E(js); await pg.wait_for_timeout(400); sizes[v] = await E(SIZE + f"('{v}')")
         same = all(x[0] == [196] and x[1] == [150] and x[2] in ([72],) and len(x[3]) == 1 and not x[4] for x in sizes.values()) and len({x[3][0] for x in sizes.values()}) == 1
         check(f'every budget page: the same card, small cards, rows and buttons, nothing cut off {sizes}', same, sizes)
-        check('⋯ menu shows on a budget page', await E("(window.__core.show('family'), !document.getElementById('navMore').hidden)"))
+        check('⋯ menu shows on a budget page', await E("(window.__core.show('family'), (b => !!b && !b.hidden)(document.getElementById('navMore')))"))
         await E("window.__core.show('hub')"); await pg.wait_for_timeout(300)
-        check('and not on Home', await E("document.getElementById('navMore').hidden"))
+        check('and not on Home', await E("(b => !b || b.hidden)(document.getElementById('navMore'))"))
         # month end: Personal
         await E("window.__core.show('d-budget')"); await pg.wait_for_timeout(300)
         before = await E("window.__core.budgetOf('AE', 0).money")

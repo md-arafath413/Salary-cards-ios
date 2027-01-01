@@ -132,6 +132,8 @@ async def main():
         page = await ME("document.body.innerText")
         check('English on a tap', 'Hello' in page and 'My expenses this month' in page and 'General family' in page, page[:400])
         check('a part switched on but not given yet waits', 'Waiting for the money to be given' in page)
+        L = await ME("(() => ({ big: [...document.querySelectorAll('svg')].filter(s => s.getClientRects().length).map(s => s.getBoundingClientRect()).filter(r => r.width > 48 || r.height > 48).length, short: document.body.getBoundingClientRect().height < innerHeight }))()")
+        check('the family page: icons icon-sized, at least a screen tall (same rules as Pocket, b244ui)', L == {'big': 0, 'short': False}, L)
         await ME("document.querySelector('[data-add]').click()"); await MW(300)
         opts = await ME("[...document.querySelectorAll('#ep option')].map(o => o.value)")
         check(f'Add expense offers only the open parts: {opts}', opts == ['g'])
