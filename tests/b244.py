@@ -47,6 +47,9 @@ async def main():
         check('a fixed bill (broadband 707) is told apart by its amount, even near the electricity day', i1 and i1[2] == 'AUTOPAY ZED POWER BROADB', i1)
         check('a message with no stamp: its time is marked not known', b2 and b2[0][5] is True, b2)
         check('…and Pocket says the shortcut isn’t sending times', await E("(p => p && p.k)(window.__core.smsProblem())") == 'stamp')
+        await E("delete window.__core.settings.smsHealth.nostamp")
+        await E(f"window.__core.importInbox({{id:'b9',where:'sms',note:{json.dumps('<<<SMS>>> ' + BUY2)}}})"); await pg.wait_for_timeout(600)
+        check('an old text resent from the queue without a time is not reported as missing one', not await E("window.__core.settings.smsHealth.nostamp"))
         # 2. the card payment: two rows, named by side, linked; the card side is never income
         check('the card side is named “Payment received”, a card payment (not money received)', pay and pay[0][3:5] == ['ccpay', 'Payment received'], pay)
         acct = await E("(t => t && [t.label, t.cat])(window.__core.tx.find(x => x.id === 'b1'))")

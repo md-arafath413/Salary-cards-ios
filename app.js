@@ -3749,8 +3749,9 @@ function importInbox(e) {
     for (const part of parts) {
       const st = window.__same.stamp(part), t = st ? st.rest : part, at = st ? st.at : NaN;
       const ok = at > 0 && at <= Date.now() + 6e4 && at > Date.now() - 400 * 864e5; // never in the future or over a year back
-      if (!ok) settings.smsHealth.nostamp = Date.now(); // the shortcut didn't say when this one came: Pocket says so (Bank SMS page)
-      if (takeSms(t, ok ? at : sent, false, !ok) === 'have') old++;
+      const r = takeSms(t, ok ? at : sent, false, !ok);
+      if (r === 'have') old++;
+      else if (!ok) settings.smsHealth.nostamp = Date.now(); // a new text the shortcut didn't date: Pocket says so (an old one resent from the queue isn't)
     }
     // how the shortcut's queue is doing: a batch that is mostly messages Pocket already has means it isn't being emptied
     { const H = settings.smsHealth; H.size = String(e.note || '').length; H.parts = parts.length; H.old = old; }
