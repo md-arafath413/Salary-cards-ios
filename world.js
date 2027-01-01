@@ -92,7 +92,10 @@ function items() {
 }
 function planCount(id) { const n = (C.settings.plans || []).filter(p => planLender(p).id === id && C.planLeft(p)).length; return n ? `${n} plan${n > 1 ? 's' : ''} running` : 'No plans running'; }
 const active = () => items().filter(i => i.active);
-const countries = () => { const set = new Set(active().map(i => i.country)); const L = [...set]; return L.sort((a, b) => (a === 'AE' ? -2 : a === 'IN' ? -1 : 0) - (b === 'AE' ? -2 : b === 'IN' ? -1 : 0) || CN(a).localeCompare(CN(b))); };
+// where you live, then home (Profile › Location; UAE and India until you set them): the one country order for every switch and list
+C.myCountries = () => { const P = C.prefs ? C.prefs() : {}, a = P.country || 'AE', b = P.home || (a === 'IN' ? 'AE' : 'IN'); return a === b ? [a] : [a, b]; };
+const countries = () => { const set = new Set(active().map(i => i.country)), M = C.myCountries(), rank = c => { const i = M.indexOf(c); return i < 0 ? 9 : i; }; return [...set].sort((a, b) => rank(a) - rank(b) || CN(a).localeCompare(CN(b))); };
+C.allCountries = () => ISO.slice(); // every country Pocket knows (for the Location pickers)
 C.worldBnplNames = () => [...new Set(Object.values(BNPL).flat())].filter(n => !/instalment|EMI$/i.test(n)); C.worldItems = items;
 /* The account list: every account, card, pay-later app and cash, with its id, country and money. C.account(id) finds one by
    its id or an alias (an add-on card's number). Worked out once per change of data. */
@@ -197,7 +200,7 @@ C.worldAccounts = ({ ae, ind, parts = {} }) => {
   paintHubSum(L);
   // everything together, in your first country's money
   // a country's money with no rate known is left out of the total, and the line says so
-  const home = curOf(L[0]), conv = ([v, cur]) => cur === home ? v : C.fxTo ? C.fxTo(v, cur, home) : null;
+  const want = (C.prefs().totals || ''), home = L.some(c => curOf(c) === want) ? want : curOf(L[0]), conv = ([v, cur]) => cur === home ? v : C.fxTo ? C.fxTo(v, cur, home) : null;
   const miss = nets.filter(n => conv(n) == null), all = nets.reduce((a, n) => a + (conv(n) ?? 0), 0);
   const allLine = L.length > 1 ? `<div class="acc-all"><span>All countries${miss.length ? `<small class="sub" style="display:block">Leaves out ${miss.map(([v, cur]) => C.ui.money(v, cur, { dec: 0 })).join(', ')}: no rate yet</small>` : ''}</span><b class="${all < 0 ? 'neg' : ''}">${C.ui.money(all, home, { dec: 0 })}</b></div>` : '';
   const opts = L.map(c => ({ v: c, label: C.countryLabel(c) }));
@@ -587,3 +590,46 @@ function renderTabbyCard() {
 }
 C.renderWorld = () => { C.renderWorldStatements(); renderTabbyCard(); document.body.classList.toggle('no-india', !countries().includes('IN')); };
 C.renderAll();
+
+/* ---------- Settings › Currency & Format, and Profile › Location (one place for both; settings.prefs syncs) ---------- */
+const P = () => (C.settings.prefs ||= {});
+const setPref = (k, v) => { if (v) P()[k] = v; else delete P()[k]; C.persist([], true); C.renderAll(); };
+const EX = '2026-12-31';
+const fmtOpts = () => {
+  const L = countries().length ? countries() : C.myCountries(), curs = [...new Set(L.map(curOf))];
+  // each choice shown as it would look (worked out for that style; your setting is only read, never touched)
+  const num = k => curs.map(c => `${c} ${(1234567.89).toLocaleString(C.numLoc(c, k), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`).join(' · ');
+  const date = k => C.nice(EX, k);
+  return {
+    totals: { t: 'Show totals in', o: [['', `${curOf(L[0])} (your first country)`], ...curs.filter(c => c !== curOf(L[0])).map(c => [c, c])] },
+    num: { t: 'Numbers', o: [['', 'Each currency its own way · ' + num('')], ['intl', num('intl')], ['in', num('in')]] },
+    date: { t: 'Dates', o: [['', date('')], ['mdy', date('mdy')], ['num', date('num')]] }
+  };
+};
+const fmtV = (k, O) => { const o = O[k].o.find(x => x[0] === (C.prefs()[k] || '')) || O[k].o[0]; return k === 'num' ? o[1].split(' · ').pop() : o[1]; };
+C.setPaint('set-format', () => {
+  const O = fmtOpts(), box = $('fmtList'); if (!box) return;
+  box.innerHTML = Object.keys(O).map(k => `<button type="button" class="set-row" data-fmt="${k}"><span class="me-t"><b>${esc(O[k].t)}</b></span><span class="set-v">${esc(fmtV(k, O))}</span>${chev}</button>`).join('');
+});
+const paintSetV = () => { const e = $('setFmtV'); if (e) e.textContent = nice(EX); };
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fmt]'); if (!b) return;
+  const k = b.dataset.fmt, O = fmtOpts()[k], v = await C.sheet({ title: O.t, fields: [{ id: 'v', label: O.t, value: C.prefs()[k] || '', options: O.o }], ok: 'Save' });
+  if (v) setPref(k, v.v);
+});
+// a country's full name in words for the Location rows and their picker (switches keep Pocket's short capitals)
+const fullName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {} return c => { try { return d ? d.of(c) : c; } catch (e) { return c; } }; })();
+// Location: where you live now, and home. They set the one country order (C.myCountries) used by every switch and list.
+C.setPaint('me', () => { const M = C.myCountries(); if ($('pfCountry')) $('pfCountry').textContent = fullName(M[0]); if ($('pfHome')) $('pfHome').textContent = fullName(M[1] || M[0]); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-loc]'); if (!b) return;
+  const k = b.dataset.loc === 'home' ? 'home' : 'country', M = C.myCountries(), cur = k === 'home' ? (M[1] || M[0]) : M[0];
+  const L = C.allCountries().map(c => [c, fullName(c)]).sort((x, y) => x[1].localeCompare(y[1]));
+  const v = await C.sheet({ title: k === 'home' ? 'Home Country' : 'Country', text: k === 'home' ? 'Where home is: family, or the money you send' : 'Where you live now', fields: [{ id: 'v', label: 'Country', value: cur, options: L }], ok: 'Save' });
+  if (!v || v.v === cur) return;
+  // the other one stays different: choosing home's country as where you live swaps the two
+  if (k === 'country' && v.v === (M[1] || '')) P().home = M[0];
+  if (k === 'home' && v.v === M[0]) P().country = M[1] || M[0];
+  setPref(k, v.v);
+});
+C.setPaint('profile', paintSetV); // the Settings page shows today's date style on its row

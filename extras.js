@@ -115,7 +115,7 @@ C.spentIn = (c, from, to, withFixed = true, noRemit = false) => {
   for (const x of C.actItems()) if (x.a < 0 && ctryOf(x) === c && x.d >= from && x.d <= to) { const t = rowOf(x), g = whichGroup(t, fixed); if (!g) continue; taken.add(t.id); if (withFixed && !['remit', 'ccpay'].includes(t.cat) && ((C.linkOf && C.linkOf(t.id)) || {}).to !== 'home') fixedOut -= t.amount; }
   return spendsOf(c, from, to).filter(t => !taken.has(t.id) && !(noRemit && t.cat === 'remit')).reduce((a, t) => a - t.amount, 0) + fixedOut;
 };
-const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() : ['AE', 'IN']; return L.length ? L : ['AE']; };
+const budgetCountries = () => { const L = C.worldCountries ? C.worldCountries() : ['AE', 'IN']; return L.length ? L : C.myCountries ? C.myCountries().slice(0, 1) : ['AE']; };
 const mLabel = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 // the Personal page, drawn by the one budget layout (budui.js): left this month, parts (fixed lines and groups),
 // payments (with their part, or Link), Insights on its own page; the same for every country

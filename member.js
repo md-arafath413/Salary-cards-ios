@@ -50,7 +50,8 @@ async function firebaseApi() {
 
 /* ---------- state ---------- */
 let api = null, me = null, fid = null, member = null, view = null, entries = [], state = 'load', stops = [];
-const money = v => `${(view && view.cur) || ''} ${Number(Math.abs(v) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`.trim();
+// the owner's number style (Currency & Format) comes with the view; the default is the currency's own way
+const money = v => { const n = view && view.num, cur = (view && view.cur) || ''; return `${cur} ${Number(Math.abs(v) || 0).toLocaleString(n === 'intl' ? 'en-US' : n === 'in' ? 'en-IN' : cur === 'AED' ? 'en-US' : 'en-IN', { maximumFractionDigits: 2 })}`.trim(); };
 const monthName = m => new Date(m + '-01T00:00:00').toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-GB', { month: 'long', year: 'numeric' });
 const mine = () => entries.filter(e => e.by === me && !e.deleted && view && String(e.date).slice(0, 7) === view.m).sort((a, b) => b.date.localeCompare(a.date) || (b.at || 0) - (a.at || 0));
 // a part the member may add to: switched on for them, and open (money given, tracking on)

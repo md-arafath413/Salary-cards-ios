@@ -22,7 +22,7 @@ const STARTER = () => ({ total: 25000, cur: curOfC(REG()), cats: [{ id: 'dad', n
 const live = a => !a.removed;
 const mL = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); // the one month label on every budget page
 const curOfC = c => (C.worldCurOf ? C.worldCurOf(c) : c === 'IN' ? 'INR' : 'AED');
-const budCountries = () => { const L = (C.worldCountries ? C.worldCountries() : []).slice(); for (const c of ['AE', 'IN']) if (!L.includes(c)) L.push(c); return L; };
+const budCountries = () => { const L = (C.worldCountries ? C.worldCountries() : []).slice(); for (const c of C.myCountries ? C.myCountries() : ['AE', 'IN']) if (!L.includes(c)) L.push(c); return L; };
 
 /* ---------- moving the records forward ----------
    v2: people as records (was a fixed list of names). Each entry keeps its id and gets its member's id; the old name

@@ -29,7 +29,8 @@ export function memberView(fam, m = thisMonth()) {
     return { id: c.id, name: p ? p.name : c.name, person: p ? p.id : '', toSpend: c.toSpend, given: c.handed, spent: c.logged, inHand: c.withThem, direct: c.direct, left: c.left, track: !!c.track };
   });
   const counted = S.rows.filter(e => e.remote).map(e => e.id);
-  return { v: 1, m, ctry, cur: S.cur, toSpend: S.avail, used: S.used, left: S.left, parts,
+  // num: your number style (Settings › Currency & Format), for the family page
+  return { v: 1, m, ctry, cur: S.cur, num: (C.prefs && C.prefs().num) || '', toSpend: S.avail, used: S.used, left: S.left, parts,
     open: parts.filter(p => p.track && p.given > 0).map(p => p.id), people: (fam.people || []).filter(p => !p.archived).map(p => ({ id: p.id, name: p.name })), counted };
 }
 

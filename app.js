@@ -3,15 +3,23 @@
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmt0 = n => Math.round(Number(n) || 0).toLocaleString('en-US');
+/* How amounts and dates look (Settings › Currency & Format, synced): display only, never a figure.
+   num: '' each currency its own way (INR 1,23,456 · AED 123,456) | 'intl' 1,234,567 everywhere | 'in' 12,34,567 everywhere.
+   date: '' 31 Dec | 'mdy' Dec 31 | 'num' 31/12. (settings is read when called; before it exists, the defaults) */
+const prefs = () => { try { return (settings && settings.prefs) || {}; } catch (e) { return {}; } };
+const numLoc = (cur, n = prefs().num) => { return n === 'intl' ? 'en-US' : n === 'in' ? 'en-IN' : cur === 'INR' ? 'en-IN' : 'en-US'; };
+const fmt = n => (Number(n) || 0).toLocaleString(numLoc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt0 = n => Math.round(Number(n) || 0).toLocaleString(numLoc());
 const MON = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
 const MNAME = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 // a date in words; the year shows when it isn't this year, so an old date never reads as a coming one ("4 Jan 2026")
 // the one date rule for all of Pocket: "6 Jan", plus the year only when it isn't this year. Callers never add a year.
-const nice = s => { if (!s || typeof s !== 'string') return ''; const d = pd(s); return isNaN(d) ? '' : `${d.getDate()} ${MNAME[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}`; };
+const nice = (s, st = prefs().date) => { if (!s || typeof s !== 'string') return ''; const d = pd(s); if (isNaN(d)) return ''; const y = d.getFullYear() !== new Date().getFullYear();
+  if (st === 'num') return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}${y ? '/' + d.getFullYear() : ''}`;
+  if (st === 'mdy') return `${MNAME[d.getMonth()]} ${d.getDate()}${y ? ', ' + d.getFullYear() : ''}`;
+  return `${d.getDate()} ${MNAME[d.getMonth()]}${y ? ' ' + d.getFullYear() : ''}`; };
 const monthLabel = m => { const [y, mo] = m.split('-'); return `${MNAME[+mo - 1]} ${y}`; };
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const titleCase = s => String(s).toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()).replace(/\s+/g, ' ').trim();
@@ -100,7 +108,7 @@ const isMyName = t => { try { const me = String((window.__auth && window.__auth.
    Hidden amounts show •••• everywhere (the eye button). */
 const ui = (() => {
   const hidden = () => document.documentElement.classList.contains('hideamt');
-  const num = (v, cur, dec = 2) => Math.abs(+v || 0).toLocaleString(cur === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const num = (v, cur, dec = 2) => Math.abs(+v || 0).toLocaleString(numLoc(cur), { minimumFractionDigits: dec, maximumFractionDigits: dec });
   const sym = cur => (cur || 'AED') + ' ';
   const sg = (v, s) => s === 'always' ? (v > 0 ? '+' : v < 0 ? '−' : '') : (v < 0 ? '−' : '');
   const money = (v, cur = 'AED', o = {}) => hidden() && !o.show ? `${sym(cur)}••••` : `${sg(v, o.sign)}${sym(cur)}${num(v, cur, o.dec ?? 2)}`;
@@ -2802,10 +2810,10 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- tabs ---------- */
 const DVIEWS = ['d-home', 'd-activity', 'd-deposits', 'd-loans']; // 'd-insights' is an old link: it opens the one Insight page
-const SETV = ['set-history', 'set-app', 'set-look', 'set-notify', 'set-lang', 'set-privacy', 'set-help', 'set-contact', 'set-shortcuts', 'set-about'];
+const SETV = ['set-history', 'set-app', 'set-look', 'set-notify', 'set-lang', 'set-format', 'set-privacy', 'set-help', 'set-contact', 'set-shortcuts', 'set-about'];
 const ROOTS = ['hub', 'accounts', 'd-budget', 'activity']; // the bottom bar's pages
 const VIEWS = ['hub', 'accounts', 'emis', 'activity', 'insight', 'profile', 'me', ...SETV, 'tabby', 'overview', 'transactions', 'cards', 'payoff', 'statements', 'reminders', ...DVIEWS];
-const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-history': 'History', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-privacy': 'Privacy', 'set-help': 'Help Center', 'set-contact': 'Contact Us', 'set-shortcuts': 'Shortcuts', 'set-about': 'About', profile: 'Settings', me: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'INDIA', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
+const TITLES = { insight: 'Insight', hub: 'Pocket', accounts: 'Accounts', emis: 'EMIs', activity: 'Activity', 'set-history': 'History', 'set-app': 'Backup', 'set-look': 'Appearance', 'set-notify': 'Notifications', 'set-lang': 'Language', 'set-format': 'Currency & Format', 'set-privacy': 'Privacy', 'set-help': 'Help Center', 'set-contact': 'Contact Us', 'set-shortcuts': 'Shortcuts', 'set-about': 'About', profile: 'Settings', me: 'Profile', settings: 'Settings', tabby: 'Tabby', overview: 'Emirates NBD', transactions: 'Activity', cards: 'Cards', plans: 'Instalments', payoff: 'Pay-off', statements: 'Statements', reminders: 'Reminders', 'd-home': 'INDIA', 'd-activity': 'Activity', 'd-insights': 'Insights', 'd-deposits': 'Deposits', 'd-loans': 'Loans', 'd-import': 'Statements' };
 const SUBS = ['reminders'];
 const HUBTABS = ['hub', 'accounts', 'emis', 'activity'];
 const HUBX = []; // pages added by other modules that belong with Home
@@ -3015,7 +3023,7 @@ window.addEventListener('hashchange', () => { if (location.hash === '#add') { sh
 let dl = null, toastShown = false;
 const remDays = () => settings.remindDays || 1;
 const inDue = d => (window.__core && window.__core.dUpcoming ? window.__core.dUpcoming(d) : []).map(x => ({ ...x, cur: 'INR' }));
-const amtTxt = x => x.cur === 'INR' ? '₹' + Math.round(x.amt).toLocaleString('en-IN') : MH(x.amt, 'AED');
+const amtTxt = x => x.cur === 'INR' ? MH(x.amt, 'INR', 0) : MH(x.amt, 'AED'); // the one money style (was its own ₹ style)
 /* ---------- One reminder list ----------
    Each part of Pocket adds what it knows is coming with addReminders(source, days => [{ date, what, amt, cur, late, income }]).
    This is the only list the Reminders page, Notifications, badges, the due toast and the Calendar file read.
@@ -3127,7 +3135,7 @@ function openToast() {
   toastShown = true;
   $('toastT').textContent = s.length === 1 ? s[0].what : `${s.length} payments due soon`;
   const sa = s.filter(x => x.cur !== 'INR' && !x.income).reduce((a, x) => a + x.amt, 0), si = s.filter(x => x.cur === 'INR' && !x.income).reduce((a, x) => a + x.amt, 0);
-  $('toastB').textContent = s.length === 1 ? `${s[0].late ? 'Overdue' : 'Due ' + nice(s[0].date)} · ${amtTxt(s[0])}` : `Next ${s[0].late ? 'overdue' : 'on ' + nice(s[0].date)} · ${[sa ? MH(sa, 'AED') : '', si ? '₹' + Math.round(si).toLocaleString('en-IN') : ''].filter(Boolean).join(' + ')} in total`;
+  $('toastB').textContent = s.length === 1 ? `${s[0].late ? 'Overdue' : 'Due ' + nice(s[0].date)} · ${amtTxt(s[0])}` : `Next ${s[0].late ? 'overdue' : 'on ' + nice(s[0].date)} · ${[sa ? MH(sa, 'AED') : '', si ? MH(si, 'INR', 0) : ''].filter(Boolean).join(' + ')} in total`;
   setTimeout(() => $('toast').classList.add('on'), 400);
   setTimeout(() => $('toast').classList.remove('on'), 7000);
 }
@@ -3291,7 +3299,7 @@ const payOpts = w => w === 'india' ? dom.accounts.filter(a => wOpen('in:' + a.id
   : [['cash', placeName('', 'cash')]].filter(() => wOpen('cash:AE')).concat(settings.cards.filter(c => wOpen('card:' + (c.last4 || ''))).map(c => ['card:' + c.last4, placeName('Emirates NBD', 'card') + (settings.cards.length > 1 ? ' · ending ' + c.last4 : '')]), wOpen('bnpl:AE:Tabby') && ((settings.tabby && (settings.tabby.tx || []).length) || (dom.wallet || {}).tbLimit != null || (dom.wallet || {}).tbAvail != null) ? [['tabby', placeName('Tabby', 'card')]] : [], tx.some(t => !t.onCard && t.src !== 'Manual') && wOpen('enbd-acct') ? [['acct', placeName('Emirates NBD', 'current')]] : [], window.__core.worldPayOpts ? window.__core.worldPayOpts('AE').filter(o => o[0].startsWith('bank:')) : []);
 // a payment place saved before each card had its own value ('card') is the first card
 const payVal = v => v === 'card' && settings.cards[0] ? 'card:' + settings.cards[0].last4 : v;
-const whereList = () => { const C2 = window.__core, L = C2.worldCountries ? C2.worldCountries() : ['AE', 'IN']; return (L.length ? L : ['AE']).map(c => c === 'AE' ? 'uae' : c === 'IN' ? 'india' : c); };
+const whereList = () => { const C2 = window.__core, L = C2.worldCountries ? C2.worldCountries() : ['AE', 'IN']; return (L.length ? L : C2.myCountries ? C2.myCountries().slice(0, 1) : ['AE']).map(c => c === 'AE' ? 'uae' : c === 'IN' ? 'india' : c); };
 const whereLabel = w => { const C2 = window.__core, c = w === 'uae' ? 'AE' : w === 'india' ? 'IN' : w; return `${C2.worldFlag ? C2.worldFlag(c) : ''} ${countryName(c)}`; };
 const payKey = w => 'sc.qkpay.' + w;
 function paintPay() {
@@ -4020,7 +4028,7 @@ const formTop = {
 // a country's name, in capitals everywhere it shows (UAE, INDIA, OMAN…): the one name every page uses
 const countryName = (() => { let d = null; try { d = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
   return c => String(c === 'AE' ? 'UAE' : c === 'US' ? 'United States' : c === 'GB' ? 'United Kingdom' : (() => { try { return d ? d.of(c) : c; } catch (e) { return c; } })()).toUpperCase(); })();
-window.__core = { navActs, smsWhen, get phoneHadData() { return phoneHadData; }, setPaint: (v, f) => { PAGES[v] = f; }, /* a built-in page drawn by another file: drawn on open and after every change, like addView's */ sealBackup, openBackup, icloudCopy, icloudSealSet, sched, onChange, dataChanged, countryName, formTop, fault, ovCardId, accountOf, unknownCards, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), acctLatest: () => acctLatest(), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, ui, VIEWS, TITLES, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
+window.__core = { prefs, numLoc, navActs, smsWhen, get phoneHadData() { return phoneHadData; }, setPaint: (v, f) => { PAGES[v] = f; }, /* a built-in page drawn by another file: drawn on open and after every change, like addView's */ sealBackup, openBackup, icloudCopy, icloudSealSet, sched, onChange, dataChanged, countryName, formTop, fault, ovCardId, accountOf, unknownCards, get dataVer() { return dataVer; }, get curBank() { return curBank; }, setTitle, stmtRows, onShow: f => showHooks.push(f), maskNo, dayLabel, signsFlipped, placeShort, archive: (k, r, i, w) => archive(k, r, i, w), stripChannel: x => stripChannel(x), readBank: (d, a, c) => readBank(d, a, c), four, holds, cardField, provider, placeName, tile, acctProduct, srcName, bankText: x => bankText(x), putBack: id => putBackRow(id), get folded() { return settings.folded || []; }, CATM, shortName: x => shortName(x), guessCat: d => guessCat(d), cardTotal: c => cardTotal(c), cardNow: c => cardNow(c), bankColor: n => bankColor(n), bankMark: n => bankMark(n), backup: { text: () => backupText(), pack: t => packBackup(t), seal: (t, p) => sealBackup(t, p), restore: t => restore(t) }, cardBill: c => cardBill(c), liveCalc: c => liveCalc(c), upcomingList: d => upcomingList(d), acctLatest: () => acctLatest(), get curView() { return curView; }, get ovMode() { return ovMode; }, stmtBegin: () => stmtBegin(), stmtEnd: (h, p) => stmtEnd(h, p), undoToast: (a, b, f) => undoToast(a, b, f), undoable: (a, b) => undoable(a, b), addReminders, remMark, reminders, payRows, paidBy, cardNo, addView, isCash, plainFace, four, undoChange: id => undoChange(id), infoI, get history() { return settings.history || []; }, smsLogGet: () => smsLogGet(), sheet, ask, smsItems, smsRow, smsStatus, openBank: (b, c) => openBank(b, c), MH, fmtH, tabbyReady: () => { const W = dom.wallet || {}; return W.tbLimit != null || W.tbAvail != null; }, CI, CATM, catRow, payOpts, quickSave, ui, VIEWS, TITLES, remDays, notAdded, addToCalendar, autoBackup, planDates, xlsxRows, unzipText, bankTotals, importInbox, paintShortcut, processPending, openQuick, persist, describe, CATS, CAT, moneyH, attachCloud, detachCloud, $, esc, fmt, fmt0, iso, pd, nice, monthLabel, MNAME, today, titleCase, hashId, dueLabel, pdfLines, refreshCards, emiLeft, planLeft, planNext, planMonthly, toPay, cardTotal, acctPending, daysTo, show, lsSave, setSave, dpersist, dblank,
   cardNow, get tx() { return tx; }, get settings() { return settings; }, get dom() { return dom; }, set dom(v) { dom = v; }, get dtx() { return dtx; }, set dtx(v) { dtx = v; },
   get mode() { return mode; }, demoStart, demoEnd, get balanceIssues() { return balanceIssues; }, rebaseRows: () => rebaseRows(), get db() { return db; }, get uid() { return uid; }, renderAll: () => renderAll(), amtIn: x => amtIn(x), parseSpoken: x => parseSpoken(x), get pend() { return { ...pend }; } };
 Object.assign(window.__core, { stmtMissing, devGet, devPut, stmtSaveName, toPay, planSeen, unlockPdf, stmtFileName, imports: () => [...settings.imports, ...(dom.imports || [])], planAsks: () => planAsks, planAskRow, planPaidRecent }); // Coming up on Home (india.js) uses the same rows

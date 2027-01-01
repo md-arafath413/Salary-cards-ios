@@ -44,6 +44,7 @@ function paint() {
   $('pfRemove').classList.toggle('hide', !p.own);
   $('pfReset').classList.toggle('hide', !user || google);
   $('pfOut').classList.toggle('hide', !user);
+  $('pfDelete').classList.toggle('hide', !user);
   $('pfOff').classList.toggle('hide', !!auth);
   const parts = (p.name || '').split(/\s+/).filter(Boolean);
   const fn = (parts.find(w => !/^(md|mohd|mohamed|mohammed|muhammad|mr|ms|dr)\.?$/i.test(w)) || parts[0] || '');
@@ -86,6 +87,36 @@ $('pfOut').addEventListener('click', async () => {
   if (!auth || !(await window.__core.ask('Sign out on this device?', 'Sign out', true, 'Your data stays in your account.'))) return;
   await fa.signOut(auth); await clearDevice(); location.replace(location.pathname);
 });
+/* Delete Account: everything in your account, on every device, then the sign-in itself. Can't be undone.
+   Order: confirm (DELETE typed) → sign in again (Firebase allows deleting only right after a sign-in) → stop syncing →
+   remove each part of your account → remove the sign-in → clear this device. A step that fails stops everything after it
+   and says so; your sign-in is removed last, so a failed step never leaves data without an account to reach it. */
+async function deleteAccount() {
+  const C = window.__core, u = auth && auth.currentUser; if (!u || !Fmod || !fdbRef) return;
+  const v = await C.sheet({ title: 'Delete your Pocket account?', text: 'Everything in your account is removed from all your devices: payments, budgets, cards & documents, SMS inbox and family access. This can’t be undone.',
+    fields: [{ id: 'w', label: 'Type DELETE to confirm', value: '' }], foot: '<button type="button" class="pk-link" id="pfDelBk">Download a backup first ›</button>', ok: 'Sign in again and delete', danger: true });
+  if (!v) return;
+  if (String(v.w).trim().toUpperCase() !== 'DELETE') return C.ask('Nothing was deleted', 'OK', false, 'Type DELETE to confirm.');
+  try {
+    if ((u.providerData || []).some(p => p.providerId === 'google.com')) { const g = new fa.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); await fa.reauthenticateWithPopup(u, g); }
+    else {
+      const p = await C.sheet({ title: 'Your password', fields: [{ id: 'pw', label: 'Password for ' + (u.email || ''), type: 'password' }], ok: 'Delete' }); if (!p) return;
+      await fa.reauthenticateWithCredential(u, fa.EmailAuthProvider.credential(u.email, p.pw));
+    }
+  } catch (er) { return C.ask('Nothing was deleted', 'OK', false, msgFor(er)); }
+  const F = Fmod, uid = u.uid, gone = async (...path) => { const q = await F.getDocs(F.collection(fdbRef, ...path)); for (const d of q.docs) await F.deleteDoc(F.doc(fdbRef, ...path, d.id)); };
+  try {
+    await sync(null); // no save or inbox read runs while the account is emptied
+    const mem = await F.getDocs(F.collection(fdbRef, 'families', uid, 'members'));
+    for (const d of mem.docs) { try { await F.deleteDoc(F.doc(fdbRef, 'memberOf', d.id)); } catch (e) {} await F.deleteDoc(F.doc(fdbRef, 'families', uid, 'members', d.id)); } // a member's phone no longer points here
+    for (const c of ['view', 'entries']) await gone('families', uid, c);
+    for (const c of ['inbox', 'backups', 'bk', 'data', 'meta']) await gone('users', uid, c);
+    await fa.deleteUser(u);
+  } catch (er) { console.error('delete account', er); return C.ask('Your account isn’t fully deleted', 'OK', false, 'Something stopped it part way (' + (er.code || er.message || 'error') + '). Sign in again and try once more.'); }
+  await clearDevice(); location.replace(location.pathname);
+}
+$('pfDelete').addEventListener('click', () => deleteAccount().catch(er => console.error('delete account', er)));
+document.addEventListener('click', e => { if (e.target.closest('#pfDelBk')) document.getElementById('bkSave')?.click(); });
 $('pfReset').addEventListener('click', async () => {
   try { await fa.sendPasswordResetEmail(auth, user.email); window.__core.sheet({ title: 'Check your email', text: `A link to set a new password went to ${user.email}.`, ok: 'OK' }); }
   catch (er) { window.__core.sheet({ title: msgFor(er), ok: 'OK' }); }
