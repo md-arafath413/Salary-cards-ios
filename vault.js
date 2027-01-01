@@ -1,6 +1,6 @@
 // The vault: card numbers and card photos, encrypted on this device before they are saved, readable only in your account.
 // One random data key (AES-GCM 256) encrypts everything. It is saved in your account only wrapped twice: by your wallet
-// password and by a recovery code shown once at set-up. Each device asks for the password once and keeps the key in
+// password and by a recovery key shown once at set-up. Each device asks for the password once and keeps the key in
 // this device's store (cleared when you sign out); App Lock (Face ID / PIN) then decides when the vault opens.
 // Documents: users/{uid}/meta/vault (the wrapped key), users/{uid}/vault/{id} (one encrypted item each, ≤ ~1 MB).
 const ITER = 310000, KEYDEV = 'vault.key', enc = new TextEncoder(), dec = new TextDecoder();
@@ -9,14 +9,14 @@ const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const store = () => window.__auth && window.__auth.store, core = () => window.__core;
 const uid = () => { const S = store(); return S && S.uid && S.uid(); };
 
-async function kek(secret, salt) { // the key that wraps the data key, from the password or the recovery code
+async function kek(secret, salt) { // the key that wraps the data key, from the password or the recovery key
   const k = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 async function seal(key, bytes) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes))) }; }
 async function open(key, box) { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.ct))); }
 const asKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); // not extractable: can't be read back out
-// recovery code: 24 letters/digits without look-alikes (0/O, 1/I), shown as 6 groups of 4
+// recovery key: 24 letters/digits without look-alikes (0/O, 1/I), shown as 6 groups of 4
 const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => ABC[b % 32]).join('').match(/.{4}/g).join('-');
 const normCode = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/I/g, '1');
@@ -37,7 +37,7 @@ const vault = {
   // 'signin' (no account), 'new' (no wallet password yet), 'locked' (set, not on this device), 'ready'
   async state() { if (!uid()) return 'signin'; if (await deviceKey()) return 'ready'; return (await meta()) ? 'locked' : 'new'; },
   checkPw,
-  // first time in this account: returns the recovery code to show once
+  // first time in this account: returns the recovery key to show once
   async setup(password) {
     const bad = checkPw(password); if (bad) throw new Error(bad);
     if (await meta()) throw new Error('A wallet password is already set. Unlock with it instead.');
@@ -45,13 +45,13 @@ const vault = {
     await store().set(metaPath(), await wrapBoth(raw, password, code));
     await keep(raw); raw.fill(0); return code;
   },
-  // on this device, once: the password (or the recovery code); false when it isn't right
+  // on this device, once: the password (or the recovery key); false when it isn't right
   async unlock(secret, byCode = false) {
     const m = await meta(); if (!m) throw new Error('No wallet password yet.');
     try { const raw = await open(await kek(byCode ? normCode(secret) : secret, unb64(byCode ? m.sr : m.sp)), byCode ? m.wr : m.wp); await keep(raw); raw.fill(0); return true; }
     catch (e) { if (e && e.name === 'OperationError') return false; throw e; }
   },
-  // a new password (from the old one, or the recovery code): only the wrapped key changes, never the items; a new recovery code too
+  // a new password (from the old one, or the recovery key): only the wrapped key changes, never the items; a new recovery key too
   async change(secret, byCode, password) {
     const bad = checkPw(password); if (bad) throw new Error(bad);
     const m = await meta(); let raw;

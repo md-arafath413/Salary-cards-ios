@@ -155,7 +155,7 @@ html[data-theme=dark] .gsw-b{background:linear-gradient(180deg,rgba(255,255,255,
 #splash .sp-in{transition:opacity .12s ease}
 #splash.out{opacity:0;pointer-events:none}#splash.out .sp-in{opacity:0}
 @media (prefers-reduced-motion:reduce){#splash,#splash .sp-in{transition:none}}
-.pin-box{-webkit-text-security:disc;text-security:disc} /* PIN boxes: hidden digits without being a password field (no saved-password or passkey offer) */
+.pin-box,.secret{-webkit-text-security:disc;text-security:disc} /* PIN boxes: hidden digits without being a password field (no saved-password or passkey offer) */
 .sp-in{display:grid;justify-items:center;gap:18.00px;transform:translateY(5.00px)}
 .sp-mark{width:76px;height:76px;position:relative}.sp-mark svg{width:100%;height:100%;position:relative;border-radius:20px;display:block}
 .sp-mark::before{content:"";position:absolute;inset:-112px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(159,208,255,.42),rgba(159,208,255,.32) 27%,rgba(159,208,255,.26) 40%,rgba(159,208,255,.17) 53%,rgba(159,208,255,.085) 67%,rgba(159,208,255,.03) 80%,rgba(159,208,255,.008) 93%,rgba(159,208,255,0))}
@@ -1736,9 +1736,9 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
     </div>
     <h3 class="gh">Personal</h3>
     <div class="card menu set-menu pf-rows">
-      <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span><span class="me-t"><b>Name</b></span><input id="pfNameIn" class="inl set-in" placeholder="Your name" autocomplete="name"></label>
+      <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span><span class="me-t"><b>Name</b></span><input id="pfNameIn" class="inl set-in" placeholder="Your name" autocomplete="off" autocapitalize="words"></label>
       <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg></span><span class="me-t"><b>Email</b></span><span class="set-v" id="pfEmail"></span></div>
-      <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Phone</b></span><input id="pfPhone" class="inl set-in" type="tel" placeholder="Add" autocomplete="tel" inputmode="tel"></label>
+      <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="me-t"><b>Phone</b></span><input id="pfPhone" class="inl set-in" type="tel" placeholder="Add" autocomplete="off" inputmode="tel"></label>
       <label class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></span><span class="me-t"><b>Date of Birth</b></span><input id="pfDob" class="inl set-in" type="date" aria-label="Date of Birth"></label>
     </div>
     <h3 class="gh">Account</h3>
@@ -1758,7 +1758,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
   </section>
   <!-- About: the build, and (after five taps on it) the admin tools only Pocket's owner needs -->
   <section id="v-set-about" role="tabpanel" hidden>
-    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 241</button></div>
+    <div class="ab-head"><img src="pocket-mark.svg" alt="" width="72" height="72"><b>Pocket</b><button type="button" class="set-ver" id="abVer" data-noi18n>Pocket · build 242</button></div>
     <div class="card menu set-menu hide" id="devBox">
       <div class="set-row"><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Developer</b><span>For Pocket’s admin: the rules for Firebase › Firestore › Rules</span></span></div>
       <button type="button" class="set-row" data-rulescopy><span class="set-ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/></svg></span><span class="me-t"><b>Copy Firebase Rules</b></span></button>
@@ -1884,7 +1884,7 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
       <h3 class="acc-sub">Backup file</h3>
     <div>
       <p class="sub hide" id="backupInfo"></p>
-      <label for="bkPw">Backup password</label><input id="bkPw" type="password" autocomplete="new-password" placeholder="Recommended – needed to restore" style="margin-bottom:12px">
+      <label for="bkPw">Backup password</label><input id="bkPw" type="text" class="secret" autocomplete="off" placeholder="Recommended – needed to restore" style="margin-bottom:12px">
       <div class="row"><button id="bkSave">Save backup</button><button class="ghost" id="bkOpen">Restore from file</button></div>
       <input type="file" id="bkPick" accept="application/json,.json,.txt" hidden>
       <details style="margin-top:14px"><summary>Paste backup text</summary>
@@ -1931,6 +1931,8 @@ html body .amtw{white-space:nowrap;display:inline!important}html body .amtw .dec
   <section id="v-set-privacy" role="tabpanel" hidden>
     <h3 class="gh">App lock</h3>
     <div class="card" id="secBox"></div>
+    <h3 class="gh">Cards &amp; documents</h3>
+    <div class="card" id="wpwBox"><button type="button" class="set-row" data-wpw="pw"><span class="me-t"><b>Change wallet password</b><span>With your current password</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button><button type="button" class="set-row" data-wpw="code"><span class="me-t"><b>Reset with recovery key</b><span>Forgot the password? Use the key you saved</span></span><svg class="i go" viewBox="0 0 24 24"><use href="#i-chev"/></svg></button></div>
     <h3 class="gh">On screen</h3>
     <div class="card"><label class="sw-row"><span><b>Hide amounts</b></span><input type="checkbox" class="sw" id="pvHide" role="switch" data-hidesw></label></div>
     <h3 class="gh">Your data</h3>

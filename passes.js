@@ -80,19 +80,41 @@ async function vaultReady(why) {
       check: x => v.checkPw(x.p1) || (x.p1 !== x.p2 ? 'The two passwords don’t match.' : '') });
     if (!r) return false;
     let code; try { code = await v.setup(r.p1); } catch (e) { C.sheet({ title: 'Couldn’t set the password', text: String(e.message || e), ok: 'OK' }); return false; }
-    await C.sheet({ title: 'Your recovery code', text: 'If you forget the wallet password, only this code opens your cards. Keep it somewhere safe, outside Pocket. It is shown only now.',
-      html: `<div class="vk-code" id="vkCode">${esc(code)}</div><button type="button" class="ghost small" data-vkcopy="${esc(code)}">Copy</button>`, ok: 'I’ve saved it' });
+    await showKey(code);
     await sealWaiting(); return true;
   }
   // locked: this device hasn't had the password yet
   for (let byCode = false; ;) {
-    const r = await C.sheet({ title: byCode ? 'Enter your recovery code' : 'Enter your wallet password', text: 'Once on this device. Your cards are encrypted with it.', ok: 'Open',
-      fields: [{ id: 's', label: byCode ? 'Recovery code' : 'Wallet password', type: byCode ? 'text' : 'password' }], foot: `<button value="code" class="ghost small" formnovalidate>${byCode ? 'Use the password' : 'Use the recovery code'}</button>` });
+    const r = await C.sheet({ title: byCode ? 'Enter your recovery key' : 'Enter your wallet password', text: 'Once on this device. Your cards are encrypted with it.', ok: 'Open',
+      fields: [{ id: 's', label: byCode ? 'Recovery key' : 'Wallet password', type: byCode ? 'text' : 'password' }], foot: `<button value="code" class="ghost small" formnovalidate>${byCode ? 'Use the password' : 'Use the recovery key'}</button>` });
     if (!r) { if ($('pkSheet').returnValue === 'code') { byCode = !byCode; continue; } return false; }
     if (await v.unlock(r.s, byCode)) { await sealWaiting(); return true; }
-    await C.sheet({ title: byCode ? 'That code isn’t right' : 'That password isn’t right', text: 'Try again.', ok: 'OK' });
+    await C.sheet({ title: byCode ? 'That key isn’t right' : 'That password isn’t right', text: 'Try again.', ok: 'OK' });
   }
 }
+// the recovery key, shown once each time it's made (set-up, a new password): the old one stops working
+const showKey = (code, changed) => C.sheet({ title: changed ? 'Your new recovery key' : 'Your recovery key',
+  text: `${changed ? 'Your old key no longer works. ' : ''}If you forget the wallet password, only this key opens your cards. Keep it somewhere safe, outside Pocket. It is shown only now.`,
+  html: `<div class="vk-code" id="vkCode">${esc(code)}</div><button type="button" class="ghost small" data-vkcopy="${esc(code)}">Copy</button>`, ok: 'I’ve saved it' });
+// Settings › Privacy › Cards & documents: a new wallet password, with the current one or the recovery key; then a new key
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-wpw]'); if (!b || !V()) return;
+  const st = await V().state();
+  if (st === 'signin') return window.__auth && window.__auth.ask && window.__auth.ask('Sign in to manage your wallet password.');
+  if (st === 'new') return vaultReady('You haven’t set a wallet password yet. Set one now.');
+  const byCode = b.dataset.wpw === 'code';
+  for (;;) {
+    const r = await C.sheet({ title: byCode ? 'Reset with recovery key' : 'Change wallet password', ok: 'Save',
+      text: byCode ? 'Type the recovery key you saved, then a new wallet password. Your cards, numbers and photos stay as they are.' : 'Your cards, numbers and photos stay as they are.',
+      fields: [{ id: 'old', label: byCode ? 'Recovery key' : 'Current password', type: byCode ? 'text' : 'password', attrs: byCode ? 'autocapitalize="characters"' : '' },
+        { id: 'p1', label: 'New password', type: 'password' }, { id: 'p2', label: 'Again', type: 'password' }],
+      check: x => !x.old ? (byCode ? 'Type your recovery key.' : 'Type your current password.') : V().checkPw(x.p1) || (x.p1 !== x.p2 ? 'The two new passwords don’t match.' : '') });
+    if (!r) return;
+    let code; try { code = await V().change(r.old, byCode, r.p1); } catch (er) { C.fault && C.fault('changing the wallet password', er); return C.sheet({ title: 'Not changed', text: 'Pocket couldn’t reach your account. Nothing was changed; try again.', ok: 'OK' }); }
+    if (code) return showKey(code, true);
+    await C.sheet({ title: byCode ? 'That key isn’t right' : 'That password isn’t right', text: byCode ? 'Check the key you saved (letters and digits; dashes don’t matter).' : 'Try again, or reset with your recovery key.', ok: 'Try again' });
+  }
+});
 document.addEventListener('click', e => { const b = e.target.closest('[data-vkcopy]'); if (b && navigator.clipboard) navigator.clipboard.writeText(b.dataset.vkcopy).then(() => { b.textContent = 'Copied'; }).catch(() => {}); });
 // numbers from an older Pocket (or saved before the vault was open): into the vault, read back, then out of the list and History
 const histHasNumbers = () => (C.settings.history || []).some(e => (e.ch || []).some(c => c[1] === 'passes' && typeof c[2] === 'string' && /"(number|pend)":/.test(c[2])));
@@ -214,7 +236,9 @@ async function paint() {
   if (!view) return;
   const L = order(), G = groupsOf(L);
   if (group && !G.includes(group)) group = null;
-  const one = G.length <= 1, list = one ? L : group ? L.filter(p => tOf(p).g === group) : null;
+  // the look you chose (the edit icon): piles by group (one group: its cards straight away), one list, or a fan
+  const look = C.settings.cardLook || 'piles'; ST.o.look = look === 'fan' ? 'fan' : 'list';
+  const one = look !== 'piles' || G.length <= 1, list = one ? L : group ? L.filter(p => tOf(p).g === group) : null;
   if (!$('cdArea')) view.innerHTML = `<div class="acc-top cd-top"><span class="cd-sp"></span><button type="button" class="ib acc-plus" data-cdedit aria-label="Edit card">${I('pen')}</button><button type="button" class="ib acc-plus" data-cdadd aria-label="Add a card">${I('plus')}</button></div>
     <div id="cdArea"></div><p class="sub cd-empty" id="cdEmpty" hidden>Add your Emirates ID, visa, insurance, vehicle, Aadhaar, PAN or any card.</p>`;
   $('cdEmpty').hidden = !!L.length;
@@ -246,8 +270,10 @@ view.addEventListener('click', async e => {
     if (ST.open) return edit(P().find(p => p.id === ST.sel));
     if (!P().length && !GONE().length) return edit(null);
     const opts = order().map(p => [p.id, titleOf(p) + (p.holder ? ' · ' + p.holder : '')]).concat(GONE().map(g => ['gone:' + g.id, `Removed · ${titleOf(g)}`]));
-    const r = await C.sheet({ title: 'Edit which card?', text: 'Or tap a card to open it, then the edit icon.', ok: 'Open', fields: [{ id: 'c', label: 'Card', value: opts[0][0], options: opts }] });
+    const r = await C.sheet({ title: 'Edit which card?', text: 'Or tap a card to open it, then the edit icon.', ok: 'Open',
+      fields: [{ id: 'look', label: 'Look', value: C.settings.cardLook || 'piles', options: [['piles', 'Piles'], ['list', 'Wallet list'], ['fan', 'Fan']] }, { id: 'c', label: 'Card', value: opts[0][0], options: opts }] });
     if (!r) return;
+    if ((r.look || 'piles') !== (C.settings.cardLook || 'piles')) { C.settings.cardLook = r.look; group = null; ST.close(); C.persist([], true); return paint(); } // a new look: shown now (open a card from it to edit)
     if (r.c.startsWith('gone:')) return removed(GONE().find(g => g.id === r.c.slice(5)));
     return edit(P().find(p => p.id === r.c));
   }

@@ -55,7 +55,7 @@ async def main():
         await pg.fill('#pk_p1', 'short'); await pg.fill('#pk_p2', 'short'); await pg.click('#pkSheet .pk-ok'); await pg.wait_for_timeout(300)
         check('a short password is refused in the form', await E(sheet) == 'Set a wallet password' and 'at least 8' in await E("() => document.querySelector('#pkSheet .pk-say').textContent"))
         await pg.fill('#pk_p1', PW); await pg.fill('#pk_p2', PW); await pg.click('#pkSheet .pk-ok'); await pg.wait_for_timeout(2500)
-        check('the recovery code is shown', await E(sheet) == 'Your recovery code' and len(await E("() => document.getElementById('vkCode').textContent")) == 29)
+        check('the recovery key is shown', await E(sheet) == 'Your recovery key' and len(await E("() => document.getElementById('vkCode').textContent")) == 29)
         await pg.click('#pkSheet .pk-ok'); await pg.wait_for_timeout(2500)
         r = await E("""async () => { const C = window.__core, L = C.settings.passes; return { pend: L.filter(p => p.pend).length, sealed: L.find(p => p.id === 'pa1').sealed,
           v1: (await window.__vault.get('pa1')).eid, v9: (await window.__vault.get('pa9')) && (await window.__vault.get('pa9')).passno,

@@ -4,8 +4,8 @@
 // to stack them); with them spread, hold a card and drag it to move it. Each stack is one instance with its own state.
 // opts: box() / det() the elements, details(id) the html under an open card, saveOrder(ids) after a move, key (remembers the
 // front card), dflt (first front card), onOpen(id, open) after a card opens or closes, look: 'stack' (the front card with up
-// to three tucked behind, Home's bank cards) or 'list' (every card's top strip showing, one under the other: one tap opens a card,
-// hold one to move it).
+// to three tucked behind, Home's bank cards), 'list' (every card's top strip showing, one under the other: one tap opens a card,
+// hold one to move it) or 'fan' (the list, each card turned a little, like cards in a hand).
 const C = window.__core;
 const setCls = (el, k, on) => { if (el.classList.contains(k) !== !!on) el.classList.toggle(k, !!on); };
 const setSt = (el, k, v) => { if (el.style[k] !== String(v)) el.style[k] = v; };
@@ -26,14 +26,15 @@ function stack(o) {
     setCls(box, 'noanim', !animate); setCls(box, 'open', S.open);
     if (!cards.some(el => el.dataset.wid === S.sel) && cards[0]) S.sel = cards[0].dataset.wid;
     if (S.open && !cards.some(el => el.dataset.wid === S.sel)) S.open = false;
-    if (!S.open && o.look === 'list') { // every strip showing, the last card whole
-      setCls(det, 'on', false); const gap = Math.round(H * STRIP);
+    if (!S.open && (o.look === 'list' || o.look === 'fan')) { // every strip showing, the last card whole (the fan: each turned a little)
+      setCls(det, 'on', false); const gap = Math.round(H * STRIP), n = cards.length, fan = o.look === 'fan';
       cards.forEach((el, k) => {
-        setSt(el, 'transform', `translateY(${k * gap}px)`); el.style.setProperty('--sc', 1); setSt(el, 'zIndex', k + 1); setSt(el, 'opacity', 1);
+        const a = fan && n > 1 ? Math.max(-7, Math.min(7, (k - (n - 1) / 2) * 2.4)) : 0, sc = fan && n > 1 ? 0.92 + 0.08 * k / (n - 1) : 1;
+        setSt(el, 'transform', `translateY(${k * gap}px)${a ? ` rotate(${Math.round(a * 10) / 10}deg)` : ''}${sc < 1 ? ` scale(${Math.round(sc * 1000) / 1000})` : ''}`); el.style.setProperty('--sc', 1); setSt(el, 'zIndex', k + 1); setSt(el, 'opacity', 1);
         setCls(el, 'sel', false); setCls(el, 'back', false); setCls(el, 'pile', false); if (el.getAttribute('aria-expanded') !== 'false') el.setAttribute('aria-expanded', 'false');
         const no = el.querySelector('.pf-no'); if (no) delete no.dataset.more;
       });
-      setSt(box, 'height', Math.round((cards.length - 1) * gap + H) + 'px');
+      setSt(box, 'height', Math.round((cards.length - 1) * gap + H + (fan ? 14 : 0)) + 'px');
     } else if (!S.open) {
       setCls(det, 'on', false);
       const t = S.peek != null ? S.peek : S.spread ? 1 : 0;
@@ -95,11 +96,11 @@ function stack(o) {
   document.addEventListener('touchstart', e => {
     const c = e.target.closest('.wstack .wcard'), st = of(c); if (!c || !st || st.S.open) return;
     const box = st.o.box(); y0 = e.touches[0].clientY; clearTimeout(hold);
-    if (st.S.spread || st.o.look === 'list') { // spread out (or the list look): hold to pick a card up and move it
+    if (st.S.spread || st.o.look === 'list' || st.o.look === 'fan') { // spread out (or the list look): hold to pick a card up and move it
       if (!st.o.saveOrder) return;
       hold = setTimeout(() => {
         const els = [...box.querySelectorAll('.wcard')], W = box.clientWidth || 360;
-        mv = { st, el: c, i0: els.indexOf(c), to: els.indexOf(c), gap: st.o.look === 'list' ? Math.round(W / RATIO * STRIP) : W / RATIO + 12, els };
+        mv = { st, el: c, i0: els.indexOf(c), to: els.indexOf(c), gap: st.o.look === 'list' || st.o.look === 'fan' ? Math.round(W / RATIO * STRIP) : W / RATIO + 12, els };
         box.classList.add('drag', 'moving'); setSt(c, 'zIndex', 50); c.classList.add('lift'); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {}
       }, 320);
       return;

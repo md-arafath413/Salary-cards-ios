@@ -43,11 +43,11 @@ async def main():
         await pg.click('[data-fm=setup]'); await sheet({'rentMode': 'included'})
         check(f'rent as part of the budget: 25,000 to spend, you send 21,000: {await S()}', (await S())[:3] == [25000, 26850, -1850] and await E("window.__core.famMonthNow().youFund") == 21000)
         # change an entry: Groceries 26,000 → 20,000
-        await E("[...document.querySelectorAll('[data-fment]')].find(b=>b.innerText.includes('Groceries')).click()"); await pg.wait_for_timeout(300)
+        await pg.locator('[data-fment]', has_text='Groceries').first.click(); await pg.wait_for_timeout(300)  # waits for the page to be redrawn
         await pg.click('#pkSheet button[value=ok]'); await pg.wait_for_timeout(300); await sheet({'amt': '20000'})
         check(f'a changed entry recounts: {await S()}', (await S())[1] == 20850)
         # remove the pharmacy entry: kept as removed, not counted
-        await E("[...document.querySelectorAll('[data-fment]')].find(b=>b.innerText.includes('Pharmacy')).click()"); await pg.wait_for_timeout(300)
+        await pg.locator('[data-fment]', has_text='Pharmacy').first.click(); await pg.wait_for_timeout(300)  # waits for the page to be redrawn
         await pg.click('#fmDel'); await pg.wait_for_timeout(400)
         check(f'a removed entry stops counting but is kept: {await S()}', (await S())[1] == 20000 and await E("window.__core.dom.family.entries.filter(e=>e.deleted).length") == 1)
         check('the family money never adds to your own rows', await E("window.__core.dtx.length + window.__core.tx.length") == spend0)

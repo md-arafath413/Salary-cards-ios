@@ -294,7 +294,7 @@ function histSnap() {
   hBase = { c, ...hObjs() };
 }
 // what a change was, in a few words: the setting's name, or what happened to the payments
-const H_NAMES = { names: 'Payment names', rules: 'Categories', plans: 'EMI plans', cards: 'Cards', budget: 'Budget', budgets: 'Budget', loans: 'Lending', passes: 'Cards & documents', passGone: 'Cards & documents', passOrder: 'Cards & documents',
+const H_NAMES = { names: 'Payment names', rules: 'Categories', plans: 'EMI plans', cards: 'Cards', budget: 'Budget', budgets: 'Budget', loans: 'Lending', passes: 'Cards & documents', passGone: 'Cards & documents', passOrder: 'Cards & documents', cardLook: 'Cards & documents',
   subsHide: 'Subscriptions', subsManual: 'Subscriptions', remState: 'Reminders', remindDays: 'Reminders', banks: 'Accounts', world: 'Accounts', acctInfo: 'Accounts', accounts: 'Accounts',
   folded: 'Kept aside', cardStyle: 'Card style', cardNet: 'Card design', links: 'Links', tabby: 'Tabby', cashStart: 'Cash in hand', cardArt: 'Card design', cardNums: 'Card numbers', gold: 'Gold', family: 'Family budget', imports: 'Statements', deposits: 'Deposits', wallet: 'Wallet', salary: 'Salary' };
 const H_FIELDS = { label: 'Renamed', cat: 'Category', link: 'Linked', note: 'Note', amount: 'Amount', date: 'Date', card: 'Card', shop: 'Shop' };
@@ -726,7 +726,7 @@ function ssDraw() {
   if (S.step === 'pick') b.innerHTML = `<p class="sub">Pick one or more statement PDFs. Pocket finds each one's account and month, and saves an unlocked copy to Files.</p>${msg}<button type="button" class="ss-go" data-sspick>Choose PDFs</button>${ssMissingHTML(S.country)}`;
   else if (S.step === 'pw') { const x = S.files[S.at];
     b.innerHTML = `<p class="sub"><b>${esc(x.file.name)}</b> is locked. Type its password; Pocket uses it for these files only and doesn't keep it.</p>
-      <input type="password" id="ssPw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Statement password">${msg}<button type="button" class="ss-go" data-ssunlock>Open</button><button type="button" class="ghost small ss-open" data-ssskip>Skip this file</button>`;
+      <input type="text" class="secret" id="ssPw" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Statement password">${msg}<button type="button" class="ss-go" data-ssunlock>Open</button><button type="button" class="ghost small ss-open" data-ssskip>Skip this file</button>`;
     setTimeout(() => { const i = $('ssPw'); if (i) i.focus(); }, 50); }
   else if (S.step === 'busy') b.innerHTML = `<p class="sub">Reading ${S.files.length === 1 ? 'the statement' : `${S.files.length} statements`}…</p>`;
   else if (S.step === 'review') {
@@ -2796,6 +2796,18 @@ const HUBX = []; // pages added by other modules that belong with Home
 const PAGES = {};
 // a page named after what it shows (an account page: its provider), kept in the top bar while it is open
 const setTitle = (v, t) => { TITLES[v] = t; if (curView === v) $('title').textContent = $('navT').textContent = t; };
+/* Every field in Pocket: no iPhone AutoFill bar (contacts, addresses, passwords) and no autocorrect or spell check — set once
+   here for every field on the page and every field drawn later. A field that says what it wants keeps it: sign-in asks for
+   AutoFill on purpose (Keychain fills your Pocket sign-in). */
+function calmField(el) {
+  if (!el.hasAttribute('autocomplete')) el.setAttribute('autocomplete', 'off');
+  if (!el.hasAttribute('autocorrect')) el.setAttribute('autocorrect', 'off');
+  if (!el.hasAttribute('spellcheck')) el.setAttribute('spellcheck', 'false');
+}
+const calmAll = root => { if (root.matches && root.matches('input,textarea')) calmField(root); if (root.querySelectorAll) root.querySelectorAll('input,textarea').forEach(calmField); };
+calmAll(document);
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) calmAll(n); }).observe(document.documentElement, { childList: true, subtree: true });
+
 function addView(id, title, home, paint) {
   if ($('v-' + id)) throw new Error('A page with the id "' + id + '" already exists'); // two pages on one id would draw over each other
   if (!VIEWS.includes(id)) VIEWS.push(id);
@@ -4065,7 +4077,9 @@ function sheet(o) {
     if (k === 'date') { const q = [[iso0(0), 'Today'], [iso0(1), 'Yesterday']];
       return `<div class="pk-r">${lab}<span class="pk-p pk-day">${q.map(([v, t]) => `<button type="button" data-pkday="${v}" data-pkf="${x.id}" aria-pressed="${v === x.value}">${t}</button>`).join('')}<input id="pk_${x.id}" type="date" value="${esc(x.value ?? '')}" aria-label="${esc(x.label)}"></span></div>`; }
     const digits = x.mode === 'digits', num = x.type === 'number' || x.mode === 'amount';
-    return `<div class="pk-r">${lab}<input id="pk_${x.id}" type="${digits || x.mode === 'amount' ? 'text' : x.type || 'text'}" ${num ? 'inputmode="decimal" step="any"' : digits ? 'inputmode="numeric" pattern="[0-9]*"' : ''} ${x.type === 'password' ? 'autocomplete="new-password"' : 'autocomplete="off"'} ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} ${x.suggest ? `list="pk_${x.id}_l"` : ''} ${x.attrs || ''} enterkeyhint="next" value="${esc(x.value ?? '')}">${x.suggest ? `<datalist id="pk_${x.id}_l">${x.suggest.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}</div>`;
+    // a password here is a secret for Pocket (wallet, backup), not an account password: dots on screen, and never a password
+    // field, which makes iPhone offer to create and save a password every time
+    return `<div class="pk-r">${lab}<input id="pk_${x.id}" type="${digits || x.mode === 'amount' || x.type === 'password' ? 'text' : x.type || 'text'}"${x.type === 'password' ? ' class="secret"' : ''} ${num ? 'inputmode="decimal" step="any"' : digits ? 'inputmode="numeric" pattern="[0-9]*"' : ''} autocomplete="off" ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} ${x.suggest ? `list="pk_${x.id}_l"` : ''} ${x.attrs || ''} enterkeyhint="next" value="${esc(x.value ?? '')}">${x.suggest ? `<datalist id="pk_${x.id}_l">${x.suggest.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}</div>`;
   };
   let f = '', grp = '';
   const flush = () => { if (grp) f += `<div class="pk-g">${grp}</div>`; grp = ''; };
